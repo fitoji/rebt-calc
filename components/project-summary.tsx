@@ -115,10 +115,7 @@ export function ProjectSummary({
     <section className="flex flex-col gap-6" aria-label="Resumen del proyecto">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
-            <h3 className="text-2xl font-bold tracking-tight text-ink">Electro-cálculos</h3>
-            <span className="rounded-control border border-brand-line bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-ink">Prototipo</span>
-          </div>
+          <h3 className="text-2xl font-bold tracking-tight text-ink">Electro-cálculos</h3>
           <p className="mt-1 text-sm text-ink-faint">{projectTitle}</p>
         </div>
         <div className="flex max-w-xs flex-col items-start gap-2">
