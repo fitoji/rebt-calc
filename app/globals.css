@@ -1003,7 +1003,50 @@ html.dark[data-explanation-mode="calculation"] {
     color: var(--ink-muted);
     transition:
       color 160ms linear,
-      background-color 160ms linear;
+      background-color 160ms linear,
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      scale 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Asa de reorden: pequeña, discreta en reposo y visible al enfocar el tab. */
+  .tab-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-ghost);
+    opacity: 0.45;
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+      opacity var(--dur-fast) linear,
+      color var(--dur-fast) linear;
+  }
+
+  .tab-trigger:hover .tab-grip,
+  .tab-trigger:focus-visible .tab-grip {
+    opacity: 1;
+    color: var(--ink-muted);
+  }
+
+  .tab-grip:active {
+    cursor: grabbing;
+  }
+
+  /* Marcador del hueco: una línea en el hueco entre el vecino anterior y el siguiente. */
+  .tab-bar[data-reorder-drop]::after {
+    content: '';
+    position: fixed;
+    left: var(--reorder-x);
+    top: var(--reorder-y);
+    height: var(--reorder-h);
+    width: 2px;
+    border-radius: 2px;
+    background: var(--brand-mark);
+    pointer-events: none;
+    z-index: 40;
   }
 
   .tab-trigger:hover {
@@ -1150,6 +1193,12 @@ html.dark[data-explanation-mode="calculation"] {
   [data-slot='accordion-panel'] {
     transition-duration: 1ms;
   }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 .table-conductor thead th { background: var(--conductor-head); color: var(--conductor-head-text); }
@@ -1165,4 +1214,44 @@ html.dark[data-explanation-mode="calculation"] {
 ::view-transition-new(root) {
   animation-duration: 300ms;
   animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/*
+ * Reorden de la barra. Vive en utilities para ganar el cascade a las clases de
+ * Base UI (que ponen el tab activo transparente y limitan su transición).
+ * `translate` es una propiedad distinta de `transform`, así que la animación
+ * FLIP del reorden sigue libre para mover cada tab a su nueva posición.
+ */
+@layer utilities {
+  /* Durante el drag la posición del indicador todavía está animando: se oculta
+     y vuelve a calcularse sobre el orden ya aplicado al soltar. */
+  .tab-bar[data-reorder-drop] .tab-indicator {
+    opacity: 0;
+  }
+
+  .tab-trigger[data-reorder-dragging] {
+    z-index: 20;
+    opacity: 1;
+    scale: 1.02;
+    translate: var(--drag-x, 0px) var(--drag-y, 0px);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 12px 24px -10px color-mix(in oklab, var(--shadow-ink) 35%, transparent);
+    transition:
+      translate 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      scale 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: translate;
+  }
+
+  /* Los hermanos abren el hueco mientras el tab levantado pasa por encima. */
+  .tab-trigger[data-reorder-shift] {
+    translate: var(--shift-x, 0px);
+    transition: translate 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tab-trigger[data-reorder-grabbed] {
+    box-shadow: var(--control-lift), 0 0 0 1px var(--brand-line);
+  }
 }

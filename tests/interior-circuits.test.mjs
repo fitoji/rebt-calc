@@ -94,7 +94,7 @@ test('the board adds its circuits and checks them against the supply power', () 
 
 test('the Cuadros tab hosts the circuits panel and the reports carry it', () => {
   const calc = read('components/load-calculator.tsx')
-  assert.match(calc, /<TabsTrigger value="interiores"[^>]*>.*Cuadros<\/TabsTrigger>/, 'the tab is named Cuadros')
+  assert.match(calc, /interiores: \{ label: 'Cuadros'/, 'the tab is named Cuadros')
   assert.match(calc, /<InteriorCircuitsPanel/, 'the circuits panel is rendered')
   assert.match(calc, /title: '10\. Cuadros interiores de locales y servicios generales · ITC-BT-19'/, 'the report has its section')
   assert.match(calc, /'11\. Cuadros interiores de locales y servicios generales · ITC-BT-19'/, 'the PDF has its page')

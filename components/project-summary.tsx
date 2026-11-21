@@ -7,6 +7,7 @@ import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTri
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import type { ProjectIssue } from '../lib/project-warnings.mjs'
 
 /*
  * Vista de conjunto del proyecto. No calcula: recibe los mismos valores que ya
@@ -31,7 +32,8 @@ export type ProjectSummaryProps = {
   lgaDropText: string
   derivationCount: number
   derivations: SummaryDerivation[]
-  warnings: string[]
+  issues: ProjectIssue[]
+  onNavigateTab: (tab: string) => void
   documentKind: string
   documentReason: string | null
   documentationRows: SummaryDocumentationRow[]
@@ -41,6 +43,21 @@ export type ProjectSummaryProps = {
 
 const csValue = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(value)
 const pct = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
+
+const TAB_LABEL: Record<string, string> = {
+  cargas: 'Previsión',
+  lga: 'LGA',
+  di: 'DI',
+  interiores: 'Cuadros',
+  esquema: 'Esquema',
+  administrativos: 'Administrativos',
+}
+
+const SEVERITY_MARK: Record<ProjectIssue['severity'], string> = {
+  error: 'var(--danger)',
+  warning: 'var(--warning-mark)',
+  info: 'var(--brand-mark)',
+}
 
 export function ProjectSummary({
   projectTitle,
@@ -54,7 +71,8 @@ export function ProjectSummary({
   lgaDropText,
   derivationCount,
   derivations,
-  warnings,
+  issues,
+  onNavigateTab,
   documentKind,
   documentReason,
   documentationRows,
@@ -62,18 +80,34 @@ export function ProjectSummary({
   onGenerateDerivations,
 }: ProjectSummaryProps) {
   const [selected, setSelected] = useState(0)
+  const [openPanels, setOpenPanels] = useState<string[]>([])
   const active = loads[selected] ?? loads[0]
-  const pending = warnings.length
+  const pending = issues.length
+
+  const openMetric = (target: string) => {
+    if (target !== 'review') {
+      onNavigateTab(target)
+      return
+    }
+    setOpenPanels(current => current.includes('review') ? [] : ['review'])
+    window.requestAnimationFrame(() => {
+      const panel = document.getElementById('summary-review')
+      if (!panel) return
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      panel.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
+    })
+  }
 
   const metrics = [
-    { label: 'Potencia prevista', value: power(totalW), note: 'ITC-BT-10', mark: 'var(--brand-mark)' },
-    { label: 'LGA adoptada', value: hasLga ? lgaSectionText : 'Sin LGA', note: hasLga ? 'Cobre · XLPE' : 'Único usuario', mark: 'var(--tab-lga)' },
-    { label: 'Derivaciones', value: String(derivationCount), note: derivationCount > 0 ? 'Generadas desde la previsión' : 'Sin generar', mark: 'var(--tab-di)' },
+    { label: 'Potencia prevista', value: power(totalW), note: 'ITC-BT-10', mark: 'var(--brand-mark)', tab: 'cargas' },
+    { label: 'LGA adoptada', value: hasLga ? lgaSectionText : 'Sin LGA', note: hasLga ? 'Cobre · XLPE' : 'Único usuario', mark: 'var(--tab-lga)', tab: 'lga' },
+    { label: 'Derivaciones', value: String(derivationCount), note: derivationCount > 0 ? 'Generadas desde la previsión' : 'Sin generar', mark: 'var(--tab-di)', tab: 'di' },
     {
       label: 'Revisión',
       value: `${pending} ${pending === 1 ? 'aviso' : 'avisos'}`,
       note: pending === 0 ? 'Sin avisos pendientes' : 'De todos los módulos',
       mark: pending === 0 ? 'var(--tab-lga)' : 'var(--warning-mark)',
+      tab: 'review',
     },
   ]
 
@@ -87,9 +121,15 @@ export function ProjectSummary({
           </div>
           <p className="mt-1 text-sm text-ink-faint">{projectTitle}</p>
         </div>
-        <p className="max-w-xs text-xs leading-5 text-ink-faint">
-          Vista de conjunto con los valores ya calculados. Las cifras salen de las mismas funciones que el informe.
-        </p>
+        <div className="flex max-w-xs flex-col items-start gap-2">
+          <p className="text-xs leading-5 text-ink-faint">
+            Vista de conjunto con los valores ya calculados. Las cifras salen de las mismas funciones que el informe.
+          </p>
+          <Button type="button" variant="ghost" size="sm" className="h-auto gap-1.5 px-0 text-xs font-semibold text-brand-ink hover:text-ink" onClick={() => onNavigateTab('administrativos')}>
+            Datos del proyecto
+            <ArrowUpRight aria-hidden="true" className="size-3.5" />
+          </Button>
+        </div>
       </header>
 
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-brand-line bg-brand-soft p-4 shadow-card sm:p-5" aria-label="Tipo de documento exigible">
@@ -109,23 +149,26 @@ export function ProjectSummary({
       <div className="overflow-hidden rounded-card border border-line bg-paper shadow-card">
         <div className="grid grid-cols-2 lg:grid-cols-4">
           {metrics.map((metric, index) => (
-            <div
+            <button
               key={metric.label}
+              type="button"
+              onClick={() => openMetric(metric.tab)}
+              aria-label={`Ver ${metric.label.toLowerCase()}`}
               className={cn(
-                'p-5 sm:p-6',
+                'p-5 text-left transition-colors hover:bg-surface-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:p-6',
                 index < 2 && 'border-b lg:border-b-0',
                 index === 0 && 'border-r',
                 index === 2 && 'border-r',
                 index === 1 && 'lg:border-r',
               )}
             >
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+              <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
                 <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: metric.mark }} />
                 {metric.label}
-              </p>
-              <p className="mt-3 text-[1.75rem] font-bold tracking-tight tabular-nums text-ink-strong sm:text-[2rem]">{metric.value}</p>
-              <p className="mt-1.5 text-xs text-ink-subtle">{metric.note}</p>
-            </div>
+              </span>
+              <span className="mt-3 block text-[1.75rem] font-bold tracking-tight tabular-nums text-ink-strong sm:text-[2rem]">{metric.value}</span>
+              <span className="mt-1.5 block text-xs text-ink-subtle">{metric.note}</span>
+            </button>
           ))}
         </div>
       </div>
@@ -136,9 +179,15 @@ export function ProjectSummary({
             <h4 className="text-lg font-bold tracking-tight text-ink">Distribución de potencia</h4>
             <p className="mt-1 text-sm text-ink-faint">Previsión por bloque · ITC-BT-10</p>
           </div>
-          <p className="text-sm text-ink-faint">
-            Total <span className="ml-1 font-bold tabular-nums text-ink">{power(totalW)}</span>
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-ink-faint">
+              Total <span className="ml-1 font-bold tabular-nums text-ink">{power(totalW)}</span>
+            </p>
+            <Button type="button" variant="ghost" size="sm" className="h-auto gap-1.5 px-0 text-xs font-semibold text-brand-ink hover:text-ink" onClick={() => onNavigateTab('cargas')}>
+              Ver previsión
+              <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </Button>
+          </div>
         </div>
 
         {totalW > 0 ? (
@@ -201,7 +250,7 @@ export function ProjectSummary({
       </section>
 
       <section className="rounded-card border border-line bg-paper shadow-card" aria-label="Detalle del proyecto">
-        <Accordion>
+        <Accordion value={openPanels} onValueChange={value => setOpenPanels(value as string[])}>
           <AccordionItem value="lines" className="border-b border-line">
             <AccordionHeader>
               <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
@@ -215,7 +264,13 @@ export function ProjectSummary({
             <AccordionPanel>
               <div className="grid gap-6 border-t border-line-soft px-5 py-5 sm:px-6 lg:grid-cols-2">
                 <div>
-                  <p className="mb-4 text-sm font-bold text-ink">LGA · Línea general de alimentación</p>
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-ink">LGA · Línea general de alimentación</p>
+                    <Button type="button" variant="ghost" size="sm" className="h-auto gap-1.5 px-0 text-xs font-semibold text-brand-ink hover:text-ink" onClick={() => onNavigateTab('lga')}>
+                      Ir a LGA
+                      <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                    </Button>
+                  </div>
                   {hasLga ? (
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
                       {[
@@ -240,7 +295,13 @@ export function ProjectSummary({
                 </div>
 
                 <div>
-                  <p className="mb-4 text-sm font-bold text-ink">Derivaciones individuales</p>
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-ink">Derivaciones individuales</p>
+                    <Button type="button" variant="ghost" size="sm" className="h-auto gap-1.5 px-0 text-xs font-semibold text-brand-ink hover:text-ink" onClick={() => onNavigateTab('di')}>
+                      Ir a DI
+                      <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                    </Button>
+                  </div>
                   {derivations.length === 0 ? (
                     <div className="rounded-control border border-line bg-surface-muted p-4">
                       <p className="text-sm text-ink-soft">Todavía no hay derivaciones generadas desde la previsión.</p>
@@ -283,7 +344,7 @@ export function ProjectSummary({
             </AccordionPanel>
           </AccordionItem>
 
-          <AccordionItem value="review" className="border-b border-line">
+          <AccordionItem value="review" id="summary-review" className="border-b border-line">
             <AccordionHeader>
               <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
                 <span className="flex items-center gap-2">
@@ -301,10 +362,19 @@ export function ProjectSummary({
                   </p>
                 ) : (
                   <ul className="grid gap-3">
-                    {warnings.map(warning => (
-                      <li key={warning} className="flex items-start gap-3 rounded-control border border-line bg-surface-muted p-4 text-sm leading-5 text-ink-soft">
-                        <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning-ink" />
-                        <span>{warning}</span>
+                    {issues.map(issue => (
+                      <li key={`${issue.code}|${issue.subject ?? ''}`} className="flex flex-wrap items-start gap-3 rounded-control border border-line bg-surface-muted p-4">
+                        <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" style={{ color: SEVERITY_MARK[issue.severity] }} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm leading-5 text-ink-soft">
+                            {issue.subject && <span className="font-semibold text-ink">{issue.subject}: </span>}
+                            {issue.message}
+                          </p>
+                          <p className="mt-1 text-xs text-ink-faint">{issue.source}</p>
+                        </div>
+                        <Button type="button" variant="ghost" size="sm" className="h-auto gap-1.5 px-0 text-xs font-semibold text-brand-ink hover:text-ink" onClick={() => onNavigateTab(issue.targetTab)}>
+                          Ir a {TAB_LABEL[issue.targetTab] ?? issue.targetTab}
+                        </Button>
                       </li>
                     ))}
                   </ul>

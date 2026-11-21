@@ -74,7 +74,7 @@ test('the tab bar keeps each module accent and moves the active state, not just 
 
   // Cada módulo conserva su acento en el punto que lo identifica.
   for (const token of ['brand-mark', 'tab-lga', 'tab-di']) {
-    assert.ok(calc.includes(`tab-dot size-1.5 shrink-0 rounded-full bg-${token}`), `tab dot uses ${token}`)
+    assert.ok(calc.includes(`dot: 'bg-${token}'`), `tab dot uses ${token}`)
   }
 
   // La barra reasigna el acento del indicador según el módulo activo.

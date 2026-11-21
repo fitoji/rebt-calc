@@ -5,7 +5,7 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Check, ChevronRight, Download, FolderOpen, Info, Plus, RotateCcw, Trash2, Building2, X, Table2, SlidersHorizontal, FileText, FileJson, FileCode2, FileType, HelpCircle, ClipboardCheck, Moon, Sun, TriangleAlert } from 'lucide-react'
+import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, X, Table2, SlidersHorizontal, FileText, FileJson, FileCode2, FileType, HelpCircle, ClipboardCheck, Moon, Sun, TriangleAlert } from 'lucide-react'
 import { getSimultaneityCoefficient } from '../lib/simultaneity.mjs'
 import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/normative-tables.mjs'
 import { METHODS } from '../lib/cable-tables.mjs'
@@ -61,7 +61,10 @@ import { RailResult, type RailDwellingSummary, type RailLineSummary, type RailSe
 import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.mjs'
 import { classifyDocumentation, documentKindLabel } from '../lib/project-documentation.mjs'
 import { formatGroupComparison } from '../lib/documentation-format.mjs'
-import { collectProjectWarnings } from '../lib/project-warnings.mjs'
+import { collectProjectIssues } from '../lib/project-warnings.mjs'
+import { normalizeTabOrder, orderVisibleTabs, TAB_ORDER_STORAGE_KEY } from '../lib/tab-order.mjs'
+import { useTabReorder } from '@/components/use-tab-reorder'
+import { cn } from '@/lib/utils'
 import { flushSync } from 'react-dom'
 
 /*
@@ -251,6 +254,15 @@ const INSTALLATION_LABELS: Record<string, string> = {
 // Datos administrativos cierra la barra: son datos del proyecto, no de un cálculo.
 const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos'] as const
 type TabValue = (typeof TAB_ORDER)[number]
+const TAB_META: Record<TabValue, { label: string; dot: string }> = {
+  resumen: { label: 'Resumen', dot: 'bg-brand-mark' },
+  cargas: { label: 'Previsión de cargas', dot: 'bg-brand-mark' },
+  lga: { label: 'LGA', dot: 'bg-tab-lga' },
+  di: { label: 'DI', dot: 'bg-tab-di' },
+  interiores: { label: 'Cuadros', dot: 'bg-tab-di' },
+  esquema: { label: 'Esquema', dot: 'bg-tab-esquema' },
+  administrativos: { label: 'Administrativos', dot: 'bg-brand-mark' },
+}
 const IRVE_OPTION_LABELS = ['Todas las plazas · sin SPL', 'Todas las plazas · con SPL', 'Mínimo 10 % de plazas']
 
 /**
@@ -302,6 +314,9 @@ export function LoadCalculator() {
   // campo «Tipo de conductor» del ELEC-3. Por defecto se instala H07V-K.
   const [interiorConductor, setInteriorConductor] = useState<InteriorConductor>(DEFAULT_INTERIOR_CONDUCTOR)
   const [activeTab, setActiveTab] = useState<TabValue>('cargas')
+  const [tabOrder, setTabOrder] = useState<string[]>(() => normalizeTabOrder([]))
+  const [tabOrderLoaded, setTabOrderLoaded] = useState(false)
+  const tabListRef = useRef<HTMLDivElement>(null)
   const [meterCenter, setMeterCenter] = useState<MeterCenterState>({ ...DEFAULT_METER_CENTER })
   // Los datos de documentación viajan con la previsión: no son cargas del edificio.
   const [documentation, setDocumentation] = useState<Documentation>(() => ({ ...DEFAULT_DOCUMENTATION }))
@@ -359,6 +374,21 @@ export function LoadCalculator() {
   // visita nunca se encuentra la calculadora en ceros. «Limpiar» deja una marca para
   // que ese vaciado deliberado sobreviva a la recarga.
   const reset = () => { setClearedProjectMark(window.localStorage, false); setHousing(initialHousing); setLocals(exampleLocals); setGarages(exampleGarages); setElevators([{ name: 'Ascensor 1', ita: 'ITA-1', power: itaPowerW('ITA-1'), unit: 'W' }]); setMotors([{ name: 'Motor 1', power: 1, unit: 'CV' }]); setOtherLoads([]); setLighting(exampleLighting); setMeterCenter({ ...DEFAULT_METER_CENTER }); setLga(current => ({ ...current, maxDropPercent: 0.5, sectionOverride: 0 })); setDi(current => ({ ...current, maxDropPercent: 1, sectionOverride: 0 })); setParking(30); setIrveOption(3); setInteriorConductor(DEFAULT_INTERIOR_CONDUCTOR); setDerivations([]); setLgaPowerMode('auto') }
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(TAB_ORDER_STORAGE_KEY)
+      if (saved) setTabOrder(normalizeTabOrder(JSON.parse(saved)))
+    } catch { /* un storage malformado no debe romper la barra */ }
+    // Marca que ya se leyó: guardar antes sobrescribiría el orden del usuario
+    // durante el doble montaje de StrictMode.
+    setTabOrderLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    if (!tabOrderLoaded) return
+    try { window.localStorage.setItem(TAB_ORDER_STORAGE_KEY, JSON.stringify(tabOrder)) } catch { /* storage can be unavailable */ }
+  }, [tabOrder, tabOrderLoaded])
 
   useEffect(() => {
     let stored: string | null = null
@@ -1260,6 +1290,21 @@ export function LoadCalculator() {
     doc.save(`memoria-tecnica-prevision-cargas-${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 
+  // La barra y su hook se calculan antes del return temprano: React no puede
+  // cambiar el número de hooks entre el render de carga y el render final.
+  const visibleTabs = computeVisibleTabs({
+    homes: result.homes,
+    hasDerivations: derivations.length > 0,
+    cuadrosStarted: cuadrosHasEdits(derivations),
+  })
+  const orderedVisibleTabs = orderVisibleTabs(visibleTabs, tabOrder)
+  const { getTabProps, getGripProps, status: reorderStatus } = useTabReorder({
+    order: tabOrder,
+    visibleTabs: orderedVisibleTabs,
+    onOrderChange: setTabOrder,
+    listRef: tabListRef,
+  })
+
   if (!storageLoaded) {
     return <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" aria-busy="true"><ModeBackdrop /><div className="mx-auto max-w-7xl px-5 py-10 text-sm text-ink-faint" role="status">Cargando datos guardados…</div></main>
   }
@@ -1309,23 +1354,19 @@ export function LoadCalculator() {
     })
     .filter((row): row is { label: string; value: string } => row != null)
 
-  // El resumen no recalcula nada: recoge los avisos que ya emitieron los módulos.
-  const allWarnings = collectProjectWarnings({
-    projectWarnings: project.summary.warnings,
-    housingWarnings: nonConformingHousing.map(({ index, warning }) => `Vivienda ${index + 1}: ${warning.description}`),
-    meterProblems: meterEvaluation.problems,
-    lineProblems: [
-      ...lgaResult.problems,
-      ...diResult.problems,
-      ...calculatedDerivations.flatMap(derivation => derivation.result.problems ?? []),
+  // El resumen no recalcula nada: recoge los avisos estructurados que ya emitieron
+  // los módulos. El código de regla, no el texto, decide cuáles se repiten.
+  const allIssues = collectProjectIssues({
+    projectIssues: project.summary.issues,
+    housingIssues: nonConformingHousing.map(({ index, warning }) => ({ ...warning, subject: `Vivienda ${index + 1}` })),
+    meterIssues: meterEvaluation.issues,
+    lineIssues: [
+      ...lgaResult.issues,
+      ...diResult.issues,
+      ...calculatedDerivations.flatMap(derivation => derivation.result.issues?.map(lineIssue => ({ ...lineIssue, subject: derivation.label })) ?? []),
     ],
   })
 
-  const visibleTabs = computeVisibleTabs({
-    homes: result.homes,
-    hasDerivations: derivations.length > 0,
-    cuadrosStarted: cuadrosHasEdits(derivations),
-  })
   // Valor de la barra: incluye Datos administrativos, que no calcula nada.
   const activeTabValue = resolveActiveTab(activeTab, visibleTabs) as TabValue
   // El rail no tiene tarjeta administrativa ni de resumen (components/rail-result.tsx
@@ -1413,28 +1454,24 @@ export function LoadCalculator() {
           </DialogContent>
         </Dialog>
         <Tabs value={activeTabValue} onValueChange={value => setActiveTab(value as TabValue)} className="gap-6">
-          <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
-            <TabsIndicator />
-            <TabsTrigger value="resumen" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-brand-mark" />Resumen</TabsTrigger>
-            <TabsTrigger value="cargas" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-brand-mark" />Previsión de cargas</TabsTrigger>
-            {visibleTabs.includes('lga') && (
-              <TabsTrigger value="lga" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-tab-lga" />LGA</TabsTrigger>
-            )}
-            {visibleTabs.includes('di') && (
-              <TabsTrigger value="di" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-tab-di" />DI</TabsTrigger>
-            )}
-            {visibleTabs.includes('interiores') && (
-              <TabsTrigger value="interiores" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-tab-di" />Cuadros</TabsTrigger>
-            )}
-            {visibleTabs.includes('esquema') && (
-              <TabsTrigger value="esquema" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-tab-esquema" />Esquema</TabsTrigger>
-            )}
-            {/* Datos administrativos es del proyecto, no de un cálculo:
-                computeVisibleTabs la deja visible desde el primer momento. */}
-            {visibleTabs.includes('administrativos') && (
-              <TabsTrigger value="administrativos" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-brand-mark" />Administrativos</TabsTrigger>
-            )}
-          </TabsList>
+          <div ref={tabListRef} className="max-w-full">
+            <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
+              <TabsIndicator />
+              {orderedVisibleTabs.map(tab => (
+                <TabsTrigger
+                  key={tab}
+                  value={tab}
+                  {...getTabProps(tab)}
+                  className="tab-trigger relative z-10 h-auto flex-none gap-1.5 whitespace-nowrap rounded-tab px-2 py-1.5 text-center text-xs font-semibold sm:px-2.5 sm:text-sm"
+                >
+                  <span aria-hidden="true" {...getGripProps(tab)} className="tab-grip shrink-0"><GripVertical className="size-3.5" /></span>
+                  <span aria-hidden="true" className={cn('tab-dot size-1.5 shrink-0 rounded-full', TAB_META[tab as TabValue].dot)} />
+                  {TAB_META[tab as TabValue].label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          <p role="status" className="sr-only">{reorderStatus}</p>
           <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0">
           <TabsContent value="resumen" className="tab-panel">
@@ -1462,7 +1499,8 @@ export function LoadCalculator() {
                 drop: derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`,
                 protection: !derivation.protectionA ? '—' : `${fmt(derivation.protectionA)} A`,
               }))}
-              warnings={allWarnings}
+              issues={allIssues}
+              onNavigateTab={tab => setActiveTab(tab as TabValue)}
               documentKind={DOCUMENT_KIND}
               documentReason={documentationClassification.decidingGroups.length > 0
                 ? documentationClassification.groups.find(group => group.id === documentationClassification.decidingGroups[0])?.title ?? null

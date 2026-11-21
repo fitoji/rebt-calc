@@ -91,11 +91,12 @@ test('la calculadora deriva las pestañas visibles y resuelve la activa', () => 
 
 // Pines de marcado: los triggers condicionados conservan su literal (los tests
 // existentes de marcado lo exigen) y no se deshabilitan, se omiten.
-test('las pestañas condicionadas conservan el trigger literal y nunca se deshabilitan', () => {
+test('las pestañas condicionadas siguen saliendo de computeVisibleTabs y nunca se deshabilitan', () => {
   for (const tab of ['lga', 'di', 'interiores', 'esquema']) {
-    assert.match(calc, new RegExp(`visibleTabs\\.includes\\('${tab}'\\)`))
-    assert.doesNotMatch(calc, new RegExp(`<TabsTrigger value="${tab}" disabled=`))
+    assert.match(calc, new RegExp(`${tab}: \\{ label:`))
+    assert.doesNotMatch(calc, /<TabsTrigger[^>]*disabled=/)
   }
+  assert.match(calc, /orderedVisibleTabs = orderVisibleTabs\(visibleTabs, tabOrder\)/)
 })
 
 // El resumen es del proyecto, no de un cálculo: está en todas las combinaciones.

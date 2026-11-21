@@ -17,7 +17,7 @@ test('the three calculation modules are reachable through tabs', () => {
   }
   assert.match(calc, /from '@\/components\/ui\/tabs'/, 'calculator imports the shadcn tabs')
   for (const value of ['cargas', 'lga', 'di']) {
-    assert.ok(calc.includes(`<TabsTrigger value="${value}"`), `tab trigger ${value} present`)
+    assert.ok(calc.includes(`${value}: { label:`), `tab ${value} present in the bar metadata`)
     assert.ok(calc.includes(`<TabsContent value="${value}"`), `tab panel ${value} present`)
   }
   assert.ok(calc.includes('<LgaPanel '), 'LGA panel rendered')

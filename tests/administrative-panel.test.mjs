@@ -23,23 +23,21 @@ const calc = read('components/load-calculator.tsx')
 const panel = read('components/administrative-panel.tsx')
 const storage = read('lib/calculator-storage.mjs')
 
-const triggerAt = value => calc.indexOf(`<TabsTrigger value="${value}"`)
 const contentAt = value => calc.indexOf(`<TabsContent value="${value}"`)
 
 test('S2: el tab «Administrativos» existe, se llama así y no se deshabilita', () => {
-  const tag = calc.slice(triggerAt('administrativos'), calc.indexOf('</TabsTrigger>', triggerAt('administrativos')))
-  assert.ok(triggerAt('administrativos') > 0, 'the Administrativos trigger exists')
-  assert.match(tag, /Administrativos/, 'the tab is labelled Administrativos')
-  assert.doesNotMatch(calc, /<TabsTrigger value="administrativos" disabled=/, 'the tab is always reachable')
+  assert.match(calc, /administrativos: \{ label: 'Administrativos'/, 'the tab is labelled Administrativos')
+  assert.match(calc, /orderedVisibleTabs\.map\(tab =>/, 'the bar renders one trigger per visible tab')
+  assert.doesNotMatch(calc, /<TabsTrigger[^>]*disabled=/, 'the tabs are always reachable')
 })
 
-test('S2: el tab va después de los tabs de cálculo, en la barra y en el panel', () => {
+test('S2: el tab cierra la barra por defecto y su panel va al final', () => {
   const tabsListEnd = calc.indexOf('</TabsList>')
   assert.ok(tabsListEnd > 0)
-  assert.ok(triggerAt('administrativos') < tabsListEnd, 'el trigger vive dentro de la barra de tabs')
+  assert.ok(calc.indexOf('orderedVisibleTabs.map') < tabsListEnd, 'la barra renderiza los triggers')
 
   for (const calculationTab of ['cargas', 'lga', 'di', 'interiores', 'esquema']) {
-    assert.ok(triggerAt(calculationTab) < triggerAt('administrativos'), `Administrativos va después de ${calculationTab}`)
+    assert.ok(TAB_ORDER.indexOf(calculationTab) < TAB_ORDER.indexOf('administrativos'), `Administrativos va después de ${calculationTab}`)
     assert.ok(contentAt(calculationTab) < contentAt('administrativos'), `el panel de Administrativos va después del de ${calculationTab}`)
   }
   assert.ok(contentAt('administrativos') > 0, 'the tab body is rendered')
@@ -54,7 +52,7 @@ test('S2: Administrativos es del proyecto, no de un cálculo, y se ve siempre', 
   assert.equal(TAB_ORDER.at(-1), 'administrativos', 'cierra la barra, después de los tabs de cálculo')
   // El panel usa la misma lista que la barra: una sola fuente para el orden y
   // para la navegación con teclado que resuelve el componente de tabs.
-  assert.match(calc, /visibleTabs\.includes\('administrativos'\)/)
+  assert.match(calc, /orderedVisibleTabs = orderVisibleTabs\(visibleTabs, tabOrder\)/)
 })
 
 test('T3: el panel monta los dos grupos, cada uno con su título', () => {
