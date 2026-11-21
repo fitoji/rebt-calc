@@ -528,6 +528,7 @@ test('el PDF y la descarga usan el titular derivado, no un texto fijo', () => {
 // (React #310). El veredicto se calcula sin hook, a propósito.
 test('el veredicto no se envuelve en useMemo después del return de carga', () => {
   const calc = read('components/load-calculator.tsx')
-  assert.match(calc, /const documentKind = classifyDocumentation\(\{/, 'el veredicto se calcula directo')
+  assert.match(calc, /const documentationClassification = classifyDocumentation\(\{/, 'la clasificación se calcula directo')
+  assert.match(calc, /const documentKind = documentationClassification\.verdict/, 'el veredicto sale de esa clasificación')
   assert.doesNotMatch(calc, /const documentKind = useMemo/, 'nada de hooks después del return temprano')
 })

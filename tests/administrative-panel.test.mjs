@@ -159,11 +159,11 @@ test('T3: los dos ids nuevos son los únicos que el panel agrega a ProjectInfo',
   }
 })
 
-test('el rail conserva su tarjeta: Administrativos no calcula nada', () => {
-  // `RailTab` (components/rail-result.tsx) no tiene tarjeta administrativa y ese
-  // archivo no es superficie de este corte, así que el rail sigue resumiendo la
-  // previsión de cargas mientras se editan los datos del proyecto.
+test('el rail conserva su tarjeta: Administrativos y Resumen no calculan nada', () => {
+  // `RailTab` (components/rail-result.tsx) no tiene tarjeta administrativa ni de
+  // resumen y ese archivo no es superficie de este corte, así que el rail sigue
+  // resumiendo la previsión de cargas en esas dos pestañas.
   assert.match(calc, /tab=\{effectiveActiveTab\}/, 'the rail keeps receiving the tab it knows')
-  assert.match(calc, /'administrativos' \? 'cargas' : activeTabValue/, 'la pestaña administrativa cae en la previsión')
-  assert.match(calc, /<Tabs value=\{activeTabValue\}/, 'la barra sí navega a la pestaña administrativa')
+  assert.match(calc, /'administrativos' \|\| activeTabValue === 'resumen' \? 'cargas' : activeTabValue/, 'administrativos y resumen caen en la previsión')
+  assert.match(calc, /<Tabs value=\{activeTabValue\}/, 'la barra sí navega a esas pestañas')
 })

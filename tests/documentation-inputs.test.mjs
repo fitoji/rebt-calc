@@ -275,7 +275,7 @@ test('S6: la card de documentación solo conserva la instalación temporal', () 
 test('S6: los nueve criterios siguen llegando al clasificador', () => {
   const start = calc.indexOf('classifyDocumentation({')
   assert.notEqual(start, -1, 'la previsión clasifica su documentación')
-  const end = calc.indexOf('}).verdict', start)
+  const end = calc.indexOf('\n  })', start)
   assert.notEqual(end, -1, 'la llamada al clasificador se cierra')
   assert.match(calc.slice(start, end), /\bdocumentation,/, 'el clasificador recibe el bloque completo, viva donde viva cada interruptor')
   assert.match(calc, /saveDocumentationSnapshot\(window\.localStorage, \{[\s\S]*?\n\s*\}\)/, 'la instantánea de /requisitos se sigue guardando')
@@ -284,7 +284,7 @@ test('S6: los nueve criterios siguen llegando al clasificador', () => {
 test('S6: la elevación sale de la previsión, no de una casilla', () => {
   const start = calc.indexOf('classifyDocumentation({')
   assert.notEqual(start, -1, 'la previsión clasifica su documentación')
-  const end = calc.indexOf('}).verdict', start)
+  const end = calc.indexOf('\n  })', start)
   assert.notEqual(end, -1, 'la llamada al clasificador se cierra')
   assert.match(
     calc.slice(start, end),

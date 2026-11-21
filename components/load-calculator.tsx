@@ -32,6 +32,7 @@ import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from 
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
+import { ProjectSummary } from '@/components/project-summary'
 import { nextTheme, resolveInitialTheme, THEME_STORAGE_KEY, toggleLabel, type Theme } from '../lib/theme.mjs'
 import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationMode } from '../lib/explanation-mode.mjs'
 import { PDF_COLORS } from '../lib/pdf-theme.mjs'
@@ -237,7 +238,7 @@ const housingPowerItems = (level: HousingRow['level'], current: number, unit: 'W
   const items: ChoiceItem[] = steps.map(watts => ({ value: String(watts), label: formatPower(watts, unit) }))
   return steps.includes(current) ? items : [...items, { value: String(current), label: formatPower(current, unit) }]
 }
-const NORM_BY_TAB: Record<'cargas' | 'lga' | 'di' | 'interiores' | 'esquema' | 'administrativos', string> = { cargas: 'ITC-BT-10', lga: 'ITC-BT-14', di: 'ITC-BT-15', interiores: 'ITC-BT-25 / 19', esquema: 'ITC-BT-14 / 15 / 25', administrativos: 'ITC-BT-03' }
+const NORM_BY_TAB: Record<'resumen' | 'cargas' | 'lga' | 'di' | 'interiores' | 'esquema' | 'administrativos', string> = { resumen: 'ITC-BT-10 / 14 / 15', cargas: 'ITC-BT-10', lga: 'ITC-BT-14', di: 'ITC-BT-15', interiores: 'ITC-BT-25 / 19', esquema: 'ITC-BT-14 / 15 / 25', administrativos: 'ITC-BT-03' }
 const roomLabel = (type: string) => ROOM_LABELS[type as keyof typeof ROOM_LABELS] ?? type
 const INSTALLATION_LABELS: Record<string, string> = {
   centralized: 'Contadores totalmente centralizados',
@@ -246,7 +247,7 @@ const INSTALLATION_LABELS: Record<string, string> = {
 }
 // Orden de los módulos: decide hacia dónde entra el panel al cambiar de pestaña.
 // Datos administrativos cierra la barra: son datos del proyecto, no de un cálculo.
-const TAB_ORDER = ['cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos'] as const
+const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos'] as const
 type TabValue = (typeof TAB_ORDER)[number]
 const IRVE_OPTION_LABELS = ['Todas las plazas · sin SPL', 'Todas las plazas · con SPL', 'Mínimo 10 % de plazas']
 
@@ -1269,7 +1270,9 @@ export function LoadCalculator() {
   // o memoria técnica de diseño son documentos distintos y no se intercambian.
   // Se calcula sin hook: el componente tiene un return temprano de carga y un
   // useMemo después de ese return cambia el número de hooks entre renders.
-  const documentKind = classifyDocumentation({
+  // Se conserva la clasificación completa: el resumen necesita el grupo que
+  // decide, no sólo el veredicto que imprime el PDF.
+  const documentationClassification = classifyDocumentation({
     totalW: result.total,
     homes: result.homes,
     localPowers: result.localPowers,
@@ -1280,7 +1283,8 @@ export function LoadCalculator() {
     cgpCount: Math.max(1, meterCenter.concentrations ?? 1),
     hasLiftingMachines: elevators.length > 0 || motors.length > 0,
     documentation,
-  }).verdict
+  })
+  const documentKind = documentationClassification.verdict
   const DOCUMENT_KIND = documentKindLabel(documentKind)
 
   const visibleTabs = computeVisibleTabs({
@@ -1290,10 +1294,10 @@ export function LoadCalculator() {
   })
   // Valor de la barra: incluye Datos administrativos, que no calcula nada.
   const activeTabValue = resolveActiveTab(activeTab, visibleTabs) as TabValue
-  // El rail no tiene tarjeta administrativa (components/rail-result.tsx no es
-  // superficie de este corte): mientras se editan los datos del proyecto, su
-  // tarjeta sigue resumiendo la previsión de cargas.
-  const effectiveActiveTab: Exclude<TabValue, 'administrativos'> = activeTabValue === 'administrativos' ? 'cargas' : activeTabValue
+  // El rail no tiene tarjeta administrativa ni de resumen (components/rail-result.tsx
+  // no es superficie de este corte): en esas pestañas su tarjeta sigue resumiendo
+  // la previsión de cargas.
+  const effectiveActiveTab: Exclude<TabValue, 'administrativos' | 'resumen'> = activeTabValue === 'administrativos' || activeTabValue === 'resumen' ? 'cargas' : activeTabValue
 
   return (
     <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode}>
@@ -1375,8 +1379,9 @@ export function LoadCalculator() {
           </DialogContent>
         </Dialog>
         <Tabs value={activeTabValue} onValueChange={value => setActiveTab(value as TabValue)} className="gap-6">
-          <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
+          <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
             <TabsIndicator />
+            <TabsTrigger value="resumen" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-brand-mark" />Resumen</TabsTrigger>
             <TabsTrigger value="cargas" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-brand-mark" />Previsión de cargas</TabsTrigger>
             {visibleTabs.includes('lga') && (
               <TabsTrigger value="lga" className="tab-trigger relative z-10 h-auto flex-none gap-2 whitespace-nowrap rounded-tab px-3 py-1.5 text-center text-xs font-semibold sm:px-4 sm:text-sm"><span aria-hidden="true" className="tab-dot size-1.5 shrink-0 rounded-full bg-tab-lga" />LGA</TabsTrigger>
@@ -1398,6 +1403,39 @@ export function LoadCalculator() {
           </TabsList>
           <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0">
+          <TabsContent value="resumen" className="tab-panel">
+            <ProjectSummary
+              projectTitle={projectInfo.titularName?.trim() || projectInfo.workAddress?.trim() || 'Proyecto de ejemplo'}
+              power={power}
+              totalW={result.total}
+              loads={[
+                { code: 'P1', label: 'Viviendas', watts: result.p1, color: 'var(--kind-dwelling)' },
+                { code: 'P2', label: 'Servicios', watts: result.p2, color: 'var(--kind-common)' },
+                { code: 'P3', label: 'Locales', watts: result.p3, color: 'var(--kind-local)' },
+                { code: 'P4 + P5', label: 'Otros', watts: result.p4 + result.p5, color: 'var(--kind-garage)' },
+              ]}
+              cs={result.cs}
+              hasLga={installationType !== 'single-user'}
+              lgaSectionText={lgaPrintedSection == null ? '—' : `${fmt(lgaPrintedSection)} mm²`}
+              lgaLengthM={lga.lengthM}
+              lgaDropText={lgaResult.dropPercent == null ? '—' : `${fmt(lgaResult.dropPercent, 2)} %`}
+              derivationCount={project.summary.derivationCount}
+              derivations={calculatedDerivations.slice(0, 4).map(derivation => ({
+                label: derivation.label,
+                section: (derivation.result.effectiveSection ?? derivation.result.finalSection) == null
+                  ? '—'
+                  : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`,
+                drop: derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`,
+                protection: !derivation.protectionA ? '—' : `${fmt(derivation.protectionA)} A`,
+              }))}
+              warnings={project.summary.warnings}
+              documentKind={DOCUMENT_KIND}
+              documentReason={documentationClassification.decidingGroups.length > 0
+                ? documentationClassification.groups.find(group => group.id === documentationClassification.decidingGroups[0])?.title ?? null
+                : null}
+              onGenerateDerivations={generateDerivations}
+            />
+          </TabsContent>
           <TabsContent value="cargas" className="tab-panel">
         {/* En móvil el desglose queda al final de la página: esta barra mantiene el
             total a la vista mientras se editan los bloques de la previsión. Es sticky
