@@ -80,6 +80,12 @@ const TOGGLES: ReadonlyArray<{ key: ToggleKey; label: string; hint: string }> = 
   },
 ]
 
+/** Los once rótulos, para vistas de sólo lectura como el resumen del proyecto. */
+export const DOCUMENTATION_CRITERIA: ReadonlyArray<{ key: keyof Documentation; label: string }> = [
+  ...POWER_FIELDS.map(({ key, label }) => ({ key, label })),
+  ...TOGGLES.map(({ key, label }) => ({ key, label })),
+]
+
 /**
  * Reparto de los nueve criterios y de las dos potencias: cada dato se lee donde
  * se decide el bloque que lo provoca, y solo lo que no depende de ningún bloque

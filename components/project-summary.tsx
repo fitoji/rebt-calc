@@ -16,6 +16,8 @@ import { cn } from '@/lib/utils'
 
 export type SummaryLoad = { code: string; label: string; watts: number; color: string }
 export type SummaryDerivation = { label: string; section: string; drop: string; protection: string }
+export type SummaryDocumentationRow = { id: string; title: string; comparison: string; requiresProject: boolean; deciding: boolean }
+export type SummaryCriterion = { label: string; value: string }
 
 export type ProjectSummaryProps = {
   projectTitle: string
@@ -32,6 +34,8 @@ export type ProjectSummaryProps = {
   warnings: string[]
   documentKind: string
   documentReason: string | null
+  documentationRows: SummaryDocumentationRow[]
+  declaredCriteria: SummaryCriterion[]
   onGenerateDerivations: () => void
 }
 
@@ -53,6 +57,8 @@ export function ProjectSummary({
   warnings,
   documentKind,
   documentReason,
+  documentationRows,
+  declaredCriteria,
   onGenerateDerivations,
 }: ProjectSummaryProps) {
   const [selected, setSelected] = useState(0)
@@ -277,7 +283,7 @@ export function ProjectSummary({
             </AccordionPanel>
           </AccordionItem>
 
-          <AccordionItem value="review">
+          <AccordionItem value="review" className="border-b border-line">
             <AccordionHeader>
               <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
                 <span className="flex items-center gap-2">
@@ -307,6 +313,64 @@ export function ProjectSummary({
                   <FileText aria-hidden="true" className="size-3.5" />
                   Criterio de documento: ITC-BT-04 §3 y §4 · detalle completo en Requisitos
                 </p>
+              </div>
+            </AccordionPanel>
+          </AccordionItem>
+
+          <AccordionItem value="documentation">
+            <AccordionHeader>
+              <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
+                <span className="flex items-center gap-2">
+                  <FileText aria-hidden="true" className="size-3.5 text-brand-ink" />
+                  Documentación
+                  <span className="text-xs font-normal text-ink-faint">· {documentationRows.length} criterios aplicables</span>
+                </span>
+              </AccordionTrigger>
+            </AccordionHeader>
+            <AccordionPanel>
+              <div className="border-t border-line-soft px-5 py-5 sm:px-6">
+                <p className="mb-4 text-xs leading-5 text-ink-faint">
+                  Criterios de ITC-BT-04 §3.1 que aplican a esta instalación. El veredicto lo decide el más exigente.
+                </p>
+                {documentationRows.length === 0 ? (
+                  <p className="rounded-control bg-surface-muted p-4 text-sm text-ink-soft">Ningún criterio de documentación aplica a esta instalación.</p>
+                ) : (
+                  <ul className="grid gap-px overflow-hidden rounded-control border border-line bg-line">
+                    {documentationRows.map(row => (
+                      <li key={row.id} className="bg-paper px-4 py-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <span className="text-sm font-semibold text-ink">{row.title}</span>
+                          <span className="flex shrink-0 flex-wrap items-center gap-1.5">
+                            {row.deciding && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-ink">Decide</span>}
+                            <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', row.requiresProject ? 'bg-warning-soft text-warning-ink' : 'bg-surface-muted text-ink-faint')}>
+                              {row.requiresProject ? 'Obliga a proyecto' : 'No obliga'}
+                            </span>
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs tabular-nums text-ink-subtle">{row.comparison}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="mt-5 border-t border-line-soft pt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Declarado manualmente</p>
+                  {declaredCriteria.length === 0 ? (
+                    <p className="mt-2 text-xs text-ink-subtle">Sin criterios declarados: el veredicto sale de la previsión.</p>
+                  ) : (
+                    <ul className="mt-2 grid gap-1.5">
+                      {declaredCriteria.map(row => (
+                        <li key={row.label} className="flex items-center justify-between gap-3 text-xs">
+                          <span className="text-ink-subtle">{row.label}</span>
+                          <span className="font-semibold tabular-nums text-ink">{row.value}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <Link href="/requisitos" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  Tabla completa de grupos
+                  <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                </Link>
               </div>
             </AccordionPanel>
           </AccordionItem>

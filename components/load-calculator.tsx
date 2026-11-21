@@ -18,7 +18,7 @@ import { DEFAULT_METER_CENTER, ASSEMBLY_LABELS, CABINET_LABELS, FLOOR_LABELS, PL
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation, type Documentation } from '../lib/project-documentation.mjs'
 import { MeterCenterCard, type MeterCenterState } from '@/components/meter-center-card'
 import { TableButton } from '@/components/table-button'
-import { DocumentationPanel, DocumentationToggles } from '@/components/documentation-panel'
+import { DOCUMENTATION_CRITERIA, DocumentationPanel, DocumentationToggles } from '@/components/documentation-panel'
 import { InteriorPanel, EMPTY_INTERIOR_ADMINISTRATIVE, type InteriorAdministrative, type InteriorDwelling } from '@/components/interior-panel'
 import { InteriorAdministrativeCard } from '@/components/interior-administrative-card'
 import { AdministrativePanel, InstallerFields, ProjectDataFields } from '@/components/administrative-panel'
@@ -60,6 +60,7 @@ import { UnifilarPanel } from '@/components/unifilar-panel'
 import { RailResult, type RailDwellingSummary, type RailLineSummary, type RailSelectedDerivation } from '@/components/rail-result'
 import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.mjs'
 import { classifyDocumentation, documentKindLabel } from '../lib/project-documentation.mjs'
+import { formatGroupComparison } from '../lib/documentation-format.mjs'
 import { collectProjectWarnings } from '../lib/project-warnings.mjs'
 import { flushSync } from 'react-dom'
 
@@ -1288,6 +1289,26 @@ export function LoadCalculator() {
   const documentKind = documentationClassification.verdict
   const DOCUMENT_KIND = documentKindLabel(documentKind)
 
+  // El resumen lee la clasificación ya calculada; no vuelve a decidir umbrales.
+  const documentationRows = documentationClassification.groups
+    .filter(group => group.applies)
+    .map(group => ({
+      id: group.id,
+      title: group.title,
+      comparison: formatGroupComparison(group, powerUnit),
+      requiresProject: group.requiresProject,
+      deciding: documentationClassification.decidingGroups.includes(group.id),
+    }))
+  const declaredCriteria = DOCUMENTATION_CRITERIA
+    .map(({ key, label }) => {
+      const value = documentation[key]
+      const shown = typeof value === 'number'
+        ? (value > 0 ? power(value) : null)
+        : (value ? 'Sí' : null)
+      return shown == null ? null : { label, value: shown }
+    })
+    .filter((row): row is { label: string; value: string } => row != null)
+
   // El resumen no recalcula nada: recoge los avisos que ya emitieron los módulos.
   const allWarnings = collectProjectWarnings({
     projectWarnings: project.summary.warnings,
@@ -1446,6 +1467,8 @@ export function LoadCalculator() {
               documentReason={documentationClassification.decidingGroups.length > 0
                 ? documentationClassification.groups.find(group => group.id === documentationClassification.decidingGroups[0])?.title ?? null
                 : null}
+              documentationRows={documentationRows}
+              declaredCriteria={declaredCriteria}
               onGenerateDerivations={generateDerivations}
             />
           </TabsContent>

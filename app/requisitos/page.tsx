@@ -8,6 +8,7 @@ import { classifyDocumentation } from '@/lib/project-documentation.mjs'
 import { classifyInspection } from '@/lib/inspection.mjs'
 import { NORMATIVE_REGISTRY } from '@/lib/normative-tables.mjs'
 import { formatPower, isPowerUnit } from '@/lib/power-units.mjs'
+import { formatGroupComparison, formatGroupLimit, formatGroupValue } from '@/lib/documentation-format.mjs'
 import { BOE_REBT } from '@/components/source-note'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
@@ -27,13 +28,6 @@ const VERDICT_LABEL: Record<Verdict, string> = {
   proyecto: 'Requiere proyecto',
   'memoria-tecnica': 'Solo memoria técnica de diseño',
 }
-
-/**
- * El único dato de presentación que la tabla añade: el grupo h se mide en plazas
- * de aparcamiento, no en vatios. Todos los umbrales y criterios vienen del
- * clasificador; aquí no se decide nada.
- */
-const COUNT_LABEL: Record<string, string> = { h: 'plazas' }
 
 type PageState = {
   snapshot: Snapshot | null
@@ -66,30 +60,6 @@ function readState(): PageState {
   } catch {
     return { snapshot: null, documentation: undefined, powerUnit: 'W' }
   }
-}
-
-/** El valor de un grupo como se lee: una potencia, un recuento o su criterio. */
-function valueText(group: Group, powerUnit: 'W' | 'kW') {
-  if (!group.applies) return '—'
-  if (typeof group.value === 'string') return group.value
-  const count = COUNT_LABEL[group.id]
-  if (count != null) return `${new Intl.NumberFormat('es-ES').format(group.value)} ${count}`
-  return formatPower(group.value, powerUnit)
-}
-
-/** El límite tal como lo escribe la instrucción: en kW, o en palabras. */
-function limitText(group: Group) {
-  if (typeof group.limit === 'string') return group.limit
-  return formatPower(group.limit, group.limit >= 1000 ? 'kW' : 'W')
-}
-
-/** «6.690 W ≤ 50 kW» para un umbral, o «pública concurrencia · sin límite». */
-function comparisonText(group: Group, powerUnit: 'W' | 'kW') {
-  if (!group.applies) return 'no aplica'
-  const value = valueText(group, powerUnit)
-  const limit = limitText(group)
-  const isThreshold = typeof group.limit === 'number' && typeof group.value === 'number' && COUNT_LABEL[group.id] == null
-  return isThreshold ? `${value} ≤ ${limit}` : `${value} · ${limit}`
 }
 
 /** El valor de una fila de inspección: una potencia en vatios o su criterio. */
@@ -213,7 +183,7 @@ export default function RequisitosPage() {
                           <p className="font-semibold text-ink">{group.title}</p>
                         </div>
                         <p className="mt-2 text-sm leading-6 text-ink-subtle">
-                          <strong className="tabular-nums text-ink">{comparisonText(group, state.powerUnit)}</strong>
+                          <strong className="tabular-nums text-ink">{formatGroupComparison(group, state.powerUnit)}</strong>
                         </p>
                         <p className="mt-1 text-xs text-ink-faint">Fuente: {group.source}</p>
                       </li>
@@ -320,8 +290,8 @@ export default function RequisitosPage() {
                           <th scope="row" className="px-4 py-3 font-mono text-xs font-semibold text-ink">§3.1 {group.id}</th>
                           <td className="px-4 py-3 text-ink-subtle">{group.title}</td>
                           <td className="px-4 py-3 text-ink-subtle">{group.applies ? 'Sí' : 'No'}</td>
-                          <td className="px-4 py-3 tabular-nums text-ink">{valueText(group, state.powerUnit)}</td>
-                          <td className="px-4 py-3 text-ink-subtle">{limitText(group)}</td>
+                          <td className="px-4 py-3 tabular-nums text-ink">{formatGroupValue(group, state.powerUnit)}</td>
+                          <td className="px-4 py-3 text-ink-subtle">{formatGroupLimit(group)}</td>
                           <td className={`px-4 py-3 font-semibold ${group.requiresProject ? 'text-brand' : 'text-ink-faint'}`}>{group.requiresProject ? 'Sí' : 'No'}</td>
                         </tr>
                       ))}
