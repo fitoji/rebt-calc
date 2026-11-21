@@ -49,10 +49,11 @@ const cargas = (() => {
  * @param {string} title
  */
 function sectionBlock(code, title) {
-  const start = cargas.indexOf(`<SectionTitle code="${code}" title="${title}"`)
+  const start = cargas.indexOf(`<AccordionItem value="${code.toLowerCase()}"`)
   assert.notEqual(start, -1, `${code} sigue en la previsión`)
-  const end = cargas.indexOf('</section>', start)
+  const end = cargas.indexOf('</AccordionItem>', start)
   assert.notEqual(end, -1, `${code} se cierra`)
+  assert.ok(cargas.slice(start, end).includes(title), `${code} conserva su título`)
   return cargas.slice(start, end)
 }
 
@@ -173,7 +174,7 @@ test('S6: la exportación JSON lleva el bloque de documentación', () => {
 
 test('S6: el panel se monta al final de la previsión, después de P5', () => {
   assert.match(cargas, /<DocumentationPanel documentation=\{documentation\} onChange=\{/, 'el panel recibe el estado y su onChange')
-  const p5 = cargas.indexOf('title="Recarga de vehículos eléctricos"')
+  const p5 = cargas.indexOf('<AccordionItem value="p5"')
   assert.ok(p5 > -1, 'P5 sigue en la previsión')
   assert.ok(cargas.indexOf('<DocumentationPanel') > p5, 'el panel de documentación va después de P5')
 })

@@ -75,7 +75,12 @@ test('section headings carry their normative block code instead of eyebrows', ()
   // código va dentro de la línea del título, como un sello, no en un rótulo encima.
   assert.ok(calc.includes('rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink'), 'the code sits inline with the heading')
   for (const [code, title] of [['P1', 'Viviendas'], ['P2', 'Servicios generales'], ['P3', 'Locales, oficinas e industrias'], ['P4', 'Garajes'], ['P5', 'Recarga de vehículos eléctricos']]) {
-    assert.ok(calc.includes(`<SectionTitle code="${code}" title="${title}"`), `${code} labels its block`)
+    if (code === 'P1') {
+      assert.ok(calc.includes(`<SectionTitle code="P1" title="Viviendas"`), 'P1 labels its block')
+      continue
+    }
+    assert.ok(calc.includes(`<AccordionItem value="${code.toLowerCase()}"`), `${code} is an accordion block`)
+    assert.ok(calc.includes(title), `${code} labels its block`)
   }
   const firstSectionTitle = calc.indexOf('<SectionTitle code="P1" title="Viviendas"')
   assert.ok(firstSectionTitle > 0, 'section title present')
