@@ -66,7 +66,7 @@ export function ProjectSummary({
     {
       label: 'Revisión',
       value: `${pending} ${pending === 1 ? 'aviso' : 'avisos'}`,
-      note: pending === 0 ? 'Sin avisos de coordinación' : 'Coordinación LGA/DI',
+      note: pending === 0 ? 'Sin avisos pendientes' : 'De todos los módulos',
       mark: pending === 0 ? 'var(--tab-lga)' : 'var(--warning-mark)',
     },
   ]
@@ -291,7 +291,7 @@ export function ProjectSummary({
               <div className="border-t border-line-soft px-5 py-5 sm:px-6">
                 {pending === 0 ? (
                   <p className="rounded-control bg-brand-soft p-4 text-sm text-brand-ink">
-                    No hay avisos de coordinación entre la LGA y las derivaciones. Los avisos propios de cada módulo se muestran en su pestaña.
+                    No hay avisos pendientes. Se recogen aquí los avisos de previsión, contadores, LGA y derivaciones.
                   </p>
                 ) : (
                   <ul className="grid gap-3">

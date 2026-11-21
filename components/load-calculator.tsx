@@ -60,6 +60,7 @@ import { UnifilarPanel } from '@/components/unifilar-panel'
 import { RailResult, type RailDwellingSummary, type RailLineSummary, type RailSelectedDerivation } from '@/components/rail-result'
 import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.mjs'
 import { classifyDocumentation, documentKindLabel } from '../lib/project-documentation.mjs'
+import { collectProjectWarnings } from '../lib/project-warnings.mjs'
 import { flushSync } from 'react-dom'
 
 /*
@@ -1287,6 +1288,18 @@ export function LoadCalculator() {
   const documentKind = documentationClassification.verdict
   const DOCUMENT_KIND = documentKindLabel(documentKind)
 
+  // El resumen no recalcula nada: recoge los avisos que ya emitieron los módulos.
+  const allWarnings = collectProjectWarnings({
+    projectWarnings: project.summary.warnings,
+    housingWarnings: nonConformingHousing.map(({ index, warning }) => `Vivienda ${index + 1}: ${warning.description}`),
+    meterProblems: meterEvaluation.problems,
+    lineProblems: [
+      ...lgaResult.problems,
+      ...diResult.problems,
+      ...calculatedDerivations.flatMap(derivation => derivation.result.problems ?? []),
+    ],
+  })
+
   const visibleTabs = computeVisibleTabs({
     homes: result.homes,
     hasDerivations: derivations.length > 0,
@@ -1428,7 +1441,7 @@ export function LoadCalculator() {
                 drop: derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`,
                 protection: !derivation.protectionA ? '—' : `${fmt(derivation.protectionA)} A`,
               }))}
-              warnings={project.summary.warnings}
+              warnings={allWarnings}
               documentKind={DOCUMENT_KIND}
               documentReason={documentationClassification.decidingGroups.length > 0
                 ? documentationClassification.groups.find(group => group.id === documentationClassification.decidingGroups[0])?.title ?? null
