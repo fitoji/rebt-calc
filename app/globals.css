@@ -993,20 +993,17 @@ html.dark[data-explanation-mode="calculation"] {
       inset 0 0 0 1px color-mix(in oklab, var(--tab-accent) 46%, transparent),
       var(--control-lift);
     transition:
-      translate var(--dur-slow) var(--ease-out),
-      width var(--dur-slow) var(--ease-out),
-      height var(--dur-slow) var(--ease-out),
-      background-color var(--dur-base) linear;
+      translate var(--dur-base) var(--ease-out),
+      background-color var(--dur-base) ease;
   }
 
   .tab-trigger {
     color: var(--ink-muted);
     transition:
-      color 160ms linear,
-      background-color 160ms linear,
-      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-      scale 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease,
+      scale var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
   }
 
   /* Asa de reorden: pequeña, discreta en reposo y visible al enfocar el tab. */
@@ -1025,10 +1022,16 @@ html.dark[data-explanation-mode="calculation"] {
       color var(--dur-fast) linear;
   }
 
-  .tab-trigger:hover .tab-grip,
   .tab-trigger:focus-visible .tab-grip {
     opacity: 1;
     color: var(--ink-muted);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tab-trigger:hover .tab-grip {
+      opacity: 1;
+      color: var(--ink-muted);
+    }
   }
 
   .tab-grip:active {
@@ -1049,17 +1052,26 @@ html.dark[data-explanation-mode="calculation"] {
     z-index: 40;
   }
 
-  .tab-trigger:hover {
-    color: var(--ink);
-    background: var(--control-hover);
-  }
-
   .tab-trigger[data-active] {
     color: var(--tab-accent-ink);
   }
 
-  .tab-trigger[data-active]:hover {
-    background: transparent;
+  /* Toda animación de hover va detrás de un puntero real: en táctil el tap
+     dispara :hover y deja el tab "pendiente" después de tocarlo. */
+  @media (hover: hover) and (pointer: fine) {
+    .tab-trigger:hover {
+      color: var(--ink);
+      background: var(--control-hover);
+    }
+
+    .tab-trigger[data-active]:hover {
+      background: transparent;
+    }
+  }
+
+  /* Respuesta al press: todo control pulsable confirma que recibió el toque. */
+  .tab-trigger:active:not([data-reorder-dragging]) {
+    scale: 0.97;
   }
 
   .tab-dot {
@@ -1253,5 +1265,22 @@ html.dark[data-explanation-mode="calculation"] {
 
   .tab-trigger[data-reorder-grabbed] {
     box-shadow: var(--control-lift), 0 0 0 1px var(--brand-line);
+  }
+
+  /* Movimiento reducido: se conserva el color y la opacidad como señal, pero
+     no se desplaza ni se escala ningún tab. El hook ya omite el FLIP. */
+  @media (prefers-reduced-motion: reduce) {
+    .tab-indicator {
+      transition: background-color 120ms linear;
+    }
+
+    .tab-trigger[data-reorder-dragging],
+    .tab-trigger[data-reorder-shift] {
+      translate: 0;
+      scale: 1;
+      transition:
+        background-color 120ms linear,
+        opacity 120ms linear;
+    }
   }
 }

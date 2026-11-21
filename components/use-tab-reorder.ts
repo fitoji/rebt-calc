@@ -59,13 +59,15 @@ export function useTabReorder({ order, visibleTabs, onOrderChange, listRef }: Re
     window.requestAnimationFrame(() => setStatus(message))
   }, [])
 
-  const commit = useCallback((next: string[]) => {
+  const commit = useCallback((next: string[], animate = true) => {
     const list = listRef.current
-    if (list) {
+    if (animate && list) {
       beforeRects.current = new Map(
         [...list.querySelectorAll<HTMLElement>('[data-tab-value]')]
           .map(element => [element.dataset.tabValue!, element.getBoundingClientRect()] as const),
       )
+    } else {
+      beforeRects.current = null
     }
     onOrderChange(next)
   }, [listRef, onOrderChange])
@@ -90,7 +92,7 @@ export function useTabReorder({ order, visibleTabs, onOrderChange, listRef }: Re
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
       animations.push(element.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-        { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        { duration: 160, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
       ).finished.catch(() => undefined))
     }
     // Base UI mide el indicador durante el render; con el FLIP en marcha esa
@@ -244,7 +246,7 @@ export function useTabReorder({ order, visibleTabs, onOrderChange, listRef }: Re
     if (event.key === 'Escape' && grabbed) {
       event.preventDefault()
       event.stopPropagation()
-      if (grabbedOrder.current) commit(grabbedOrder.current)
+      if (grabbedOrder.current) commit(grabbedOrder.current, false)
       setGrabbed(null)
       grabbedOrder.current = null
       announce('Movimiento cancelado.')
@@ -275,7 +277,7 @@ export function useTabReorder({ order, visibleTabs, onOrderChange, listRef }: Re
     const nextVisible = [...current]
     nextVisible.splice(position, 1)
     nextVisible.splice(to, 0, tab)
-    commit(reorderFullOrder(orderRef.current, nextVisible))
+    commit(reorderFullOrder(orderRef.current, nextVisible), false)
     announce(`${tab} movido a la posición ${to + 1} de ${current.length}.`)
   }, [announce, commit, grabbed])
 
