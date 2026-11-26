@@ -165,10 +165,36 @@ test('grouping raises the section when the corrected current no longer covers th
 })
 
 test('a breaker above the corrected current is reported, not hidden', () => {
-  const result = sizeLine(diInput({ protectionA: 63 }))
-  assert.equal(result.finalSection, 10)
+  const result = sizeLine(diInput({ protectionA: 63, sectionOverride: 10 }))
+  assert.equal(result.finalSection, 10, 'the user can still force the smaller section')
+  assert.equal(result.autoSection, 16, 'the recommendation is the section that does admit In')
   assert.equal(result.ok, false)
   assert.ok(result.problems.some(problem => problem.includes('supera la intensidad admisible corregida')))
+})
+
+test('a fixed breaker picks the first section that also satisfies Iz >= In', () => {
+  const result = sizeLine(diInput({ protectionA: 63 }))
+  assert.equal(result.ratedCurrent, 40)
+  assert.equal(result.autoSection, 16, '10 mm2 gives Iz 50 A, below In 63 A; 16 mm2 gives 66 A')
+  assert.equal(result.finalSection, 16)
+  assert.equal(result.protection, 63)
+  assert.ok(result.ok, `no problems expected: ${result.problems.join(' ')}`)
+})
+
+test('automatic sizing never leaves a line without a standard breaker', () => {
+  const result = sizeLine(diInput({ powerW: 15000, lengthM: 5, maxDropPercent: 5 }))
+  near(result.ratedCurrent, 65.22, 0.01, 'line current')
+  assert.equal(result.autoSection, 25, '16 mm2 gives Iz 66 A, where no series rating fits Ib 65.22 A')
+  assert.equal(result.protection, 80, '80 A sits between Ib 65.22 A and Iz 84 A of 25 mm2')
+  assert.ok(result.ok, `no problems expected: ${result.problems.join(' ')}`)
+})
+
+test('a fixed section without any standard breaker is reported, not marked valid', () => {
+  const result = sizeLine(diInput({ powerW: 15000, lengthM: 5, maxDropPercent: 5, sectionOverride: 16 }))
+  assert.equal(result.finalSection, 16)
+  assert.equal(result.protection, null)
+  assert.equal(result.ok, false)
+  assert.ok(result.problems.some(problem => problem.includes('calibre normalizado de protección')))
 })
 
 test('an impossible line says so instead of returning the largest section', () => {
