@@ -170,9 +170,9 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
                 <tbody className="divide-y divide-line">
                   {rows.map((row, index) => (
                     <tr key={String(row.id)} className="transition-colors hover:bg-surface-muted/60">
-                      <th scope="row" className="px-3 py-2 text-left font-medium text-ink">
+                      <th scope="row" title={text.rowLabels[index]} className="px-3 py-2 text-left font-medium text-ink">
                         {index === 1 && <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{text.derivacions}</span>}
-                        <span className="block truncate">{text.rowLabels[index] ?? String(row.nom ?? '—')}</span>
+                        <span className="block truncate">{String(row.nom ?? '—')}</span>
                       </th>
                       {ELEC3_COLUMNS.slice(1).map(column => (
                         <td key={column.key} className={`whitespace-nowrap px-3 py-2 ${column.numeric ? 'text-right tabular-nums' : ''} text-ink-subtle`}>

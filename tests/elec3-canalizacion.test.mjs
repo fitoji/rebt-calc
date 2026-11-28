@@ -84,6 +84,8 @@ test('la hoja 1 replica cabecera agrupada, rótulos y filas del impreso oficial'
   assert.match(preview, /rowSpan=\{2\}/, 'las columnas sueltas abarcan las dos filas de cabecera')
   assert.match(preview, /colSpan=\{group\.keys\.length\}/, 'los grupos abarcan sus columnas')
   assert.match(preview, /text\.groups\[group\.key/, 'las cabeceras salen del diccionario')
+  assert.match(preview, /String\(row\.nom/, 'el TRAM nombra el tramo: la derivación individual y cada circuito')
+  assert.match(preview, /title=\{text\.rowLabels\[index\]\}/, 'la fila del impreso (A — B, C — D…) sigue disponible al pasar el puntero')
 })
 
 test('el ELEC-3 se muestra en castellano y conserva la versión catalana', () => {
