@@ -11,7 +11,7 @@ function documentFor(overrides = {}) {
     totalKw: 5.75,
     lga: null,
     files: [
-      { nom: 'Derivación individual', potencia: 5.75, seccio: 10, intensitat: 25, conductor: 'RZ1-K' },
+      { nom: 'Derivación individual', potencia: 5.75, seccio: 10, proteccio: 10, intensitat: 25, conductor: 'RZ1-K' },
       { nom: 'C1 · Iluminación', potencia: 1.15, seccio: 1.5, proteccio: 1.5, intensitat: 10 },
       { nom: 'C2 · Tomas de uso general', potencia: 3.45, seccio: 2.5, proteccio: 2.5, intensitat: 16 },
     ],
@@ -29,24 +29,33 @@ test('las doce columnas del impreso se llenan con las doce filas de circuito, en
 
   assert.equal(sheet.circuits.length, 12, 'la plantilla tiene doce columnas')
   assert.deepEqual(sheet.circuits.map(circuit => circuit.x), ELEC2_CIRCUIT_X)
-  assert.equal(sheet.circuits[0].receptor, 'C1 · Iluminación')
-  assert.equal(sheet.circuits[1].receptor, 'C2 · Tomas de uso general')
-  assert.equal(sheet.circuits[2].receptor, null, 'sin fila no se inventa un circuito')
+  assert.equal(sheet.circuits[0].code, 'C1')
+  assert.equal(sheet.circuits[0].name, 'Iluminación')
+  assert.equal(sheet.circuits[1].name, 'Tomas de uso general')
+  assert.equal(sheet.circuits[2].code, null, 'sin fila no se inventa un circuito')
   assert.equal(sheet.circuits[0].piaA, 10, 'el PIA es la intensidad de la fila')
 })
 
-test('la sección se escribe como la guía: dos conductores por su sección más la tierra', () => {
+test('la sección se escribe como los ELEC-2 rellenos: dos conductores por su sección más la tierra', () => {
   const sheet = buildElec2Sheet(documentFor())
 
-  assert.equal(sheet.circuits[0].seccion, '2X1,5+1,5')
-  assert.equal(sheet.circuits[1].seccion, '2X2,5+2,5')
+  assert.equal(sheet.circuits[0].seccion, '2x1,5+1,5T')
+  assert.equal(sheet.circuits[1].seccion, '2x2,5+2,5T')
   assert.equal(sheet.circuits[2].seccion, null, 'sin sección la celda queda pendiente')
+})
+
+test('el tramo se parte en código y receptor: el impreso escribe el receptor solo', () => {
+  const sheet = buildElec2Sheet(documentFor())
+
+  assert.equal(sheet.circuits[0].code, 'C1')
+  assert.equal(sheet.circuits[0].name, 'Iluminación')
+  assert.equal(sheet.circuits[1].name, 'Tomas de uso general')
 })
 
 test('la derivación individual y el aparamenta salen del mismo documento', () => {
   const sheet = buildElec2Sheet(documentFor())
 
-  assert.deepEqual(sheet.di, { potenciaKw: 5.75, seccion: 10, intensidadA: 25, cable: 'RZ1-K' })
+  assert.deepEqual(sheet.di, { potenciaKw: 5.75, seccion: 10, intensidadA: 25, cable: 'RZ1-K', seccionTexto: '2x10+10T mm2' })
   assert.equal(sheet.igaA, 40)
   assert.equal(sheet.icpA, 25)
 })

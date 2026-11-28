@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { TriangleAlert, X } from 'lucide-react'
+import { Download, TriangleAlert, X } from 'lucide-react'
+import { jsPDF } from 'jspdf'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -33,7 +35,59 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
   const sheet = buildElec2Sheet(document ?? null)
   const label = dwellingLabel?.trim() || null
   const [fullSize, setFullSize] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [fontScale, setFontScale] = useState(1)
   const missingSurgeType = sheet != null && sheet.surge.present && sheet.surge.label == null
+
+  /**
+   * El PDF es la plantilla con la capa encima, rasterizada a A4.
+   *
+   * El SVG se compone en memoria: el archivo de la plantilla más el contenido de
+   * la capa, para que salga exactamente lo que se ve. No se usa `print()` porque
+   * el navegador no garantiza ni el tamaño ni la ausencia de la interfaz.
+   */
+  const downloadPdf = async () => {
+    if (sheet == null) return
+    setBusy(true)
+    try {
+      const overlay = window.document.querySelector('#elec2-sheet-layer')
+      const template = await fetch(ELEC2_MODEL_SRC).then(response => response.text())
+      const markup = overlay == null
+        ? template
+        : template.replace(/<\/svg>\s*$/, `${overlay.innerHTML}</svg>`)
+      const image = new Image()
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
+      await image.decode()
+
+      const canvas = window.document.createElement('canvas')
+      // 1,5× de la plantilla: 2442 × 3484 px ≈ 295 ppp sobre A4. Al doble, el PNG
+      // superaba lo que el navegador entrega en una sola descarga.
+      const scale = 1.6
+      canvas.width = Math.round(1628 * scale)
+      canvas.height = Math.round(2323 * scale)
+      const context = canvas.getContext('2d')
+      if (context == null) throw new Error('sin canvas')
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
+      const pageWidth = pdf.internal.pageSize.getWidth()
+      const pageHeight = pdf.internal.pageSize.getHeight()
+      const height = pageHeight
+      const width = (height * 1628) / 2323
+      // PNG y no JPEG: el JPEG submuestrea el croma y los trazos finos en color
+      // salen oscuros y con fantasma. La hoja es casi toda blanca, así que el PNG
+      // pesa poco y conserva el color exacto.
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', (pageWidth - width) / 2, 0, width, height, undefined, 'FAST')
+      pdf.save(`ELEC-2${label ? ` ${label}` : ''}.pdf`)
+    } catch (error) {
+      console.error('ELEC-2 PDF', error)
+      toast.error('No se pudo generar el PDF del esquema.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -55,6 +109,14 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
             </DialogDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={sheet == null || busy} onClick={downloadPdf}>
+              <Download className="size-3.5" aria-hidden="true" /> Descargar PDF
+            </Button>
+            <div className="flex shrink-0 items-center rounded-control border border-line">
+              <Button type="button" variant="ghost" className="h-8 rounded-r-none px-2 text-xs font-bold" aria-label="Disminuir el tamaño de las letras" disabled={fontScale <= 0.7} onClick={() => setFontScale(current => Math.round(Math.max(0.7, current - 0.1) * 10) / 10)}>A−</Button>
+              <span className="w-10 select-none text-center text-[11px] tabular-nums text-ink-muted" aria-hidden="true">{Math.round(fontScale * 100)}%</span>
+              <Button type="button" variant="ghost" className="h-8 rounded-l-none px-2 text-xs font-bold" aria-label="Aumentar el tamaño de las letras" disabled={fontScale >= 1.6} onClick={() => setFontScale(current => Math.round(Math.min(1.6, current + 0.1) * 10) / 10)}>A+</Button>
+            </div>
             <Button type="button" variant="outline" className="h-8 shrink-0 px-3 text-xs font-semibold" onClick={() => setFullSize(current => !current)}>
               {fullSize ? 'Ajustar al ancho' : 'Ver a tamaño real'}
             </Button>
@@ -79,7 +141,7 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
         <figure className="min-h-0 flex-1 overflow-auto overflow-x-hidden">
           <div className="relative w-full" style={fullSize ? { width: 1628 } : undefined}>
             <img src={ELEC2_MODEL_SRC} alt="Modelo ELEC-2: esquema unifilar del edificio" className="block h-auto w-full rounded-card border border-line bg-paper" />
-            <Elec2Sheet sheet={sheet} />
+            <Elec2Sheet sheet={sheet} fontScale={fontScale} />
           </div>
         </figure>
       </DialogContent>

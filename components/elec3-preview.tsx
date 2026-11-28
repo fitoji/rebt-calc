@@ -1,12 +1,14 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { Download, X } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ELEC3_COLUMNS, ELEC3_HEADER_GROUPS, PENDING_CELLS } from '@/lib/elec3.mjs'
 import { DEFAULT_ELEC3_LOCALE, ELEC3_TEXT } from '@/lib/elec3-i18n.mjs'
+import { buildElec3Pdf } from '@/lib/elec3-pdf.mjs'
 
 type Elec3Locale = keyof typeof ELEC3_TEXT
 
@@ -112,6 +114,16 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
     ? PENDING_CELLS.filter(pending => rows.every(row => row[pending.key] == null))
     : []
 
+  /** El PDF sale del mismo documento que la vista: no hay una segunda fuente. */
+  const downloadPdf = () => {
+    if (document == null) return
+    try {
+      buildElec3Pdf({ document, text, dwellingLabel: label }).save(`ELEC-3${label ? ` ${label}` : ''}.pdf`)
+    } catch {
+      toast.error('No se pudo generar el PDF de la memoria.')
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -131,7 +143,12 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
                 : text.dialogDescriptionNoDwelling}
             </DialogDescription>
           </div>
-          <DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar vista ELEC-3" />}><X /></DialogClose>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null} onClick={downloadPdf}>
+              <Download className="size-3.5" aria-hidden="true" /> Descargar PDF
+            </Button>
+            <DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar vista ELEC-3" />}><X /></DialogClose>
+          </div>
         </div>
 
         {rows.length === 0 ? (

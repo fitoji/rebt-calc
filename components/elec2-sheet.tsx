@@ -7,18 +7,25 @@ import { IdifPaths, PiaPaths, SurgePaths } from '@/components/elec2-symbols'
  * El modelo ELEC-2 relleno: la plantilla del impreso con los valores del proyecto
  * encima.
  *
- * La plantilla es la imagen; esta capa dibuja solo lo que el formulario pide a
- * mano —potencias, receptores, secciones, PIA, diferenciales, IGA e ICP— en el
- * mismo `viewBox` que el SVG, así que cualquier cambio de la plantilla mantiene
- * la alineación sin tocar este archivo.
+ * La plantilla es la imagen; esta capa escribe solo lo que el formulario pide a
+ * mano, en el mismo `viewBox` que el SVG. El formato sigue a los ELEC-2 rellenos
+ * de referencia: cada columna de circuito lleva su potencia, su receptor y su
+ * sección **en vertical**, y el cajetín se completa con lo que declara la app.
  *
- * Los símbolos vienen de `elec2-symbols.tsx`, trazados sobre la Guía BT-25: el
+ * Los símbolos vienen de `elec2-symbols.tsx`, trazados sobre la Guía BT-25. El
  * termomagnético se gira 90° porque en este impreso los circuitos bajan en
- * vertical, y el diferencial va horizontal, como en las figuras de la guía.
+ * vertical; el diferencial y el protector van en serie sobre el tronco, en el
+ * orden de la Figura A (ICP → IGA → sobretensiones → IDif → PIAs).
  */
 
-const INK = '#111'
 const FONT = 'Helvetica, Arial, Liberation Sans, sans-serif'
+
+// La referencia rellena a mano con tres tintas: azul para las potencias y los
+// calibres de cabecera, rojo para las secciones y los PIA, y ocre para los
+// receptores. Se conserva ese código para que la hoja se lea igual.
+const BLUE = '#1a7fb5'
+const RED = '#b3382c'
+const OCHRE = '#b8962f'
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
 
@@ -32,91 +39,84 @@ function value(input: number | null | undefined) {
   return typeof input === 'number' && Number.isFinite(input) ? number.format(input) : '—'
 }
 
-/** Parte un rótulo en líneas de `maxChars`, sin cortar palabras. */
-function wrap(text: string, maxChars: number, maxLines = 5) {
-  const words = text.split(/\s+/).filter(Boolean)
-  const lines: string[] = []
-  let line = ''
-  for (const word of words) {
-    const next = line === '' ? word : `${line} ${word}`
-    if (next.length <= maxChars || line === '') {
-      line = next
-    } else {
-      lines.push(line)
-      line = word
-    }
-    if (lines.length === maxLines) break
-  }
-  if (line !== '' && lines.length < maxLines) lines.push(line)
-  return lines
+/**
+ * Un rótulo vertical: se escribe de abajo hacia arriba, como en el impreso, con
+ * el arranque en `y` y la columna en `x`.
+ */
+function VerticalText({ x, y, size, color, children }: { x: number, y: number, size: number, color: string, children: string }) {
+  return (
+    <text x={x} y={y} fontSize={size} fill={color} transform={`rotate(-90 ${x} ${y})`}>{children}</text>
+  )
 }
 
-/** La sección de la derivación individual, con el mismo criterio que los circuitos. */
-function diSection(sheet: SheetData) {
-  if (sheet.di.seccion == null) return null
-  return `2X${number.format(sheet.di.seccion)}+${number.format(sheet.di.seccion)}`
-}
-
-export function Elec2Sheet({ sheet }: { sheet: SheetData | null }) {
+export function Elec2Sheet({ sheet, fontScale = 1 }: { sheet: SheetData | null, fontScale?: number }) {
   if (sheet == null) return null
 
-  const diDetail = [
-    sheet.di.potenciaKw == null ? null : `${value(sheet.di.potenciaKw)} kW`,
-    diSection(sheet),
-    sheet.di.intensidadA == null ? null : `In ${value(sheet.di.intensidadA)} A`,
-    sheet.di.cable,
-  ].filter(Boolean).join(' · ')
+  const size = (base: number) => Math.round(base * fontScale * 10) / 10
 
   return (
-    <svg viewBox="0 0 1628 2323" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" fill={INK} fontFamily={FONT}>
-      {sheet.circuits.map((circuit, index) => circuit.receptor == null ? null : (
+    <svg id="elec2-sheet-layer" viewBox="0 0 1628 2323" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" fontFamily={FONT}>
+      {/* La plantilla declara `stroke="#000" stroke-width="2,4"` en su raíz. Al
+          fusionar esta capa dentro de ese SVG —para el PDF— los textos heredarían
+          ese trazo y se comerían el relleno de color. El grupo lo corta. */}
+      <g stroke="none">
+      {sheet.circuits.map((circuit, index) => circuit.code == null ? null : (
         <g key={index}>
-          <text x={circuit.x + 8} y={ELEC2_BANDS.potencia.line} fontSize={16}>{value(circuit.potenciaKw)}</text>
-          {wrap(circuit.receptor, 12).map((line, lineIndex) => (
-            <text key={lineIndex} x={circuit.x + 8} y={ELEC2_BANDS.receptores.line + lineIndex * 17} fontSize={13}>{line}</text>
-          ))}
-          <text x={circuit.x + 8} y={ELEC2_BANDS.seccions.line} fontSize={14}>{circuit.seccion ?? '—'}</text>
-          <text x={circuit.x + 26} y={ELEC2_BANDS.pia.line - 24} fontSize={14}>{circuit.piaA == null ? '—' : `${value(circuit.piaA)} A`}</text>
-          <g transform={`translate(${circuit.x} 932) rotate(-90) scale(3) translate(-319.87 -155.144)`}>
+          <VerticalText x={circuit.x + 12} y={ELEC2_BANDS.potencia.bottom - 24} size={size(15)} color={BLUE}>{value(circuit.potenciaKw)}</VerticalText>
+          <VerticalText x={circuit.x + 12} y={ELEC2_BANDS.receptores.bottom - 16} size={size(13)} color={OCHRE}>{circuit.name ?? circuit.code}</VerticalText>
+          <VerticalText x={circuit.x + 12} y={ELEC2_BANDS.seccions.bottom - 8} size={size(14)} color={RED}>{circuit.seccion ?? '—'}</VerticalText>
+          <g transform={`translate(${circuit.x} ${PIA_BUS_Y - 72}) rotate(-90) scale(3) translate(-319.87 -155.144)`}>
             <PiaPaths />
           </g>
+          <VerticalText x={circuit.x + 26} y={PIA_BUS_Y - 8} size={size(13)} color={RED}>{circuit.piaA == null ? '—' : `${value(circuit.piaA)} A`}</VerticalText>
         </g>
       ))}
 
-      {/* La derivación individual: alimenta el cuadro y no es una de las doce columnas. */}
-      <text x={200} y={1236} fontSize={13} fontWeight="bold">DERIVACIÓN INDIVIDUAL</text>
-      <text x={200} y={1258} fontSize={13}>{diDetail === '' ? '—' : diDetail}</text>
-
       {sheet.differentials.map((differential, index) => (
         <g key={`dif-${index}`}>
-          <line x1={differential.x} y1={PIA_BUS_Y} x2={differential.x} y2={ELEC2_BANDS.diferencials.line} stroke={INK} strokeWidth={1.4} />
-          <g transform={`translate(${differential.x + 95} 1156) scale(2) translate(-251.3 -240.296)`}>
+          {/* En serie sobre el conductor, como la guía: el diferencial se gira 90°
+              para que su eje coincida con la línea y quede entre el protector y la
+              barra de PIAs. */}
+          <g transform={`translate(${differential.x} 1100) rotate(90) scale(1.2) translate(-251.3 -240.296)`}>
             <IdifPaths />
           </g>
-          <text x={differential.x + 6} y={1118} fontSize={13}>{differential.label ?? '—'}</text>
+          <VerticalText x={differential.x + 30} y={1140} size={size(13)} color={BLUE}>{differential.label ?? '—'}</VerticalText>
           {differential.circuits != null && (
-            <text x={differential.x + 6} y={1198} fontSize={12}>{differential.circuits}</text>
+            <VerticalText x={differential.x + 52} y={1140} size={size(11)} color={BLUE}>{differential.circuits}</VerticalText>
           )}
         </g>
       ))}
 
       {sheet.surge.present && (
         <g>
-          {/* El protector es un dispositivo en derivación: cuelga del tronco y su
-              electrodo de tierra queda al final. Como el tronco es vertical, el
-              símbolo del PDF —dibujado vertical— se gira 90°. */}
-          <g transform={`translate(${ELEC2_TRUNK_X} 1080) rotate(90) scale(1.6) translate(-171.359 -276.252)`}>
+          {/* En serie sobre la misma línea, entre el IGA y el diferencial. El eje del
+              símbolo es vertical y su borne de fase está arriba, así que se apoya en
+              el conductor sin girarlo. */}
+          <g transform={`translate(${ELEC2_TRUNK_X} 1178) scale(1.4) translate(-171.359 -276.252)`}>
             <SurgePaths />
           </g>
-          <text x={ELEC2_TRUNK_X + 14} y={1086} fontSize={12}>{sheet.surge.label ?? 'tipo sin declarar'}</text>
+          <VerticalText x={ELEC2_TRUNK_X + 34} y={1262} size={size(12)} color={BLUE}>{sheet.surge.label ?? 'tipo sin declarar'}</VerticalText>
         </g>
       )}
 
-      <text x={902} y={1348} fontSize={15}>{sheet.igaA == null ? 'IGA —' : `${value(sheet.igaA)} A`}</text>
-      <text x={882} y={1512} fontSize={15}>{sheet.icpA == null ? 'ICP —' : `${value(sheet.icpA)} A`}</text>
+      {/* El calibre del IGA va dentro de su caja, y la sección de la derivación
+          individual junto a la caja del ICP, como en los impresos rellenos. */}
+      <VerticalText x={870} y={1372} size={size(15)} color={BLUE}>{sheet.igaA == null ? '—' : value(sheet.igaA)}</VerticalText>
+      {sheet.di.seccionTexto != null && (
+        <VerticalText x={782} y={1478} size={size(12)} color={RED}>{sheet.di.seccionTexto}</VerticalText>
+      )}
 
-      {/* El tronco que une la alimentación con el cuadro, para que la lectura sea continua. */}
-      <line x1={ELEC2_TRUNK_X} y1={PIA_BUS_Y} x2={ELEC2_TRUNK_X} y2={ELEC2_BANDS.diferencials.line} stroke={INK} strokeWidth={1.4} strokeDasharray="3 6" opacity={0.5} />
+      {/* Cajetín: lo que la app declara y el impreso pide. */}
+      {sheet.header.seccionDi != null && (
+        <text x={455} y={1806} fontSize={size(13)} fill={RED} fontFamily={FONT}>{sheet.header.seccionDi}</text>
+      )}
+      {sheet.header.tensionV != null && (
+        <text x={826} y={1806} fontSize={size(13)} fill={RED} fontFamily={FONT}>{`${value(sheet.header.tensionV)}v`}</text>
+      )}
+      {sheet.header.emplazamiento != null && (
+        <text x={160} y={1902} fontSize={size(14)} fill={RED} fontFamily={FONT}>{sheet.header.emplazamiento}</text>
+      )}
+      </g>
     </svg>
   )
 }
