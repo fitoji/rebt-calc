@@ -9,7 +9,6 @@ import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
-import { Elec2PreviewDialog } from '@/components/elec2-preview'
 import { explainHousingPoints, explainInterior } from '../lib/calculation-explanations.mjs'
 import { TableButton } from '@/components/table-button'
 import { Button } from '@/components/ui/button'
@@ -237,6 +236,8 @@ export type InteriorPanelProps = {
   onChange: (id: string, patch: Partial<InteriorInputsState>) => void
   /** Abre la memoria ELEC-3 de la vivienda elegida; el panel no arma el documento. */
   onViewElec3?: (dwellingId: string) => void
+  /** Abre el esquema ELEC-2 de la vivienda elegida; el panel no arma la hoja. */
+  onViewElec2?: (dwellingId: string) => void
   /**
    * Abre «Tablas y referencias», donde ya vive la tabla A que fija el IGA. El
    * panel no posee ese diálogo: el botón de tabla sólo pide que se abra (S3, S5).
@@ -306,9 +307,8 @@ export function InteriorPanel(props: InteriorPanelProps) {
   return <InteriorPanelBody {...props} />
 }
 
-function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewElec3, onOpenTables, interiorConductor, onInteriorConductorChange, onOpenConductorTable, powerUnit, hasIrve = false, explanationMode = 'calculation', showSourceNotes = true }: InteriorPanelProps) {
+function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewElec3, onViewElec2, onOpenTables, interiorConductor, onInteriorConductorChange, onOpenConductorTable, powerUnit, hasIrve = false, explanationMode = 'calculation', showSourceNotes = true }: InteriorPanelProps) {
   const [showCircuitTable, setShowCircuitTable] = useState(false)
-  const [showElec2, setShowElec2] = useState(false)
   const [showDifferentialTypes, setShowDifferentialTypes] = useState(false)
   const [dragOverDevice, setDragOverDevice] = useState<string | null>(null)
   const dragCleanup = useRef<(() => void) | null>(null)
@@ -513,7 +513,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
               </Select>
               <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda siguiente" disabled={currentIndex >= dwellings.length - 1} onClick={() => navigate(1)}><ChevronRight aria-hidden="true" /></Button>
               {onViewElec3 && <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label={`Ver ELEC-3 de ${dwelling.label}`} onClick={() => onViewElec3(dwelling.id)}><FileText data-icon="inline-start" aria-hidden="true" /> Ver ELEC-3</Button>}
-              <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label="Ver el modelo ELEC-2 del esquema unifilar" onClick={() => setShowElec2(true)}><DraftingCompass data-icon="inline-start" aria-hidden="true" /> Ver ELEC-2</Button>
+              <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label="Ver el esquema ELEC-2 de la vivienda" onClick={() => onViewElec2?.(dwelling.id)} disabled={!onViewElec2}><DraftingCompass data-icon="inline-start" aria-hidden="true" /> Ver ELEC-2</Button>
             </div>
           </div>
         </div>
@@ -990,8 +990,6 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
         </Dialog>
 
         <DifferentialTypesDialog open={showDifferentialTypes} onOpenChange={setShowDifferentialTypes} />
-
-        <Elec2PreviewDialog open={showElec2} onOpenChange={setShowElec2} />
 
         {evaluation.problems.length > 0 && (
           <ul className="mt-4 flex flex-col gap-2 rounded-control bg-warning-soft p-3 text-xs leading-5 text-warning-ink">

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="352" viewBox="287 134 80 44" role="img" aria-labelledby="title desc">
+<title id="title">Interruptor termomagnético</title>
+<desc id="desc">Símbolo unifilar de interruptor termomagnético de 10 A del circuito de iluminación, página 6.</desc>
+<g id="simbolo" fill="none"><path d="M 324.311 143.786 L 321.582 145.955" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 321.582 145.955 L 322.780 146.598" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 324.000 147.262 L 322.780 146.598" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 324.311 143.786 L 324.000 147.262" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 321.582 145.955 L 324.311 143.786 M 324.311 143.786 L 324.000 147.262 M 324.000 147.262 L 321.582 145.955" fill="#ff0000" stroke="none" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 321.582 145.955 L 324.311 143.786 M 324.311 143.786 L 324.000 147.262 M 324.000 147.262 L 321.582 145.955" fill="none" stroke="#ff0000" stroke-width="1.000" stroke-linejoin="round"/>
+<path d="M 327.594 149.011 L 325.465 147.882" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 326.907 145.181 L 325.465 147.882" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 326.130 151.712 L 326.152 151.712" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 326.130 151.712 L 326.152 151.712" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 322.780 146.598 L 319.962 151.889" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 326.130 151.712 L 324.000 150.583" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 326.130 151.712 L 327.594 149.011" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 324.000 150.583 L 322.558 153.284" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 326.019 155.144 L 313.795 148.590" fill="none" stroke="#0000ff" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 296.023 155.144 L 310.799 155.144" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 313.750 155.144 L 313.329 154.081 M 313.329 154.081 L 312.286 153.660 M 312.286 153.660 L 311.243 154.081 M 311.243 154.081 L 310.799 155.144 M 310.799 155.144 L 311.243 156.184 M 311.243 156.184 L 312.286 156.605 M 312.286 156.605 L 313.329 156.184 M 313.329 156.184 L 313.750 155.144" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 328.970 155.144 L 343.746 155.144" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 328.970 155.144 L 328.526 154.081 M 328.526 154.081 L 327.483 153.660 M 327.483 153.660 L 326.441 154.081 M 326.441 154.081 L 326.019 155.144 M 326.019 155.144 L 326.441 156.184 M 326.441 156.184 L 327.483 156.605 M 327.483 156.605 L 328.526 156.184 M 328.526 156.184 L 328.970 155.144" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/></g>
+<g font-family="sans-serif" fill="#111"><text x="312" y="143" font-size="6">10 A</text><text x="292" y="171" font-size="4.6">Interruptor termomagnético</text></g>
+</svg>

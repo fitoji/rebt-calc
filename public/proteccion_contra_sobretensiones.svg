@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="378" height="618" viewBox="151 271 63 103" role="img" aria-labelledby="title desc">
+<title id="title">Protección contra sobretensiones</title>
+<desc id="desc">Trazos vectoriales del dispositivo y de la puesta a tierra en la página 6 de la Guía BT-25.</desc>
+<g id="simbolo" fill="none"><path d="M 171.359 331.139 L 171.359 336.297" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 194.610 276.252 L 171.359 276.252" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 190.572 295.138 L 198.625 295.138" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 191.925 296.732 L 197.294 296.732" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 168.386 287.566 H 174.309 V 307.847 H 168.386 Z" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 172.823 314.467 L 172.401 313.426 M 172.401 313.426 L 171.359 312.983 M 171.359 312.983 L 170.316 313.426 M 170.316 313.426 L 169.872 314.467 M 169.872 314.467 L 170.316 315.507 M 170.316 315.507 L 171.359 315.950 M 171.359 315.950 L 172.401 315.507 M 172.401 315.507 L 172.823 314.467" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 172.823 329.677 L 172.401 328.615 M 172.401 328.615 L 171.359 328.194 M 171.359 328.194 L 170.316 328.615 M 170.316 328.615 L 169.872 329.677 M 169.872 329.677 L 170.316 330.718 M 170.316 330.718 L 171.359 331.139 M 171.359 331.139 L 172.401 330.718 M 172.401 330.718 L 172.823 329.677" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 171.359 315.950 L 164.791 328.150" fill="none" stroke="#0000ff" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 163.460 317.943 L 162.817 319.161" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 159.977 317.655 L 163.460 317.943 M 163.460 317.943 L 162.173 320.378 M 162.173 320.378 L 159.977 317.655" fill="#ff0000" stroke="none" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 162.173 320.378 L 159.977 317.655 M 159.977 317.655 L 163.460 317.943 M 163.460 317.943 L 162.173 320.378" fill="none" stroke="#ff0000" stroke-width="1.000" stroke-linejoin="round"/>
+<path d="M 159.977 317.655 L 163.460 317.943" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 165.235 314.356 L 164.081 316.504" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 161.375 315.042 L 164.081 316.504" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 167.942 315.817 L 167.964 315.817" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 167.942 315.817 L 167.964 315.817" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 166.788 317.943 L 169.495 319.404" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 162.817 319.161 L 168.097 321.995" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 167.942 315.817 L 166.788 317.943" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 167.942 315.817 L 165.235 314.356" fill="none" stroke="#ff0000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 171.359 307.847 L 171.359 312.983" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 171.359 276.252 L 171.359 287.566" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 193.256 298.349 L 195.941 298.349" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/>
+<path d="M 194.610 276.252 L 194.610 295.138" fill="none" stroke="#000000" stroke-width="0.280" stroke-linejoin="round"/></g>
+<path d="M 151 336.3 H 201" fill="none" stroke="#000" stroke-width=".3"/>
+<g font-family="sans-serif" font-size="6" fill="#111"><text x="151" y="352">Protección contra</text><text x="151" y="360">sobretensiones</text></g>
+</svg>

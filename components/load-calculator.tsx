@@ -54,6 +54,7 @@ import { lgaNeutralSection, protectiveSection } from '../lib/conductor-sections.
 import { LGA_INSULATION, defaultLineState } from '../lib/line-state.mjs'
 import { BoeLink, BOE_ITC_BT_52, BOE_REBT, GUIA_BT_52, SourceNote } from '@/components/source-note'
 import { Elec3PreviewDialog } from '@/components/elec3-preview'
+import { Elec2PreviewDialog } from '@/components/elec2-preview'
 import { buildDwellingDocument } from '../lib/elec3.mjs'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { DEFAULT_INTERIOR_CONDUCTOR, type InteriorConductor } from '../lib/interior-conductors.mjs'
@@ -360,6 +361,7 @@ export function LoadCalculator() {
   }
   const [showDownload, setShowDownload] = useState(false)
   const [elec3DwellingId, setElec3DwellingId] = useState<string | null>(null)
+  const [elec2DwellingId, setElec2DwellingId] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [showProjectInfo, setShowProjectInfo] = useState(false)
   const [settings, setSettings] = useState<CalculationSettings>(defaultSettings)
@@ -562,7 +564,7 @@ export function LoadCalculator() {
   const effectiveAdministrativeDwellingId = selectedAdministrativeDwellingId != null && interiorDwellings.some(dwelling => dwelling.id === selectedAdministrativeDwellingId)
     ? selectedAdministrativeDwellingId
     : interiorDwellings[0]?.id ?? null
-  const updateDerivationInterior = (id: string, patch: Partial<{ contractedPowerW: number; circuits: number; hasSurge: boolean; lengths: Record<string, number>; rooms: Array<{ id: string; type: string; area: number; length: number }>; hasHeating: boolean; hasCooling: boolean; hasDryer: boolean; c4Mode: 1 | 2 | 3; c4Pair: string; sectionOverride: Record<string, number>; differentials: Array<{ id: string; type: 'AC' | 'A' | 'F' | 'B' | null; sensitivityMa: number; selective: boolean; rdcDd: boolean; circuits: string[] }> }>) => {
+  const updateDerivationInterior = (id: string, patch: Partial<{ contractedPowerW: number; circuits: number; hasSurge: boolean; surgeType: 'tipo1' | 'tipo2' | 'tipo3'; lengths: Record<string, number>; rooms: Array<{ id: string; type: string; area: number; length: number }>; hasHeating: boolean; hasCooling: boolean; hasDryer: boolean; c4Mode: 1 | 2 | 3; c4Pair: string; sectionOverride: Record<string, number>; differentials: Array<{ id: string; type: 'AC' | 'A' | 'F' | 'B' | null; sensitivityMa: number; selective: boolean; rdcDd: boolean; circuits: string[] }> }>) => {
     setLineTouched(true)
     setDerivations(current => current.map(derivation => derivation.id === id
       ? { ...derivation, interior: { ...resolveInterior(derivation.powerW, derivation.interior), ...patch } }
@@ -674,21 +676,29 @@ export function LoadCalculator() {
 
   // Un ELEC-3 por vivienda, armado con el estado vivo: la DI que ya calculó la
   // pestaña DI y los circuitos de la ITC-BT-25 de esa vivienda. No hay archivo
-  // intermedio ni se relee nada de disco.
-  const elec3Dwelling = elec3DwellingId == null
-    ? null
-    : calculatedDerivations.find(derivation => derivation.id === elec3DwellingId) ?? null
-  const elec3Document = elec3Dwelling == null
+  // intermedio ni se relee nada de disco. El ELEC-2 de la misma vivienda sale de
+  // esta misma llamada: las dos hojas no pueden discrepar.
+  const dwellingDocument = (dwelling: (typeof calculatedDerivations)[number] | null) => dwelling == null
     ? null
     : buildDwellingDocument(dwellingDocumentInput({
-        derivation: elec3Dwelling,
-        interior: resolveInterior(elec3Dwelling.powerW, elec3Dwelling.interior),
-        circuits: housingCircuitsFor(elec3Dwelling.powerW, { hasIrve: parking > 0, ...resolveC4Split(elec3Dwelling.interior) }),
+        derivation: dwelling,
+        interior: resolveInterior(dwelling.powerW, dwelling.interior),
+        circuits: housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, ...resolveC4Split(dwelling.interior) }),
         projectInfo,
         lga: project.lga,
         hasIrve: parking > 0,
         conductorType: interiorConductor,
       }))
+
+  const elec3Dwelling = elec3DwellingId == null
+    ? null
+    : calculatedDerivations.find(derivation => derivation.id === elec3DwellingId) ?? null
+  const elec3Document = dwellingDocument(elec3Dwelling)
+
+  const elec2Dwelling = elec2DwellingId == null
+    ? null
+    : calculatedDerivations.find(derivation => derivation.id === elec2DwellingId) ?? null
+  const elec2Document = dwellingDocument(elec2Dwelling)
 
   useEffect(() => {
     if (lgaPowerMode !== 'auto') return
@@ -1686,7 +1696,7 @@ export function LoadCalculator() {
           </TabsContent>
           <TabsContent value="interiores" className="tab-panel">
             <div className="flex flex-col gap-6">
-              <InteriorPanel dwellings={interiorDwellings} selectedId={effectiveDwellingId} onSelect={setSelectedDwellingId} onChange={updateDerivationInterior} onViewElec3={setElec3DwellingId} interiorConductor={interiorConductor} onInteriorConductorChange={setInteriorConductor} onOpenConductorTable={() => openReferenceTable('BT26')} powerUnit={powerUnit} hasIrve={parking > 0} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} onOpenTables={() => openReferenceTable('T25-A')} />
+              <InteriorPanel dwellings={interiorDwellings} selectedId={effectiveDwellingId} onSelect={setSelectedDwellingId} onChange={updateDerivationInterior} onViewElec3={setElec3DwellingId} onViewElec2={setElec2DwellingId} interiorConductor={interiorConductor} onInteriorConductorChange={setInteriorConductor} onOpenConductorTable={() => openReferenceTable('BT26')} powerUnit={powerUnit} hasIrve={parking > 0} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} onOpenTables={() => openReferenceTable('T25-A')} />
               <InteriorCircuitsPanel supplies={circuitSupplies} selectedId={effectiveSupplyId} onSelect={setSelectedSupplyId} onChange={updateDerivationCircuits} powerUnit={powerUnit} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} />
             </div>
           </TabsContent>
@@ -1775,6 +1785,7 @@ export function LoadCalculator() {
           </div>        </Tabs>
         <LineTablesDialog open={showLineTables} onOpenChange={setShowLineTables} tables={lineTableFocus ?? undefined} />
         <Elec3PreviewDialog open={elec3DwellingId != null} onOpenChange={open => { if (!open) setElec3DwellingId(null) }} document={elec3Document} dwellingLabel={elec3Dwelling?.label} />
+        <Elec2PreviewDialog open={elec2DwellingId != null} onOpenChange={open => { if (!open) setElec2DwellingId(null) }} document={elec2Document} dwellingLabel={elec2Dwelling?.label} onSurgeTypeChange={elec2DwellingId == null ? undefined : type => updateDerivationInterior(elec2DwellingId, { surgeType: type })} />
       </div>
       <SiteFooter />
     </main>
