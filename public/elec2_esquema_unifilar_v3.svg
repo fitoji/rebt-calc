@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1628 2323" width="586pt" height="836pt" font-family="Helvetica, Arial, Liberation Sans, sans-serif" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="butt" stroke-linejoin="miter">
+<title>Model ELEC 2 - Esquema unifilar</title>
+<desc>Redibujo vectorial del modelo ELEC 2 (esquema unifilar), medido sobre el escaneo original a 200 ppp. Capas: Fondo; Marco y rotulación; Esquema unifilar (circuitos, cuadro de protecciones, aparamenta general, contador, toma de tierra); Designaciones UNE-EN 81346; Cajetín (líneas, textos).</desc>
+<g id="capa-fondo" inkscape:groupmode="layer" inkscape:label="Fondo">
+<rect id="papel" x="0" y="0" width="1628" height="2323" fill="#fff" stroke="none"/>
+</g>
+<g id="capa-marco" inkscape:groupmode="layer" inkscape:label="Marco y rotulación">
+<g id="marco">
+<path d="M65 38H1616" stroke-width="3.8"/>
+<path d="M66 36V2291.2" stroke-width="2.6"/>
+<path d="M1614.6 36V2293" stroke-width="2.6"/>
+</g>
+<g id="corchetes" stroke-width="1.8">
+<path d="M172 67V204"/>
+<path d="M172 216V557"/>
+<path d="M172 570V838"/>
+<path d="M172 848V1009"/>
+<path d="M172 1023V1207"/>
+<path d="M172 1266V1439"/>
+<path d="M172 1459V1587"/>
+<path d="M172 1603V1731"/>
+</g>
+<g id="rotulos-laterales" fill="#000" stroke="none">
+<text transform="translate(132.0 184.0) rotate(-90)" font-size="20.9" textLength="106.9" lengthAdjust="spacingAndGlyphs">POTENCIA</text>
+<text transform="translate(155.0 147.0) rotate(-90)" font-size="19.3" textLength="31.0" lengthAdjust="spacingAndGlyphs">KW</text>
+<text transform="translate(155.0 455.0) rotate(-90)" font-size="21.1" textLength="131.0" lengthAdjust="spacingAndGlyphs">RECEPTORS</text>
+<text transform="translate(101.0 806.0) rotate(-90)" font-size="20.7"><tspan x="1.0">SECCIONS</tspan><tspan x="119.0">EN</tspan><tspan x="155.0">mm²</tspan></text>
+<text transform="translate(126.0 801.0) rotate(-90)" font-size="20.7" textLength="191.0" lengthAdjust="spacingAndGlyphs">(fases neutre_ _ _ _)</text>
+<text transform="translate(152.0 809.0) rotate(-90)" font-size="23.5"><tspan x="1.0">(terra</tspan><tspan x="65.0">................)</tspan></text>
+<text transform="translate(125.0 946.0) rotate(-90)" font-size="18.6" textLength="29.9" lengthAdjust="spacingAndGlyphs">PIA</text>
+<text transform="translate(150.0 937.0) rotate(-90)" font-size="16.4" textLength="11.0" lengthAdjust="spacingAndGlyphs">A</text>
+<text transform="translate(126.0 1195.0) rotate(-90)" font-size="20.9" textLength="152.0" lengthAdjust="spacingAndGlyphs">DIFERENCIALS</text>
+<text transform="translate(151.0 1154.0) rotate(-90)" font-size="17.9"><tspan x="1.0">A</tspan><tspan x="22.0">/</tspan><tspan x="36.0">mA</tspan></text>
+<text transform="translate(102.0 1471.0) rotate(-90)" font-size="21.3"><tspan x="1.0">INTERRUPTOR</tspan><tspan x="165.0">GENERAL</tspan></text>
+<text transform="translate(129.0 1398.0) rotate(-90)" font-size="20.8" textLength="122.0" lengthAdjust="spacingAndGlyphs">AUTOMÀTIC</text>
+<text transform="translate(147.0 1345.0) rotate(-90)" font-size="14.9" textLength="10.0" lengthAdjust="spacingAndGlyphs">A</text>
+<text transform="translate(97.0 1560.0) rotate(-90)" font-size="21.0" textLength="62.9" lengthAdjust="spacingAndGlyphs">CAIXA</text>
+<text transform="translate(123.0 1560.0) rotate(-90)" font-size="18.7"><tspan x="1.0">PER</tspan><tspan x="51.0">A</tspan></text>
+<text transform="translate(151.0 1554.0) rotate(-90)" font-size="20.3" textLength="49.0" lengthAdjust="spacingAndGlyphs">L'ICP</text>
+<text transform="translate(152.0 1741.0) rotate(-90)" font-size="21.3" textLength="151.0" lengthAdjust="spacingAndGlyphs">COMPTADORS</text>
+<text transform="translate(50.0 1379.0) rotate(-90)" font-size="23.0" font-weight="bold"><tspan x="1.0">Model</tspan><tspan x="85.0">ELEC</tspan><tspan x="157.0">2</tspan><tspan x="181.0">-</tspan><tspan x="200.0">ESQUEMA</tspan><tspan x="343.0">UNIFILAR</tspan></text>
+</g>
+</g>
+<g id="capa-unifilar" inkscape:groupmode="layer" inkscape:label="Esquema unifilar">
+<g id="unifilar-circuitos" inkscape:groupmode="layer" inkscape:label="Circuitos (columnas C-Z)">
+<g id="lineas-circuito">
+<path d="M224.0 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M230.5 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M224.0 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M334.7 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M341.2 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M334.7 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M445.5 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M452.0 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M445.5 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M556.2 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M562.7 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M556.2 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M666.9 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M673.4 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M666.9 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M777.6 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M784.1 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M777.6 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M888.4 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M894.9 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M888.4 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M999.1 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1005.6 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M999.1 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1109.8 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1116.3 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M1109.8 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1220.5 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1227.0 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M1220.5 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1331.3 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1337.8 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M1331.3 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1442.0 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path d="M1448.5 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path d="M1442.0 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+</g>
+<g id="letras-circuito" fill="#000" stroke="none" font-weight="bold">
+<text x="238.6" y="585.0" font-size="19.6">D</text>
+<text x="238.5" y="849.0" font-size="20.9">C</text>
+<text x="349.6" y="584.0" font-size="19.6">F</text>
+<text x="349.6" y="848.0" font-size="19.6">E</text>
+<text x="459.6" y="585.0" font-size="19.6">H</text>
+<text x="460.5" y="848.0" font-size="20.9">G</text>
+<text x="571.6" y="586.0" font-size="19.6">J</text>
+<text x="570.7" y="846.0" font-size="18.2">I</text>
+<text x="681.6" y="586.0" font-size="19.6">L</text>
+<text x="681.6" y="847.0" font-size="19.6">K</text>
+<text x="791.5" y="584.0" font-size="20.9">N</text>
+<text x="793.6" y="848.0" font-size="19.6">M</text>
+<text x="902.6" y="583.0" font-size="19.6">P</text>
+<text x="903.4" y="848.0" font-size="22.3">O</text>
+<text x="1013.6" y="583.0" font-size="19.6">R</text>
+<text x="1013.4" y="848.0" font-size="22.3">Q</text>
+<text x="1124.6" y="582.0" font-size="19.6">T</text>
+<text x="1124.5" y="847.0" font-size="20.9">S</text>
+<text x="1235.6" y="584.0" font-size="19.6">V</text>
+<text x="1235.6" y="848.0" font-size="19.6">U</text>
+<text x="1346.6" y="583.0" font-size="19.6">X</text>
+<text x="1346.5" y="848.0" font-size="20.9">W</text>
+<text x="1457.5" y="583.0" font-size="20.9">Z</text>
+<text x="1457.5" y="847.0" font-size="20.9">Y</text>
+</g>
+</g>
+<g id="unifilar-cuadro" inkscape:groupmode="layer" inkscape:label="Cuadro de protecciones (PIA y diferenciales)">
+<rect id="caja-cuadro" x="185" y="853" width="1367" height="352" stroke-width="2.4"/>
+<path id="conductor-tierra-cuadro" d="M230.5 866.5H1520" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<path id="puente-pia" d="M224.0 1010H1442.0" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path id="puente-diferenciales" d="M517 1156H1150" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<path id="derivaciones-diferenciales" d="M517 1096V1156M1150 1096V1156" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+</g>
+<g id="unifilar-aparamenta" inkscape:groupmode="layer" inkscape:label="Aparamenta general (IGA e ICP)">
+<path id="alimentacion" d="M833.7 1010V1297" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<g id="interruptor-general">
+<rect x="776" y="1297" width="112" height="92" stroke-width="2.4"/>
+<path d="M833.7 1297V1307.5M833.7 1375.5V1389" stroke-width="2.2"/>
+<circle cx="833.7" cy="1313" r="5.4" stroke-width="2.2"/>
+<circle cx="833.7" cy="1370.3" r="5.4" stroke-width="2.2"/>
+<path d="M830.4 1366L806.5 1320.5" stroke-width="2.2"/>
+<path d="M803 1319.5L809.3 1316.2L818.4 1333.6L812.2 1337.6Z" fill="#000" stroke="none"/>
+</g>
+<path id="alimentacion-icp" d="M833.7 1389V1483" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+<rect id="caja-icp" x="800" y="1483" width="64" height="43" stroke-width="2.4"/>
+<path id="alimentacion-contador" d="M833.7 1526V1606" stroke-width="2.2" stroke-dasharray="10 5.7"/>
+</g>
+<g id="unifilar-contador" inkscape:groupmode="layer" inkscape:label="Contador de energía">
+<rect id="caja-contadores" x="676" y="1589" width="314" height="109" stroke-width="2.4"/>
+<g id="contador-kwh">
+<rect x="802" y="1605" width="62" height="77" stroke-width="2.4"/>
+<path d="M802 1621H864" stroke-width="2.2"/>
+<text x="814.1" y="1658.0" font-size="18.9" font-weight="bold" fill="#000" stroke="none" textLength="41.0" lengthAdjust="spacingAndGlyphs">kWh</text>
+</g>
+<path id="acometida" d="M833.8 1682V1723H477" stroke-width="2.4"/>
+</g>
+<g id="unifilar-tierra" inkscape:groupmode="layer" inkscape:label="Toma de tierra">
+<path id="conductor-tierra" d="M1520 866.5V1636" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
+<g id="simbolo-tierra" stroke-width="2.8">
+<path d="M1471 1636H1573"/>
+<path d="M1482 1648H1561"/>
+<path d="M1494 1660H1550"/>
+<path d="M1506 1672H1538"/>
+<path d="M1518 1683H1526"/>
+</g>
+</g>
+</g>
+<g id="capa-designaciones" inkscape:groupmode="layer" inkscape:label="Designaciones UNE-EN 81346">
+<text id="designacion-q1" x="902" y="1348" font-size="22" fill="#000" stroke="none">Q1</text>
+</g>
+<g id="capa-cajetin" inkscape:groupmode="layer" inkscape:label="Cajetín">
+<g id="cajetin-lineas" inkscape:groupmode="layer" inkscape:label="Líneas">
+<g id="lineas-cajetin">
+<path d="M66 1759.5H1614.6" stroke-width="2.4"/>
+<path d="M66 1763.8H1173.8" stroke-width="2.4"/>
+<path d="M66 1849.4H1173.8" stroke-width="2.4"/>
+<path d="M66 1931.6H1173.8" stroke-width="2.4"/>
+<path d="M66 2013.6H1173.8" stroke-width="2.4"/>
+<path d="M66 2095.6H1173.8" stroke-width="2.4"/>
+<path d="M66 2178.8H1173.8" stroke-width="2.4"/>
+<path d="M66 2184.9H1173.8" stroke-width="2.4"/>
+<path d="M66 2291.2H1614.6" stroke-width="2.4"/>
+<path d="M438 1763.8V2095.6M802 1763.8V1849.4" stroke-width="2.4"/>
+<path d="M1173.8 1763.8V2178.8M1173.8 2184.9V2291.2" stroke-width="2.4"/>
+<path d="M98 2184.9V2291.2" stroke-width="2.4"/>
+<path d="M1180 1765.6V2127M1180 2133V2293" stroke-width="2.4"/>
+<path d="M1180 1765.6H1615.5M1180 1828.6H1615.5M1180 2127H1615.5" stroke-width="2.4"/>
+<path d="M1180 2133H1615.5M1180 2168.4H1615.5" stroke-width="2.4"/>
+</g>
+</g>
+<g id="cajetin-textos" inkscape:groupmode="layer" inkscape:label="Textos">
+<g id="textos-cajetin" fill="#000" stroke="none">
+<text y="1789.0" font-size="20.4"><tspan x="87.0">EMPRESA</tspan><tspan x="202.0">DISTRIBUÏDORA</tspan></text>
+<text y="1789.0" font-size="20.8"><tspan x="460.0">SECCIÓ</tspan><tspan x="551.0">CONEXIÓ</tspan><tspan x="661.0">DE</tspan><tspan x="697.0">SERVEI</tspan></text>
+<text x="828.0" y="1790.5" font-size="20.5" font-weight="bold" textLength="83.0" lengthAdjust="spacingAndGlyphs">TENSIÓ:</text>
+<text y="1794.0" font-size="20.4" font-weight="bold"><tspan x="1216.0">SEGELL</tspan><tspan x="1307.0">INSTAL·LADOR</tspan><tspan x="1470.0">I</tspan><tspan x="1482.0">EMPRESA</tspan></text>
+<text y="1817.0" font-size="21.0" font-weight="bold"><tspan x="1235.0">INSTAL·LADORA</tspan><tspan x="1413.0">AUTORITZATS</tspan></text>
+<text x="158.0" y="1898.1" font-size="23.9" textLength="181.9" lengthAdjust="spacingAndGlyphs">EMPLAÇAMENT</text>
+<text y="1965.0" font-size="23.0"><tspan x="160.0">INSTAL·</tspan><tspan x="258.0">LADOR</tspan></text>
+<text x="176.0" y="1989.0" font-size="24.3" textLength="150.0" lengthAdjust="spacingAndGlyphs">AUTORITZAT</text>
+<text x="207.0" y="2063.0" font-size="21.4" textLength="89.0" lengthAdjust="spacingAndGlyphs">TITULAR</text>
+<text y="2159.0" font-size="20.7" font-weight="bold"><tspan x="1217.0">DATA</tspan><tspan x="1281.0">I</tspan><tspan x="1292.0">SIGNATURA</tspan><tspan x="1426.0">INSTAL·LADOR</tspan></text>
+<text y="2222.0" font-size="20.7"><tspan x="114.0">REGRUIXAR</tspan><tspan x="249.0">ELS</tspan><tspan x="296.0">ELEMENTS</tspan><tspan x="421.0">DELS</tspan><tspan x="483.0">CIRCUITS</tspan><tspan x="591.0">INSTAL·LATS</tspan></text>
+<text y="2254.6" font-size="21.1"><tspan x="114.0">Indicar</tspan><tspan x="185.0">com</tspan><tspan x="234.0">a</tspan><tspan x="252.0">mínim</tspan><tspan x="317.0">secció</tspan><tspan x="386.0">conductors,</tspan><tspan x="514.0">característiques</tspan><tspan x="677.0">aparells</tspan><tspan x="761.0">de</tspan><tspan x="793.0">maniobra-protecció</tspan><tspan x="991.0">i</tspan><tspan x="1002.0">potència</tspan><tspan x="1093.0">màxima</tspan></text>
+<text y="2277.0" font-size="21.0"><tspan x="113.0">admissible</tspan><tspan x="230.0">de</tspan><tspan x="261.0">cada</tspan><tspan x="315.0">derivació.</tspan></text>
+<text y="2161.4" font-size="62.0"><tspan x="308.0">ESQUEMA</tspan><tspan x="646.0">UNIFILAR</tspan></text>
+<text transform="translate(88.0 2273.0) rotate(-90)" font-size="20.6" textLength="71.0" lengthAdjust="spacingAndGlyphs">NOTES</text>
+</g>
+</g>
+</g>
+</svg>

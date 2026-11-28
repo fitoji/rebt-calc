@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, FileText, Info, Plus, Table2, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, DraftingCompass, FileText, Info, Plus, Table2, Trash2, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { bindDrag, bindDragPreview, dragThreshold } from '@ui-sdk/core'
 
@@ -9,6 +9,7 @@ import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
+import { Elec2PreviewDialog } from '@/components/elec2-preview'
 import { explainHousingPoints, explainInterior } from '../lib/calculation-explanations.mjs'
 import { TableButton } from '@/components/table-button'
 import { Button } from '@/components/ui/button'
@@ -307,6 +308,7 @@ export function InteriorPanel(props: InteriorPanelProps) {
 
 function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewElec3, onOpenTables, interiorConductor, onInteriorConductorChange, onOpenConductorTable, powerUnit, hasIrve = false, explanationMode = 'calculation', showSourceNotes = true }: InteriorPanelProps) {
   const [showCircuitTable, setShowCircuitTable] = useState(false)
+  const [showElec2, setShowElec2] = useState(false)
   const [showDifferentialTypes, setShowDifferentialTypes] = useState(false)
   const [dragOverDevice, setDragOverDevice] = useState<string | null>(null)
   const dragCleanup = useRef<(() => void) | null>(null)
@@ -503,7 +505,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="interior-dwelling" className="text-xs font-semibold text-ink-muted">Vivienda</Label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda anterior" disabled={currentIndex <= 0} onClick={() => navigate(-1)}><ChevronLeft aria-hidden="true" /></Button>
               <Select value={dwelling.id} onValueChange={next => { if (next != null) onSelect(String(next)) }}>
                 <SelectTrigger id="interior-dwelling" className="h-9 w-full min-w-0 text-sm sm:min-w-[16rem]"><SelectValue>{(selected: string | null) => dwellings.find(entry => entry.id === selected)?.label ?? dwelling.label}</SelectValue></SelectTrigger>
@@ -511,6 +513,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
               </Select>
               <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda siguiente" disabled={currentIndex >= dwellings.length - 1} onClick={() => navigate(1)}><ChevronRight aria-hidden="true" /></Button>
               {onViewElec3 && <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label={`Ver ELEC-3 de ${dwelling.label}`} onClick={() => onViewElec3(dwelling.id)}><FileText data-icon="inline-start" aria-hidden="true" /> Ver ELEC-3</Button>}
+              <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label="Ver el modelo ELEC-2 del esquema unifilar" onClick={() => setShowElec2(true)}><DraftingCompass data-icon="inline-start" aria-hidden="true" /> Ver ELEC-2</Button>
             </div>
           </div>
         </div>
@@ -987,6 +990,8 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
         </Dialog>
 
         <DifferentialTypesDialog open={showDifferentialTypes} onOpenChange={setShowDifferentialTypes} />
+
+        <Elec2PreviewDialog open={showElec2} onOpenChange={setShowElec2} />
 
         {evaluation.problems.length > 0 && (
           <ul className="mt-4 flex flex-col gap-2 rounded-control bg-warning-soft p-3 text-xs leading-5 text-warning-ink">
