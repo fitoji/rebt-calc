@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 
 import { readDocContent } from 'doc-codec'
 
@@ -116,3 +117,11 @@ test('el nombre del archivo acompaña a la vivienda', () => {
   assert.equal(elec3DocFileName('  '), 'ELEC-3.doc')
 })
 
+test('el botón «Descargar .doc» vive en el diálogo junto al PDF', () => {
+  const preview = readFileSync(new URL('../components/elec3-preview.tsx', import.meta.url), 'utf8')
+
+  assert.match(preview, /Descargar \.doc/, 'el botón se rotula en el diálogo')
+  assert.match(preview, /await import\('@\/lib\/elec3-doc\.mjs'\)/, 'el escritor se carga al pulsar')
+  assert.match(preview, /application\/msword/, 'el Blob declara el tipo de Word')
+  assert.match(preview, /link\.download = elec3DocFileName\(label\)/, 'el archivo toma el nombre de la vivienda')
+})

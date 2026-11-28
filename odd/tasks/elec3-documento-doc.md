@@ -40,9 +40,9 @@ generados con el lector de `doc-codec` y comprueba cabecera, estructura y valore
   test RED de `lib/elec3-doc.mjs`.
 - [x] T2 (S3-S6): `buildElec3Doc({ document, text, dwellingLabel })` → `Uint8Array` con las dos
   hojas y `elec3DocFileName(label)`.
-- [ ] T3 (S2, S3): botón «Descargar .doc» en `components/elec3-preview.tsx`, con import dinámico
+- [x] T3 (S2, S3): botón «Descargar .doc» en `components/elec3-preview.tsx`, con import dinámico
   del módulo y descarga por Blob.
-- [ ] T4 (S4-S6): actualizar el pie del diálogo (ya no es solo vista de pantalla) y verificación
+- [x] T4 (S4-S6): actualizar el pie del diálogo (ya no es solo vista de pantalla) y verificación
   completa.
 
 Ruta: inline. Cambio grande por dependencia nueva (item 5), sin writers paralelos.
@@ -65,3 +65,12 @@ L1 (usuario, verbatim): «podemos dentro de cuadros , en elec-3 descargar en .do
   Otra limitación: 21 columnas por fila como máximo (19 del modelo entran con bordes).
 - `doc-codec` se importa de forma dinámica en el handler del botón para no cargarlo en el
   bundle inicial.
+- T1-T2 cerrados en `709ea79` (dependencia + `lib/elec3-doc.mjs` + 7 tests). Verificación
+  observada: `node --test tests/elec3-doc.test.mjs` 7/7; el archivo generado se abrió con
+  `textutil` de macOS (lector ajeno) como «Composite Document File V2» con las dos hojas y
+  los valores.
+- T3-T4 cerrados: botón «Descargar .doc» junto al PDF, import dinámico y descarga por Blob;
+  el pie del diálogo y la ayuda ya nombran las dos descargas. Suite completa 825/825,
+  `tsc --noEmit` limpio y `next build` correcto.
+- Límite asumido y documentado: el escritor no escribe fusiones verticales; la cabecera de
+  la hoja 1 usa `colSpan` en la fila de grupos y una segunda fila con las 19 subcabeceras.

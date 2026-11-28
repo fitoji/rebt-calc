@@ -241,6 +241,10 @@ Un solo botón, **Descargar datos**, abre un diálogo con cuatro salidas. Las cu
 
 Markdown y texto se generan en `lib/export-formats.mjs` a partir de una estructura normalizada (proyecto, totales, secciones y líneas), no desde el JSX.
 
+### El ELEC-3 de cada vivienda
+
+La vista **Ver ELEC-3** de la pestaña *Cuadros* —una por vivienda, junto a su selector— se descarga en PDF y en Word (`.doc`). Las dos salidas salen del mismo documento que se ve en pantalla: la hoja 1 con la derivación individual y los circuitos de la vivienda y la hoja 2 con los datos administrativos. El `.doc` es un Word 97-2003 binario real —no un `.docx` renombrado—, con la página A4 horizontal y los márgenes del impreso oficial G146NSIN-157-00, y lo escribe `lib/elec3-doc.mjs` con `doc-codec`; el PDF sale de `lib/elec3-pdf.mjs`. Las celdas que la calculadora no conoce se imprimen con guion en las dos: la memoria nunca estima una celda.
+
 ### Cargar un proyecto desde el JSON
 
 Debajo de **Limpiar**, el botón **Cargar proyecto** abre el selector de archivos y acepta el `.json` que escribió **Descargar datos**. Del archivo se restauran `projectInfo` y `inputs` (filas de previsión, supuesto de enlace, LGA, DI y derivaciones); `settings`, `calculations`, `lines` y `project` se ignoran a propósito: los primeros son parámetros normativos del usuario y el resto los recalcula el motor al cargar.

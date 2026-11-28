@@ -1,7 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Download, X } from 'lucide-react'
+import { useState } from 'react'
+import { Download, FileDown, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -109,6 +110,7 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
   const label = dwellingLabel?.trim() || null
   const rows = document?.files ?? []
   const beyondModel = document?.circuitsBeyondModel ?? 0
+  const [busyDoc, setBusyDoc] = useState(false)
 
   const pendingInRows = document
     ? PENDING_CELLS.filter(pending => rows.every(row => row[pending.key] == null))
@@ -121,6 +123,33 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
       buildElec3Pdf({ document, text, dwellingLabel: label }).save(`ELEC-3${label ? ` ${label}` : ''}.pdf`)
     } catch {
       toast.error('No se pudo generar el PDF de la memoria.')
+    }
+  }
+
+  /**
+   * El `.doc` es un Word 97-2003 real, con las mismas dos hojas que la vista. El
+   * escritor del formato se carga al pulsar para no pesar en la vista.
+   */
+  const downloadDoc = async () => {
+    if (document == null) return
+    setBusyDoc(true)
+    try {
+      const { buildElec3Doc, elec3DocFileName } = await import('@/lib/elec3-doc.mjs')
+      // Copia sobre un `ArrayBuffer` propio: es lo que exige `BlobPart` y evita
+      // depender del buffer que devuelve el escritor.
+      const blob = new Blob([new Uint8Array(buildElec3Doc({ document, text, dwellingLabel: label }))], { type: 'application/msword' })
+      const url = URL.createObjectURL(blob)
+      const link = window.document.createElement('a')
+      link.href = url
+      link.download = elec3DocFileName(label)
+      window.document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      toast.error('No se pudo generar la memoria Word.')
+    } finally {
+      setBusyDoc(false)
     }
   }
 
@@ -144,6 +173,9 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
             </DialogDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyDoc} onClick={downloadDoc}>
+              <FileDown className="size-3.5" aria-hidden="true" /> Descargar .doc
+            </Button>
             <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null} onClick={downloadPdf}>
               <Download className="size-3.5" aria-hidden="true" /> Descargar PDF
             </Button>
