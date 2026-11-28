@@ -39,7 +39,8 @@ for (const [name, [file, viewBox]] of Object.entries(files)) {
 const header = `'use client'
 
 /**
- * Símbolos del esquema unifilar, trazados sobre la Guía BT-25 (figuras A a D).
+ * Símbolos del esquema unifilar, trazados sobre la Guía BT-25 (figuras A a D),
+ * en \`design/referencias/guia-bt-25.pdf\`.
  *
  * Generado con \`scripts/build-elec2-symbols.mjs\`: no se redibuja a mano. Cada
  * grupo conserva su propio sistema de coordenadas; quien lo usa lo coloca con

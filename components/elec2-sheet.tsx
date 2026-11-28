@@ -9,13 +9,15 @@ import { IdifPaths, PiaPaths, SurgePaths } from '@/components/elec2-symbols'
  *
  * La plantilla es la imagen; esta capa escribe solo lo que el formulario pide a
  * mano, en el mismo `viewBox` que el SVG. El formato sigue a los ELEC-2 rellenos
- * de referencia: cada columna de circuito lleva su potencia, su receptor y su
- * sección **en vertical**, y el cajetín se completa con lo que declara la app.
+ * de referencia (`design/referencias/elec2-basica.pdf` y `elec2-elevada.pdf`):
+ * cada columna de circuito lleva su potencia, su receptor y su sección **en
+ * vertical**, y el cajetín se completa con lo que declara la app.
  *
- * Los símbolos vienen de `elec2-symbols.tsx`, trazados sobre la Guía BT-25. El
- * termomagnético se gira 90° porque en este impreso los circuitos bajan en
- * vertical; el diferencial y el protector van en serie sobre el tronco, en el
- * orden de la Figura A (ICP → IGA → sobretensiones → IDif → PIAs).
+ * Los símbolos vienen de `elec2-symbols.tsx`, trazados sobre la Guía BT-25
+ * (`design/referencias/guia-bt-25.pdf`). El termomagnético se gira 90° porque en
+ * este impreso los circuitos bajan en vertical; el diferencial y el protector van
+ * en serie sobre el tronco, en el orden de la Figura A (ICP → IGA →
+ * sobretensiones → IDif → PIAs).
  */
 
 const FONT = 'Helvetica, Arial, Liberation Sans, sans-serif'
