@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { ELEC2_CIRCUIT_X, ELEC2_TRUNK_X, branchXs, buildElec2Sheet } from '../lib/elec2-sheet.mjs'
+import { ELEC2_CIRCUIT_X, buildElec2Sheet } from '../lib/elec2-sheet.mjs'
 
 /** Un documento ELEC-3 mínimo: la DI y los circuitos, con lo que el ELEC-2 imprime. */
 function documentFor(overrides = {}) {
@@ -13,7 +13,7 @@ function documentFor(overrides = {}) {
     files: [
       { nom: 'Derivación individual', potencia: 5.75, seccio: 10, proteccio: 10, intensitat: 25, conductor: 'RZ1-K' },
       { nom: 'C1 · Iluminación', potencia: 1.15, seccio: 1.5, proteccio: 1.5, intensitat: 10 },
-      { nom: 'C2 · Tomas de uso general', potencia: 3.45, seccio: 2.5, proteccio: 2.5, intensitat: 16 },
+      { nom: 'C2 · Tomas de uso general', potencia: 3.45, seccio: 2.5, proteccio: 2.5, intensitat: 16, tubEncastrat: 20 },
     ],
     administrative: {
       igaA: 40,
@@ -40,8 +40,14 @@ test('la sección se escribe como los ELEC-2 rellenos: dos conductores por su se
   const sheet = buildElec2Sheet(documentFor())
 
   assert.equal(sheet.circuits[0].seccion, '2x1,5+1,5T')
-  assert.equal(sheet.circuits[1].seccion, '2x2,5+2,5T')
+  assert.equal(sheet.circuits[1].seccion, '2x2,5+2,5T Ø20 mm')
   assert.equal(sheet.circuits[2].seccion, null, 'sin sección la celda queda pendiente')
+})
+
+test('la sección conserva el diámetro del tubo sin empotrar aunque falte la sección', () => {
+  const document = documentFor()
+  document.files.push({ nom: 'C3 · Cocina', tubEncastrat: null, tubSenseEncastrar: 25 })
+  assert.equal(buildElec2Sheet(document).circuits[2].seccion, '— Ø25 mm')
 })
 
 test('el tramo se parte en código y receptor: el impreso escribe el receptor solo', () => {
@@ -60,13 +66,26 @@ test('la derivación individual y el aparamenta salen del mismo documento', () =
   assert.equal(sheet.icpA, 25)
 })
 
-test('una rama por diferencial: el tronco cuando hay uno, los dos tiros de la plantilla cuando hay dos', () => {
-  assert.deepEqual(branchXs(0), [])
-  assert.deepEqual(branchXs(1), [ELEC2_TRUNK_X])
-  assert.deepEqual(branchXs(2), [517, 1150])
-  const three = branchXs(3)
-  assert.equal(three.length, 3)
-  assert.ok(three[0] < three[1] && three[1] < three[2], 'se reparten en orden')
+test('separate differential buses group only their assigned circuits', () => {
+  const document = documentFor({
+    administrative: {
+      diferenciales: [
+        { circuito: 'C1, C3', inA: 40, sensibilidadMa: 30 },
+        { circuito: ' C2 ', sensibilidadMa: 30 },
+        { sensibilidadMa: 30 },
+        { sensibilidadMa: 300 },
+      ],
+    },
+  })
+  document.files.push({ nom: 'C3 · Cocina', intensitat: 25 }, { nom: 'C4 · Lavadora', intensitat: 20 })
+
+  const sheet = buildElec2Sheet(document)
+  assert.deepEqual(sheet.circuits.slice(0, 4).map(circuit => circuit.code), ['C1', 'C3', 'C2', 'C4'])
+  assert.deepEqual(sheet.differentials.map(device => device.columns), [ELEC2_CIRCUIT_X.slice(0, 2), [ELEC2_CIRCUIT_X[2]], []])
+  assert.equal(sheet.differentials[0].label, '40A 30mA')
+  assert.equal(sheet.differentials[1].label, '—A 30mA')
+  assert.deepEqual(sheet.upstreamDifferentials, [{ label: '—A 300mA' }])
+  assert.equal(sheet.differentials[0].x, (ELEC2_CIRCUIT_X[0] + ELEC2_CIRCUIT_X[1]) / 2)
 })
 
 test('el protector se dibuja aunque el tipo siga sin declarar, y el rótulo lo dice', () => {

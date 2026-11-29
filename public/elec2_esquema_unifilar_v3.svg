@@ -44,44 +44,6 @@
 </g>
 <g id="capa-unifilar" inkscape:groupmode="layer" inkscape:label="Esquema unifilar">
 <g id="unifilar-circuitos" inkscape:groupmode="layer" inkscape:label="Circuitos (columnas C-Z)">
-<g id="lineas-circuito">
-<path d="M224.0 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M230.5 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M224.0 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M334.7 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M341.2 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M334.7 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M445.5 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M452.0 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M445.5 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M556.2 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M562.7 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M556.2 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M666.9 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M673.4 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M666.9 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M777.6 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M784.1 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M777.6 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M888.4 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M894.9 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M888.4 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M999.1 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1005.6 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M999.1 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1109.8 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1116.3 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M1109.8 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1220.5 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1227.0 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M1220.5 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1331.3 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1337.8 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M1331.3 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1442.0 571V895" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path d="M1448.5 572V867" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path d="M1442.0 967V1010" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-</g>
 <g id="letras-circuito" fill="#000" stroke="none" font-weight="bold">
 <text x="238.6" y="585.0" font-size="19.6">D</text>
 <text x="238.5" y="849.0" font-size="20.9">C</text>
@@ -111,13 +73,8 @@
 </g>
 <g id="unifilar-cuadro" inkscape:groupmode="layer" inkscape:label="Cuadro de protecciones (PIA y diferenciales)">
 <rect id="caja-cuadro" x="185" y="853" width="1367" height="352" stroke-width="2.4"/>
-<path id="conductor-tierra-cuadro" d="M230.5 866.5H1520" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
-<path id="puente-pia" d="M224.0 1010H1442.0" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path id="puente-diferenciales" d="M517 1156H1150" stroke-width="2.2" stroke-dasharray="10 5.7"/>
-<path id="derivaciones-diferenciales" d="M517 1096V1156M1150 1096V1156" stroke-width="2.2" stroke-dasharray="10 5.7"/>
 </g>
 <g id="unifilar-aparamenta" inkscape:groupmode="layer" inkscape:label="Aparamenta general (IGA e ICP)">
-<path id="alimentacion" d="M833.7 1010V1297" stroke-width="2.2" stroke-dasharray="10 5.7"/>
 <g id="interruptor-general">
 <rect x="776" y="1297" width="112" height="92" stroke-width="2.4"/>
 <path d="M833.7 1297V1307.5M833.7 1375.5V1389" stroke-width="2.2"/>
@@ -126,9 +83,7 @@
 <path d="M830.4 1366L806.5 1320.5" stroke-width="2.2"/>
 <path d="M803 1319.5L809.3 1316.2L818.4 1333.6L812.2 1337.6Z" fill="#000" stroke="none"/>
 </g>
-<path id="alimentacion-icp" d="M833.7 1389V1483" stroke-width="2.2" stroke-dasharray="10 5.7"/>
 <rect id="caja-icp" x="800" y="1483" width="64" height="43" stroke-width="2.4"/>
-<path id="alimentacion-contador" d="M833.7 1526V1606" stroke-width="2.2" stroke-dasharray="10 5.7"/>
 </g>
 <g id="unifilar-contador" inkscape:groupmode="layer" inkscape:label="Contador de energía">
 <rect id="caja-contadores" x="676" y="1589" width="314" height="109" stroke-width="2.4"/>
@@ -140,7 +95,6 @@
 <path id="acometida" d="M833.8 1682V1723H477" stroke-width="2.4"/>
 </g>
 <g id="unifilar-tierra" inkscape:groupmode="layer" inkscape:label="Toma de tierra">
-<path id="conductor-tierra" d="M1520 866.5V1636" stroke-width="1.3" stroke-dasharray="1.3 2.7"/>
 <g id="simbolo-tierra" stroke-width="2.8">
 <path d="M1471 1636H1573"/>
 <path d="M1482 1648H1561"/>

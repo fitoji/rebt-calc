@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DIFFERENTIAL_TRIP_TIMES, DIFFERENTIAL_TYPE_INFO, DIFFERENTIAL_TYPES, assignCircuit, canAssignCircuit, differentialTripChartData, normalizeDifferentials } from '../lib/differentials.mjs'
+import { DIFFERENTIAL_RATED_CURRENTS_A, DIFFERENTIAL_TRIP_TIMES, DIFFERENTIAL_TYPE_INFO, DIFFERENTIAL_TYPES, assignCircuit, canAssignCircuit, differentialTripChartData, normalizeDifferentials } from '../lib/differentials.mjs'
 import { housingCircuitsFor } from '../lib/housing-circuits.mjs'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { buildDwellingDocument } from '../lib/elec3.mjs'
@@ -49,6 +49,23 @@ test('el unifilar identifica cada diferencial declarado', () => {
   assert.match(diagram, /devices\.map\(/, 'dibuja uno por dispositivo')
 })
 
+test('cada diferencial conserva una corriente asignada válida sin inferirla', () => {
+  const { devices } = normalizeDifferentials({
+    differentials: [
+      { id: 'D1', inA: 40, circuits: ['C1'] },
+      { id: 'D2', inA: 31, circuits: ['C2'] },
+      { id: 'D3', circuits: ['C3'] },
+    ],
+    circuitIds: basicIds,
+    minimum: 3,
+  })
+
+  assert.equal(devices[0].inA, 40)
+  assert.equal(devices[1].inA, null, 'un valor fuera de la serie se descarta')
+  assert.equal(devices[2].inA, null, 'no se inventa una corriente para datos antiguos')
+  assert.deepEqual(DIFFERENTIAL_RATED_CURRENTS_A, [6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125])
+})
+
 test('la hoja 2 del ELEC-3 declara tipo y circuitos sin inventar el calibre', () => {
   const differentials = [
     { id: 'D1', type: 'A', sensitivityMa: 30, selective: false, rdcDd: false, circuits: ['C1', 'C2'] },
@@ -66,6 +83,12 @@ test('la hoja 2 del ELEC-3 declara tipo y circuitos sin inventar el calibre', ()
   assert.equal(rows[0].sensibilidadMa, 30)
   assert.equal(rows[0].inA, null, 'el calibre sigue pendiente del instalador')
   assert.equal(rows[1].nombre, 'Tipo B')
+  const declaredDocument = buildDwellingDocument(dwellingDocumentInput({
+    derivation: { powerW: 5750 },
+    interior: { contractedPowerW: 5750, circuits: 5, hasSurge: false, differentials: [{ ...differentials[0], inA: 40 }] },
+    circuits: housingCircuitsFor(5750),
+  }))
+  assert.equal(declaredDocument.administrative.diferenciales[0].inA, 40, 'el valor declarado llega al impreso')
   const i18n = read('lib/elec3-i18n.mjs')
   assert.match(i18n, /declara el tipo, los circuitos y la sensibilidad/, 'el caption ya no dice que sólo declara sensibilidad')
 })

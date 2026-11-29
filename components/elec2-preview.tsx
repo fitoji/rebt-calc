@@ -14,9 +14,8 @@ import { buildElec2Sheet } from '@/lib/elec2-sheet.mjs'
  * Vista del modelo ELEC-2: el impreso del esquema unifilar relleno con la vivienda
  * abierta.
  *
- * La plantilla (`public/elec2_esquema_unifilar_v3.svg`) se muestra tal cual y la
- * capa de `Elec2Sheet` escribe encima los valores del proyecto. Sin documento se
- * ve el modelo en blanco, que es lo que el instalador completa a mano.
+ * La plantilla aporta el marco y la rotulación; Elec2Sheet dibuja el cableado
+ * y los valores. Sin documento, sus ramas aparecen punteadas como reserva.
  */
 const ELEC2_MODEL_SRC = '/elec2_esquema_unifilar_v3.svg'
 
@@ -51,10 +50,11 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
     setBusy(true)
     try {
       const overlay = window.document.querySelector('#elec2-sheet-layer')
-      const template = await fetch(ELEC2_MODEL_SRC).then(response => response.text())
-      const markup = overlay == null
-        ? template
-        : template.replace(/<\/svg>\s*$/, `${overlay.innerHTML}</svg>`)
+      if (overlay == null) throw new Error('No se encontró el dibujo del ELEC-2')
+      const response = await fetch(ELEC2_MODEL_SRC)
+      if (!response.ok) throw new Error('No se pudo cargar la plantilla del ELEC-2')
+      const template = await response.text()
+      const markup = template.replace(/<\/svg>\s*$/, `${overlay.innerHTML}</svg>`)
       const image = new Image()
       image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
       await image.decode()
@@ -139,8 +139,8 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
         )}
 
         <figure className="min-h-0 flex-1 overflow-auto overflow-x-hidden">
-          <div className="relative w-full" style={fullSize ? { width: 1628 } : undefined}>
-            <img src={ELEC2_MODEL_SRC} alt="Modelo ELEC-2: esquema unifilar del edificio" className="block h-auto w-full rounded-card border border-line bg-paper" />
+          <div className="relative w-full rounded-card bg-paper ring-1 ring-inset ring-line" style={fullSize ? { width: 1628 } : undefined}>
+            <img src={ELEC2_MODEL_SRC} alt="Modelo ELEC-2: esquema unifilar del edificio" className="block h-auto w-full rounded-card" />
             <Elec2Sheet sheet={sheet} fontScale={fontScale} />
           </div>
         </figure>

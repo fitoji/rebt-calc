@@ -21,7 +21,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
-import { UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.mjs'
+import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.mjs'
 import { C4_PAIRS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
 import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_TYPES, applyPointOverrides, totalPoints } from '../lib/housing-points.mjs'
 import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.mjs'
@@ -68,6 +68,7 @@ export type DifferentialType = 'AC' | 'A' | 'F' | 'B'
 export type DifferentialDevice = {
   id: string
   type: DifferentialType | null
+  inA: number | null
   sensitivityMa: number
   selective: boolean
   rdcDd: boolean
@@ -790,6 +791,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
                   <TableRow className="border-b border-line uppercase tracking-wide text-ink-faint">
                     <TableHead scope="col" className="py-2 pr-2">Diferencial</TableHead>
                     <TableHead scope="col" className="py-2 pr-2">Tipo <TableButton ariaLabel="Ver tipos de diferenciales" onOpen={() => setShowDifferentialTypes(true)} /></TableHead>
+                    <TableHead scope="col" className="py-2 pr-2">Corriente asignada</TableHead>
                     <TableHead scope="col" className="py-2 pr-2">Sensibilidad</TableHead>
                     <TableHead scope="col" className="py-2 pr-2">Selectivo</TableHead>
                     <TableHead scope="col" className="py-2 pr-2">RDC-DD</TableHead>
@@ -806,6 +808,14 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
                           <SelectTrigger aria-label={`Tipo · ${device.id}`} className="h-8 w-36"><SelectValue>{(selected: string | null) => DIFFERENTIAL_TYPE_ITEMS.find(item => item.value === (selected ?? ''))?.label ?? 'Sin declarar'}</SelectValue></SelectTrigger>
                           <SelectContent alignItemWithTrigger={false}>
                             {DIFFERENTIAL_TYPE_ITEMS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="py-2 pr-2">
+                        <Select value={device.inA == null ? '' : String(device.inA)} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, inA: value == null || value === '' ? null : Number(value) } : entry))}>
+                          <SelectTrigger aria-label={`Corriente asignada · ${device.id}`} className="h-8 w-28"><SelectValue>{device.inA == null ? 'Sin declarar' : `${device.inA} A`}</SelectValue></SelectTrigger>
+                          <SelectContent alignItemWithTrigger={false}>
+                            {DIFFERENTIAL_RATED_CURRENTS_A.map(value => <SelectItem key={value} value={String(value)}>{value} A</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </TableCell>
