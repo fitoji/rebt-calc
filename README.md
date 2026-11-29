@@ -23,6 +23,7 @@ Pensada para instaladores, ingenieros y proyectistas: cargás los datos del proy
 - [Persistencia](#persistencia)
 - [Sistema de color](#sistema-de-color)
 - [Estructura del proyecto](#estructura-del-proyecto)
+- [Knowledge graph](#knowledge-graph)
 - [Pruebas](#pruebas)
 - [Desarrollo](#desarrollo)
 - [Contribuciones](#contribuciones)
@@ -354,6 +355,24 @@ Reglas:
 | `calculator-storage.mjs` | Persistencia versionada con validación por fila |
 
 La regla es una sola: **ninguna fórmula se duplica**. Si una regla aparece en la fila, en el subtotal y en el PDF, vive en `lib/` y los tres la llaman.
+
+---
+
+## Knowledge graph
+
+El código, la documentación y el diseño viven en un **knowledge graph** generado con [Graphify](https://github.com/Graphify-Labs/graphify).
+
+- **Visualización**: [`graphify-out/graph.html`](graphify-out/graph.html) — grafo interactivo (nodos, comunidades y conexiones).
+- **Reporte**: [`graphify-out/GRAPH_REPORT.md`](graphify-out/GRAPH_REPORT.md) — god nodes, conexiones sorprendentes y preguntas sugeridas.
+- **Datos**: [`graphify-out/graph.json`](graphify-out/graph.json) — grafo en crudo para consultas.
+
+Consultas rápidas contra el grafo:
+
+```bash
+graphify query "<pregunta>"
+graphify path "<A>" "<B>"
+graphify explain "<concepto>"
+```
 
 ---
 
