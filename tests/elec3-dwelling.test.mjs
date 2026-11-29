@@ -64,6 +64,14 @@ test('the derivación row fills every column from the sized derivation', () => {
   assert.equal(row.proteccio, 16)
 })
 
+test('sin línea general el total de la derivación es su propia caída', () => {
+  const document = buildDwellingDocument({ ...dwellingInput, lga: null })
+  const row = document.files[0]
+
+  assert.equal(row.caigudaParcial, 0.906, 'the DI keeps its drop')
+  assert.equal(row.caigudaTotal, 0.906, 'there is no upstream line to add')
+})
+
 test('a circuit row fills every column from the circuit it belongs to', () => {
   const row = buildDwellingDocument(dwellingInput).files[1]
 

@@ -685,7 +685,9 @@ export function LoadCalculator() {
         interior: resolveInterior(dwelling.powerW, dwelling.interior),
         circuits: housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, ...resolveC4Split(dwelling.interior) }),
         projectInfo,
-        lga: project.lga,
+        // Sin línea general no hay tramo aguas arriba: el ELEC-3 no puede sumar
+        // una LGA que la instalación no tiene.
+        lga: installationType === 'single-user' ? null : project.lga,
         hasIrve: parking > 0,
         conductorType: interiorConductor,
       }))
