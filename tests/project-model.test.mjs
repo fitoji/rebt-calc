@@ -248,6 +248,13 @@ test('mergeDerivations conserva el trabajo del usuario en las derivaciones que s
   assert.equal(merged[1].lengthM, 20, 'la DI nueva usa los valores por defecto')
 })
 
+test('mergeDerivations keeps the conductivity the project chose', () => {
+  const previous = [{ id: 'dwelling-0-0', kind: 'dwelling', gammaOverride: 56 }]
+  const next = [{ id: 'dwelling-0-0', kind: 'dwelling', powerW: 5750 }]
+
+  assert.equal(mergeDerivations(previous, next)[0].gammaOverride, 56, 'regenerating does not reset γ')
+})
+
 test('mergeDerivations sin derivaciones previas devuelve las nuevas tal cual', () => {
   const next = [{ id: 'dwelling-0-0', kind: 'dwelling', powerW: 5750, lengthM: 20 }]
   assert.deepEqual(mergeDerivations([], next), next)

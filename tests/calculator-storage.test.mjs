@@ -241,6 +241,21 @@ test('persists the derivation list in a v6 snapshot', () => {
   assert.deepEqual(loadCalculatorInputs(storage).derivations, [sampleDerivation])
 })
 
+test('persists the conductivity chosen for a derivation', () => {
+  const storage = createMemoryStorage()
+  const derivation = { ...sampleDerivation, gammaOverride: 56 }
+
+  saveCalculatorInputs(storage, { ...sampleInputs, derivations: [derivation] })
+  assert.equal(loadCalculatorInputs(storage).derivations[0].gammaOverride, 56, 'the choice survives a reload')
+
+  storage.setItem(CALCULATOR_INPUTS_STORAGE_KEY, JSON.stringify({
+    version: 6,
+    ...sampleInputs,
+    derivations: [{ ...sampleDerivation, gammaOverride: -1 }],
+  }))
+  assert.equal(loadCalculatorInputs(storage), null, 'a negative conductivity rejects the snapshot')
+})
+
 test('persists the meter centre and rejects a malformed snapshot', () => {
   const meterCenter = {
     placement: 'concentrated',

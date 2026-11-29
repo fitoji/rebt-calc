@@ -23,7 +23,7 @@ import {
   TUBES_CONTACT_BURIED,
 } from '@/lib/cable-tables.mjs'
 import { lineSectionWarning, sizeLine } from '@/lib/line-sizing.mjs'
-import { lineInputFromState, gammaFor, insulationFor, nominalVoltageFor } from '@/lib/line-state.mjs'
+import { lineInputFromState, gammaFor, recommendedGammaFor, CONDUCTIVITY_CHOICES, insulationFor, nominalVoltageFor } from '@/lib/line-state.mjs'
 import { formatPower, powerFieldValue, storePower } from '../lib/power-units.mjs'
 import { lgaNeutralSection, protectiveSection } from '@/lib/conductor-sections.mjs'
 import { GUIDE_TABLES } from '@/lib/guide-tables.mjs'
@@ -31,6 +31,7 @@ import { explainLineCalculation } from '@/lib/calculation-explanations.mjs'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { LineSectionSelect } from '@/components/line-section-select'
 import { LineDropSelect } from '@/components/line-drop-select'
+import { LineConductivitySelect } from '@/components/line-conductivity-select'
 import { INSTALLATION_SCENARIOS, limitsForInstallation, mismatchesLimit, type InstallationType } from '@/lib/installation-config.mjs'
 
 export type InstallationMethod = (typeof METHODS)[number]
@@ -97,6 +98,8 @@ export type LineState = {
   tubes: number
   /** Sección de fase fijada a mano (0 = la que propone el cálculo). */
   sectionOverride?: number
+  /** Conductividad elegida a mano (0 = la que fija el aislamiento). Sólo DI. */
+  gammaOverride?: number
   /** IGA del escalón de potencia de la vivienda; solo en derivaciones de vivienda. */
   housingIgaA?: number
 }
@@ -202,20 +205,50 @@ function NumberField({ id, label, value, suffix, step = 1, onChange, tables, onO
 }
 
 /**
- * Conductivity is not a user decision: the anexo 2 of the Guía del REBT asks
- * for the value at the maximum service temperature of the insulation, so the
- * panel shows the value the engine is using instead of an editable field.
+ * Conductividad de la línea. La LGA informa el valor que fija la instrucción
+ * (XLPE, 44). La derivación individual deja elegir entre los tres valores que
+ * tabula el anexo 2, con el que recomienda el aislamiento marcado como tal: el
+ * proyecto puede apartarse, pero el panel lo dice en vez de callarlo.
  */
-function ConductivityField({ idPrefix, state, role }: { idPrefix: string; state: LineState; role: 'lga' | 'di' }) {
+function ConductivityField({ idPrefix, state, role, onChange }: {
+  idPrefix: string
+  state: LineState
+  role: 'lga' | 'di'
+  onChange?: (patch: Partial<LineState>) => void
+}) {
   const maxServiceTemperature = insulationFor(state, role) === 'XLPE' ? 90 : 70
+  const applied = gammaFor(state, role)
+  const recommended = recommendedGammaFor(state, role)
+  const overridden = applied !== recommended
+
+  if (role === 'lga' || onChange == null) {
+    return (
+      <div>
+        <span className="label mb-1 block">Conductividad (<span className="label-symbol">γ</span>)</span>
+        <p id={`${idPrefix}-gamma`} className="rounded-control border border-line bg-surface-muted px-3 py-2 text-sm tabular-nums">
+          {fmt(applied)} m/(Ω·mm²)
+        </p>
+        <p className="mt-1 text-xs text-ink-faint">Cobre a {maxServiceTemperature} °C · Anexo 2 de la Guía del REBT</p>
+      </div>
+    )
+  }
 
   return (
     <div>
-      <span className="label mb-1 block">Conductividad (<span className="label-symbol">γ</span>)</span>
-      <p id={`${idPrefix}-gamma`} className="rounded-control border border-line bg-surface-muted px-3 py-2 text-sm tabular-nums">
-        {fmt(gammaFor(state, role))} m/(Ω·mm²)
+      <label htmlFor={`${idPrefix}-gamma`} className="label mb-1 block">Conductividad (<span className="label-symbol">γ</span>)</label>
+      <LineConductivitySelect
+        id={`${idPrefix}-gamma`}
+        role={role}
+        value={state.gammaOverride ?? 0}
+        recommended={recommended}
+        choices={CONDUCTIVITY_CHOICES}
+        onChange={value => onChange({ gammaOverride: value })}
+      />
+      <p className="mt-1 text-xs text-ink-faint">
+        {overridden
+          ? `Elegida a mano: el aislamiento recomienda ${fmt(recommended)} m/(Ω·mm²).`
+          : `Cobre a ${maxServiceTemperature} °C · la que fija el aislamiento · Anexo 2 de la Guía del REBT`}
       </p>
-      <p className="mt-1 text-xs text-ink-faint">Cobre a {maxServiceTemperature} °C · Anexo 2 de la Guía del REBT</p>
     </div>
   )
 }
@@ -724,7 +757,7 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
           {/* El aislamiento fija la temperatura de servicio y, con ella, la
               conductividad: se leen juntos, en la misma fila. */}
           <InsulationField idPrefix="di" state={state} onChange={onChange} onOpenTables={onOpenTables} />
-          <ConductivityField idPrefix="di" state={state} role="di" />
+          <ConductivityField idPrefix="di" state={state} role="di" onChange={onChange} />
           <NumberField id="di-neutral" label="Neutro" value={phase ?? state.neutralSection} suffix="mm²" onChange={value => onChange({ neutralSection: value })} />
           <NumberField id="di-pe" label="Conductor de protección (PE)" value={pe} suffix="mm²" onChange={value => onChange({ peSection: value })} />
           <NumberField id="di-control" label="Hilo de mando" value={state.controlSection} suffix="mm²" step="0.1" onChange={value => onChange({ controlSection: value })} />

@@ -76,6 +76,43 @@ test('a gamma stored by an older snapshot cannot reach the engine', () => {
   assert.equal(clean.sectionByDrop, warm.sectionByDrop, '48 is the value actually applied')
 })
 
+test('the DI adopts the conductivity the project chooses', () => {
+  assert.equal(lineInputFromState(diState({ gammaOverride: 56 }), 'single-phase', 'di').gamma, 56)
+  assert.equal(lineInputFromState(diState({ gammaOverride: 44 }), 'single-phase', 'di').gamma, 44)
+})
+
+test('without a choice of its own the DI keeps the value the insulation recommends', () => {
+  assert.equal(lineInputFromState(diState({ gammaOverride: 0 }), 'single-phase', 'di').gamma, 48)
+  assert.equal(lineInputFromState(diState({ insulation: 'XLPE', gammaOverride: 0 }), 'single-phase', 'di').gamma, 44)
+})
+
+test('a value outside the anexo 2 table falls back to the recommended one', () => {
+  assert.equal(lineInputFromState(diState({ gammaOverride: 52 }), 'single-phase', 'di').gamma, 48)
+})
+
+test('the LGA ignores the choice because ITC-BT-14 only admits XLPE', () => {
+  assert.equal(lineInputFromState(lgaState({ gammaOverride: 56 }), 'three-phase', 'lga').gamma, 44)
+})
+
+test('the chosen conductivity sizes the line', () => {
+  const base = { maxDropPercent: 1, lengthM: 35 }
+  const chosen = sizeLine(lineInputFromState(diState({ ...base, gammaOverride: 56 }), 'single-phase', 'di'))
+  const recommended = sizeLine(lineInputFromState(diState(base), 'single-phase', 'di'))
+
+  assert.equal(chosen.gamma, 56, 'the sizing echoes the chosen value')
+  assert.ok(chosen.sectionByDrop < recommended.sectionByDrop, '56 asks for a smaller section than 48')
+})
+
+test('the didactic step warns when the conductivity is not the one the insulation fixes', () => {
+  const state = diState({ gammaOverride: 56 })
+  const explanation = explainLineCalculation(state, sizeLine(lineInputFromState(state, 'single-phase', 'di')), { system: 'single-phase', line: 'di' })
+  const inputs = explanation.steps.find(step => step.id === 'inputs')
+  const rows = Object.fromEntries(inputs.rows.map(row => [row.label, row.value]))
+
+  assert.equal(rows['Conductividad (γ)'], '56,00 m/(Ω·mm²)')
+  assert.match(inputs.note, /elegida a mano/, 'the note owns the value as a project decision')
+})
+
 test('the didactic step cites the anexo and the temperature of each insulation', () => {
   const state = diState()
   const explanation = explainLineCalculation(state, sizeLine(lineInputFromState(state, 'single-phase', 'di')), { system: 'single-phase', line: 'di' })
@@ -91,12 +128,22 @@ test('the didactic step cites the anexo and the temperature of each insulation',
   assert.doesNotMatch(inputs.note, /≈ 52/, 'the superseded 40 °C reference is gone')
 })
 
-test('the panels derive γ instead of offering an editable field', () => {
+test('the DI offers the conductivity as a select and the LGA keeps the guide value', () => {
   const modules = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
 
-  assert.doesNotMatch(modules, /id="lga-gamma"/, 'the LGA has no editable conductivity')
-  assert.doesNotMatch(modules, /id="di-gamma"/, 'the DI has no editable conductivity')
-  assert.match(modules, /gammaFor\(/, 'the panel reads the guide value')
+  assert.match(modules, /<ConductivityField idPrefix="di" state=\{state\} role="di" onChange=\{onChange\} \/>/, 'the DI wires the change handler')
+  assert.match(modules, /<ConductivityField idPrefix="lga" state=\{state\} role="lga" \/>/, 'the LGA stays informative')
+  assert.match(modules, /<LineConductivitySelect/, 'the DI uses the shared select')
+  assert.match(modules, /recommendedGammaFor\(/, 'the panel knows the recommended value')
+})
+
+test('the conductivity select lists the three anexo 2 values and marks the recommended one', () => {
+  const select = readFileSync(path.join(root, 'components/line-conductivity-select.tsx'), 'utf8')
+
+  assert.match(select, /20 °C/, 'the 20 °C value is offered')
+  assert.match(select, /70 °C/, 'the 70 °C value is offered')
+  assert.match(select, /90 °C/, 'the 90 °C value is offered')
+  assert.match(select, /Recomendada/, 'the recommended option keeps its mark')
 })
 
 test('the symbols keep their case inside the uppercased labels', () => {
