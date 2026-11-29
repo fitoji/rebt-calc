@@ -109,9 +109,9 @@
     "semantic_hash": "08df532a93e5034a26e2de91621ba5c8"
   },
   "components/help-doc.tsx": {
-    "mtime": 1795979897.9196908,
-    "seen": 1795979974.183212,
-    "ast_hash": "214e6e52c261f80cb0094a45a69f5162",
+    "mtime": 1795981561.2781327,
+    "seen": 1795981569.70943,
+    "ast_hash": "3fd1a137409ccf76198860c6ba709bc6",
     "semantic_hash": ""
   },
   "components/interior-administrative-card.tsx": {
@@ -151,10 +151,10 @@
     "semantic_hash": "eb1b90de6c214a651c34e2d68caba7e8"
   },
   "components/load-calculator.tsx": {
-    "mtime": 1795891371.8453283,
-    "seen": 1795944613.0416582,
-    "ast_hash": "dea670e4204cea0108d1e2ebf81cb14c",
-    "semantic_hash": "dea670e4204cea0108d1e2ebf81cb14c"
+    "mtime": 1795981186.9621463,
+    "seen": 1795981569.709437,
+    "ast_hash": "63eea3b7dc421be0c02b906c63b84962",
+    "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
     "mtime": 1793911738.554782,
@@ -617,10 +617,10 @@
     "semantic_hash": "3676b1590f0f57aed7539d561d2158f2"
   },
   "lib/elec3.mjs": {
-    "mtime": 1795891371.8479996,
-    "seen": 1795944613.042948,
-    "ast_hash": "070f4e60e36467c7ffb4ddca43878d56",
-    "semantic_hash": "070f4e60e36467c7ffb4ddca43878d56"
+    "mtime": 1795981184.175745,
+    "seen": 1795981569.709491,
+    "ast_hash": "26df5dece21414ba60946bfea866c612",
+    "semantic_hash": ""
   },
   "lib/electrification-grade.mjs": {
     "mtime": 1795287230.047858,
@@ -1001,10 +1001,10 @@
     "semantic_hash": "91f49f3082a620916349d5a91f62b51b"
   },
   "tests/elec3-dwelling.test.mjs": {
-    "mtime": 1794949077.9692595,
-    "seen": 1795944613.043946,
-    "ast_hash": "f3502d247c99de526b9081dbefc8e912",
-    "semantic_hash": "f3502d247c99de526b9081dbefc8e912"
+    "mtime": 1795981175.6404693,
+    "seen": 1795981569.709535,
+    "ast_hash": "056c7f1fe8dc6ae42b9188bbfd9f6936",
+    "semantic_hash": ""
   },
   "tests/elec3-line-coherence.test.mjs": {
     "mtime": 1795716269.8778436,
@@ -1373,9 +1373,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795979961.72607,
-    "seen": 1795979974.183357,
-    "ast_hash": "63716ba290c51d1aa3c248da76728177",
+    "mtime": 1795981533.6708,
+    "seen": 1795981569.709579,
+    "ast_hash": "0d826c96a87529342977f28f77617494",
     "semantic_hash": ""
   },
   "data/documentacion/elec3_model_memoria_tecnica_2024.txt": {

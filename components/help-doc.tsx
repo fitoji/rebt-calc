@@ -463,6 +463,9 @@ export function HelpDoc() {
                   alt="Pestaña de derivaciones individuales con la lista de suministros del edificio a la izquierda y el panel de la derivación seleccionada a la derecha con su resultado"
                   caption="DI de una vivienda del ejemplo: la lista de suministros sale de la instalación y cada uno tiene su propia línea."
                 />
+                <Note title="La caída de la DI y la caída total no son lo mismo">
+                  El panel y la tarjeta muestran la caída <strong>parcial</strong> del tramo: la que produce esa derivación con su longitud, su sección y su γ. El ELEC-3 pide además la <strong>total</strong>, que suma los tramos aguas arriba (LGA → DI → circuito): en la fila de la derivación es su parcial más la LGA, y en la de cada circuito es la del circuito más la DI. Cada parcial se compara con el límite de su propia instrucción y la Guía-BT-25 admite compensar tramos, así que un total por encima de un límite parcial no es un error por sí solo: el tope es la suma de los límites. En un suministro de único usuario sin LGA no hay tramo aguas arriba y las dos cifras coinciden.
+                </Note>
               </Section>
 
               <Section id="interiores" title="Cuadros e instalación interior">

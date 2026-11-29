@@ -1,0 +1,61 @@
+{
+  "generated_at": "2026-11-29T19:47:01.213795+00:00",
+  "nodes": {
+    "components_line_conductivity_select": {
+      "code_fingerprint": "753b6073a98103c40e065b2f49cf78b6c584273895eb0ba73056cecf2c96fa3e",
+      "label": "line-conductivity-select.tsx",
+      "last": "2026-11-29T19:47:01.138802+00:00",
+      "provenance": [
+        {
+          "date": "2026-11-29T19:47:01.138802+00:00",
+          "outcome": "useful",
+          "q": "Se puede cambiar la conductividad gamma de la derivacion individual?"
+        }
+      ],
+      "score": 0.99999998,
+      "source_file": "components/line-conductivity-select.tsx",
+      "status": "tentative",
+      "uses": 1
+    },
+    "components_line_modules": {
+      "code_fingerprint": "ebd833207930ddf7574ea2707e0e23505a3be8db6d82f76cb38ddd42db62725f",
+      "label": "line-modules.tsx",
+      "last": "2026-11-29T19:47:01.138802+00:00",
+      "neg": 1,
+      "provenance": [
+        {
+          "date": "2026-11-29T19:47:01.138802+00:00",
+          "outcome": "useful",
+          "q": "Se puede cambiar la conductividad gamma de la derivacion individual?"
+        },
+        {
+          "date": "2026-11-29T19:46:56.836802+00:00",
+          "outcome": "corrected",
+          "q": "Por que la DI de una vivienda muestra caida parcial 0,99 % y total 1,19 % si no hay LGA?"
+        }
+      ],
+      "score": 1.15e-06,
+      "source_file": "components/line-modules.tsx",
+      "status": "contested",
+      "uses": 1,
+      "verdict": "useful"
+    },
+    "lib_line_state": {
+      "code_fingerprint": "78187379b0f3179793021699be04e073569f5bc5458d9955a2df135a3eaea925",
+      "label": "line-state.mjs",
+      "last": "2026-11-29T19:47:01.138802+00:00",
+      "provenance": [
+        {
+          "date": "2026-11-29T19:47:01.138802+00:00",
+          "outcome": "useful",
+          "q": "Se puede cambiar la conductividad gamma de la derivacion individual?"
+        }
+      ],
+      "score": 0.99999998,
+      "source_file": "lib/line-state.mjs",
+      "status": "tentative",
+      "uses": 1
+    }
+  },
+  "version": 1
+}
