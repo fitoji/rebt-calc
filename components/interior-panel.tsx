@@ -9,7 +9,7 @@ import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
-import { explainHousingPoints, explainInterior } from '../lib/calculation-explanations.mjs'
+import { explainDwelling, resolveInteriorInputs as resolveInteriorInputsBase } from '../lib/dwelling-explanation.mjs'
 import { TableButton } from '@/components/table-button'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -176,29 +176,7 @@ export type InteriorInputsState = {
 }
 
 export function resolveInteriorInputs(dwelling: InteriorDwelling): InteriorInputsState {
-  const resolved = resolveInterior(dwelling.powerW, dwelling.interior) as unknown as Partial<InteriorInputsState>
-  return {
-    contractedPowerW: resolved.contractedPowerW ?? 0,
-    circuits: resolved.circuits ?? 0,
-    hasSurge: resolved.hasSurge ?? false,
-    lengths: resolved.lengths ?? {},
-    rooms: (resolved.rooms ?? []).map((room, index) => ({ ...room, id: room.id ?? `room-${index}` })),
-    hasHeating: resolved.hasHeating ?? false,
-    hasCooling: resolved.hasCooling ?? false,
-    hasDryer: resolved.hasDryer ?? false,
-    pointsOverride: resolved.pointsOverride ?? {},
-    circuitPowerOverride: resolved.circuitPowerOverride ?? {},
-    sectionOverride: resolved.sectionOverride ?? {},
-    insulationKohm: resolved.insulationKohm,
-    installationType: resolved.installationType,
-    buriedDepthM: resolved.buriedDepthM,
-    surgeType: resolved.surgeType,
-    hasDifferential: resolved.hasDifferential ?? false,
-    differentialType: resolved.differentialType,
-    c4Mode: resolveC4Split(resolved).c4Mode as 1 | 2 | 3,
-    c4Pair: resolveC4Split(resolved).c4Pair as string,
-    differentials: resolved.differentials,
-  }
+  return resolveInteriorInputsBase(dwelling) as InteriorInputsState
 }
 
 /** Points typed by the user: a whole, non-negative number, `0` when the field is empty. */
@@ -464,16 +442,12 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
   const c4Points = c4BranchPoints(pointsFor('C4'), c4Mode, c4Pair)
   const minimumFor = (id: string) => points.totals[id as keyof typeof points.totals] ?? 0
   const isOverridden = (id: string) => effectivePoints.overridden.includes(id)
-  const interiorExplanation = explainInterior(
-    { igaA: dwelling.housingIgaA ?? null, powerW: dwelling.powerW, ...inputs },
-    evaluation,
-    { grade, circuits, differentialDevices, powerUnit, conductorType: interiorConductor },
-  )
-  // La explicación guiada desarrolla el mínimo de la tabla 2 a partir de las
-  // estancias; los puntos que el proyecto instala viven en la tabla de arriba.
-  const pointsExplanation = explainHousingPoints(rooms, points, pointFlags, {
-    installed: effectivePoints,
-    area: { dwellingArea, roomsArea },
+  // La card y el informe entran por el mismo módulo: una sola forma de
+  // explicar el DGMP y los puntos, que no puede quedar desincronizada.
+  const { interior: interiorExplanation, points: pointsExplanation } = explainDwelling(dwelling, {
+    hasIrve,
+    powerUnit,
+    conductorType: interiorConductor,
   })
   const setPointOverride = (circuit: string, value: number | null) => {
     const next = { ...(inputs.pointsOverride ?? {}) }

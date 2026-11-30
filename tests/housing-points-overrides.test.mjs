@@ -220,9 +220,10 @@ test('the regulatory cap of table 1 stays read-only', () => {
 
 test('the didactic walkthrough keeps explaining the table 2 minimum and the installed points', () => {
   const panel = read('components/interior-panel.tsx')
-  assert.match(panel, /explainHousingPoints\(rooms, points, pointFlags, \{/, 'the walkthrough receives the minimum, the installed points and the surface')
-  assert.match(panel, /installed: effectivePoints/, 'the installed points reach the walkthrough')
-  assert.match(panel, /area: \{ dwellingArea, roomsArea \}/, 'the surface reaches the walkthrough')
+  const shared = read('lib/dwelling-explanation.mjs')
+  assert.match(panel, /const \{ interior: interiorExplanation, points: pointsExplanation \} = explainDwelling\(dwelling, \{/, 'the card reads both explanations from the shared module')
+  assert.match(shared, /installed: effectivePoints/, 'the installed points reach the walkthrough')
+  assert.match(shared, /area: \{ dwellingArea, roomsArea \}/, 'the surface reaches the walkthrough')
 })
 
 test('the report and the PDF print the installed points, not only the minimum', () => {
