@@ -86,3 +86,34 @@ test('el desarrollo del cuadro de locales respeta la unidad de potencia elegida'
   const plain = w.steps.find(candidate => candidate.id === 'board-inputs').rows
   assert.equal(plain.find(entry => entry.label === 'Potencia prevista').value, '12.000 W')
 })
+
+test('el desarrollo del DGMP explica las sobretensiones declaradas y su tipo', () => {
+  const withSurge = { ...state, hasSurge: true, surgeType: 'tipo2' }
+  const surge = explainInterior(withSurge, evaluateInterior(withSurge), { grade: 'basic', circuits, differentialDevices, conductorType: 'H07V-K' })
+    .steps.find(candidate => candidate.id === 'interior-surge')
+  assert.ok(surge, 'hay un paso de sobretensiones')
+  assert.match(surge.text, /Tipo 2/)
+  assert.match(surge.text, /ITC-BT-23/)
+  assert.match(surge.text, /no cambia el IGA/)
+
+  const without = explainInterior(state, evaluateInterior(state), { grade: 'basic', circuits, differentialDevices })
+    .steps.find(candidate => candidate.id === 'interior-surge')
+  assert.match(without.text, /No se declara/)
+})
+
+test('el desarrollo del DGMP lista los datos que imprime la hoja 1 del ELEC-3', () => {
+  const declared = { ...state, installationType: 'enterrado', buriedDepthM: 0.8, insulationKohm: 1.5 }
+  const step = explainInterior(declared, evaluateInterior(declared), { grade: 'basic', circuits, differentialDevices, conductorType: 'H07V-R' })
+    .steps.find(candidate => candidate.id === 'interior-declared')
+  const value = label => step.rows.find(row => row.label === label)?.value
+
+  assert.equal(value('Canalización'), 'Conductor enterrado')
+  assert.equal(value('Profundidad de enterramiento'), '0,80 m')
+  assert.equal(value('Aislamiento de la instalación'), '1,50 kΩ')
+  assert.equal(value('Tipo de conductor'), 'H07V-R 450/750 V')
+  assert.match(step.note, /ITC-BT-26/)
+
+  const noBuried = explainInterior(state, evaluateInterior(state), { grade: 'basic', circuits, differentialDevices })
+    .steps.find(candidate => candidate.id === 'interior-declared').rows
+  assert.equal(noBuried.some(row => row.label === 'Profundidad de enterramiento'), false, 'sin enterramiento no se pide la profundidad')
+})
