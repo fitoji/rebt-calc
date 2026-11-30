@@ -1014,8 +1014,8 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
           {evaluation.requirements.map(requirement => <li key={requirement}>{requirement}</li>)}
         </ul>
 
-        {explanationMode === 'didactic' && <CalculationSteps steps={interiorExplanation.steps as ExplanationStep[]} />}
-        {explanationMode === 'didactic' && <CalculationSteps steps={pointsExplanation.steps as ExplanationStep[]} />}
+        {explanationMode === 'didactic' && <CalculationSteps id="interior-steps" title={interiorExplanation.title} steps={interiorExplanation.steps as ExplanationStep[]} />}
+        {explanationMode === 'didactic' && <CalculationSteps id="points-steps" title={pointsExplanation.title} steps={pointsExplanation.steps as ExplanationStep[]} />}
 
         {showSourceNotes && <SourceNote label="ITC-BT-25 §2.1">ITC-BT-25 §2.1: el DGMP lleva un IGA omnipolar independiente del ICP y uno o varios diferenciales de 30 mA con intensidad asignada igual o superior a la del IGA, como mínimo uno por cada cinco circuitos; la protección contra sobretensiones se añade cuando la ITC-BT-23 lo exige. El ICP va en envolvente precintable y su calibre depende de la potencia contratada (ITC-BT-17): es el menor de la serie normalizada de potencias de contratación por ICP ({ICP_SERIES_TEXT}), sin la serie antigua del ICP-M de la UNE 20-317. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}
       </section>
