@@ -157,3 +157,35 @@ test('the load explanation formats the result instead of recalculating it', () =
   assert.equal(explanation.steps.find(step => step.id === 'p5').result, '4321 W')
   assert.equal(explanation.steps.find(step => step.id === 'total').result, '12.232 W')
 })
+
+test('el desarrollo de puntos distingue el mínimo de la tabla 2 de lo declarado', () => {
+  const minimum = { totals: { C1: 10, C2: 6 }, requiredCircuits: { C1: 1, C2: 1 }, totalPoints: 16 }
+  const installed = { ...minimum, totals: { C1: 4, C2: 6 }, requiredCircuits: { C1: 1, C2: 1 }, totalPoints: 10, overridden: ['C1'] }
+
+  const steps = explainHousingPoints([], minimum, {}, { installed, area: null }).steps
+  const declared = steps.find(step => step.id === 'points-installed')
+  assert.ok(declared, 'hay un paso de puntos declarados')
+  assert.deepEqual(declared.rows.map(row => row.label), ['C1 · Puntos de luz'], 'solo lista el circuito que el proyecto cambió')
+  assert.match(declared.rows[0].value, /4 puntos/)
+  assert.match(declared.rows[0].value, /mínimo de la tabla 2: 10/)
+  assert.match(declared.note, /cuántos puntos instala de verdad/)
+
+  const totals = steps.find(step => step.id === 'points-totals')
+  const c1 = totals.rows.find(row => row.label.startsWith('C1'))
+  assert.match(c1.value, /^4 puntos/, 'la tabla de totales muestra lo que se instala')
+  assert.match(c1.value, /declarado; el mínimo de la tabla 2 era 10/)
+
+  assert.equal(steps.some(step => step.id === 'points-surface'), false, 'sin superficie no hay paso de superficie')
+})
+
+test('el desarrollo de puntos avisa cuando las estancias superan la vivienda', () => {
+  const steps = explainHousingPoints([], { totals: {}, requiredCircuits: {}, totalPoints: 0 }, {}, {
+    installed: null,
+    area: { dwellingArea: 90, roomsArea: 104.5 },
+  }).steps
+
+  const surface = steps.find(step => step.id === 'points-surface')
+  assert.ok(surface, 'hay un paso de superficie')
+  assert.match(surface.text, /14,5 m²/)
+  assert.match(surface.text, /160 m²/)
+})

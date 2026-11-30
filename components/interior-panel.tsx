@@ -471,7 +471,10 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
   )
   // La explicación guiada desarrolla el mínimo de la tabla 2 a partir de las
   // estancias; los puntos que el proyecto instala viven en la tabla de arriba.
-  const pointsExplanation = explainHousingPoints(rooms, points, pointFlags)
+  const pointsExplanation = explainHousingPoints(rooms, points, pointFlags, {
+    installed: effectivePoints,
+    area: { dwellingArea, roomsArea },
+  })
   const setPointOverride = (circuit: string, value: number | null) => {
     const next = { ...(inputs.pointsOverride ?? {}) }
     if (value == null) delete next[circuit]
