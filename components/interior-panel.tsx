@@ -467,7 +467,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
   const interiorExplanation = explainInterior(
     { igaA: dwelling.housingIgaA ?? null, powerW: dwelling.powerW, ...inputs },
     evaluation,
-    { grade, circuits, differentialDevices },
+    { grade, circuits, differentialDevices, powerUnit },
   )
   // La explicación guiada desarrolla el mínimo de la tabla 2 a partir de las
   // estancias; los puntos que el proyecto instala viven en la tabla de arriba.

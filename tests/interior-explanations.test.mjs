@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { explainInterior } from '../lib/calculation-explanations.mjs'
+import { explainInterior, explainInteriorCircuits } from '../lib/calculation-explanations.mjs'
 import { normalizeDifferentials } from '../lib/differentials.mjs'
 import { housingCircuitsFor } from '../lib/housing-circuits.mjs'
 import { evaluateInterior } from '../lib/interior-installation.mjs'
@@ -57,4 +57,32 @@ test('el modo didáctico explica la sección recomendada y los overrides', () =>
   assert.ok(chosen.rows.some(row => /no cumple la tabla 1/.test(row.value)), 'la sección bajo la tabla se explica')
   assert.ok(chosen.rows.some(row => /no cumple la caída/.test(row.value)), 'la sección que falla la caída se explica')
   assert.match(chosen.note, /no se imprime en el ELEC-3/i)
+})
+
+test('el desarrollo del DGMP respeta la unidad de potencia elegida', () => {
+  const kw = explainInterior(state, evaluateInterior(state), { grade: 'basic', circuits, differentialDevices, powerUnit: 'kW' })
+  const inputs = kw.steps.find(candidate => candidate.id === 'interior-inputs')
+  const row = label => inputs.rows.find(entry => entry.label === label)
+  assert.equal(row('Potencia prevista').value, '5,75 kW')
+  assert.equal(row('Potencia contratada').value, '5,75 kW')
+  assert.equal(kw.steps.find(candidate => candidate.id === 'interior-power').result, '5,75 kW')
+
+  const w = explainInterior(state, evaluateInterior(state), { grade: 'basic', circuits, differentialDevices })
+  assert.equal(w.steps.find(candidate => candidate.id === 'interior-inputs').rows.find(entry => entry.label === 'Potencia prevista').value, '5750 W',
+    'sin preferencia sigue imprimiendo vatios')
+})
+
+test('el desarrollo del cuadro de locales respeta la unidad de potencia elegida', () => {
+  const supply = { id: 's1', label: 'Servicios generales', system: 'single-phase', powerW: 12000, method: 'B1', insulation: 'PVC', installation: 'air', layout: 'embedded', circuits: [] }
+  const board = { totalPowerW: 0, ib: 0, switchA: null, supplyIb: 52.17, supplySwitchA: 63, supplyMaxPowerW: 14490, sensitivityMa: 30, problems: [], requirements: [] }
+  const size = () => ({ section: null, protection: null, dropPercent: null })
+
+  const kw = explainInteriorCircuits(supply, board, [], size, { powerUnit: 'kW' })
+  const rows = kw.steps.find(candidate => candidate.id === 'board-inputs').rows
+  assert.equal(rows.find(entry => entry.label === 'Potencia prevista').value, '12,00 kW')
+  assert.equal(rows.find(entry => entry.label === 'Potencia máxima con ese IGA').value, '14,49 kW')
+
+  const w = explainInteriorCircuits(supply, board, [], size)
+  const plain = w.steps.find(candidate => candidate.id === 'board-inputs').rows
+  assert.equal(plain.find(entry => entry.label === 'Potencia prevista').value, '12.000 W')
 })
