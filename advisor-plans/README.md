@@ -87,6 +87,32 @@ Estados: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED (<motivo en una línea>)` |
   visible a propósito, porque el modo cambia la lectura de todo el cálculo. No
   es un hallazgo, es una decisión.
 
+## Pendientes de producto
+
+Decisiones que la ejecución dejó abiertas a propósito. Ninguna bloquea lo
+entregado; las dos cambian **qué documenta la memoria**, así que se deciden con
+el informe a la vista.
+
+### P1 · Una página de desarrollo por derivación (plan 006)
+
+Hoy el informe explica la derivación seleccionada y lista el resto en el
+apartado 9 sin desarrollo. Emitir un `9.x` por derivación es defendible en un
+edificio grande —cada DI tendría su trazabilidad completa— pero multiplica
+páginas y hace el PDF dependiente del número de viviendas.
+
+Punto de cambio: la llamada a `addExplanationPage` del apartado 8 en
+`components/load-calculator.tsx`, dentro de `downloadReport`.
+
+### P2 · Coste en páginas del desarrollo de Cuadros (plan 007)
+
+Cada vivienda suma dos páginas (10.1 y 14.1). En un edificio de 40 viviendas el
+PDF pasa de ~20 a ~100 páginas. Alternativas: explicar solo la primera vivienda
+de cada grado y decirlo en el título, o emitir estas páginas únicamente con el
+modo didáctico activo (hoy salen siempre, como 2.1 / 6.1 / 7.1 / 8.1).
+
+Punto de cambio: los dos bucles `for (const dwelling of interiorDwellings)` de
+`downloadReport`.
+
 ## Cómo ejecutar
 
 Cada ejecutor: lee el plan completo antes de tocar nada, respeta las condiciones
