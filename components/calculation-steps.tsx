@@ -24,13 +24,20 @@ export type ExplanationStep = {
 const fmt = (value: number, digits = 0) =>
   new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value)
 
-export function CalculationSteps({ steps }: { steps: ExplanationStep[] }) {
+export function CalculationSteps({ steps, title = 'Desarrollo del cálculo', id }: {
+  steps: ExplanationStep[]
+  /** Rótulo del bloque; los explicadores ya devuelven uno. */
+  title?: string
+  /** Id estable cuando hay más de un desarrollo en la misma pantalla. */
+  id?: string
+}) {
+  const headingId = id == null ? undefined : `${id}-title`
   return (
-    <section className="mt-6 border-t border-line pt-5" aria-label="Desarrollo del cálculo">
-      <h3 className="mb-4 text-sm font-bold text-ink-soft">Desarrollo del cálculo</h3>
-      <div className="flex flex-col gap-4">
+    <section className="mt-6 border-t border-line pt-5" aria-labelledby={headingId} aria-label={headingId == null ? title : undefined}>
+      <h3 id={headingId} className="mb-4 text-sm font-bold text-ink-soft">{title}</h3>
+      <ol className="flex list-none flex-col gap-4 p-0">
         {steps.map((step, index) => (
-          <article
+          <li
             key={step.id}
             className="step-reveal border-b border-line py-4 last:border-b-0"
             style={{ animationDelay: `${Math.min(index, 3) * 40}ms` }}
@@ -93,9 +100,9 @@ export function CalculationSteps({ steps }: { steps: ExplanationStep[] }) {
                 {step.items?.map(item => <li key={item}>{item}</li>)}
               </ul>
             )}
-          </article>
+          </li>
         ))}
-      </div>
+      </ol>
     </section>
   )
 }

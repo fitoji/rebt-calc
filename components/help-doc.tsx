@@ -564,7 +564,7 @@ export function HelpDoc() {
                   En las líneas recorre los mismos pasos que pide el ELEC-3: el momento eléctrico, la sección por caída con su parcial y su total, la tabla de candidatas con la razón por la que cada una se descarta, los conductores con su designación y el diámetro del tubo, la protección y la caída con <code>In</code> —que es la que decide la sección cuando la protección está fijada—. En las derivaciones de vivienda añade el IGA del escalón de potencia y la potencia máxima admisible.
                 </p>
                 <p>
-                  En <strong>formas de contadores</strong> desarrolla la colocación elegida, el conjunto de medida, el supuesto de enlace que se deriva con sus caídas, las comprobaciones de la ITC-BT-16 y los requisitos del cuarto. Es el mismo texto que sale en la página 6.1 del PDF.
+                  En <strong>formas de contadores</strong> desarrolla la colocación elegida, el conjunto de medida, el supuesto de enlace que se deriva con sus caídas, las comprobaciones de la ITC-BT-16 y los requisitos del cuarto. Es el mismo texto que sale en el apartado 6.1 del PDF.
                 </p>
                 <Shot
                   id="didactico"
@@ -636,9 +636,12 @@ export function HelpDoc() {
                 <Bullets items={[
                   'Cortocircuito y poder de corte de las protecciones.',
                   'Selectividad entre la protección general y las de cada derivación.',
-                  'Puesta a tierra, diferenciales y protección contra contactos indirectos.',
+                  'El dimensionado del sistema de puesta a tierra: la app imprime la resistencia declarada en la hoja 2 del ELEC-3, pero no calcula el electrodo ni la resistividad del terreno.',
                   'Cualquier comprobación que dependa de la empresa distribuidora: la app calcula, no tramita.',
                 ]} />
+                <Note title="Diferenciales: qué sí calcula la app">
+                  <p>El cuadro de la vivienda calcula cuántos diferenciales exige la ITC-BT-25 §2.1 —uno por cada cinco circuitos instalados, sin contar las ramas de C4 subdividido— y permite declarar cada dispositivo con su tipo de onda (AC, A, F o B), su sensibilidad, su carácter selectivo y el RDC-DD cuando el circuito C13 lo exige, además de asignarle los circuitos que protege. El ELEC-2 y la hoja 1 del ELEC-3 se arman con esos datos. Lo que queda fuera es el poder de corte y la selectividad entre protecciones, que están en la lista de arriba.</p>
+                </Note>
                 <Note title="El resultado es una propuesta">
                   <p>Los números son un punto de partida técnicamente fundado, no un proyecto. La validación final es del técnico competente que firma la memoria y, en su caso, de la empresa distribuidora.</p>
                 </Note>

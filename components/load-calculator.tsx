@@ -29,6 +29,7 @@ import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, resolve
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { POINT_CIRCUITS, ROOM_LABELS, applyPointOverrides, totalPoints } from '../lib/housing-points.mjs'
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.mjs'
+import { explainDwelling } from '../lib/dwelling-explanation.mjs'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
@@ -840,6 +841,13 @@ export function LoadCalculator() {
 
   const lgaResult = useMemo(() => computeLine(lga, 'three-phase', 'lga'), [lga])
   const diResult = useMemo(() => computeLine(di, 'single-phase', 'di'), [di])
+  // El informe imprime la misma derivación que la pantalla: con derivaciones
+  // generadas, `di` es una plantilla que el proyecto ya no usa. `diResult` se
+  // conserva porque el JSON exportado sigue publicando la DI base.
+  const diReportState = selectedDerivation ?? di
+  const diReportSystem = selectedDerivation?.system ?? 'single-phase'
+  const diReportResult = useMemo(() => computeLine(diReportState, diReportSystem, 'di'), [diReportState, diReportSystem])
+  const diReportLabel = selectedDerivation?.label ?? null
 
   // El rail repite las cifras que ya existen: cada pestaña resume su propio
   // resultado, así que acá sólo se leen los que ya produjeron la previsión, el
@@ -868,7 +876,7 @@ export function LoadCalculator() {
   const lgaNeutral = lgaNeutralSection(lgaPrintedSection) ?? lga.neutralSection
   const lgaProtective = lgaPrintedSection == null ? lga.peSection : protectiveSection(lgaPrintedSection)
   const lgaExplanation = useMemo(() => explainLineCalculation(lga, lgaResult, { system: 'three-phase', line: 'lga', powerUnit }), [lga, lgaResult, powerUnit])
-  const diExplanation = useMemo(() => explainLineCalculation(di, diResult, { system: 'single-phase', line: 'di', powerUnit }), [di, diResult, powerUnit])
+  const diExplanation = useMemo(() => explainLineCalculation(diReportState, diReportResult, { system: diReportSystem, line: 'di', powerUnit }), [diReportState, diReportResult, diReportSystem, powerUnit])
 
   const downloadFile = (extension: string, mime: string, content: string) => {
     const blob = new Blob([content], { type: mime })
@@ -1023,20 +1031,21 @@ export function LoadCalculator() {
         title: '8. DI · ITC-BT-15',
         columns: ['Concepto', 'Valor'],
         rows: [
-          ['Potencia prevista', `${power(di.powerW)}`],
-          ['Intensidad de cálculo (Ib)', `${fmt(diResult.ratedCurrent, 2)} A`],
-          ['Sección por caída de tensión', `${fmt(diResult.sectionByDrop, 2)} mm²`],
-          ['Momento eléctrico (M)', `${fmt(diResult.momentKwM, 2)} kW·m`],
-          ['Conductividad (γ)', `${fmt(diResult.gamma)} m/(Ω·mm²)`],
-          ['Sección adoptada', (diResult.effectiveSection ?? diResult.finalSection) == null ? 'Sin sección admisible' : `${fmt(diResult.effectiveSection ?? diResult.finalSection)} mm²`],
-          ['Conductores de alimentación (fase + neutro)', (diResult.effectiveSection ?? diResult.finalSection) == null ? '—' : `${fmt(diResult.effectiveSection ?? diResult.finalSection)} mm² Cu (${diResult.cableType})`],
-          ['Conductor de protección (tierra / PE)', `1 x ${fmt(di.peSection)} mm² Cu (tipo ES07Z1-K, verde-amarillo)`],
-          ['Hilo de mando (tarificación)', `1 x ${fmt(di.controlSection)} mm² Cu (tipo ES07Z1-K, color rojo)`],
-          ['Canalización y tubo protector', `Tubo protector empotrado de diámetro exterior Ø ${fmt(di.tubeDiameter)} mm`],
-          ['Protección (PE)', `${fmt(di.peSection)} mm²`],
-          ['Caída resultante con Ib', diResult.dropPercent == null ? '—' : `${fmt(diResult.dropPercent, 2)} %`],
-          ...(diResult.dropPercentIn == null ? [] : [['Caída resultante con In', `${fmt(diResult.dropPercentIn, 2)} %`]]),
-          ['Método · aislamiento', `${di.method} · ${di.insulation}`],
+          ['Derivación explicada', diReportLabel ?? 'Derivación individual base (sin derivaciones generadas)'],
+          ['Potencia prevista', `${power(diReportState.powerW)}`],
+          ['Intensidad de cálculo (Ib)', `${fmt(diReportResult.ratedCurrent, 2)} A`],
+          ['Sección por caída de tensión', `${fmt(diReportResult.sectionByDrop, 2)} mm²`],
+          ['Momento eléctrico (M)', `${fmt(diReportResult.momentKwM, 2)} kW·m`],
+          ['Conductividad (γ)', `${fmt(diReportResult.gamma)} m/(Ω·mm²)`],
+          ['Sección adoptada', (diReportResult.effectiveSection ?? diReportResult.finalSection) == null ? 'Sin sección admisible' : `${fmt(diReportResult.effectiveSection ?? diReportResult.finalSection)} mm²`],
+          ['Conductores de alimentación (fase + neutro)', (diReportResult.effectiveSection ?? diReportResult.finalSection) == null ? '—' : `${fmt(diReportResult.effectiveSection ?? diReportResult.finalSection)} mm² Cu (${diReportResult.cableType})`],
+          ['Conductor de protección (tierra / PE)', `1 x ${fmt(diReportState.peSection)} mm² Cu (tipo ES07Z1-K, verde-amarillo)`],
+          ['Hilo de mando (tarificación)', `1 x ${fmt(diReportState.controlSection)} mm² Cu (tipo ES07Z1-K, color rojo)`],
+          ['Canalización y tubo protector', `Tubo protector empotrado de diámetro exterior Ø ${fmt(diReportState.tubeDiameter)} mm`],
+          ['Protección (PE)', `${fmt(diReportState.peSection)} mm²`],
+          ['Caída resultante con Ib', diReportResult.dropPercent == null ? '—' : `${fmt(diReportResult.dropPercent, 2)} %`],
+          ...(diReportResult.dropPercentIn == null ? [] : [['Caída resultante con In', `${fmt(diReportResult.dropPercentIn, 2)} %`]]),
+          ['Método · aislamiento', `${diReportState.method} · ${diReportState.insulation}`],
         ],
       },
       {
@@ -1261,34 +1270,39 @@ export function LoadCalculator() {
       ['Observaciones', lgaResult.problems.length > 0 ? lgaResult.problems.join(' ') : 'Cumple los criterios aplicados'],
     ])
     addExplanationPage('7.1 Desarrollo del cálculo · LGA', lgaExplanation as { steps: PdfExplanationStep[] })
-    addDetailPage('8. Derivación Individual · ITC-BT-15', ['Concepto', 'Valor'], [
-      ['Potencia prevista', `${power(di.powerW)}`],
-      ['Intensidad de cálculo (Ib)', `${fmt(diResult.ratedCurrent, 2)} A`],
-      ['Sección por caída de tensión', `${fmt(diResult.sectionByDrop, 2)} mm²`],
-      ['Momento eléctrico (M)', `${fmt(diResult.momentKwM, 2)} kW·m`],
-      ['Conductividad (γ)', `${fmt(diResult.gamma)} m/(Ω·mm²)`],
-      ['Sección adoptada', (diResult.effectiveSection ?? diResult.finalSection) == null ? 'Sin sección admisible' : `${fmt(diResult.effectiveSection ?? diResult.finalSection)} mm²`],
-      ['Conductores de alimentación (fase + neutro)', (diResult.effectiveSection ?? diResult.finalSection) == null ? '—' : `${fmt(diResult.effectiveSection ?? diResult.finalSection)} mm² Cu (${diResult.cableType})`],
-      ['Conductor de protección (tierra / PE)', `1 x ${fmt(di.peSection)} mm² Cu (tipo ES07Z1-K, verde-amarillo)`],
-      ['Hilo de mando (tarificación)', `1 x ${fmt(di.controlSection)} mm² Cu (tipo ES07Z1-K, color rojo)`],
-      ['Canalización y tubo protector', `Tubo protector empotrado de diámetro exterior Ø ${fmt(di.tubeDiameter)} mm`],
-      ['Iz de tabla', diResult.tableCurrent == null ? '—' : `${fmt(diResult.tableCurrent)} A`],
-      ['Factor de agrupamiento', fmt(diResult.groupingFactor, 2)],
-      ['Iz corregida', diResult.correctedCurrent == null ? '—' : `${fmt(diResult.correctedCurrent, 1)} A`],
-      ['Caída resultante con Ib', diResult.dropPercent == null ? '—' : `${fmt(diResult.dropPercent, 2)} %`],
-      ...(diResult.dropPercentIn == null ? [] : [['Caída resultante con In', `${fmt(diResult.dropPercentIn, 2)} %`]]),
-      ...(diResult.housingIga == null ? [] : [['IGA (tabla A) · potencia máxima', `${fmt(diResult.housingIga)} A · ${power(diResult.maxAdmissiblePowerW ?? 0)}`]]),
-      ['Protección (In)', diResult.protection == null ? '—' : `${fmt(diResult.protection)} A`],
-      ['Método · aislamiento', `${di.method} · ${di.insulation}`],
-      ['Observaciones', diResult.problems.length > 0 ? diResult.problems.join(' ') : 'Cumple los criterios aplicados'],
+    addDetailPage(diReportLabel == null ? '8. Derivación Individual · ITC-BT-15' : `8. Derivación Individual · ${diReportLabel} · ITC-BT-15`, ['Concepto', 'Valor'], [
+      ['Derivación explicada', diReportLabel ?? 'Derivación individual base (sin derivaciones generadas)'],
+      ['Potencia prevista', `${power(diReportState.powerW)}`],
+      ['Intensidad de cálculo (Ib)', `${fmt(diReportResult.ratedCurrent, 2)} A`],
+      ['Sección por caída de tensión', `${fmt(diReportResult.sectionByDrop, 2)} mm²`],
+      ['Momento eléctrico (M)', `${fmt(diReportResult.momentKwM, 2)} kW·m`],
+      ['Conductividad (γ)', `${fmt(diReportResult.gamma)} m/(Ω·mm²)`],
+      ['Sección adoptada', (diReportResult.effectiveSection ?? diReportResult.finalSection) == null ? 'Sin sección admisible' : `${fmt(diReportResult.effectiveSection ?? diReportResult.finalSection)} mm²`],
+      ['Conductores de alimentación (fase + neutro)', (diReportResult.effectiveSection ?? diReportResult.finalSection) == null ? '—' : `${fmt(diReportResult.effectiveSection ?? diReportResult.finalSection)} mm² Cu (${diReportResult.cableType})`],
+      ['Conductor de protección (tierra / PE)', `1 x ${fmt(diReportState.peSection)} mm² Cu (tipo ES07Z1-K, verde-amarillo)`],
+      ['Hilo de mando (tarificación)', `1 x ${fmt(diReportState.controlSection)} mm² Cu (tipo ES07Z1-K, color rojo)`],
+      ['Canalización y tubo protector', `Tubo protector empotrado de diámetro exterior Ø ${fmt(diReportState.tubeDiameter)} mm`],
+      ['Iz de tabla', diReportResult.tableCurrent == null ? '—' : `${fmt(diReportResult.tableCurrent)} A`],
+      ['Factor de agrupamiento', fmt(diReportResult.groupingFactor, 2)],
+      ['Iz corregida', diReportResult.correctedCurrent == null ? '—' : `${fmt(diReportResult.correctedCurrent, 1)} A`],
+      ['Caída resultante con Ib', diReportResult.dropPercent == null ? '—' : `${fmt(diReportResult.dropPercent, 2)} %`],
+      ...(diReportResult.dropPercentIn == null ? [] : [['Caída resultante con In', `${fmt(diReportResult.dropPercentIn, 2)} %`]]),
+      ...(diReportResult.housingIga == null ? [] : [['IGA (tabla A) · potencia máxima', `${fmt(diReportResult.housingIga)} A · ${power(diReportResult.maxAdmissiblePowerW ?? 0)}`]]),
+      ['Protección (In)', diReportResult.protection == null ? '—' : `${fmt(diReportResult.protection)} A`],
+      ['Método · aislamiento', `${diReportState.method} · ${diReportState.insulation}`],
+      ['Observaciones', diReportResult.problems.length > 0 ? diReportResult.problems.join(' ') : 'Cumple los criterios aplicados'],
     ])
-    addExplanationPage('8.1 Desarrollo del cálculo · DI', diExplanation as { steps: PdfExplanationStep[] })
+    addExplanationPage(diReportLabel == null ? '8.1 Desarrollo del cálculo · DI' : `8.1 Desarrollo del cálculo · ${diReportLabel}`, diExplanation as { steps: PdfExplanationStep[] })
     addDetailPage('9. Derivaciones individuales · resumen', ['Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', 'Protección', 'Caída'], calculatedDerivations.length === 0 ? [['—', 'Sin derivaciones generadas', '', '', '', '', '', '', '']] : calculatedDerivations.map(derivation => [DERIVATION_LABELS[derivation.kind], derivation.label, derivation.system === 'three-phase' ? 'Trifásica' : 'Monofásica', `${power(derivation.powerW)}`, `${fmt(derivation.lengthM, 2)} m`, derivation.method, (derivation.result.effectiveSection ?? derivation.result.finalSection) == null ? '—' : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`, derivation.result.protection == null ? '—' : `${fmt(derivation.result.protection)} A`, derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`]))
     addDetailPage('10. Instalaciones interiores · ITC-BT-25', ['Vivienda', 'IGA', 'P máx.', 'P contratada', 'ICP', 'Diferenciales', 'Sobretensiones'], interiorDwellings.map(dwelling => {
       const interior = resolveInterior(dwelling.powerW, dwelling.interior)
       const evaluation = evaluateInterior({ igaA: dwelling.housingIgaA ?? null, powerW: dwelling.powerW, ...interior })
       return [dwelling.label, evaluation.igaA == null ? '—' : `${evaluation.igaA} A`, evaluation.maxPowerW == null ? '—' : power(evaluation.maxPowerW), interior.contractedPowerW > 0 ? power(interior.contractedPowerW) : '—', evaluation.icpCurrentA == null ? '—' : evaluation.icpRatingA == null ? `${fmtDec(evaluation.icpCurrentA)} A · fuera de serie` : `${fmtDec(evaluation.icpRatingA)} A`, `${evaluation.differentials} × ${evaluation.sensitivityMa} mA`, interior.hasSurge ? 'Sí' : 'No']
     }))
+    for (const dwelling of interiorDwellings) {
+      const explained = explainDwelling(dwelling, { hasIrve: parking > 0, powerUnit, conductorType: interiorConductor })
+      addExplanationPage(`10.1 Desarrollo del cálculo · ${dwelling.label}`, explained.interior as { steps: PdfExplanationStep[] })
+    }
     addDetailPage('11. Cuadros interiores de locales y servicios generales · ITC-BT-19', ['Suministro', 'P suministro', 'IGA', 'Circuito', 'Uso', 'Potencia', 'Longitud', 'Sección', 'Protección', 'Caída'], circuitSupplies.flatMap(supply => {
       const board = evaluateBoard(supply.circuits, supply)
       return supply.circuits.map(circuit => {
@@ -1299,6 +1313,10 @@ export function LoadCalculator() {
     addDetailPage('12. Circuitos de vivienda · ITC-BT-25', ['Vivienda', 'Circuito', 'PIA', 'Sección', 'Longitud', 'Caída'], interiorDwellings.length === 0 ? [['—', 'Sin viviendas generadas', '', '', '', '']] : housingCircuitReportRows())
     addDetailPage('13. Estancias de vivienda · ITC-BT-25 §4', ['Vivienda', 'Estancia', 'Superficie', 'Longitud'], housingRoomReportRows().length === 0 ? [['—', 'Sin estancias cargadas', '', '']] : housingRoomReportRows())
     addDetailPage('14. Puntos por vivienda · mínimos y declarados · ITC-BT-25 §4', ['Vivienda', ...POINT_CIRCUITS, 'Total'], housingPointReportRows().length === 0 ? [['—', ...POINT_CIRCUITS.map(() => ''), '']] : housingPointReportRows())
+    for (const dwelling of interiorDwellings) {
+      const explained = explainDwelling(dwelling, { hasIrve: parking > 0, powerUnit, conductorType: interiorConductor })
+      addExplanationPage(`14.1 Desarrollo del cálculo · ${dwelling.label}`, explained.points as { steps: PdfExplanationStep[] })
+    }
     for (let page = 1; page <= doc.getNumberOfPages(); page += 1) { doc.setPage(page); addFooter(page) }
     doc.save(`memoria-tecnica-prevision-cargas-${new Date().toISOString().slice(0, 10)}.pdf`)
   }

@@ -9,7 +9,7 @@ import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
-import { explainHousingPoints, explainInterior } from '../lib/calculation-explanations.mjs'
+import { explainDwelling, resolveInteriorInputs as resolveInteriorInputsBase } from '../lib/dwelling-explanation.mjs'
 import { TableButton } from '@/components/table-button'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -176,29 +176,7 @@ export type InteriorInputsState = {
 }
 
 export function resolveInteriorInputs(dwelling: InteriorDwelling): InteriorInputsState {
-  const resolved = resolveInterior(dwelling.powerW, dwelling.interior) as unknown as Partial<InteriorInputsState>
-  return {
-    contractedPowerW: resolved.contractedPowerW ?? 0,
-    circuits: resolved.circuits ?? 0,
-    hasSurge: resolved.hasSurge ?? false,
-    lengths: resolved.lengths ?? {},
-    rooms: (resolved.rooms ?? []).map((room, index) => ({ ...room, id: room.id ?? `room-${index}` })),
-    hasHeating: resolved.hasHeating ?? false,
-    hasCooling: resolved.hasCooling ?? false,
-    hasDryer: resolved.hasDryer ?? false,
-    pointsOverride: resolved.pointsOverride ?? {},
-    circuitPowerOverride: resolved.circuitPowerOverride ?? {},
-    sectionOverride: resolved.sectionOverride ?? {},
-    insulationKohm: resolved.insulationKohm,
-    installationType: resolved.installationType,
-    buriedDepthM: resolved.buriedDepthM,
-    surgeType: resolved.surgeType,
-    hasDifferential: resolved.hasDifferential ?? false,
-    differentialType: resolved.differentialType,
-    c4Mode: resolveC4Split(resolved).c4Mode as 1 | 2 | 3,
-    c4Pair: resolveC4Split(resolved).c4Pair as string,
-    differentials: resolved.differentials,
-  }
+  return resolveInteriorInputsBase(dwelling) as InteriorInputsState
 }
 
 /** Points typed by the user: a whole, non-negative number, `0` when the field is empty. */
@@ -464,14 +442,13 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
   const c4Points = c4BranchPoints(pointsFor('C4'), c4Mode, c4Pair)
   const minimumFor = (id: string) => points.totals[id as keyof typeof points.totals] ?? 0
   const isOverridden = (id: string) => effectivePoints.overridden.includes(id)
-  const interiorExplanation = explainInterior(
-    { igaA: dwelling.housingIgaA ?? null, powerW: dwelling.powerW, ...inputs },
-    evaluation,
-    { grade, circuits, differentialDevices },
-  )
-  // La explicación guiada desarrolla el mínimo de la tabla 2 a partir de las
-  // estancias; los puntos que el proyecto instala viven en la tabla de arriba.
-  const pointsExplanation = explainHousingPoints(rooms, points, pointFlags)
+  // La card y el informe entran por el mismo módulo: una sola forma de
+  // explicar el DGMP y los puntos, que no puede quedar desincronizada.
+  const { interior: interiorExplanation, points: pointsExplanation } = explainDwelling(dwelling, {
+    hasIrve,
+    powerUnit,
+    conductorType: interiorConductor,
+  })
   const setPointOverride = (circuit: string, value: number | null) => {
     const next = { ...(inputs.pointsOverride ?? {}) }
     if (value == null) delete next[circuit]
@@ -1011,8 +988,8 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
           {evaluation.requirements.map(requirement => <li key={requirement}>{requirement}</li>)}
         </ul>
 
-        {explanationMode === 'didactic' && <CalculationSteps steps={interiorExplanation.steps as ExplanationStep[]} />}
-        {explanationMode === 'didactic' && <CalculationSteps steps={pointsExplanation.steps as ExplanationStep[]} />}
+        {explanationMode === 'didactic' && <CalculationSteps id="interior-steps" title={interiorExplanation.title} steps={interiorExplanation.steps as ExplanationStep[]} />}
+        {explanationMode === 'didactic' && <CalculationSteps id="points-steps" title={pointsExplanation.title} steps={pointsExplanation.steps as ExplanationStep[]} />}
 
         {showSourceNotes && <SourceNote label="ITC-BT-25 §2.1">ITC-BT-25 §2.1: el DGMP lleva un IGA omnipolar independiente del ICP y uno o varios diferenciales de 30 mA con intensidad asignada igual o superior a la del IGA, como mínimo uno por cada cinco circuitos; la protección contra sobretensiones se añade cuando la ITC-BT-23 lo exige. El ICP va en envolvente precintable y su calibre depende de la potencia contratada (ITC-BT-17): es el menor de la serie normalizada de potencias de contratación por ICP ({ICP_SERIES_TEXT}), sin la serie antigua del ICP-M de la UNE 20-317. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}
       </section>
