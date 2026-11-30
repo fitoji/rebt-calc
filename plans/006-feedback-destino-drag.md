@@ -1,10 +1,11 @@
 # 006 — Feedback de destino válido en el preview del drag
 
-- **Status**: TODO
+- **Status**: DONE — ya implementado en `3743839` (`feat(ui): animate drag preview feedback and guide index`); el stamp `2ba0d27` es del commit en que se escribió el plan, no el de la implementación
 - **Commit**: 2ba0d27
 - **Severity**: MEDIUM
 - **Category**: Missed opportunities — feedback
 - **Estimated scope**: 1 archivo (`app/globals.css`), ~14 líneas agregadas; sin cambios en TSX
+- **Verificación**: `pnpm typecheck`, `pnpm test` (838 pass) y `pnpm build` en verde; el anillo se comprobó en el navegador sobre el dev server (0,16 s, `cubic-bezier(0.23, 1, 0.32, 1)`, `rgb(216, 121, 67) 0 0 0 2px`). Reduced-motion se verificó **en fuente y build**, no con la preferencia emulada en el navegador: la herramienta de automatización disponible no expone la emulación de `prefers-reduced-motion`.
 
 ## Problem
 
