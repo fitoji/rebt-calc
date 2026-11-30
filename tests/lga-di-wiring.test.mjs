@@ -25,9 +25,9 @@ test('S1/S4/S5: the memoria prints the same numbers as the card', () => {
   assert.equal((calculator.match(/\['Momento eléctrico \(M\)'/g) ?? []).length, 4, 'summary report and PDF pages print the moment of both lines')
   assert.equal((calculator.match(/\['Conductividad \(γ\)'/g) ?? []).length, 4, 'and the conductivity of both lines')
   assert.equal((calculator.match(/lgaResult\.cableType/g) ?? []).length, 6, 'three LGA conductors in each document')
-  assert.equal((calculator.match(/diResult\.cableType/g) ?? []).length, 2, 'the DI conductors use the result too')
+  assert.equal((calculator.match(/diReportResult\.cableType/g) ?? []).length, 2, 'the DI conductors use the result too')
   assert.equal((calculator.match(/resultante con In/g) ?? []).length, 4, 'the In drop reaches the memoria')
-  assert.match(calculator, /diResult\.housingIga/, 'the housing IGA reaches the memoria when the line has one')
+  assert.match(calculator, /diReportResult\.housingIga/, 'the housing IGA reaches the memoria when the line has one')
 })
 
 test('T8/A4: las opciones de línea describen la condición, no la tabla', () => {
