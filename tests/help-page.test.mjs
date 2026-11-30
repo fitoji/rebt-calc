@@ -126,3 +126,16 @@ test('the guide cites the normative sources it applies', () => {
   assert.match(helpDoc, /A\.52-14/, 'states the ambient-temperature correction it does not apply')
   assert.match(helpDoc, /A\.52-16/, 'states the soil correction it does not apply')
 })
+
+test('la guía no afirma que los diferenciales estén fuera del alcance', () => {
+  assert.doesNotMatch(helpDoc, /Puesta a tierra, diferenciales y protección contra contactos indirectos/, 'la lista vieja se retiró')
+  assert.match(helpDoc, /resistencia declarada en la hoja 2 del ELEC-3/, 'la puesta a tierra queda descripta como dato declarado')
+  assert.match(helpDoc, /Diferenciales: qué sí calcula la app/, 'la guía explica lo que sí modela')
+  assert.match(helpDoc, /uno por cada cinco circuitos instalados/, 'la regla de la ITC-BT-25 §2.1 se nombra')
+  assert.match(helpDoc, /RDC-DD/, 'los diferenciales de C13 se nombran')
+})
+
+test('el desarrollo de contadores se cita como apartado, no como página', () => {
+  assert.doesNotMatch(helpDoc, /página 6\.1 del PDF/, 'no se promete un número de página')
+  assert.match(helpDoc, /apartado 6\.1 del PDF/, 'se cita la sección del informe')
+})
