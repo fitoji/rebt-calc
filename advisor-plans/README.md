@@ -22,13 +22,38 @@ eso ya está cubierto por sus propias suites.
 | Plan | Título | Prioridad | Esfuerzo | Depende de | Estado |
 |------|--------|-----------|----------|------------|--------|
 | 001 | El desarrollo didáctico respeta la unidad de potencia elegida | P1 | S | — | DONE |
-| 002 | Los puntos instalados y el exceso de superficie llegan al desarrollo de Cuadros | P1 | S | 001 | TODO |
-| 003 | El desarrollo del DGMP explica sobretensiones, canalización y conductor | P2 | S | 001 | TODO |
-| 004 | Trazabilidad por circuito en los cuadros de locales y servicios generales | P2 | M | 001 | TODO |
-| 005 | `CalculationSteps` con título propio, landmark único y orden | P2 | S | — | TODO |
+| 002 | Los puntos instalados y el exceso de superficie llegan al desarrollo de Cuadros | P1 | S | 001 | DONE |
+| 003 | El desarrollo del DGMP explica sobretensiones, canalización y conductor | P2 | S | 001 | DONE |
+| 004 | Trazabilidad por circuito en los cuadros de locales y servicios generales | P2 | M | 001 | DONE |
+| 005 | `CalculationSteps` con título propio, landmark único y orden | P2 | S | — | DONE |
 | 006 | El PDF explica la derivación que el usuario ve, no la DI base | P1 | S | — | DONE |
-| 007 | El PDF imprime el desarrollo didáctico de Cuadros | P3 | M | 001, 003, 005 | TODO |
-| 008 | La guía `/ayuda` dice la verdad sobre diferenciales y puesta a tierra | P3 | S | — | TODO |
+| 007 | El PDF imprime el desarrollo didáctico de Cuadros | P3 | M | 001, 003, 005 | DONE |
+| 008 | La guía `/ayuda` dice la verdad sobre diferenciales y puesta a tierra | P3 | S | — | DONE |
+
+Los ocho ejecutados el 2026-11-30: `pnpm typecheck` limpio, `pnpm test`
+862/862, `pnpm build` OK.
+
+## Ejecución
+
+| Plan | Commit | Nota |
+|---|---|---|
+| 001 | `c42d9b2` | Las sustituciones de fórmula quedan en la unidad elegida (`5,75 kW / 230 V`); ver el tradeoff anotado en el plan. |
+| 002 | `3921230` | — |
+| 003 | `bcb556a` | Citas solo las que ya existían: ITC-BT-25 §2.1, ITC-BT-23, ITC-BT-26, ITC-BT-17. |
+| 004 | `8944936` | El paso existente del panel pasa el resultado completo de `sizeLine`. |
+| 005 | `78cb82e` | Los cinco consumidores que sólo pasan `steps` no cambiaron. |
+| 006 | `93756a8` | Se movieron tres aserciones de wiring que fijaban `diResult.` en el informe (`tests/lga-di-wiring.test.mjs:28,30`, `tests/line-section-override.test.mjs:119`); no estaban en el Scope original. |
+| 007 | `61a452d` | `tests/housing-points-overrides.test.mjs` pasó a afirmar sobre el módulo compartido en lugar del panel. Queda pendiente la verificación manual del PDF (no se abrió el navegador). |
+| 008 | `c7d53c2` | — |
+
+Desvíos registrados al ejecutar:
+
+- **007** no verificó el PDF a ojo: se comprobó el wiring por test y que el
+  build compila, pero nadie abrió la app y descargó la memoria. Es la única
+  casilla del plan que quedó sin evidencia visual.
+- `pnpm build` reescribe `next-env.d.ts` (`.next/dev/types` → `.next/types`).
+  Se revirtió en cada build para no dejar ruido en el diff; `pnpm typecheck`
+  sigue limpio después de revertirlo.
 
 Estados: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED (<motivo en una línea>)` |
 `REJECTED (<motivo en una línea>)`.
