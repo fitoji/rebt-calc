@@ -86,10 +86,9 @@ export function InteriorCircuitsPanel({ supplies, selectedId, onSelect, onChange
 
   const supply = supplies.find(entry => entry.id === selectedId) ?? supplies[0]
   const board = evaluateBoard(supply.circuits, supply)
-  const explanation = explainInteriorCircuits(supply, board, supply.circuits, circuit => {
-    const result = sizeInteriorCircuit(circuit as CircuitRow, supply)
-    return { section: result.finalSection, protection: result.protection, dropPercent: result.dropPercent }
-  }, { powerUnit })
+  const explanation = explainInteriorCircuits(supply, board, supply.circuits, circuit =>
+    sizeInteriorCircuit(circuit as CircuitRow, supply),
+  { powerUnit })
   const update = (circuits: CircuitRow[]) => onChange(supply.id, circuits)
   const patch = (id: string, values: Partial<CircuitRow>) => update(supply.circuits.map(circuit => circuit.id === id ? { ...circuit, ...values } : circuit))
   const currentIndex = supplies.findIndex(entry => entry.id === supply.id)

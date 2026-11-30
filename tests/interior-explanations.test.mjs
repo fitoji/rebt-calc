@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { explainInterior, explainInteriorCircuits } from '../lib/calculation-explanations.mjs'
+import { sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
 import { normalizeDifferentials } from '../lib/differentials.mjs'
 import { housingCircuitsFor } from '../lib/housing-circuits.mjs'
 import { evaluateInterior } from '../lib/interior-installation.mjs'
@@ -116,4 +117,50 @@ test('el desarrollo del DGMP lista los datos que imprime la hoja 1 del ELEC-3', 
   const noBuried = explainInterior(state, evaluateInterior(state), { grade: 'basic', circuits, differentialDevices })
     .steps.find(candidate => candidate.id === 'interior-declared').rows
   assert.equal(noBuried.some(row => row.label === 'Profundidad de enterramiento'), false, 'sin enterramiento no se pide la profundidad')
+})
+
+const boardSupply = {
+  id: 's1',
+  label: 'Servicios generales',
+  system: 'single-phase',
+  powerW: 20000,
+  method: 'B1',
+  insulation: 'PVC',
+  installation: 'air',
+  layout: 'embedded',
+  circuits: [
+    { id: 'c1', description: 'Alumbrado portal', use: 'alumbrado', powerW: 800, lengthM: 30 },
+    { id: 'c2', description: 'Motor ascensor', use: 'otros', powerW: 9000, lengthM: 25 },
+  ],
+}
+const boardSummary = { totalPowerW: 9800, ib: 42.6, switchA: 50, supplyIb: 86.96, supplySwitchA: 100, supplyMaxPowerW: 23000, sensitivityMa: 30, problems: [], requirements: [] }
+const sizeCircuit = circuit => sizeInteriorCircuit(circuit, boardSupply)
+
+test('el desarrollo del cuadro de locales traza Ib, Iz e In de cada circuito', () => {
+  const steps = explainInteriorCircuits(boardSupply, boardSummary, boardSupply.circuits, sizeCircuit).steps
+  const trace = steps.find(step => step.id === 'board-circuits-trace')
+  assert.ok(trace, 'hay un paso de trazabilidad')
+  assert.equal(trace.rows.length, 4, 'dos filas por circuito')
+  assert.match(trace.rows[0].label, /Alumbrado portal · corrientes/)
+  assert.match(trace.rows[0].value, /Ib /)
+  assert.match(trace.rows[0].value, /Iz /)
+  assert.match(trace.rows[0].value, /In /)
+  assert.match(trace.rows[1].value, /caída pide /)
+  assert.match(trace.rows[1].value, /mínimo /)
+})
+
+test('el desarrollo del cuadro nombra el criterio que decide cada sección', () => {
+  const rows = explainInteriorCircuits(boardSupply, boardSummary, boardSupply.circuits, sizeCircuit).steps
+    .find(step => step.id === 'board-governing').rows
+  assert.equal(rows.length, 2)
+  for (const row of rows) {
+    assert.match(row.value, /caída de tensión|mínimo de la ITC-BT-19|intensidad admisible|ninguna sección comercial/)
+  }
+})
+
+test('los avisos del cuadro entran al desarrollo sin reformularse', () => {
+  const withProblem = { ...boardSummary, problems: ['La suma de circuitos (20000 W) supera la potencia prevista del suministro (20000 W).'] }
+  const step = explainInteriorCircuits(boardSupply, withProblem, boardSupply.circuits, sizeCircuit).steps
+    .find(candidate => candidate.id === 'board-problems')
+  assert.deepEqual(step.items, withProblem.problems)
 })
