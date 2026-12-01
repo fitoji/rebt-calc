@@ -259,3 +259,45 @@ test('mergeDerivations sin derivaciones previas devuelve las nuevas tal cual', (
   const next = [{ id: 'dwelling-0-0', kind: 'dwelling', powerW: 5750, lengthM: 20 }]
   assert.deepEqual(mergeDerivations([], next), next)
 })
+
+// La DI de una vivienda la protege su IGA: si se declara otro calibre, Cuadros y
+// DI dejan de coordinar y el proyecto tiene que decirlo.
+const IGA_WARNING = 'no coincide con el escalón de potencia'
+
+const summaryWarningsFor = derivations =>
+  calculateProject({ loadTotal: loadResult.total, lga, derivations }).summary
+
+test('una DI de vivienda con protección distinta del IGA de su escalón avisa', () => {
+  const derivations = buildDerivations(load, loadResult, defaults)
+    .map(derivation => derivation.kind === 'dwelling' ? { ...derivation, protectionA: 32 } : derivation)
+  const summary = summaryWarningsFor(derivations)
+
+  const warning = summary.warnings.find(text => text.includes('Vivienda 1') && text.includes(IGA_WARNING))
+  assert.ok(warning != null, 'el aviso nombra la vivienda: la lista de la card se indexa por el texto')
+  assert.equal(warning, 'El IGA declarado de Vivienda 1 (32 A) no coincide con el escalón de potencia (25 A).', 'nombra la vivienda, el IGA declarado y el del escalón')
+  assert.match(warning, /32 A/, 'nombra el calibre declarado')
+  assert.match(warning, /25 A/, 'nombra el IGA del escalón de 5.750 W')
+
+  // Cada vivienda conserva su aviso: sin subject, el mismo código se deduplica
+  // y solo quedaría el de la primera.
+  const issues = summary.issues.filter(issue => issue.message.includes(IGA_WARNING))
+  assert.deepEqual(issues.map(issue => issue.subject), ['Vivienda 1', 'Vivienda 2', 'Vivienda 3'])
+})
+
+test('la protección de la DI no avisa cuando coincide con el IGA o queda automática', () => {
+  const matching = buildDerivations(load, loadResult, defaults)
+    .map(derivation => derivation.kind === 'dwelling' ? { ...derivation, protectionA: 25 } : derivation)
+  const automatic = buildDerivations(load, loadResult, defaults)
+
+  assert.equal(summaryWarningsFor(matching).warnings.filter(text => text.includes(IGA_WARNING)).length, 0, 'coincidir con el IGA no es un aviso')
+  assert.equal(summaryWarningsFor(automatic).warnings.filter(text => text.includes(IGA_WARNING)).length, 0, '0 = automática: no hay calibre declarado que comparar')
+})
+
+test('el aviso de IGA no se emite para derivaciones que no son viviendas', () => {
+  const derivations = buildDerivations(load, loadResult, defaults)
+    .map(derivation => derivation.kind === 'dwelling' ? derivation : { ...derivation, protectionA: 32 })
+  const project = calculateProject({ loadTotal: loadResult.total, lga, derivations })
+
+  assert.ok(project.derivations.some(derivation => derivation.kind !== 'dwelling' && derivation.protectionA === 32), 'las otras DI llevan calibre declarado')
+  assert.equal(project.summary.warnings.filter(text => text.includes(IGA_WARNING)).length, 0, 'solo las viviendas tienen un IGA que coordinar')
+})

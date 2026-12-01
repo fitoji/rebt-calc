@@ -268,7 +268,7 @@ function DiRailCard({ unit, derivationCount, derivationPowerW, selectedDerivatio
         <RailRow label="Protección (In)" value={line.protection == null ? '—' : `${fmt(line.protection)} A`} />
         {line.housingIga != null && <>
           <RailRow label="IGA · potencia máxima" action={<TableButton ariaLabel="Ver tabla A · escalones de potencia" onOpen={onOpenTables} />} value={`${fmt(line.housingIga)} A · ${formatPower(line.maxAdmissiblePowerW ?? 0, unit)}`} />
-          <p className="text-[11px] leading-4 text-panel-muted">El IGA no es el ICP ni la protección In: fija la potencia máxima admisible de la vivienda y va en el cuadro (DGMP). In es el dispositivo que protege la línea, con Ib ≤ In ≤ Iz.</p>
+          <p className="text-[11px] leading-4 text-panel-muted">El IGA declarado es el In del dimensionado de la derivación, con Ib ≤ In ≤ Iz; con 0 la app toma el del escalón de potencia, que es el que fija la potencia máxima admisible. No es el ICP: es el límite de diseño, no la potencia contratada.</p>
         </>}
         <RailBlock title="Elementos de la instalación" />
         <ConductorList elements={line.elements} />

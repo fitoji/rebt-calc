@@ -139,3 +139,16 @@ test('el desarrollo de contadores se cita como apartado, no como página', () =>
   assert.doesNotMatch(helpDoc, /página 6\.1 del PDF/, 'no se promete un número de página')
   assert.match(helpDoc, /apartado 6\.1 del PDF/, 'se cita la sección del informe')
 })
+
+test('la guía llama IGA al calibre de la derivación y deja de separarlo del In', () => {
+  assert.match(helpDoc, /<strong>IGA de la derivación\.<\/strong>/, 'el campo de la DI se documenta como IGA')
+  assert.match(helpDoc, /El IGA declarado es el In del dimensionado \(Ib ≤ In ≤ Iz\)/, 'la guía dice que el IGA declarado es el In del dimensionado')
+  assert.match(helpDoc, /Con 0 el calibre sale del escalón de potencia/, 'y que 0 sigue siendo automático')
+  assert.match(helpDoc, /'Calibre declarado de la derivación; con 0, el del escalón de potencia\./, 'el glosario del unifilar nombra el calibre declarado')
+  assert.doesNotMatch(helpDoc, /no el IGA de la vivienda/, 'el glosario del unifilar ya no separa el In del IGA de la vivienda')
+  assert.doesNotMatch(helpDoc, /Escalón de potencia de la vivienda; solo se rotula/, 'ni reduce el IGA al escalón de potencia')
+  assert.match(helpDoc, /En la LGA no hay IGA; en una derivación de vivienda ese In es su IGA/, 'la tabla de campos dice que el In de la DI es su IGA')
+  assert.match(helpDoc, /En una derivación de vivienda ese In es su IGA —el calibre que editas en DI y en Cuadros—/, 'y la lista de resultados repite la regla del IGA declarado')
+  assert.doesNotMatch(helpDoc, /No es el IGA\./, 'ya no queda la frase que separaba el In del IGA sin matices')
+  assert.doesNotMatch(helpDoc, /No es el IGA ni el ICP/, 'ni la que lo separaba del IGA y del ICP a la vez')
+})

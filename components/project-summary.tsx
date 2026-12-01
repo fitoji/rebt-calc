@@ -316,7 +316,7 @@ export function ProjectSummary({
                               <TableHead className="pb-2">Derivación</TableHead>
                               <TableHead className="pb-2 text-right">Sección</TableHead>
                               <TableHead className="pb-2 text-right">Caída</TableHead>
-                              <TableHead className="pb-2 text-right">Protección</TableHead>
+                              <TableHead className="pb-2 text-right">IGA</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>

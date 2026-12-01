@@ -411,7 +411,7 @@ export function HelpDoc() {
                     ['Caída máxima admisible', 'La fija el supuesto de enlace; el desplegable ofrece los dos valores de la ITC-BT-14 §3: 0,5 % (contadores totalmente centralizados) y 1 % (en más de un lugar)'],
                     ['Conductividad (γ)', 'La fija el aislamiento: 48 m/(Ω·mm²) en PVC (cobre a 70 °C) y 44 en XLPE/EPR (cobre a 90 °C). No es editable'],
                     ['Aislamiento', 'Fijo en XLPE: la ITC-BT-14 sólo admite RZ1-K o DZ1-K de 0,6/1 kV'],
-                    ['Protección de la línea (In)', '0 deja que la app elija; otro valor fija el interruptor que verifica Ib ≤ In ≤ Iz. No es el IGA.'],
+                    ['Protección de la línea (In)', '0 deja que la app elija; otro valor fija el interruptor que verifica Ib ≤ In ≤ Iz. En la LGA no hay IGA; en una derivación de vivienda ese In es su IGA.'],
                   ]}
                 />
                 <SubHeading>Qué te devuelve</SubHeading>
@@ -422,7 +422,7 @@ export function HelpDoc() {
                   <><strong>Intensidad de cálculo (Ib) e intensidad admisible corregida (Iz).</strong> La corriente que la línea debe transportar y la que admite la sección elegida después de aplicar el agrupamiento, enfrentadas en la cabecera de la tarjeta.</>,
                   <><strong>Sección de fase.</strong> La que propone el cálculo o la que fijes a mano; al cambiarla se recalculan todos los conductores.</>,
                   <><strong>Conductores y caída de tensión.</strong> La sección de fase que pide la caída, la caída resultante frente al límite y el detalle de fase, neutro, protección y tubo.</>,
-                  <><strong>Protección de la línea (In).</strong> El interruptor automático de la serie normalizada que protege esa sección, con la verificación Ib ≤ In ≤ Iz. No es el IGA ni el ICP: es el dispositivo que garantiza que el conductor no se sobrecargue.</>,
+                  <><strong>Protección de la línea (In).</strong> El interruptor automático de la serie normalizada que protege esa sección, con la verificación Ib ≤ In ≤ Iz. En una derivación de vivienda ese In es su IGA —el calibre que editas en DI y en Cuadros—; en la LGA no hay IGA. En ninguna de las dos es el ICP: es el dispositivo que garantiza que el conductor no se sobrecargue.</>,
                 ]} />
                 <Shot
                   id="lga"
@@ -453,7 +453,7 @@ export function HelpDoc() {
                   <><strong>Neutro y conductor de protección.</strong> Sección del neutro y del PE que acompañan a la fase.</>,
                   <><strong>Hilo de mando.</strong> El conductor de mando para la discriminación horaria, con su sección.</>,
                   <><strong>Diámetro del tubo protector.</strong> El tubo por el que discurre la derivación; en la LGA el mínimo sale de la tabla 1 de la ITC-BT-14 y por debajo se avisa.</>,
-                  <><strong>IGA de la vivienda.</strong> En las derivaciones de vivienda, el escalón de potencia fija el IGA (de 25 a 63 A) y con él la potencia máxima admisible, <code>230 × IGA</code>. El IGA no es el ICP: es el límite de diseño, no la potencia contratada.</>,
+                  <><strong>IGA de la derivación.</strong> Se declara en el campo «IGA» de este panel o en la card de la vivienda en Cuadros: las dos pestañas escriben el mismo valor. El IGA declarado es el In del dimensionado (Ib ≤ In ≤ Iz) y con él la potencia máxima admisible, <code>230 × IGA</code>. Con 0 el calibre sale del escalón de potencia (de 25 a 63 A) y, si difiere del que declaraste, la lista de derivaciones lo avisa. El IGA no es el ICP: es el límite de diseño, no la potencia contratada.</>,
                 ]} />
                 <p>
                   El criterio de cálculo es el mismo que en la LGA, con los límites de la ITC-BT-15: sección mínima de 6 mm² tanto en monofásica como en trifásica, y la protección del cuadro de mando del abonado.
@@ -500,8 +500,8 @@ export function HelpDoc() {
                 <DataTable
                   head={['Rótulo', 'Qué es']}
                   rows={[
-                    ['In', 'Protección de la línea (Ib ≤ In ≤ Iz), no el IGA de la vivienda'],
-                    ['IGA', 'Escalón de potencia de la vivienda; solo se rotula si difiere de In'],
+                    ['In', 'Protección de la línea (Ib ≤ In ≤ Iz): en una vivienda es su IGA, el calibre declarado en la pestaña DI'],
+                    ['IGA', 'Calibre declarado de la derivación; con 0, el del escalón de potencia. Solo se rotula si difiere de In'],
                     ['IΔn · 30 mA', 'Sensibilidad del diferencial del cuadro del abonado (ITC-BT-24)'],
                     ['ΔU', 'Caída de tensión de la línea, frente al límite de su supuesto'],
                     ['Conforme / Revisar', 'Si el dimensionado de esa línea cumple todos sus criterios'],

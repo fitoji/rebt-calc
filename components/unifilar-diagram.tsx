@@ -25,6 +25,7 @@ import {
   shortCable,
   truncateLabel,
 } from '../lib/unifilar.mjs'
+import { igaForDerivation } from '../lib/housing-supply.mjs'
 
 /** Lo que la lámina necesita del resultado de una línea ya dimensionada. */
 export type UnifilarResult = {
@@ -136,7 +137,7 @@ function DerivationColumn({
   const ink = kindInk(derivation.kind)
   const res = derivation.result
   const protection = res?.protection ?? derivation.protectionA
-  const iga = derivation.housingIgaA
+  const iga = igaForDerivation(derivation)
   const showIga = iga != null && iga > 0 && iga !== protection
   const { sensitivityMa } = differentialsFor(derivation)
   const devices = differentialDevicesFor(derivation)

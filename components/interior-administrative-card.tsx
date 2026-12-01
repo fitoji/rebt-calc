@@ -11,6 +11,7 @@ import type { InteriorAdministrative, InteriorDwelling } from '@/components/inte
 import { resolveInteriorInputs, stepLabel } from '@/components/interior-panel'
 import { defaultCircuitsFor, evaluateInterior } from '../lib/interior-installation.mjs'
 import { housingGradeFor } from '../lib/housing-circuits.mjs'
+import { igaForDerivation } from '../lib/housing-supply.mjs'
 import { formatPower } from '../lib/power-units.mjs'
 
 /**
@@ -70,7 +71,7 @@ export function InteriorAdministrativeCard({ dwellings, selectedId, onChange, on
   // Los mismos insumos y la misma evaluación que la card de Cuadros: la franja
   // lee el resultado del motor y no vuelve a decidir nada.
   const inputs = resolveInteriorInputs(dwelling)
-  const evaluation = evaluateInterior({ igaA: dwelling.housingIgaA ?? null, powerW: dwelling.powerW, ...inputs, circuits: defaultCircuitsFor(dwelling.powerW) })
+  const evaluation = evaluateInterior({ igaA: igaForDerivation(dwelling), powerW: dwelling.powerW, ...inputs, circuits: defaultCircuitsFor(dwelling.powerW) })
   const grade = housingGradeFor(dwelling.powerW)
   const setAdministrative = (key: keyof InteriorAdministrative, value: string) => onChange(dwelling.id, { [key]: value })
   const currentIndex = dwellings.findIndex(entry => entry.id === dwelling.id)
