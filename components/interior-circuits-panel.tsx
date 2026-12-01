@@ -119,7 +119,7 @@ export function InteriorCircuitsPanel({ supplies, selectedId, onSelect, onChange
 
       <dl className="mb-4 grid gap-3 rounded-control bg-surface-muted p-3 text-xs sm:grid-cols-4">
         <div><dt className="font-semibold text-ink-muted">Potencia prevista del suministro</dt><dd className="tabular-nums">{formatPower(supply.powerW, powerUnit)}</dd></div>
-        <div><dt className="font-semibold text-ink-muted">IGA del suministro</dt><dd className="tabular-nums">{board.supplySwitchA == null ? '—' : `${board.supplySwitchA} A`}</dd></div>
+        <div><dt className="font-semibold text-ink-muted">Interruptor general del suministro</dt><dd className="tabular-nums">{board.supplySwitchA == null ? '—' : `${board.supplySwitchA} A`}</dd></div>
         <div><dt className="font-semibold text-ink-muted">Potencia máxima con ese IGA</dt><dd className="tabular-nums">{board.supplyMaxPowerW == null ? '—' : formatPower(board.supplyMaxPowerW, powerUnit)}</dd></div>
         <div><dt className="font-semibold text-ink-muted">Intensidad del suministro</dt><dd className="tabular-nums">{fmt(board.supplyIb, 1)} A</dd></div>
       </dl>

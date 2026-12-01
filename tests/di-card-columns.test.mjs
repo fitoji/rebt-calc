@@ -20,9 +20,16 @@ test('la card de derivaciones del proyecto no muestra la columna Método', () =>
 })
 
 test('la card de derivaciones del proyecto conserva las demás columnas', () => {
-  for (const column of ['Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'IGA', 'Sección', 'Caída']) {
+  for (const column of ['Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Sección', 'Caída']) {
     assert.match(card, new RegExp(`<TableHead[^>]*>${column}<`), `la columna ${column} sigue en la tabla`)
   }
+  // El calibre de la DI ya no se rotula con un literal: el REBT sólo lo llama
+  // IGA en una vivienda, así que el encabezado sale de su helper (S1).
+  assert.match(
+    card,
+    /<TableHead className="pb-2">\{diDeviceColumnLabel\(calculatedDerivations\)\}<\/TableHead>/,
+    'la columna del calibre se rotula con diDeviceColumnLabel',
+  )
 })
 
 test('el método sigue presente y editable en la card individual de la derivación', () => {

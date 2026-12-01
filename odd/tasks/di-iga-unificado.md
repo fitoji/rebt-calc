@@ -6,8 +6,9 @@ solo entre la pestaña DI y la pestaña Cuadros, por derivación.
 ## Specs
 
 S1. La columna de la card «Derivaciones del proyecto» y el campo de la card individual de la
-derivación se rotulan **IGA**, en las seis clases de derivación (vivienda, local, servicios
-generales, garaje, IRVE y manual).
+derivación se rotulan **por clase**: «IGA» en las derivaciones de vivienda y «Interruptor general»
+en local, servicios generales, garaje, IRVE y manual. El encabezado de la tabla, que mezcla clases,
+dice «IGA» cuando todas sus filas son viviendas y «Calibre» en cualquier otro caso.
 
 S2. El IGA es editable **por derivación** y desde **las dos pestañas**: la tabla de DI y la card
 de la vivienda en Cuadros escriben el mismo valor guardado.
@@ -37,6 +38,7 @@ existe, el del escalón si el campo vale 0.
 | T4 | S2, S3 | inline · `components/interior-panel.tsx`, `components/load-calculator.tsx` | — |
 | T5 | S7 | inline · `lib/elec3-dwelling.mjs`, informes y unifilar | — |
 | T6 | todos | inline · `components/help-doc.tsx`, suite completa | — |
+| T7 | S1 (reescrita por L7) | inline · `lib/project-model.mjs`, `components/*`, tests | — |
 
 Un solo commit, como se pidió.
 
@@ -78,3 +80,10 @@ L5 (evidencia de cierre, 2026-12-01): implementado en un solo commit de trabajo 
   `pnpm test` 878/878. RED observado antes de implementar: el helper no existía (import roto), y
   fallaban la columna de la card, el aviso del proyecto, la evaluación de la card administrativa, la
   frase del rail y la guía.
+
+L6 (pedido del usuario, literal): «el iga en locales como lo llaman en el reglamento?»
+
+L7 (decisión del usuario, literal): «Rótulo condicional por clase». Motivo: el REBT sólo usa «IGA»
+para viviendas (ITC-BT-25 §1.1); en locales la ITC-BT-19/22 y la ITC-BT-28 hablan de «interruptor
+general» de corte omnipolar, y la ITC-BT-15 protege la DI de un local con el «dispositivo de
+protección de la instalación receptora». L7 reescribe **S1**; S2-S7 no cambian. T7 es la tarea.

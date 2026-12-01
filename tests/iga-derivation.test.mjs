@@ -86,8 +86,8 @@ test('S7: ELEC-3, PDF, resumen y unifilar leen el calibre por el helper único',
   const diagram = read('components/unifilar-diagram.tsx')
 
   assert.equal((calc.match(/igaA: igaForDerivation\(dwelling\)/g) ?? []).length, 3, 'el rail de Cuadros y las dos páginas de la memoria usan el IGA efectivo')
-  assert.match(calc, /'Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', 'IGA', 'Caída'/, 'la página 9 de la memoria rotula IGA la columna del calibre')
-  assert.match(summary, /<TableHead className="pb-2 text-right">IGA<\/TableHead>/, 'la card de resumen rotula IGA su columna de protección')
+  assert.match(calc, /'Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', diDeviceColumnLabel\(calculatedDerivations\), 'Caída'/, 'la página 9 de la memoria rotula la columna del calibre con el helper: IGA si todas son viviendas, Calibre si no')
+  assert.match(summary, /<TableHead className="pb-2 text-right">\{deviceLabel\}<\/TableHead>/, 'la card de resumen rotula su columna de protección con el mismo criterio')
   assert.match(diagram, /const iga = igaForDerivation\(derivation\)/, 'el esquema rotula el IGA efectivo de la derivación')
 })
 
@@ -102,7 +102,7 @@ test('S7: las explicaciones de la vivienda evalúan con el IGA efectivo', () => 
 
 test('S1/S4: el campo de la DI se rotula IGA; la LGA conserva su «Protección de la línea»', () => {
   const modules = read('components/line-modules.tsx')
-  assert.match(modules, /id="di-protection" label="IGA · 0 = automática"/, 'la derivación individual se rotula IGA')
+  assert.match(modules, /id="di-protection" label=\{`\$\{deviceLabel\} · 0 = automática`\}/, 'la derivación individual se rotula según su clase')
   assert.match(modules, /id="lga-protection" label="Protección de la línea \(In\) · 0 = automática"/, 'la LGA no tiene IGA de vivienda y conserva su rótulo')
 })
 
