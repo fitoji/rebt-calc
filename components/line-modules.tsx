@@ -671,7 +671,7 @@ export function LgaPanel({ state, onChange, onOpenTables, showSourceNotes = true
   )
 }
 
-export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true, installationType, explanationMode = 'calculation', system = 'single-phase', editingLabel, powerUnit = 'W', powerReadOnly = false, onEditPower, derivationIndex = -1, derivationCount = 0, onNavigateDerivation }: {
+export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true, installationType, explanationMode = 'calculation', system = 'single-phase', editingLabel, deviceLabel = 'IGA', powerUnit = 'W', powerReadOnly = false, onEditPower, derivationIndex = -1, derivationCount = 0, onNavigateDerivation }: {
   state: LineState
   onChange: (patch: Partial<LineState>) => void
   onOpenTables: (tables?: TableKey[]) => void
@@ -680,6 +680,8 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
   explanationMode?: ExplanationMode
   system?: 'single-phase' | 'three-phase'
   editingLabel?: string
+  /** Rótulo del calibre: «IGA» en una vivienda y «Interruptor general» en el resto. */
+  deviceLabel?: string
   powerUnit?: 'W' | 'kW'
   /** La potencia viene de la previsión: se muestra como dato y no se escribe acá. */
   powerReadOnly?: boolean
@@ -761,7 +763,7 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
           <NumberField id="di-neutral" label="Neutro" value={phase ?? state.neutralSection} suffix="mm²" onChange={value => onChange({ neutralSection: value })} />
           <NumberField id="di-pe" label="Conductor de protección (PE)" value={pe} suffix="mm²" onChange={value => onChange({ peSection: value })} />
           <NumberField id="di-control" label="Hilo de mando" value={state.controlSection} suffix="mm²" step="0.1" onChange={value => onChange({ controlSection: value })} />
-          <NumberField id="di-protection" label="IGA · 0 = automática" value={state.protectionA} suffix="A" onChange={value => onChange({ protectionA: Math.max(0, value) })} />
+          <NumberField id="di-protection" label={`${deviceLabel} · 0 = automática`} value={state.protectionA} suffix="A" onChange={value => onChange({ protectionA: Math.max(0, value) })} />
         </div>
       </PanelSection>
       {showSourceNotes && <SourceNote label="ITC-BT-15 §3">ITC-BT-15 §3: caída máxima del 0,5 % con contadores concentrados en más de un lugar, del 1 % con contadores totalmente concentrados y del 1,5 % en suministros de un único usuario sin línea general; sección mínima de 6 mm² en cobre y 1,5 mm² para el hilo de mando, igual en monofásico y en trifásico; intensidad admisible según las tablas C, D y E de la propia ITC-BT-15 (E es el cable multiconductor que la instrucción pide en enterrado) y la ITC-BT-19 cuando la combinación no está publicada. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}

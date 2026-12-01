@@ -32,6 +32,8 @@ export type ProjectSummaryProps = {
   lgaDropText: string
   derivationCount: number
   derivations: SummaryDerivation[]
+  /** Rótulo de la columna del calibre: «IGA» sólo si todas las derivaciones son viviendas. */
+  deviceLabel: string
   issues: ProjectIssue[]
   onNavigateTab: (tab: string) => void
   documentKind: string
@@ -71,6 +73,7 @@ export function ProjectSummary({
   lgaDropText,
   derivationCount,
   derivations,
+  deviceLabel,
   issues,
   onNavigateTab,
   documentKind,
@@ -316,7 +319,7 @@ export function ProjectSummary({
                               <TableHead className="pb-2">Derivación</TableHead>
                               <TableHead className="pb-2 text-right">Sección</TableHead>
                               <TableHead className="pb-2 text-right">Caída</TableHead>
-                              <TableHead className="pb-2 text-right">IGA</TableHead>
+                              <TableHead className="pb-2 text-right">{deviceLabel}</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>

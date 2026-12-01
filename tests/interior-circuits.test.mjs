@@ -100,7 +100,7 @@ test('the Cuadros tab hosts the circuits panel and the reports carry it', () => 
   assert.match(calc, /'11\. Cuadros interiores de locales y servicios generales · ITC-BT-19'/, 'the PDF has its page')
   assert.match(read('components/interior-circuits-panel.tsx'), /Interruptor general/, 'the board summary shows the general switch')
   assert.match(read('components/interior-circuits-panel.tsx'), /Potencia prevista del suministro/, 'the card shows the supply forecast power')
-  assert.match(read('components/interior-circuits-panel.tsx'), /IGA del suministro/, 'the card shows the supply IGA')
+  assert.match(read('components/interior-circuits-panel.tsx'), /Interruptor general del suministro/, 'the card names the supply switch as the instructions do')
   assert.match(read('components/interior-circuits-panel.tsx'), /Caída máxima permitida/, 'the drop cell states the limit on hover')
   assert.match(read('components/interior-circuits-panel.tsx'), /text-danger/, 'an exceeding drop is painted red')
   assert.match(read('components/interior-circuits-panel.tsx'), /TriangleAlert/, 'an exceeding drop carries the warning icon')
