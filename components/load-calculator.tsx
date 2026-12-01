@@ -25,6 +25,7 @@ import { InteriorCircuitsPanel, type CircuitRow, type CircuitSupply } from '@/co
 import { defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { CIRCUIT_USE_LABELS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
 import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, resolveC4Split } from '../lib/housing-circuits.mjs'
+import { igaForDerivation } from '../lib/housing-supply.mjs'
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { POINT_CIRCUITS, ROOM_LABELS, applyPointOverrides, totalPoints } from '../lib/housing-points.mjs'
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.mjs'
@@ -552,6 +553,7 @@ export function LoadCalculator() {
       label: derivation.label,
       powerW: derivation.powerW,
       housingIgaA: derivation.housingIgaA,
+      protectionA: derivation.protectionA,
       housingAreaM2: derivation.housingAreaM2,
       housingDeclaredGrade: derivation.housingDeclaredGrade,
       administrative: derivation.administrative,
@@ -747,7 +749,7 @@ export function LoadCalculator() {
     if (!dwelling) return null
     // Mismo cuadro que resuelve la pestaña Cuadros: el grado fija los circuitos.
     const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-    const evaluation = evaluateInterior({ igaA: dwelling.housingIgaA ?? null, powerW: dwelling.powerW, ...interior, circuits: defaultCircuitsFor(dwelling.powerW) })
+    const evaluation = evaluateInterior({ igaA: igaForDerivation(dwelling), powerW: dwelling.powerW, ...interior, circuits: defaultCircuitsFor(dwelling.powerW) })
     const step = HOUSING_POWER_STEPS.find(([, watts]) => Number(watts) === dwelling.powerW)
     return {
       label: dwelling.label,
@@ -1054,7 +1056,7 @@ export function LoadCalculator() {
           ? [['—', 'Sin viviendas generadas', '', '', '', '', '']]
           : interiorDwellings.map(dwelling => {
             const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-            const evaluation = evaluateInterior({ igaA: dwelling.housingIgaA ?? null, powerW: dwelling.powerW, ...interior })
+            const evaluation = evaluateInterior({ igaA: igaForDerivation(dwelling), powerW: dwelling.powerW, ...interior })
             return [
               dwelling.label,
               evaluation.igaA == null ? '—' : `${evaluation.igaA} A`,
@@ -1292,10 +1294,10 @@ export function LoadCalculator() {
       ['Observaciones', diReportResult.problems.length > 0 ? diReportResult.problems.join(' ') : 'Cumple los criterios aplicados'],
     ])
     addExplanationPage(diReportLabel == null ? '8.1 Desarrollo del cálculo · DI' : `8.1 Desarrollo del cálculo · ${diReportLabel}`, diExplanation as { steps: PdfExplanationStep[] })
-    addDetailPage('9. Derivaciones individuales · resumen', ['Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', 'Protección', 'Caída'], calculatedDerivations.length === 0 ? [['—', 'Sin derivaciones generadas', '', '', '', '', '', '', '']] : calculatedDerivations.map(derivation => [DERIVATION_LABELS[derivation.kind], derivation.label, derivation.system === 'three-phase' ? 'Trifásica' : 'Monofásica', `${power(derivation.powerW)}`, `${fmt(derivation.lengthM, 2)} m`, derivation.method, (derivation.result.effectiveSection ?? derivation.result.finalSection) == null ? '—' : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`, derivation.result.protection == null ? '—' : `${fmt(derivation.result.protection)} A`, derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`]))
+    addDetailPage('9. Derivaciones individuales · resumen', ['Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', 'IGA', 'Caída'], calculatedDerivations.length === 0 ? [['—', 'Sin derivaciones generadas', '', '', '', '', '', '', '']] : calculatedDerivations.map(derivation => [DERIVATION_LABELS[derivation.kind], derivation.label, derivation.system === 'three-phase' ? 'Trifásica' : 'Monofásica', `${power(derivation.powerW)}`, `${fmt(derivation.lengthM, 2)} m`, derivation.method, (derivation.result.effectiveSection ?? derivation.result.finalSection) == null ? '—' : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`, derivation.result.protection == null ? '—' : `${fmt(derivation.result.protection)} A`, derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`]))
     addDetailPage('10. Instalaciones interiores · ITC-BT-25', ['Vivienda', 'IGA', 'P máx.', 'P contratada', 'ICP', 'Diferenciales', 'Sobretensiones'], interiorDwellings.map(dwelling => {
       const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-      const evaluation = evaluateInterior({ igaA: dwelling.housingIgaA ?? null, powerW: dwelling.powerW, ...interior })
+      const evaluation = evaluateInterior({ igaA: igaForDerivation(dwelling), powerW: dwelling.powerW, ...interior })
       return [dwelling.label, evaluation.igaA == null ? '—' : `${evaluation.igaA} A`, evaluation.maxPowerW == null ? '—' : power(evaluation.maxPowerW), interior.contractedPowerW > 0 ? power(interior.contractedPowerW) : '—', evaluation.icpCurrentA == null ? '—' : evaluation.icpRatingA == null ? `${fmtDec(evaluation.icpCurrentA)} A · fuera de serie` : `${fmtDec(evaluation.icpRatingA)} A`, `${evaluation.differentials} × ${evaluation.sensitivityMa} mA`, interior.hasSurge ? 'Sí' : 'No']
     }))
     for (const dwelling of interiorDwellings) {
@@ -1676,7 +1678,7 @@ export function LoadCalculator() {
                           <TableHead className="pb-2">Sistema</TableHead>
                           <TableHead className="pb-2 text-right">Potencia</TableHead>
                           <TableHead className="pb-2">Longitud</TableHead>
-                          <TableHead className="pb-2">Protección</TableHead>
+                          <TableHead className="pb-2">IGA</TableHead>
                           <TableHead className="pb-2 text-right">Sección</TableHead>
                           <TableHead className="pb-2 text-right">Caída</TableHead>
                         </TableRow>
@@ -1689,7 +1691,7 @@ export function LoadCalculator() {
                             <TableCell className="py-2">{derivation.system === 'three-phase' ? 'Trifásica' : 'Monofásica'}</TableCell>
                             <TableCell className="py-2 text-right tabular-nums">{power(derivation.powerW)}</TableCell>
                             <TableCell className="py-2"><Input aria-label={`Longitud · ${derivation.label}`} className="w-20" type="number" min="0" value={derivation.lengthM} onChange={event => updateDerivation(derivation.id, { lengthM: Math.max(0, Number(event.target.value)) })} /></TableCell>
-                            <TableCell className="py-2"><Input aria-label={`Protección · ${derivation.label}`} className="w-20" type="number" min="0" value={derivation.protectionA || ''} onChange={event => updateDerivation(derivation.id, { protectionA: Math.max(0, Number(event.target.value)) })} /></TableCell>
+                            <TableCell className="py-2"><Input aria-label={`IGA · ${derivation.label}`} className="w-20" type="number" min="0" value={derivation.protectionA || ''} onChange={event => updateDerivation(derivation.id, { protectionA: Math.max(0, Number(event.target.value)) })} /></TableCell>
                             <TableCell className="py-2 text-right tabular-nums">{(derivation.result.effectiveSection ?? derivation.result.finalSection) == null ? '—' : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`}</TableCell>
                             <TableCell className="py-2 text-right tabular-nums">{derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`}</TableCell>
                           </TableRow>
@@ -1713,7 +1715,7 @@ export function LoadCalculator() {
           </TabsContent>
           <TabsContent value="interiores" className="tab-panel">
             <div className="flex flex-col gap-6">
-              <InteriorPanel dwellings={interiorDwellings} selectedId={effectiveDwellingId} onSelect={setSelectedDwellingId} onChange={updateDerivationInterior} onViewElec3={setElec3DwellingId} onViewElec2={setElec2DwellingId} interiorConductor={interiorConductor} onInteriorConductorChange={setInteriorConductor} onOpenConductorTable={() => openReferenceTable('BT26')} powerUnit={powerUnit} hasIrve={parking > 0} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} onOpenTables={() => openReferenceTable('T25-A')} />
+              <InteriorPanel dwellings={interiorDwellings} selectedId={effectiveDwellingId} onSelect={setSelectedDwellingId} onChange={updateDerivationInterior} onChangeIga={(id, value) => updateDerivation(id, { protectionA: value })} onViewElec3={setElec3DwellingId} onViewElec2={setElec2DwellingId} interiorConductor={interiorConductor} onInteriorConductorChange={setInteriorConductor} onOpenConductorTable={() => openReferenceTable('BT26')} powerUnit={powerUnit} hasIrve={parking > 0} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} onOpenTables={() => openReferenceTable('T25-A')} />
               <InteriorCircuitsPanel supplies={circuitSupplies} selectedId={effectiveSupplyId} onSelect={setSelectedSupplyId} onChange={updateDerivationCircuits} powerUnit={powerUnit} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} />
             </div>
           </TabsContent>

@@ -154,7 +154,7 @@ test('S4 · la franja muestra la identidad de la instalación, calculada con los
   }
 
   assert.match(card, /resolveInteriorInputs\(dwelling\)/, 'los insumos se resuelven con el mismo helper')
-  assert.match(card, /evaluateInterior\(\{ igaA: dwelling\.housingIgaA \?\? null, powerW: dwelling\.powerW, \.\.\.inputs, circuits: defaultCircuitsFor\(dwelling\.powerW\) \}\)/, 'la evaluación es la de Cuadros')
+  assert.match(card, /evaluateInterior\(\{ igaA: igaForDerivation\(dwelling\), powerW: dwelling\.powerW, \.\.\.inputs, circuits: defaultCircuitsFor\(dwelling\.powerW\) \}\)/, 'la evaluación es la de Cuadros, con el IGA efectivo')
   assert.match(card, /housingGradeFor\(dwelling\.powerW\)/, 'el grado sale del escalón, no se escribe a mano')
   assert.match(card, /stepLabel\(dwelling\.powerW, powerUnit\)/, 'el escalón se rotula con el helper compartido')
   assert.match(identityStrip, /evaluation\.igaA/, 'el IGA de la tabla A')

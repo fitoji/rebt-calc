@@ -28,6 +28,7 @@ import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.mjs'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.mjs'
 import { INTERIOR_CONDUCTORS, type InteriorConductor } from '../lib/interior-conductors.mjs'
+import { igaForDerivation } from '../lib/housing-supply.mjs'
 
 /**
  * Los datos administrativos de una instalación (S5): número, piso, puerta,
@@ -90,6 +91,8 @@ export type InteriorDwelling = {
   label: string
   powerW: number
   housingIgaA?: number
+  /** IGA declarado para esta derivación; el mismo valor que edita la tabla de DI (0 = automático). */
+  protectionA?: number
   housingAreaM2?: number
   /** Grado que la previsión de cargas declara para esta vivienda (ITC-BT-25 §2.3.2). */
   housingDeclaredGrade?: 'Básica' | 'Elevada'
@@ -213,6 +216,11 @@ export type InteriorPanelProps = {
   selectedId: string | null
   onSelect: (id: string) => void
   onChange: (id: string, patch: Partial<InteriorInputsState>) => void
+  /**
+   * El IGA se declara por derivación y lo guarda la misma derivación que edita la
+   * tabla de DI: la card devuelve el valor y no abre estado propio (S2, S3).
+   */
+  onChangeIga: (id: string, value: number) => void
   /** Abre la memoria ELEC-3 de la vivienda elegida; el panel no arma el documento. */
   onViewElec3?: (dwellingId: string) => void
   /** Abre el esquema ELEC-2 de la vivienda elegida; el panel no arma la hoja. */
@@ -286,7 +294,7 @@ export function InteriorPanel(props: InteriorPanelProps) {
   return <InteriorPanelBody {...props} />
 }
 
-function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewElec3, onViewElec2, onOpenTables, interiorConductor, onInteriorConductorChange, onOpenConductorTable, powerUnit, hasIrve = false, explanationMode = 'calculation', showSourceNotes = true }: InteriorPanelProps) {
+function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChangeIga, onViewElec3, onViewElec2, onOpenTables, interiorConductor, onInteriorConductorChange, onOpenConductorTable, powerUnit, hasIrve = false, explanationMode = 'calculation', showSourceNotes = true }: InteriorPanelProps) {
   const [showCircuitTable, setShowCircuitTable] = useState(false)
   const [showDifferentialTypes, setShowDifferentialTypes] = useState(false)
   const [dragOverDevice, setDragOverDevice] = useState<string | null>(null)
@@ -307,7 +315,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
   // valor viejo, así que se resuelve acá. C4 añade circuitos físicos, pero la
   // nota (8) los excluye del recuento de diferenciales.
   const evaluation = evaluateInterior({
-    igaA: dwelling.housingIgaA ?? null,
+    igaA: igaForDerivation(dwelling),
     powerW: dwelling.powerW,
     ...inputs,
     circuits: defaultCircuitsFor(dwelling.powerW) + (c4Mode - 1),
@@ -514,7 +522,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onViewEl
 
         <PanelSection title="Protección general">
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="flex items-center justify-between gap-2 font-semibold text-ink-muted">IGA<TableButton ariaLabel="Ver tabla A · escalones de potencia" onOpen={onOpenTables} /></span><span className="tabular-nums">{evaluation.igaA == null ? '—' : `${evaluation.igaA} A`}</span></div>
+            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="flex items-center justify-between gap-2 font-semibold text-ink-muted">IGA<TableButton ariaLabel="Ver tabla A · escalones de potencia" onOpen={onOpenTables} /></span><Input aria-label={`IGA · ${dwelling.label}`} className="h-8 w-20" type="number" min="0" value={dwelling.protectionA || ''} onChange={event => onChangeIga(dwelling.id, Math.max(0, Number(event.target.value)))} /><span className="tabular-nums">{evaluation.igaA == null ? '—' : `${evaluation.igaA} A`}<span className="text-ink-faint"> · 0 = automático</span></span></div>
             <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Potencia máxima admisible</span><span className="tabular-nums">{evaluation.maxPowerW == null ? '—' : formatPower(evaluation.maxPowerW, powerUnit)}</span></div>
             <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Diferenciales exigidos</span><span className="tabular-nums">mínimo {evaluation.differentials} · instalados {differentialDevices.length} · {evaluation.sensitivityMa} mA</span></div>
           </div>

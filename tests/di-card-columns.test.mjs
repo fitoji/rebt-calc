@@ -20,7 +20,7 @@ test('la card de derivaciones del proyecto no muestra la columna Método', () =>
 })
 
 test('la card de derivaciones del proyecto conserva las demás columnas', () => {
-  for (const column of ['Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Protección', 'Sección', 'Caída']) {
+  for (const column of ['Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'IGA', 'Sección', 'Caída']) {
     assert.match(card, new RegExp(`<TableHead[^>]*>${column}<`), `la columna ${column} sigue en la tabla`)
   }
 })
