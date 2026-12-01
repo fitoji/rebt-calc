@@ -5,10 +5,10 @@ solo entre la pestaña DI y la pestaña Cuadros, por derivación.
 
 ## Specs
 
-S1. La columna de la card «Derivaciones del proyecto» y el campo de la card individual de la
-derivación se rotulan **por clase**: «IGA» en las derivaciones de vivienda y «Interruptor general»
-en local, servicios generales, garaje, IRVE y manual. El encabezado de la tabla, que mezcla clases,
-dice «IGA» cuando todas sus filas son viviendas y «Calibre» en cualquier otro caso.
+S1. El calibre **no aparece** en la card «Derivaciones del proyecto»: esa tabla no lleva columna de
+calibre. Se edita sólo en la card individual de la derivación, en el bloque «Cables», inmediatamente
+junto a la potencia prevista, y se rotula por clase: «IGA» en vivienda, «Interruptor general» en
+local, servicios generales, garaje, IRVE y manual. El informe impreso conserva la columna.
 
 S2. El IGA es editable **por derivación** y desde **las dos pestañas**: la tabla de DI y la card
 de la vivienda en Cuadros escriben el mismo valor guardado.
@@ -39,6 +39,7 @@ existe, el del escalón si el campo vale 0.
 | T5 | S7 | inline · `lib/elec3-dwelling.mjs`, informes y unifilar | — |
 | T6 | todos | inline · `components/help-doc.tsx`, suite completa | — |
 | T7 | S1 (reescrita por L7) | inline · `lib/project-model.mjs`, `components/*`, tests | — |
+| T8 | S1 (reescrita por L8) | inline · `components/load-calculator.tsx`, `components/line-modules.tsx`, tests | — |
 
 Un solo commit, como se pidió.
 
@@ -87,3 +88,22 @@ L7 (decisión del usuario, literal): «Rótulo condicional por clase». Motivo: 
 para viviendas (ITC-BT-25 §1.1); en locales la ITC-BT-19/22 y la ITC-BT-28 hablan de «interruptor
 general» de corte omnipolar, y la ITC-BT-15 protege la DI de un local con el «dispositivo de
 protección de la instalación receptora». L7 reescribe **S1**; S2-S7 no cambian. T7 es la tarea.
+
+L8 (pedido del usuario, literal): «estuve viendo y no me gusta iga en el card de derivaciones del
+proyecto, quitalo de ahi , dejalo en el card de derivacion individual, junto a potencia prevista».
+Reescribe S1: la columna de calibre sale de la tabla de DI y el campo se mueve al bloque «Cables»,
+en la primera fila junto a la potencia prevista. S2-S7 no cambian; el PDF mantiene su columna.
+Tarea: T8.
+
+L9 (evidencia de cierre de T8): la tabla «Derivaciones del proyecto» perdió su columna de calibre
+—encabezado `diDeviceColumnLabel` y el input por fila— y queda con siete columnas, en el mismo
+orden. El campo `di-protection` pasó a la primera fila del bloque «Cables» de la card de la
+derivación, inmediatamente después de la potencia prevista (o del campo que la lee de la previsión)
+y antes del factor de potencia; conserva id, rótulo `${deviceLabel} · 0 = automática`, sufijo `A` y
+tope `Math.max(0, value)`. `diDeviceColumnLabel` y `deviceLabelFor` siguen importados: los usan la
+página 9 del PDF, la card de resumen y el `deviceLabel` que recibe `DiPanel`. Tests: re-pin de
+`di-card-columns` (siete columnas, ausencia de la del calibre y orden del bloque «Cables»),
+`device-label` (las dos aserciones de la tabla reescritas a ausencia; la de la página 9 queda) e
+`iga-derivation` (la tabla ya no escribe `protectionA`; lo escribe la card con
+`updateSelectedDerivation`). Verificación: focal 28/28 · `pnpm typecheck` sin errores ·
+`pnpm test` 888/888.

@@ -1679,7 +1679,6 @@ export function LoadCalculator() {
                           <TableHead className="pb-2">Sistema</TableHead>
                           <TableHead className="pb-2 text-right">Potencia</TableHead>
                           <TableHead className="pb-2">Longitud</TableHead>
-                          <TableHead className="pb-2">{diDeviceColumnLabel(calculatedDerivations)}</TableHead>
                           <TableHead className="pb-2 text-right">Sección</TableHead>
                           <TableHead className="pb-2 text-right">Caída</TableHead>
                         </TableRow>
@@ -1692,7 +1691,6 @@ export function LoadCalculator() {
                             <TableCell className="py-2">{derivation.system === 'three-phase' ? 'Trifásica' : 'Monofásica'}</TableCell>
                             <TableCell className="py-2 text-right tabular-nums">{power(derivation.powerW)}</TableCell>
                             <TableCell className="py-2"><Input aria-label={`Longitud · ${derivation.label}`} className="w-20" type="number" min="0" value={derivation.lengthM} onChange={event => updateDerivation(derivation.id, { lengthM: Math.max(0, Number(event.target.value)) })} /></TableCell>
-                            <TableCell className="py-2"><Input aria-label={`${deviceLabelFor(derivation.kind)} · ${derivation.label}`} className="w-20" type="number" min="0" value={derivation.protectionA || ''} onChange={event => updateDerivation(derivation.id, { protectionA: Math.max(0, Number(event.target.value)) })} /></TableCell>
                             <TableCell className="py-2 text-right tabular-nums">{(derivation.result.effectiveSection ?? derivation.result.finalSection) == null ? '—' : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`}</TableCell>
                             <TableCell className="py-2 text-right tabular-nums">{derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`}</TableCell>
                           </TableRow>

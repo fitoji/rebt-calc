@@ -33,13 +33,13 @@ test('S1: el encabezado de la tabla dice IGA sólo cuando todas sus filas son vi
 
 /* S1 · el cableado: los rótulos salen de los helpers, nunca de un literal.   */
 
-test('S1: la tabla de DI y la página 9 de la memoria rotulan su columna con el helper', () => {
+test('S1: la página 9 de la memoria rotula su columna con el helper y la tabla de DI ya no la tiene', () => {
   const calc = read('components/load-calculator.tsx')
 
-  assert.match(
+  assert.doesNotMatch(
     calc,
     /<TableHead className="pb-2">\{diDeviceColumnLabel\(calculatedDerivations\)\}<\/TableHead>/,
-    'el encabezado de la tabla de DI sale del helper sobre todas las derivaciones',
+    'la card de derivaciones no lleva columna de calibre (L8): se edita en la card individual',
   )
   assert.match(
     calc,
@@ -48,15 +48,15 @@ test('S1: la tabla de DI y la página 9 de la memoria rotulan su columna con el 
   )
 })
 
-test('S1: cada fila de la tabla rotula el calibre con la clase de su derivación', () => {
+test('S1: las filas de la tabla de DI ya no editan el calibre de su derivación', () => {
   const calc = read('components/load-calculator.tsx')
 
-  assert.match(
+  assert.doesNotMatch(
     calc,
     /aria-label=\{`\$\{deviceLabelFor\(derivation\.kind\)\} · \$\{derivation\.label\}`\}/,
-    'la fila dice IGA o interruptor general según su clase',
+    'la fila ya no edita el calibre: su campo vive en la card de la derivación',
   )
-  assert.doesNotMatch(calc, /aria-label=\{`IGA · \$\{derivation\.label\}`\}/, 'ya no queda el rótulo fijo')
+  assert.doesNotMatch(calc, /aria-label=\{`IGA · \$\{derivation\.label\}`\}/, 'tampoco queda el rótulo fijo')
 })
 
 test('S1: la card individual de la DI recibe el rótulo de la derivación elegida', () => {
@@ -108,5 +108,5 @@ test('S1: la guía nombra el IGA de la vivienda y el interruptor general fuera d
     /en un local, en los servicios generales, en un garaje, en la recarga de vehículos o en una derivación manual ese calibre es el <strong>interruptor general<\/strong>/,
     'y llama interruptor general al calibre del resto de derivaciones',
   )
-  assert.match(help, /dice «Calibre» en cuanto alguna fila no es una vivienda/, 'el encabezado de la tabla mixta queda documentado')
+  assert.match(help, /La lista de derivaciones no lo repite; el informe impreso y la card de resumen sí lo imprimen/, 'la guía dice dónde vive el calibre y dónde no se repite')
 })
