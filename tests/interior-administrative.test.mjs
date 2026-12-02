@@ -315,7 +315,7 @@ test('T2 · la franja administrativa rotula «IGA» y le pone el botón de la ta
 test('T2 · la card de Cuadros rotula «IGA» y le pone el mismo botón', () => {
   assert.match(panel, IGA_BUTTON, 'el IGA de la card del DGMP abre la tabla A con su botón')
   assert.doesNotMatch(panel, /IGA \(tabla A\)/, 'el rótulo ya no nombra la tabla A')
-  assert.match(panel, /evaluation\.igaA/, 'el valor del IGA no cambia')
+  assert.match(panel, /<ProtectionSelect id=\{`interior-iga-\$\{dwelling\.id\}`\} ariaLabel=\{`IGA · \$\{dwelling\.label\}`\} recommended=\{dwelling\.recommendedProtection \?\? null\} value=\{dwelling\.protectionA \?\? 0\}/, 'el valor del IGA se declara en el selector y no se repite al lado')
   assert.match(panel, /Abre «Tablas y referencias», donde ya vive la tabla A/, 'la card dice qué panel abre y no lo posee')
 })
 
