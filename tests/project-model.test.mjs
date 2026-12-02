@@ -301,3 +301,97 @@ test('el aviso de IGA no se emite para derivaciones que no son viviendas', () =>
   assert.ok(project.derivations.some(derivation => derivation.kind !== 'dwelling' && derivation.protectionA === 32), 'las otras DI llevan calibre declarado')
   assert.equal(project.summary.warnings.filter(text => text.includes(IGA_WARNING)).length, 0, 'solo las viviendas tienen un IGA que coordinar')
 })
+
+// S3: regenerar —por el botón o automáticamente— no puede borrar los datos
+// administrativos declarados de cada vivienda. `administrative` nunca siguió a
+// la previsión: titular, número, piso, puerta, superficie del local y
+// resistencia de tierra son del inmueble, no del cálculo.
+const administrative = {
+  titularName: 'Comunidad Roble 4',
+  numero: '4',
+  piso: '1',
+  puerta: 'A',
+  superficieLocalM2: 96,
+  resistenciaTierraOhm: 8,
+}
+
+test('una derivación que sobrevive conserva todos sus campos declarados al regenerar', () => {
+  const edited = {
+    id: 'dwelling-0-0',
+    kind: 'dwelling',
+    // Sigue a la previsión: no es un campo declarado.
+    powerW: 5750,
+    lengthM: 14,
+    maxDropPercent: 2.5,
+    method: 'B2',
+    insulation: 'XLPE',
+    circuits: 2,
+    protectionA: 25,
+    neutralSection: 10,
+    peSection: 10,
+    controlSection: 1.5,
+    tubeDiameter: 32,
+    installation: 'embedded',
+    layout: 'wall',
+    layers: 2,
+    tubes: 3,
+    sectionOverride: 6,
+    gammaOverride: 56,
+    cosPhi: 0.95,
+    interior: { circuits: 5 },
+    interiorCircuits: [{ id: 'c1' }],
+    administrative,
+  }
+  const fresh = [{
+    id: 'dwelling-0-0',
+    kind: 'dwelling',
+    powerW: 9200,
+    lengthM: 20,
+    maxDropPercent: 3,
+    method: 'B1',
+    insulation: 'PVC',
+    circuits: 1,
+    protectionA: 0,
+    neutralSection: 16,
+    peSection: 16,
+    controlSection: 1.5,
+    tubeDiameter: 40,
+    installation: 'air',
+    layout: 'embedded',
+    layers: 1,
+    tubes: 1,
+  }]
+  const [merged] = mergeDerivations([edited], fresh)
+
+  assert.equal(merged.powerW, 9200, 'la potencia sigue a la previsión')
+  for (const [field, value] of Object.entries(edited)) {
+    if (field === 'powerW') continue
+    assert.deepEqual(merged[field], value, `${field} se conserva al regenerar`)
+  }
+  assert.deepEqual(merged.administrative, administrative, 'los datos administrativos declarados no se pierden')
+  assert.equal(merged.administrative.titularName, 'Comunidad Roble 4', 'el titular se conserva')
+  assert.equal(merged.administrative.numero, '4', 'el número se conserva')
+  assert.equal(merged.administrative.piso, '1', 'el piso se conserva')
+  assert.equal(merged.administrative.puerta, 'A', 'la puerta se conserva')
+  assert.equal(merged.administrative.superficieLocalM2, 96, 'la superficie del local se conserva')
+  assert.equal(merged.administrative.resistenciaTierraOhm, 8, 'la resistencia de tierra se conserva')
+})
+
+test('mergeDerivations es idempotente: regenerar dos veces da el mismo resultado', () => {
+  // Entrar dos veces en DI con la previsión sin cambios no puede mover nada.
+  const previous = [
+    { id: 'dwelling-0-0', kind: 'dwelling', powerW: 5750, lengthM: 14, administrative },
+    { id: 'garage-0', kind: 'garage', powerW: 2000, protectionA: 16 },
+  ]
+  const next = [
+    { id: 'dwelling-0-0', kind: 'dwelling', powerW: 9200, lengthM: 20 },
+    { id: 'garage-0', kind: 'garage', powerW: 2400, protectionA: 0 },
+  ]
+
+  const once = mergeDerivations(previous, next)
+  const twice = mergeDerivations(once, next)
+
+  assert.deepEqual(twice, once, 'la segunda regeneración no cambia nada')
+  assert.deepEqual(twice[0].administrative, administrative, 'y los datos administrativos siguen ahí')
+  assert.equal(twice[1].powerW, 2400, 'los campos que siguen a la previsión tampoco se quedan atrás')
+})
