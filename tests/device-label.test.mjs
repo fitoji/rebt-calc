@@ -71,9 +71,10 @@ test('S1: la card individual de la DI recibe el rótulo de la derivación elegid
   assert.match(modules, /deviceLabel = 'IGA'/, 'el panel acepta el rótulo y lo deja en IGA por defecto')
   assert.match(
     modules,
-    /id="di-protection" label=\{`\$\{deviceLabel\} · 0 = automática`\}/,
-    'el campo del calibre usa el rótulo que recibe',
+    /<ProtectionSelect\n\s*id="di-protection"/,
+    'el campo del calibre usa el rótulo que recibe en el selector',
   )
+  assert.match(modules, /text=\{deviceLabel\}/, 'el rótulo del campo sigue siendo el de la clase de la derivación')
   assert.match(
     modules,
     /id="lga-protection" label="Protección de la línea \(In\) · 0 = automática"/,

@@ -98,11 +98,11 @@ test('S7: las explicaciones de la vivienda evalúan con el IGA efectivo', () => 
   assert.match(read('components/interior-administrative-card.tsx'), /igaA: igaForDerivation\(dwelling\)/, 'la card administrativa evalúa con el mismo valor')
 })
 
-/* S1/S4 · el calibre se rotula IGA y el 0 sigue siendo automático.          */
+/* S1/S4 · el calibre se rotula IGA y el 0 sigue siendo el valor recomendado. */
 
 test('S1/S4: el campo de la DI se rotula IGA; la LGA conserva su «Protección de la línea»', () => {
   const modules = read('components/line-modules.tsx')
-  assert.match(modules, /id="di-protection" label=\{`\$\{deviceLabel\} · 0 = automática`\}/, 'la derivación individual se rotula según su clase')
+  assert.match(modules, /<ProtectionSelect\n\s*id="di-protection"/, 'la derivación individual elige su calibre en el selector, rotulado según su clase')
   assert.match(modules, /id="lga-protection" label="Protección de la línea \(In\) · 0 = automática"/, 'la LGA no tiene IGA de vivienda y conserva su rótulo')
 })
 
@@ -118,6 +118,6 @@ test('S2/S3: la tabla de DI y la card de Cuadros escriben el mismo `protectionA`
   assert.doesNotMatch(calc, /updateDerivation\(derivation\.id, \{ protectionA: Math\.max\(0, Number\(event\.target\.value\)\) \}\)/, 'la tabla de DI ya no escribe el calibre: su input salió (L8)')
   assert.match(calc, /if \(selectedDerivation\) updateDerivation\(selectedDerivation\.id, patch\)/, 'la card de la derivación escribe el mismo campo guardado')
   assert.match(panel, /onChangeIga: \(id: string, value: number\) => void/, 'la card devuelve el valor; no guarda estado propio')
-  assert.match(panel, /aria-label=\{`IGA · \$\{dwelling\.label\}`\}/, 'el campo del IGA dice de qué vivienda es')
-  assert.match(panel, /0 = automático/, 'el campo avisa de que 0 deja el automático')
+  assert.match(panel, /ariaLabel=\{`IGA · \$\{dwelling\.label\}`\}/, 'el campo del IGA dice de qué vivienda es')
+  assert.match(panel, /recommended=\{dwelling\.recommendedProtection \?\? null\}/, 'y muestra como recomendado el calibre de su escalón de potencia')
 })

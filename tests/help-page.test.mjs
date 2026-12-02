@@ -143,7 +143,7 @@ test('el desarrollo de contadores se cita como apartado, no como página', () =>
 test('la guía llama IGA al calibre de la derivación y deja de separarlo del In', () => {
   assert.match(helpDoc, /<strong>IGA de la derivación\.<\/strong>/, 'el campo de la DI se documenta como IGA')
   assert.match(helpDoc, /El IGA declarado es el In del dimensionado \(Ib ≤ In ≤ Iz\)/, 'la guía dice que el IGA declarado es el In del dimensionado')
-  assert.match(helpDoc, /Con 0 el calibre sale del escalón de potencia/, 'y que 0 sigue siendo automático')
+  assert.match(helpDoc, /es la que se muestra mientras el campo guardado vale 0, y elegirla vuelve a guardar 0/, 'y que con 0 se muestra la opción recomendada y elegirla vuelve a guardar 0')
   assert.match(helpDoc, /'Calibre declarado de la derivación; con 0, el del escalón de potencia\./, 'el glosario del unifilar nombra el calibre declarado')
   assert.doesNotMatch(helpDoc, /no el IGA de la vivienda/, 'el glosario del unifilar ya no separa el In del IGA de la vivienda')
   assert.doesNotMatch(helpDoc, /Escalón de potencia de la vivienda; solo se rotula/, 'ni reduce el IGA al escalón de potencia')
