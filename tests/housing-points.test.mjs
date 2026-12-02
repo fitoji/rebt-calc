@@ -90,7 +90,7 @@ test('the dwelling card shows the rooms and the point summary', () => {
   const panel = read('components/interior-panel.tsx')
   assert.match(panel, /<Table aria-label="Estancias de la vivienda"/, 'the rooms table exists')
   assert.match(panel, /Estancias y puntos de utilización · ITC-BT-25 §4/, 'the section cites the instruction')
-  assert.match(panel, /totalPoints\(rooms, pointFlags\)/, 'the summary comes from the shared rules')
+  assert.match(panel, /totalPoints\(rooms, pointFlags, grade\)/, 'the summary comes from the shared rules')
   assert.match(panel, /aria-label=\{`Puntos · \$\{circuit\.id\}/, 'the points are editable in the circuits table')
   assert.match(panel, /Añadir estancia/, 'rooms can be added')
   assert.match(panel, /Superficie de la vivienda/, 'the card shows the dwelling surface')

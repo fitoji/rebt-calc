@@ -24,7 +24,7 @@ import { AdministrativePanel, InstallerFields, ProjectDataFields } from '@/compo
 import { InteriorCircuitsPanel, type CircuitRow, type CircuitSupply } from '@/components/interior-circuits-panel'
 import { defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { CIRCUIT_USE_LABELS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
-import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, resolveC4Split } from '../lib/housing-circuits.mjs'
+import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split } from '../lib/housing-circuits.mjs'
 import { igaForDerivation } from '../lib/housing-supply.mjs'
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { POINT_CIRCUITS, ROOM_LABELS, applyPointOverrides, totalPoints } from '../lib/housing-points.mjs'
@@ -945,12 +945,14 @@ export function LoadCalculator() {
 
   const housingPointReportRows = () => interiorDwellings.map(dwelling => {
     const interior = resolveInterior(dwelling.powerW, dwelling.interior)
+    // El grado de la vivienda entra en la regla: las estancias declaran C6 y C7
+    // sólo en elevada, y el informe imprime lo mismo que la card (L7).
     const points = applyPointOverrides(totalPoints(interior.rooms ?? [], {
       hasHeating: interior.hasHeating,
       hasCooling: interior.hasCooling,
       hasDryer: interior.hasDryer,
       hasIrve: parking > 0,
-    }), interior.pointsOverride)
+    }, housingGradeFor(dwelling.powerW)), interior.pointsOverride)
     return [dwelling.label, ...POINT_CIRCUITS.map(circuit => String(points.totals[circuit])), String(points.totalPoints)]
   })
 

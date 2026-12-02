@@ -106,7 +106,7 @@ export type InteriorDwelling = {
     circuits: number
     hasSurge: boolean
     lengths?: Record<string, number>
-    rooms?: Array<{ id?: string; type: string; area: number; length: number; C1?: number; C2?: number; C3?: number; C5?: number }>
+    rooms?: Array<{ id?: string; type: string; area: number; length: number; C1?: number; C2?: number; C3?: number; C5?: number; C6?: number; C7?: number }>
     hasHeating?: boolean
     hasCooling?: boolean
     hasDryer?: boolean
@@ -157,13 +157,14 @@ const CIRCUIT_ROW_TINT: Record<string, string> = {
 const ICP_SERIES_TEXT = `${ICP_RATINGS.map(rating => fmtDec(rating)).join(' · ')} A`
 
 /** Puntos que una estancia declara además de su mínimo de la tabla 2 (S1). */
-export type DeclaredCircuit = 'C1' | 'C2' | 'C3' | 'C5'
+export type DeclaredCircuit = 'C1' | 'C2' | 'C3' | 'C5' | 'C6' | 'C7'
 
 /**
- * Una estancia de la vivienda. Los cuatro campos de puntos son opcionales: una
+ * Una estancia de la vivienda. Los seis campos de puntos son opcionales: una
  * estancia guardada sin ellos sigue siendo válida y cuenta sólo su mínimo (S6).
+ * C6 y C7 sólo se ofrecen con electrificación elevada (S1).
  */
-export type InteriorRoomRow = { id: string; type: string; area: number; length: number; C1?: number; C2?: number; C3?: number; C5?: number }
+export type InteriorRoomRow = { id: string; type: string; area: number; length: number; C1?: number; C2?: number; C3?: number; C5?: number; C6?: number; C7?: number }
 
 export type InteriorInputsState = {
   contractedPowerW: number
@@ -212,13 +213,14 @@ function roomLabel(type: string) {
 /**
  * Puntos declarados de una estancia, uno por circuito (S1).
  *
- * El campo sólo se dibuja en los circuitos que la estancia ofrece: C3 en la
- * cocina y C5 en el baño, nunca en el resto. Cada campo nombra su circuito y su
- * estancia para que un lector de pantalla sepa de qué fila es. El campo vacío
- * no declara nada: la estancia vuelve a contar su mínimo de tabla 2.
+ * El campo sólo se dibuja en los circuitos que la estancia ofrece en el grado de
+ * su vivienda: C3 en la cocina y C5 en el baño, nunca en el resto, y C6 y C7 sólo
+ * con electrificación elevada. Cada campo nombra su circuito y su estancia para
+ * que un lector de pantalla sepa de qué fila es. El campo vacío no declara nada:
+ * la estancia vuelve a contar su mínimo de tabla 2.
  */
-function RoomPointField({ room, circuit, onPatch }: { room: InteriorRoomRow; circuit: DeclaredCircuit; onPatch: (id: string, circuit: DeclaredCircuit, raw: string) => void }) {
-  if (!declarableCircuits(room.type).includes(circuit)) return <span aria-hidden="true" className="text-ink-faint">—</span>
+function RoomPointField({ room, circuit, grade, onPatch }: { room: InteriorRoomRow; circuit: DeclaredCircuit; grade: 'basic' | 'elevated'; onPatch: (id: string, circuit: DeclaredCircuit, raw: string) => void }) {
+  if (!declarableCircuits(room.type, grade).includes(circuit)) return <span aria-hidden="true" className="text-ink-faint">—</span>
   return (
     <Input
       aria-label={`${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${roomLabel(room.type)}`}
@@ -446,10 +448,14 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
     hasDryer: foreseen('C10', inputs.hasDryer),
     hasIrve,
   }
-  const points = totalPoints(rooms, pointFlags)
+  const points = totalPoints(rooms, pointFlags, grade)
   // Un declarado por debajo del mínimo de la tabla 2 no resta puntos: avisa, con
   // el mismo tratamiento que el aviso de sección del conductor (S3).
-  const declaredWarnings = declaredPointsWarnings(rooms, pointFlags)
+  const declaredWarnings = declaredPointsWarnings(rooms, pointFlags, grade)
+  // Los circuitos que las estancias alimentan pierden su input y muestran la suma;
+  // el override guardado no se borra, queda debajo y vuelve si la última
+  // declaración desaparece (S8, L8).
+  const declaredByRooms = points.declaredCircuits
   // El mínimo de la tabla 2 es el punto de partida: el proyecto declara cuántos
   // puntos instala de verdad en cada circuito, y ese número decide los circuitos.
   const effectivePoints = applyPointOverrides(points, inputs.pointsOverride)
@@ -693,7 +699,12 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                   // La potencia escrita por el proyecto entra en la unidad elegida y
                   // se guarda en vatios: el motor nunca ve kilovatios.
                   const manualW = circuitPowerW(circuit.id, inputs.circuitPowerOverride)
-                  const forecastW = housingCircuitForecastW({ powerPerPointW: manualW, points: pointsFor(circuit.id), fs: circuit.fs, fu: circuit.fu })
+                  // C6 y C7 no son filas de la tabla 1: heredan las características de
+                  // su circuito base, y `circuitPowerW` los busca por id y no los conoce.
+                  // Su potencia por toma es la de su propia fila; sin eso la previsión
+                  // quedaba vacía aunque los puntos llegaran de las estancias (L5c).
+                  const powerPerPointW = manualW ?? circuit.powerPerPointW
+                  const forecastW = housingCircuitForecastW({ powerPerPointW, points: pointsFor(circuit.id), fs: circuit.fs, fu: circuit.fu })
                   const ibA = housingCircuitIb(forecastW)
                   // El desglose de S4 sale del mismo módulo que el mínimo: la celda no
                   // vuelve a contar estancias. El aviso de S3 queda en la fila del circuito.
@@ -728,9 +739,18 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                         ) : POINT_CIRCUITS.includes(circuit.id as (typeof POINT_CIRCUITS)[number]) ? (
                           <div className="group flex flex-col gap-0.5">
                             <div className="flex items-center gap-1">
-                              <Input aria-label={`Puntos · ${circuit.id} · ${circuit.name}`} type="number" min="0" step="1" value={pointsFor(circuit.id)} onChange={event => setPointOverride(circuit.id, pointCount(event.target.value))} className="w-16" />
-                              {isOverridden(circuit.id) && (
-                                <Button type="button" variant="ghost" size="sm" className="h-auto gap-1 px-1 py-0.5 text-[10px] font-normal text-ink-faint" aria-label={`Volver al mínimo calculado · ${circuit.id}`} onClick={() => setPointOverride(circuit.id, null)}>mín. {minimumFor(circuit.id)}</Button>
+                              {declaredByRooms.includes(circuit.id) ? (
+                                <span className="w-16 tabular-nums">
+                                  <span className="sr-only">{`Puntos declarados por las estancias · ${circuit.id} · ${circuit.name}: `}</span>
+                                  {pointsFor(circuit.id)}
+                                </span>
+                              ) : (
+                                <>
+                                  <Input aria-label={`Puntos · ${circuit.id} · ${circuit.name}`} type="number" min="0" step="1" value={pointsFor(circuit.id)} onChange={event => setPointOverride(circuit.id, pointCount(event.target.value))} className="w-16" />
+                                  {isOverridden(circuit.id) && (
+                                    <Button type="button" variant="ghost" size="sm" className="h-auto gap-1 px-1 py-0.5 text-[10px] font-normal text-ink-faint" aria-label={`Volver al mínimo calculado · ${circuit.id}`} onClick={() => setPointOverride(circuit.id, null)}>mín. {minimumFor(circuit.id)}</Button>
+                                  )}
+                                </>
                               )}
                             </div>
                             {/* El desglose se lee al pasar el mouse y también con el teclado:
@@ -930,7 +950,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
           {POINT_CIRCUITS.some(circuit => (effectivePoints.requiredCircuits[circuit] ?? 1) > 1) && (
             <p className="mt-2 text-[11px] leading-4 text-ink-faint">Con los puntos declarados: {POINT_CIRCUITS.filter(circuit => (effectivePoints.requiredCircuits[circuit] ?? 1) > 1).map(circuit => `${circuit} necesita ${effectivePoints.requiredCircuits[circuit]} circuitos`).join(' · ')}.</p>
           )}
-          <p className="mt-2 text-[11px] leading-4 text-ink-faint">La columna Puntos arranca en el mínimo que sale de las estancias (tabla 2) y se puede reemplazar por los puntos que vas a instalar; el máximo de la tabla 1 no se edita.</p>
+          <p className="mt-2 text-[11px] leading-4 text-ink-faint">La columna Puntos arranca en el mínimo que sale de las estancias (tabla 2) y se puede reemplazar por los puntos que vas a instalar; el máximo de la tabla 1 no se edita. Mientras una estancia declare puntos de un circuito, esa celda deja de ser editable y muestra la suma de las estancias: el número que habías escrito se conserva y vuelve si desaparece la última declaración.</p>
           <p className="mt-2 text-[11px] leading-4 text-ink-faint">Solo los circuitos que la tabla 1 deja sin potencia por toma admiten un valor manual; el máximo permisible de cada uno figura en la nota de cada circuito. Ese valor no cambia la protección ni la sección del circuito.</p>
           {showSourceNotes && <SourceNote label="ITC-BT-25 §3 · tabla 1">ITC-BT-25 §3, tabla 1: características mínimas de los circuitos del grado de electrificación. El número de circuitos instalados se ajusta arriba; esta tabla describe el grado, no lo cambia. La sección de cada circuito se toma de la tabla y además la caída de tensión no puede superar el 3 %, calculada con la intensidad nominal del interruptor automático del circuito y la distancia al punto de utilización más alejado. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}
           {showSourceNotes && c4Mode > 1 && <SourceNote label="ITC-BT-25 tabla 1 · nota (8)">Nota (8): «Los fusibles o interruptores automáticos no son necesarios si se dispone de circuitos independientes para cada aparato, con interruptor automático de 16 A en cada circuito». La Guía BT-25 recomienda dos o tres circuitos independientes sin pasar a electrificación elevada ni añadir diferencial; no fija qué dos aparatos comparten circuito, por eso se eligen arriba. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}
@@ -941,7 +961,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
             <h4 className="text-xs font-semibold text-ink-muted">Estancias y puntos de utilización · ITC-BT-25 §4</h4>
             <Button type="button" variant="outline" size="sm" className="h-auto gap-2 px-3 py-1.5" onClick={addRoom}><Plus data-icon="inline-start" /> Añadir estancia</Button>
           </div>
-          <p className="mt-1 text-[11px] leading-4 text-ink-faint">La tabla 2 fija los puntos mínimos por estancia según su superficie o longitud. Además, cada estancia declara sus puntos de luz (C1) y de tomas (C2), los de C3 si es cocina y los de C5 si es baño: lo declarado sustituye al mínimo sólo cuando es mayor. C8, C9 y C10 se cuentan solo si declarás sus puntos en la tabla de circuitos de arriba.</p>
+          <p className="mt-1 text-[11px] leading-4 text-ink-faint">La tabla 2 fija los puntos mínimos por estancia según su superficie o longitud. Además, cada estancia declara sus puntos de luz (C1) y de tomas (C2), los de C3 si es cocina y los de C5 si es baño: lo declarado sustituye al mínimo sólo cuando es mayor. Con electrificación elevada la estancia declara además C6 (iluminación adicional) y C7 (tomas adicionales); en básica esos dos campos no se ofrecen. C8, C9 y C10 se cuentan solo si declarás sus puntos en la tabla de circuitos de arriba.</p>
 
           {dwellingArea > 0 && (
             <p className={`mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${overArea ? 'font-semibold text-danger' : 'text-ink-muted'}`}>
@@ -980,6 +1000,8 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                       <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Tomas (C2)</TableHead>
                       <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Cocina (C3)</TableHead>
                       <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Baño (C5)</TableHead>
+                      {grade === 'elevated' && <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Luz+ (C6)</TableHead>}
+                      {grade === 'elevated' && <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Tomas+ (C7)</TableHead>}
                       <TableHead scope="col" className="py-2"><span className="sr-only">Acciones</span></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -994,10 +1016,12 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                         </TableCell>
                         <TableCell className="py-2 pr-2"><Input aria-label={`Superficie · ${roomLabel(room.type)}`} type="number" min="0" step="0.1" value={room.area || ''} onChange={event => patchRoom(room.id, { area: Math.max(0, Number(event.target.value)) })} className="w-24" /></TableCell>
                         <TableCell className="py-2 pr-2"><Input aria-label={`Longitud · ${roomLabel(room.type)}`} type="number" min="0" step="0.1" value={room.length || ''} onChange={event => patchRoom(room.id, { length: Math.max(0, Number(event.target.value)) })} className="w-20" /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" grade={grade} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" grade={grade} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" grade={grade} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" grade={grade} onPatch={patchRoomPoints} /></TableCell>
+                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C6" grade={grade} onPatch={patchRoomPoints} /></TableCell>}
+                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C7" grade={grade} onPatch={patchRoomPoints} /></TableCell>}
                         <TableCell className="py-2"><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar ${roomLabel(room.type)}`} onClick={() => setRooms(rooms.filter(entry => entry.id !== room.id))}><Trash2 /></Button></TableCell>
                       </TableRow>
                     ))}

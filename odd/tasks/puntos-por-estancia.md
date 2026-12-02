@@ -6,7 +6,9 @@ según la ITC-BT-25 y ver el resultado en la tabla de circuitos de la vivienda.
 ## Specs
 
 S1. Cada estancia declara puntos de **luz (C1)**, **C2**, **C3** y **C5**. C3 sólo se ofrece en
-cocina y C5 sólo en baño; en el resto no aparecen.
+cocina y C5 sólo en baño; en el resto no aparecen. Con electrificación elevada —la que lista los doce
+circuitos de la ITC-BT-25— la estancia declara además **C6** (iluminación adicional) y **C7** (tomas
+adicionales); en básica esos dos campos no se ofrecen, porque esos circuitos no existen.
 
 S2. El mínimo por estancia y circuito es el de la tabla 2 de la ITC-BT-25. El declarado lo sustituye
 sólo cuando es mayor, así que el total por circuito es la suma de las estancias: mínimo de tabla más
@@ -26,6 +28,11 @@ siendo válida y cuenta sólo su mínimo de tabla 2.
 
 S7. ELEC-3, la planilla, el PDF y el resto de los informes siguen leyendo los totales por circuito,
 sin cambios en su formato.
+
+S8. Cuando un circuito recibe puntos declarados desde las estancias, la columna **Puntos** de la tabla
+de circuitos deja de ser un input y pasa a ser una **etiqueta** que muestra la suma. El override manual
+de ese circuito se conserva guardado pero no se aplica ni se muestra mientras haya declaraciones: si la
+última declaración por estancia de ese circuito desaparece, vuelve el input con el valor que tenía.
 
 ## Tasks
 
@@ -63,3 +70,31 @@ card añade cuatro columnas de puntos a la tabla de estancias, el desglose `N m�
 M declarados` en la celda Puntos (visible al pasar el mouse y al enfocar el campo) y el aviso
 en la fila de su circuito. RED/GREEN en `tests/housing-points-declared.test.mjs` (14 casos);
 `pnpm typecheck` limpio y `pnpm test` 936/936.
+
+L5b (pedido del usuario, literal): «ahora ten en cuenta de que cuando estamos con electrificacion
+elevada tenemos mas circuitos». Reescribe S1.
+
+L5c (evidencia, y el hueco que esto destapa): en elevada las filas C6 y C7 existen en la tabla de
+circuitos (`housingCircuitsFor` reparte las características de C1 y C2) pero son **inertes**: 0 puntos y
+0 W, porque `roomPoints` no produce C6/C7 y la agregación solo reparte por C1–C5, C8, C9, C10 y C13.
+`MAX_POINTS.C6 = 30` es solo un alias del tope de C1: el motor nunca parte C1 en C1+C6. El único camino
+para darles puntos era el input manual de la tabla. Con C6 y C7 declarables por estancia, sus puntos
+llegan a potencia prevista, Ib y a los documentos, que ya leen los totales por circuito.
+
+L5d (límite de alcance): C8, C9, C10, C11 y C12 no entran en el declarado por estancia. C8, C9 y C10
+son circuitos de un solo aparato y su punto se declara en la tabla; C12 no tiene características
+propias ni regla de tabla 2. Si el proyecto necesita C12, queda el input manual.
+
+L6 (pedido del usuario, literal): «tambien quiero que si empiezo a agregar valores en estacia no pueda
+agregar puntos en el card de circuitos de la vivienda, que ese input se transforme en un label que solo
+se pueda ver el valor de la suma de puntos». Agrega S8.
+
+L7 (decisión técnica): el grade de la vivienda entra como argumento de `totalPoints` y
+`declarableCircuits`, y los tres consumidores que quedaban fuera —`lib/elec3-dwelling.mjs`,
+`lib/dwelling-explanation.mjs` y la fila de puntos del informe en `components/load-calculator.tsx`— se
+amplían para pasarlo. Sin eso, la card contaría C6/C7 y el ELEC-3, el PDF, la planilla y el informe
+seguirían imprimiendo 0: divergencia silenciosa entre pantalla y documento.
+
+L8 (decisión técnica sobre S8): el override guardado **no se borra** al empezar a declarar por
+estancia. Se ignora mientras haya declaraciones, así que volver atrás no pierde nada y no hay estado
+oculto que el usuario no pueda recuperar.
