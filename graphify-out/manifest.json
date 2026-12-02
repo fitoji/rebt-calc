@@ -103,15 +103,15 @@
     "semantic_hash": "f2bfc43e4175cee1de7c9bbd7464b0b8"
   },
   "components/elec3-preview.tsx": {
-    "mtime": 1795893450.8268473,
-    "seen": 1795944613.041527,
-    "ast_hash": "08df532a93e5034a26e2de91621ba5c8",
-    "semantic_hash": "08df532a93e5034a26e2de91621ba5c8"
+    "mtime": 1796202059.811143,
+    "seen": 1796209718.203219,
+    "ast_hash": "52d85a16d181bbc7f66560c1266bb721",
+    "semantic_hash": ""
   },
   "components/help-doc.tsx": {
-    "mtime": 1796169805.3114552,
-    "seen": 1796170559.5121741,
-    "ast_hash": "a0cf2513be25a64476f51f616106f04c",
+    "mtime": 1796202059.8119986,
+    "seen": 1796209718.20322,
+    "ast_hash": "2da31244a8ae01f045732dbd97c7e25e",
     "semantic_hash": ""
   },
   "components/interior-administrative-card.tsx": {
@@ -593,10 +593,10 @@
     "semantic_hash": "83fb0b5e2c98c9350d89cdb38e19c30d"
   },
   "lib/elec3-doc.mjs": {
-    "mtime": 1795893450.8278475,
-    "seen": 1795944613.0428858,
-    "ast_hash": "9e4da2930164f6264b31496cf295ca29",
-    "semantic_hash": "9e4da2930164f6264b31496cf295ca29"
+    "mtime": 1796202059.8128488,
+    "seen": 1796209718.2032719,
+    "ast_hash": "83e729ee7ab7197182a4221f4f4f2dcc",
+    "semantic_hash": ""
   },
   "lib/elec3-dwelling.mjs": {
     "mtime": 1796167767.0742013,
@@ -605,10 +605,10 @@
     "semantic_hash": ""
   },
   "lib/elec3-i18n.mjs": {
-    "mtime": 1795893450.8282306,
-    "seen": 1795944613.042917,
-    "ast_hash": "6c054a841067a96198357eae5d8024be",
-    "semantic_hash": "6c054a841067a96198357eae5d8024be"
+    "mtime": 1796202059.8133173,
+    "seen": 1796209718.203273,
+    "ast_hash": "310cec532e48a88231ca2a04b3e72076",
+    "semantic_hash": ""
   },
   "lib/elec3-pdf.mjs": {
     "mtime": 1795891371.8476124,
@@ -617,9 +617,9 @@
     "semantic_hash": "3676b1590f0f57aed7539d561d2158f2"
   },
   "lib/elec3.mjs": {
-    "mtime": 1795981184.175745,
-    "seen": 1795981569.709491,
-    "ast_hash": "26df5dece21414ba60946bfea866c612",
+    "mtime": 1796209587.4548852,
+    "seen": 1796209718.203276,
+    "ast_hash": "8cef8cae84d6ba0fbc8f459d77bb50a3",
     "semantic_hash": ""
   },
   "lib/electrification-grade.mjs": {
@@ -977,10 +977,10 @@
     "semantic_hash": "0fbe6da875e9cb28d1a11b8daa43059e"
   },
   "tests/elec3-administrative.test.mjs": {
-    "mtime": 1795891371.8488505,
-    "seen": 1795944613.043882,
-    "ast_hash": "51e03fd0fabc9773b0119e8f1570ebd2",
-    "semantic_hash": "51e03fd0fabc9773b0119e8f1570ebd2"
+    "mtime": 1796209587.4554272,
+    "seen": 1796209718.203317,
+    "ast_hash": "0a56545e1db5f81386594325d6fb0d67",
+    "semantic_hash": ""
   },
   "tests/elec3-canalizacion.test.mjs": {
     "mtime": 1795891371.8489683,
@@ -1922,6 +1922,24 @@
     "mtime": 1796170458.16675,
     "seen": 1796170559.5123541,
     "ast_hash": "6739c05b5422ea60702b2050f27800c7",
+    "semantic_hash": ""
+  },
+  "lib/elec3-xlsx.mjs": {
+    "mtime": 1796209587.4547083,
+    "seen": 1796209718.203275,
+    "ast_hash": "e8800036f3c138d9c1f0c44d617669b0",
+    "semantic_hash": ""
+  },
+  "tests/elec3-xlsx.test.mjs": {
+    "mtime": 1796209587.4557757,
+    "seen": 1796209718.2033222,
+    "ast_hash": "5c5f48eb8f8524d85859228a9092cb08",
+    "semantic_hash": ""
+  },
+  "odd/tasks/elec3-excel-formulas.md": {
+    "mtime": 1796209587.455241,
+    "seen": 1796209718.203382,
+    "ast_hash": "a8a20f87f728baad702468e7f7f1d5d6",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {

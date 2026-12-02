@@ -1,5 +1,4 @@
 {
-  "1": "ref_node_assert",
   "2": "load-calculator.tsx",
   "5": "UnifilarDiagram.tsx",
   "6": "memoria_tecnica/package.json",
@@ -21,7 +20,6 @@
   "33": "administrative-panel.test.mjs",
   "34": "capture-help-shots.mjs",
   "35": "compilerOptions",
-  "36": "meter-center.mjs",
   "37": "compilerOptions",
   "39": "compilerOptions",
   "40": "layout.tsx",
