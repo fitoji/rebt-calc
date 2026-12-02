@@ -109,9 +109,9 @@
     "semantic_hash": "08df532a93e5034a26e2de91621ba5c8"
   },
   "components/help-doc.tsx": {
-    "mtime": 1796168261.4872544,
-    "seen": 1796168324.806875,
-    "ast_hash": "dcc79e139ba14b87c4a99300863df634",
+    "mtime": 1796169805.3114552,
+    "seen": 1796170559.5121741,
+    "ast_hash": "a0cf2513be25a64476f51f616106f04c",
     "semantic_hash": ""
   },
   "components/interior-administrative-card.tsx": {
@@ -127,9 +127,9 @@
     "semantic_hash": ""
   },
   "components/interior-panel.tsx": {
-    "mtime": 1796167767.0686533,
-    "seen": 1796168324.806877,
-    "ast_hash": "6fcafd6be550837757f58d7421a56076",
+    "mtime": 1796169805.311714,
+    "seen": 1796170559.512176,
+    "ast_hash": "7d32b675c4e668ef3f671fb25962cf72",
     "semantic_hash": ""
   },
   "components/line-drop-select.tsx": {
@@ -139,9 +139,9 @@
     "semantic_hash": "525e8998d79e103934b22099960d5c83"
   },
   "components/line-modules.tsx": {
-    "mtime": 1796168261.487609,
-    "seen": 1796168324.806881,
-    "ast_hash": "f9ea41d8958afbc1938654065c4e7010",
+    "mtime": 1796169805.3122404,
+    "seen": 1796170559.5121799,
+    "ast_hash": "b0fbe20eca35c7cccf39d1416636116a",
     "semantic_hash": ""
   },
   "components/line-section-select.tsx": {
@@ -151,9 +151,9 @@
     "semantic_hash": "eb1b90de6c214a651c34e2d68caba7e8"
   },
   "components/load-calculator.tsx": {
-    "mtime": 1796168261.4879344,
-    "seen": 1796168324.8068821,
-    "ast_hash": "673acf009a26c10a0674b5975e64e294",
+    "mtime": 1796170458.1663368,
+    "seen": 1796170559.512181,
+    "ast_hash": "87819f3a6eea4496ae8e42aaca86197d",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -761,9 +761,9 @@
     "semantic_hash": "548240360b78256661336f1cf03926e5"
   },
   "lib/project-model.mjs": {
-    "mtime": 1796168261.488565,
-    "seen": 1796168324.806953,
-    "ast_hash": "3ce62d3351517e01c858de7f395c67da",
+    "mtime": 1796170458.1666305,
+    "seen": 1796170559.512255,
+    "ast_hash": "39fed4b23e722eb3bc1ee8d8fef0a540",
     "semantic_hash": ""
   },
   "lib/project-warnings.mjs": {
@@ -1067,9 +1067,9 @@
     "semantic_hash": "c6bf5aeba8b5663c3f728645338aa1cf"
   },
   "tests/help-page.test.mjs": {
-    "mtime": 1796167767.0768049,
-    "seen": 1796168324.806993,
-    "ast_hash": "17198a55f4d7fa02427c143a3f470633",
+    "mtime": 1796169805.314383,
+    "seen": 1796170559.512297,
+    "ast_hash": "0f7a3053f725c6bb5ddf5e645ebff9e4",
     "semantic_hash": ""
   },
   "tests/housing-circuit-colors.test.mjs": {
@@ -1253,9 +1253,9 @@
     "semantic_hash": "f0894db2cad7d08d38f31967cf38ec71"
   },
   "tests/project-model.test.mjs": {
-    "mtime": 1796167767.0796819,
-    "seen": 1796168324.807015,
-    "ast_hash": "5944b25fe44188b6866502a272e6f6cd",
+    "mtime": 1796170458.1669729,
+    "seen": 1796170559.51232,
+    "ast_hash": "4ec8137f85b81396fe741d3c9483c858",
     "semantic_hash": ""
   },
   "tests/project-rail.test.mjs": {
@@ -1883,27 +1883,45 @@
     "semantic_hash": ""
   },
   "tests/di-card-columns.test.mjs": {
-    "mtime": 1796168261.4889162,
-    "seen": 1796168324.806977,
-    "ast_hash": "cac12300c7fcb0d94a61f56e1f97c7f9",
+    "mtime": 1796169805.314137,
+    "seen": 1796170559.512279,
+    "ast_hash": "55911657d6eed18baa9aa57dc37bcb53",
     "semantic_hash": ""
   },
   "tests/iga-derivation.test.mjs": {
-    "mtime": 1796168261.489036,
-    "seen": 1796168324.806998,
-    "ast_hash": "3d4fda47cb8aca6299542fcba22e8f2a",
+    "mtime": 1796169805.3147166,
+    "seen": 1796170559.5123022,
+    "ast_hash": "1fc207fefc7f438044cf3618ea11e061",
     "semantic_hash": ""
   },
   "odd/tasks/di-iga-unificado.md": {
-    "mtime": 1796168261.488696,
-    "seen": 1796168324.80705,
-    "ast_hash": "6cdf622dbef9e04b22d663f6b4ad3054",
+    "mtime": 1796169805.3137138,
+    "seen": 1796170559.512355,
+    "ast_hash": "f069441daa3b702800ab2283ac1f53a4",
     "semantic_hash": ""
   },
   "tests/device-label.test.mjs": {
-    "mtime": 1796168261.4887896,
-    "seen": 1796168324.806976,
-    "ast_hash": "d35c92a9bc9526cb0fcf462e37fc50be",
+    "mtime": 1796169805.3138978,
+    "seen": 1796170559.512277,
+    "ast_hash": "ea0c2b84323dd5328a545ebd4e35cfca",
+    "semantic_hash": ""
+  },
+  "tests/di-automatic-regeneration.test.mjs": {
+    "mtime": 1796170458.1668415,
+    "seen": 1796170559.512278,
+    "ast_hash": "fd568a7044eed55457fae946c5a79e90",
+    "semantic_hash": ""
+  },
+  "tests/di-protection-select.test.mjs": {
+    "mtime": 1796169805.31424,
+    "seen": 1796170559.51228,
+    "ast_hash": "18d8b9118702834945ee8d2ae78e1c5f",
+    "semantic_hash": ""
+  },
+  "odd/tasks/di-generacion-automatica.md": {
+    "mtime": 1796170458.16675,
+    "seen": 1796170559.5123541,
+    "ast_hash": "6739c05b5422ea60702b2050f27800c7",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {
