@@ -721,6 +721,23 @@ export function LoadCalculator() {
     setSelectedDerivationId(built[0]?.id ?? null)
   }
 
+  // Al entrar en la pestaña DI las derivaciones se regeneran solas, sin pulsar el
+  // botón, para que la pestaña nunca enseñe valores viejos cuando se agregaron
+  // locales o viviendas (S1). Dos diferencias deliberadas con el botón: sólo
+  // corre cuando el snapshot guardado ya se restauró, para no pisar lo restaurado
+  // con una previsión por defecto (S4), y no reasigna la selección —la conserva si
+  // sigue existiendo y cae a la primera si desapareció (S2)—. Las dependencias no
+  // incluyen `derivations`: el setter funcional ya lee el valor vivo y así el
+  // efecto no se re-dispara con su propio resultado.
+  useEffect(() => {
+    if (!storageLoaded || activeTab !== 'di') return
+    const built = buildDerivations({ housing, locals, garages, parking, irveOption }, result, di) as Derivation[]
+    setDerivations(current => mergeDerivations(current, built) as Derivation[])
+    // Las derivaciones fusionadas son las de `built` (mergeDerivations sólo
+    // conserva campos, nunca ids), así que basta con mirar ahí.
+    setSelectedDerivationId(selected => selected != null && built.some(derivation => derivation.id === selected) ? selected : built[0]?.id ?? null)
+  }, [activeTab, storageLoaded, housing, locals, garages, parking, irveOption, result, di])
+
   const updateDerivation = (id: string, patch: Partial<Derivation>) => {
     setDerivations(current => current.map(derivation => derivation.id === id ? { ...derivation, ...patch } : derivation))
   }
