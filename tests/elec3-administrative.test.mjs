@@ -169,8 +169,9 @@ test('sheet 1 of the dwelling is untouched by the administrative block', () => {
     administrative: administrativeInput,
   })
 
-  assert.deepEqual(Object.keys(withAdmin).sort(), ['administrative', 'circuitsBeyondModel', 'data', 'elec2', 'files', 'ip', 'lga', 'num', 'obra', 'totalKw'])
+  assert.deepEqual(Object.keys(withAdmin).sort(), ['administrative', 'circuitsBeyondModel', 'data', 'elec2', 'files', 'ip', 'lga', 'num', 'obra', 'parameters', 'totalKw'])
   assert.deepEqual(withAdmin.files, baseline.files, 'the rows of the derivación individual are identical')
+  assert.deepEqual(withAdmin.parameters, baseline.parameters, 'the parameters of the voltage drop do not depend on the administrative block')
   assert.equal(withAdmin.circuitsBeyondModel, 0)
   assert.equal(withAdmin.totalKw, baseline.totalKw)
   assert.equal(withAdmin.lga, null)

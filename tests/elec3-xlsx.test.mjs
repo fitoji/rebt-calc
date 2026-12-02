@@ -6,7 +6,10 @@ import * as XLSX from 'xlsx'
 
 import { ELEC3_COLUMNS, buildDwellingDocument } from '../lib/elec3.mjs'
 import { ELEC3_TEXT } from '../lib/elec3-i18n.mjs'
-import { buildElec3Xlsx, elec3XlsxFileName } from '../lib/elec3-xlsx.mjs'
+import { ELEC3_XLSX_PARAMETERS, buildElec3Xlsx, elec3XlsxFileName } from '../lib/elec3-xlsx.mjs'
+import { housingCircuitSizing } from '../lib/housing-circuits.mjs'
+import { defaultLineState, lineInputFromState } from '../lib/line-state.mjs'
+import { sizeLine } from '../lib/line-sizing.mjs'
 
 /** El documento real de una vivienda: la DI, dos circuitos y la hoja 2 declarada. */
 function dwellingDocument(overrides = {}) {
@@ -91,6 +94,72 @@ function dwellingDocument(overrides = {}) {
   })
 }
 
+/**
+ * El documento de una vivienda con los números del motor: la DI que dimensiona
+ * `sizeLine` con la misma entrada que arma el proyecto y dos circuitos con la
+ * caída de `housingCircuitSizing`. Las fórmulas de la hoja tienen que reproducir
+ * estos números, no unos literales de prueba.
+ */
+function engineDocument({ system = 'single-phase', insulation = 'PVC' } = {}) {
+  const diInput = lineInputFromState(
+    { ...defaultLineState('di'), powerW: 5750, lengthM: 20, protectionA: 10, tubeDiameter: 32, insulation },
+    system,
+    'di',
+  )
+  const diResult = sizeLine(diInput)
+
+  const circuits = [
+    { id: 'C1', label: 'C1 · Iluminación', powerW: 1150, breakerA: 10, tableSection: 1.5, lengthM: 12, tube: 16 },
+    { id: 'C2', label: 'C2 · Tomas de uso general', powerW: 3450, breakerA: 16, tableSection: 2.5, lengthM: 10, tube: 20 },
+  ].map(circuit => {
+    const { documentable } = housingCircuitSizing(
+      { id: circuit.id, breakerA: circuit.breakerA, section: circuit.tableSection },
+      circuit.lengthM,
+    )
+    return {
+      id: circuit.id,
+      label: circuit.label,
+      powerW: circuit.powerW,
+      simultaneitat: 100,
+      lengthM: circuit.lengthM,
+      breakerA: circuit.breakerA,
+      section: documentable.effectiveSection,
+      momentKwM: (circuit.powerW / 1000) * circuit.lengthM,
+      dropPercent: documentable.dropPercent,
+      neutralSection: documentable.effectiveSection,
+      protectiveSection: documentable.effectiveSection,
+      installation: 'air',
+      tubeDiameter: circuit.tube,
+    }
+  })
+
+  return buildDwellingDocument({
+    obra: 'Carrer Major 1',
+    data: '01/01/2026',
+    totalKw: 5.75,
+    lga: { potencia: 8.05, seccio: 10, proteccio: 40, neutre: 10, terra: 10, tub: 40, caiguda: 0.7 },
+    aillament: 500,
+    installationType: 'tuboEncastrado',
+    derivation: {
+      label: 'Derivación individual',
+      powerW: 5750,
+      simultaneitat: 100,
+      cosPhi: diInput.cosPhi,
+      lengthM: 20,
+      installation: 'air',
+      tubeDiameter: 32,
+      result: diResult,
+    },
+    circuits,
+    administrative: {
+      titular: 'Ana Pérez Ruiz',
+      igaA: 25,
+      potenciaMaximaAdmisibleKw: (25 * 230) / 1000,
+      tensionV: 230,
+    },
+  })
+}
+
 /** Los bytes y el libro leído con SheetJS, con los formatos de número. */
 function readWorkbook(document = dwellingDocument(), options = {}) {
   const bytes = buildElec3Xlsx({ document, text: ELEC3_TEXT.es, dwellingLabel: 'Vivienda 1', ...options })
@@ -120,14 +189,27 @@ function columnIndex(key) {
   return index
 }
 
-/** La fila de la hoja 2 que lleva ese rótulo, 1-based. */
+/** La fila de una hoja que lleva ese rótulo en su primera columna, 1-based. */
 function rowOfLabel(sheet, label) {
   const range = XLSX.utils.decode_range(sheet['!ref'])
   for (let row = range.s.r; row <= range.e.r; row += 1) {
     const cell = sheet[XLSX.utils.encode_cell({ r: row, c: 0 })]
     if (cell != null && String(cell.v) === label) return row + 1
   }
-  assert.fail(`la hoja 2 no trae la fila «${label}」`)
+  assert.fail(`la hoja no trae la fila «${label}」`)
+}
+
+/** La fila 1-based del bloque de parámetros que lleva ese parámetro. */
+function parameterRow(sheet, key) {
+  return rowOfLabel(sheet, ELEC3_XLSX_PARAMETERS[key])
+}
+
+/** El número del bloque de parámetros, tal como quedó escrito en la hoja. */
+function parameterValue(sheet, key) {
+  const cell = cellAt(sheet, parameterRow(sheet, key), 1)
+  assert.ok(cell != null, `el bloque de parámetros lleva «${key}」`)
+  assert.equal(cell.t, 'n', `el parámetro «${key}」 es un número`)
+  return cell.v
 }
 
 /** Dos números que el documento imprime iguales: la comparación es la del impreso. */
@@ -136,28 +218,61 @@ function same(a, b) {
 }
 
 /**
- * El resultado de la fórmula, evaluado con las celdas del propio libro. Solo
- * entiende las tres formas que el modelo permite, y exige que sus operandos sean
- * números: si alguno fuera texto, la fórmula no reproduciría nada.
+ * El resultado de la fórmula, evaluado con los números de las celdas del propio
+ * libro: un evaluador mínimo de las operaciones que el modelo escribe
+ * —referencias relativas o absolutas, números, paréntesis, `+`, `-`, `*` y `/`—
+ * para no suponer la forma de la fórmula. Exige que toda referencia sea un
+ * número: si alguna fuera texto, la fórmula no reproduciría nada.
  */
 function recompute(sheet, formula) {
-  const operand = address => {
+  const compact = formula.replace(/\s+/g, '')
+  const tokens = compact.match(/\$?[A-Z]{1,2}\$?\d+|\d+(?:\.\d+)?|[-+*/()]/g) ?? []
+  assert.equal(tokens.join(''), compact, `la fórmula ${formula} solo lleva aritmética y referencias`)
+
+  let index = 0
+  const peek = () => tokens[index]
+  const take = () => tokens[index++]
+
+  const expression = () => {
+    let value = term()
+    while (peek() === '+' || peek() === '-') {
+      const operator = take()
+      const right = term()
+      value = operator === '+' ? value + right : value - right
+    }
+    return value
+  }
+
+  const term = () => {
+    let value = factor()
+    while (peek() === '*' || peek() === '/') {
+      const operator = take()
+      const right = factor()
+      value = operator === '*' ? value * right : value / right
+    }
+    return value
+  }
+
+  const factor = () => {
+    const token = take()
+    assert.ok(token != null, `la fórmula ${formula} no termina en un operando`)
+    if (token === '(') {
+      const value = expression()
+      assert.equal(take(), ')', `la fórmula ${formula} cierra sus paréntesis`)
+      return value
+    }
+    if (token === '-') return -factor()
+    if (/^\d/.test(token)) return Number(token)
+    const address = token.replace(/\$/g, '')
     const cell = sheet[address]
-    assert.ok(cell != null, `la fórmula referencia la celda ${address}`)
-    assert.equal(cell.t, 'n', `la celda ${address} de la fórmula lleva un número`)
+    assert.ok(cell != null, `la fórmula referencia la celda ${token}`)
+    assert.equal(cell.t, 'n', `la celda ${token} de la fórmula lleva un número`)
     return cell.v
   }
 
-  const product = /^([A-Z]+\d+)\*([A-Z]+\d+)$/.exec(formula)
-  if (product) return operand(product[1]) * operand(product[2])
-
-  const sum = /^([A-Z]+\d+)\+([A-Z]+\d+)$/.exec(formula)
-  if (sum) return operand(sum[1]) + operand(sum[2])
-
-  const power = /^([A-Z]+\d+)\*230\/1000$/.exec(formula)
-  if (power) return (operand(power[1]) * 230) / 1000
-
-  assert.fail(`fórmula fuera de las tres del modelo: ${formula}`)
+  const value = expression()
+  assert.equal(index, tokens.length, `la fórmula ${formula} se evalúa entera`)
+  return value
 }
 
 /** Todas las celdas con fórmula del libro, con su hoja y su dirección. */
@@ -188,7 +303,9 @@ test('la hoja 1 lleva el título, las dos cabeceras y una fila por línea, en el
   const range = XLSX.utils.decode_range(sheet['!ref'])
 
   assert.equal(range.e.c - range.s.c + 1, ELEC3_COLUMNS.length, 'las 19 columnas del modelo')
-  assert.equal(range.e.r - range.s.r + 1, 3 + document.files.length, 'título, dos cabeceras y una fila por línea')
+  // El título, las dos cabeceras y una fila por línea, más la fila en blanco y el
+  // bloque de parámetros de la caída, que va debajo de la tabla.
+  assert.equal(range.e.r - range.s.r + 1, 3 + document.files.length + 6, 'título, dos cabeceras, una fila por línea y el bloque de parámetros')
 
   assert.match(textAt(sheet, 1, 0), /MEMORIA TÉCNICA/, 'el título del impreso')
   assert.match(textAt(sheet, 1, 0), /Vivienda 1/, 'el título nombra la vivienda')
@@ -297,6 +414,84 @@ test('la caída total de cada circuito es una fórmula: su parcial más la de la
   assert.ok(same(diTotal.v, document.files[0].caigudaTotal), 'la DI conserva el total del documento')
 })
 
+test('el bloque de parámetros lleva la tensión, la conductividad, el cos φ y el factor de sistema del motor', () => {
+  const document = engineDocument()
+  const { workbook } = readWorkbook(document)
+  const sheet = workbook.Sheets['ELEC-3']
+  const range = XLSX.utils.decode_range(sheet['!ref'])
+
+  assert.equal(range.e.c - range.s.c + 1, ELEC3_COLUMNS.length, 'el bloque no agrega columnas a las 19 del modelo')
+  const heading = rowOfLabel(sheet, ELEC3_XLSX_PARAMETERS.heading)
+  assert.ok(heading > 3 + document.files.length, 'el bloque va debajo de la tabla, en su propia área')
+
+  assert.ok(same(parameterValue(sheet, 'tensioV'), 230), 'la tensión de la línea monofásica')
+  assert.ok(same(parameterValue(sheet, 'gamma'), 48), 'la conductividad del PVC a 70 °C')
+  assert.ok(same(parameterValue(sheet, 'cosPhi'), 1), 'el cos φ con el que se dimensionó')
+  assert.ok(same(parameterValue(sheet, 'k'), 2), 'el factor de la monofásica: ida y vuelta')
+})
+
+test('la caída parcial de la derivación individual es una fórmula con sus celdas y el bloque de parámetros', () => {
+  const document = engineDocument()
+  const { workbook } = readWorkbook(document)
+  const sheet = workbook.Sheets['ELEC-3']
+  const line = 4
+  const cell = cellAt(sheet, line, columnIndex('caigudaParcial'))
+
+  assert.ok(cell.f != null, 'la derivación individual lleva la fórmula de su caída')
+  for (const key of ['intensitat', 'longitud', 'seccio']) {
+    assert.ok(cell.f.includes(ref(line, columnIndex(key))), `la fórmula usa «${key}」 de la propia fila`)
+  }
+  for (const key of ['tensioV', 'gamma', 'cosPhi', 'k']) {
+    assert.ok(
+      cell.f.includes(`$B$${parameterRow(sheet, key)}`),
+      `la fórmula usa «${key}」 del bloque de parámetros, en referencia absoluta`,
+    )
+  }
+  assert.ok(same(cell.v, document.files[0].caigudaParcial), 'el valor cacheado es el que imprime el documento')
+  assert.ok(same(recompute(sheet, cell.f), document.files[0].caigudaParcial), 'evaluar la fórmula reproduce el número impreso')
+})
+
+test('la caída parcial de un circuito es una fórmula: su intensidad, su longitud y su sección', () => {
+  const document = engineDocument()
+  const { workbook } = readWorkbook(document)
+  const sheet = workbook.Sheets['ELEC-3']
+  const line = 5
+  const cell = cellAt(sheet, line, columnIndex('caigudaParcial'))
+
+  assert.ok(cell.f != null, 'el circuito lleva la fórmula de su caída')
+  for (const key of ['intensitat', 'longitud', 'seccio']) {
+    assert.ok(cell.f.includes(ref(line, columnIndex(key))), `la fórmula usa «${key}」 de la propia fila`)
+  }
+  assert.ok(same(cell.v, document.files[1].caigudaParcial), 'el valor cacheado es el que imprime el documento')
+  assert.ok(same(recompute(sheet, cell.f), document.files[1].caigudaParcial), 'evaluar la fórmula reproduce el número impreso')
+})
+
+test('una derivación trifásica mueve el bloque y la fila que no se reproduce queda como valor', () => {
+  // La DI trabaja a 400 V con 44 m/(Ω·mm²) y √3: los circuitos, a 230 V con 48 y
+  // 2. El bloque es el de la línea del proyecto, así que el circuito no puede
+  // reproducirse y su celda vuelve a ser el número del documento.
+  const document = engineDocument({ system: 'three-phase', insulation: 'XLPE' })
+  const { workbook } = readWorkbook(document)
+  const sheet = workbook.Sheets['ELEC-3']
+
+  assert.ok(same(parameterValue(sheet, 'tensioV'), 400), 'el bloque toma la tensión de la línea trifásica')
+  assert.ok(same(parameterValue(sheet, 'gamma'), 44), 'y la conductividad del XLPE a 90 °C')
+  assert.ok(same(parameterValue(sheet, 'k'), Math.sqrt(3)), 'y el factor de la trifásica')
+
+  const di = cellAt(sheet, 4, columnIndex('caigudaParcial'))
+  assert.ok(di.f != null, 'la DI sigue llevando su fórmula: el bloque es el de su línea')
+  assert.ok(same(recompute(sheet, di.f), document.files[0].caigudaParcial), 'y reproduce el número impreso')
+
+  const circuit = cellAt(sheet, 5, columnIndex('caigudaParcial'))
+  assert.equal(circuit.f, undefined, 'la caída del circuito no se reproduce con el bloque y queda como valor')
+  assert.ok(same(circuit.v, document.files[1].caigudaParcial), 'con el número que imprime el documento')
+  assert.equal(
+    cellAt(sheet, 5, columnIndex('caigudaTotal')).f,
+    `${ref(5, columnIndex('caigudaParcial'))}+${ref(4, columnIndex('caigudaParcial'))}`,
+    'el total sigue encadenando la parcial del circuito con la de la DI',
+  )
+})
+
 test('la potencia máxima admisible de la hoja 2 es una fórmula: IGA × 230 / 1000', () => {
   const document = dwellingDocument()
   const { workbook } = readWorkbook(document)
@@ -312,13 +507,16 @@ test('la potencia máxima admisible de la hoja 2 es una fórmula: IGA × 230 / 1
   assert.equal(textAt(sheet, igaRow, 1), '25', 'la fila del IGA lleva su calibre')
 })
 
-test('solo son fórmula las tres celdas aritméticas; el resto es valor', () => {
-  const document = dwellingDocument()
+test('solo son fórmula las celdas aritméticas; el resto es valor', () => {
+  const document = engineDocument()
   const { workbook } = readWorkbook(document)
   const formulas = formulasOf(workbook)
 
-  const expected = document.files.length + (document.files.length - 1) + 1
-  assert.equal(formulas.length, expected, 'un momento por fila, un total por circuito y la potencia máxima de la hoja 2')
+  const expected = document.files.length /* momento */
+    + document.files.length /* caída parcial */
+    + (document.files.length - 1) /* caída total de cada circuito */
+    + 1 /* potencia máxima de la hoja 2 */
+  assert.equal(formulas.length, expected, 'un momento y una caída parcial por fila, un total por circuito y la potencia máxima')
 
   // Consulta de tabla o decisión normativa: nunca una fórmula, aunque el número
   // se pueda recalcular. `intensitat` imprime el PIA de la tabla 1, no la Ib.
@@ -394,6 +592,12 @@ test('una fórmula nunca cambia el número: un dato que no es su aritmética via
   assert.equal(moment.f, undefined, 'sin aritmética que lo reproduzca, el momento es un valor')
   assert.ok(same(moment.v, 118), 'y conserva el número del documento')
 
+  // El resultado tampoco trae la tensión ni la conductividad con las que se
+  // dimensionó la línea: sin bloque de parámetros no hay fórmula de la caída.
+  const parcial = cellAt(workbook.Sheets['ELEC-3'], 4, columnIndex('caigudaParcial'))
+  assert.equal(parcial.f, undefined, 'sin parámetros en el documento, la caída parcial es un valor')
+  assert.ok(same(parcial.v, 0.9), 'con el número que imprime el documento')
+
   const sheet2 = workbook.Sheets['ELEC-3 hoja 2']
   const power = cellAt(sheet2, rowOfLabel(sheet2, ELEC3_TEXT.es.sheet2.fields.potenciaMax), 1)
   assert.equal(power.f, undefined, 'una potencia máxima que no es IGA · 230 / 1000 queda como valor')
@@ -408,7 +612,11 @@ test('la hoja 2 se escribe aunque no haya bloque administrativo: todo pendiente'
 
   assert.ok(sheet, 'la hoja administrativa existe igual')
   assert.equal(textAt(sheet, rowOfLabel(sheet, ELEC3_TEXT.es.sheet2.fields.titular), 1), '—', 'lo que nadie declara queda pendiente')
-  assert.equal(formulasOf(workbook).length, document.files.length + (document.files.length - 1), 'sin IGA no hay fórmula de potencia máxima')
+  assert.equal(
+    formulasOf(workbook).length,
+    document.files.length + (document.files.length - 1),
+    'sin IGA no hay fórmula de potencia máxima; sin parámetros en el documento, la caída tampoco',
+  )
 })
 
 test('el nombre del archivo acompaña a la vivienda, como el .doc y el PDF', () => {
