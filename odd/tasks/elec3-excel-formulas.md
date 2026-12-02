@@ -13,6 +13,9 @@ circuitos, hoja 2 con los datos administrativos), con el mismo orden de columnas
 
 S3. Las celdas que son aritmética llevan **fórmula viva**, referenciando las celdas del propio libro:
  - `moment` = celda de `potencia` × celda de `longitud`
+ - `caigudaParcial` de cada fila = la fórmula de caída, con la intensidad, la longitud y la sección de
+   esa fila y los parámetros del proyecto (tensión, conductividad, cos φ y factor de sistema) tomados
+   de un bloque de parámetros de la propia hoja
  - `caigudaTotal` de cada circuito = su `caigudaParcial` + la `caigudaParcial` de la fila DI
  - `potenciaMaximaAdmisibleKw` (hoja 2) = celda de `igaA` × 230 / 1000
 
@@ -84,3 +87,50 @@ L9 (deuda anotada, fuera de la superficie de esta tarea): el pie del diccionario
 (`lib/elec3-i18n.mjs`, `footer`) todavía dice «Descargas: PDF y Word (.doc).» y el visor de la hoja 2
 imprime ese texto. Mencionar el `.xlsx` ahí exige editar `lib/elec3-i18n.mjs`, que esta tarea no
 alcanza: queda para el pedido que lo incluya.
+
+L6 (pedido del usuario, literal): «me gusta, pero quisiera qne en caida de tensin parcial tambien de la
+formula, no solo el valor». Reescribe el segundo punto de S3.
+
+L7 (decisión técnica): la caída parcial no se puede escribir como fórmula con literales porque depende
+de la tensión, la conductividad (que el proyecto puede sobrescribir por derivación), el cos φ y el
+factor de sistema (2 en monofásica, √3 en trifásica). Por eso la hoja lleva un **bloque de parámetros**
+con esos valores y las fórmulas lo referencian con referencia absoluta. Cuando una fila no pueda
+reproducir el valor impreso con esos parámetros —porque el dato no está en la hoja— la celda vuelve a
+ser valor: la guarda de S4 manda sobre la ambición de S3.
+
+L10 (S3 parcial y S4, implementación): `caigudaParcial` de cada fila es ahora
+`=(k·I·cosφ·L·100)/(γ·S·U)` con `I`, `L` y `S` de la propia fila y los cuatro parámetros en
+referencia absoluta. La identidad se comprobó contra el motor antes de escribirla: la caída de la DI es
+`dropPercentAt` (por potencia) y la de los circuitos, la de `housingCircuitSizing` (por intensidad); las
+dos se escriben igual porque `ratedCurrent = P / (currentFactor · U · cos φ)`, así que la primera es
+`k · I · cos φ · L · 100 / (γ · S · U)` con la intensidad que imprime la hoja (la de cálculo de la DI y
+el PIA en los circuitos). El bloque va debajo de la tabla, en las columnas TRAM y carga simultánea, con
+una fila en blanco de separación: no agrega columnas ni filas a la tabla y no cambia los 19 anchos.
+
+L11 (S4, qué quedó como fórmula y qué no): el bloque toma sus valores del resultado del motor, nunca de
+un literal —`voltageV` y `gamma` del resultado de `sizeLine`, el cos φ de la línea y el factor de
+sistema de la vuelta por `NOMINAL_VOLTAGE` (`lib/line-state.mjs`), que es la tabla con la que el motor
+fija la tensión—. Con eso quedan como fórmula:
+ - la DI y los circuitos de una vivienda monofásica con PVC (230 V, 48 m/(Ω·mm²), cos φ 1, k 2), que es
+   el caso corriente: el bloque coincide con el que usa la ITC-BT-25 para los circuitos;
+ - la DI de una vivienda trifásica o con otra conductividad, porque el bloque es el de su línea.
+Quedan como **valor**, con el número del documento intacto:
+ - los circuitos cuando la DI es trifásica (400 V, √3) o declaró otra conductividad (XLPE 44): el motor
+   los calcula a 230 V con 48, que no son los parámetros del bloque;
+ - toda la hoja cuando el documento no trae `gamma`/`voltageV` en el resultado de la DI (documentos
+   heredados y resultados escritos a mano) o la fila tiene un operando pendiente;
+ - una fila cuya caída impresa no es esa aritmética, por ejemplo un cos φ de línea distinto de 1.
+Se probó con los dos caminos: la vivienda monofásica deja fórmulas en las tres filas del caso de prueba
+y la trifásica con XLPE deja fórmula en la DI y valor en el circuito.
+
+L12 (deuda anotada, fuera de la superficie de esta tarea): los rótulos del bloque de parámetros («Tensión
+U (V)», «Conductividad γ (m/Ω·mm²)», «cos φ», «Factor de sistema k») viven en `lib/elec3-xlsx.mjs`
+porque `lib/elec3-i18n.mjs` no está en la superficie de esta tarea; el día que el diccionario los traiga,
+la constante `ELEC3_XLSX_PARAMETERS` se reemplaza por su lectura y la hoja queda bilingüe como el resto.
+
+L13 (evidencia): `tests/elec3-xlsx.test.mjs` (18 casos) arma el documento con el motor —`sizeLine` con la
+entrada de `lineInputFromState` y `housingCircuitSizing`— y recalcula cada fórmula evaluándola con las
+celdas del libro (un evaluador mínimo de `+`, `-`, `*`, `/`, paréntesis y referencias, relativas o
+absolutas) contra el número que imprime `Elec3Document`: la DI, un circuito, el caso trifásico con XLPE
+y la fila que cae al valor. `lib/elec3-doc.mjs` y `lib/elec3-pdf.mjs` no se tocaron: leen campos
+conocidos del documento, así que el `.doc` y el PDF no cambian.
