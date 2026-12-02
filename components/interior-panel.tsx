@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.mjs'
 import { C4_PAIRS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
-import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_TYPES, applyPointOverrides, totalPoints } from '../lib/housing-points.mjs'
+import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, totalPoints } from '../lib/housing-points.mjs'
 import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.mjs'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.mjs'
@@ -106,7 +106,7 @@ export type InteriorDwelling = {
     circuits: number
     hasSurge: boolean
     lengths?: Record<string, number>
-    rooms?: Array<{ id?: string; type: string; area: number; length: number }>
+    rooms?: Array<{ id?: string; type: string; area: number; length: number; C1?: number; C2?: number; C3?: number; C5?: number }>
     hasHeating?: boolean
     hasCooling?: boolean
     hasDryer?: boolean
@@ -156,7 +156,14 @@ const CIRCUIT_ROW_TINT: Record<string, string> = {
 /** La serie sale del registro normativo: aquí solo se formatea para el texto. */
 const ICP_SERIES_TEXT = `${ICP_RATINGS.map(rating => fmtDec(rating)).join(' · ')} A`
 
-export type InteriorRoomRow = { id: string; type: string; area: number; length: number }
+/** Puntos que una estancia declara además de su mínimo de la tabla 2 (S1). */
+export type DeclaredCircuit = 'C1' | 'C2' | 'C3' | 'C5'
+
+/**
+ * Una estancia de la vivienda. Los cuatro campos de puntos son opcionales: una
+ * estancia guardada sin ellos sigue siendo válida y cuenta sólo su mínimo (S6).
+ */
+export type InteriorRoomRow = { id: string; type: string; area: number; length: number; C1?: number; C2?: number; C3?: number; C5?: number }
 
 export type InteriorInputsState = {
   contractedPowerW: number
@@ -200,6 +207,26 @@ function manualPower(raw: string, unit: 'W' | 'kW') {
 
 function roomLabel(type: string) {
   return ROOM_LABELS[type as keyof typeof ROOM_LABELS] ?? type
+}
+
+/**
+ * Puntos declarados de una estancia, uno por circuito (S1).
+ *
+ * El campo sólo se dibuja en los circuitos que la estancia ofrece: C3 en la
+ * cocina y C5 en el baño, nunca en el resto. Cada campo nombra su circuito y su
+ * estancia para que un lector de pantalla sepa de qué fila es. El campo vacío
+ * no declara nada: la estancia vuelve a contar su mínimo de tabla 2.
+ */
+function RoomPointField({ room, circuit, onPatch }: { room: InteriorRoomRow; circuit: DeclaredCircuit; onPatch: (id: string, circuit: DeclaredCircuit, raw: string) => void }) {
+  if (!declarableCircuits(room.type).includes(circuit)) return <span aria-hidden="true" className="text-ink-faint">—</span>
+  return (
+    <Input
+      aria-label={`${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${roomLabel(room.type)}`}
+      type="number" min="0" step="1" value={room[circuit] ?? ''}
+      onChange={event => onPatch(room.id, circuit, event.target.value)}
+      className="w-14"
+    />
+  )
 }
 
 export function stepLabel(powerW: number, powerUnit: 'W' | 'kW') {
@@ -420,6 +447,9 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
     hasIrve,
   }
   const points = totalPoints(rooms, pointFlags)
+  // Un declarado por debajo del mínimo de la tabla 2 no resta puntos: avisa, con
+  // el mismo tratamiento que el aviso de sección del conductor (S3).
+  const declaredWarnings = declaredPointsWarnings(rooms, pointFlags)
   // El mínimo de la tabla 2 es el punto de partida: el proyecto declara cuántos
   // puntos instala de verdad en cada circuito, y ese número decide los circuitos.
   const effectivePoints = applyPointOverrides(points, inputs.pointsOverride)
@@ -475,9 +505,18 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
     else next[circuit] = value
     onChange(dwelling.id, { circuitPowerOverride: next })
   }
-  const setRooms = (next: Array<{ id: string; type: string; area: number; length: number }>) => onChange(dwelling.id, { rooms: next })
+  const setRooms = (next: InteriorRoomRow[]) => onChange(dwelling.id, { rooms: next })
   const addRoom = () => setRooms([...rooms, { id: `room-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, type: 'dormitorio', area: 0, length: 0 }])
   const patchRoom = (id: string, values: Partial<{ type: string; area: number; length: number }>) => setRooms(rooms.map(room => room.id === id ? { ...room, ...values } : room))
+  // Lo declarado se guarda por estancia y por circuito; vaciar el campo devuelve
+  // la estancia a su mínimo en vez de declarar cero.
+  const patchRoomPoints = (id: string, circuit: DeclaredCircuit, raw: string) => setRooms(rooms.map(room => {
+    if (room.id !== id) return room
+    const next: InteriorRoomRow = { ...room }
+    if (raw.trim() === '') delete next[circuit]
+    else next[circuit] = pointCount(raw)
+    return next
+  }))
   const currentIndex = dwellings.findIndex(entry => entry.id === dwelling.id)
   const navigate = (delta: number) => {
     const next = dwellings[currentIndex + delta]
@@ -656,6 +695,10 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                   const manualW = circuitPowerW(circuit.id, inputs.circuitPowerOverride)
                   const forecastW = housingCircuitForecastW({ powerPerPointW: manualW, points: pointsFor(circuit.id), fs: circuit.fs, fu: circuit.fu })
                   const ibA = housingCircuitIb(forecastW)
+                  // El desglose de S4 sale del mismo módulo que el mínimo: la celda no
+                  // vuelve a contar estancias. El aviso de S3 queda en la fila del circuito.
+                  const pointBreakdown = points.breakdown?.[circuit.id] ?? { minimum: 0, declared: 0, total: 0 }
+                  const circuitPointWarnings = declaredWarnings.filter(warning => warning.circuit === circuit.id)
                   return (
                     <TableRow key={circuit.id} className={`border-b border-line-soft ${CIRCUIT_ROW_TINT[circuit.id] ?? ''}`}>
                       <TableCell className="py-2 pr-2 font-semibold">{circuit.id}</TableCell>
@@ -683,11 +726,25 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                         {circuit.baseId === 'C4' ? (
                           <span className="tabular-nums">{c4Points[circuit.id] ?? 0}</span>
                         ) : POINT_CIRCUITS.includes(circuit.id as (typeof POINT_CIRCUITS)[number]) ? (
-                          <div className="flex items-center gap-1">
-                            <Input aria-label={`Puntos · ${circuit.id} · ${circuit.name}`} type="number" min="0" step="1" value={pointsFor(circuit.id)} onChange={event => setPointOverride(circuit.id, pointCount(event.target.value))} className="w-16" />
-                            {isOverridden(circuit.id) && (
-                              <Button type="button" variant="ghost" size="sm" className="h-auto gap-1 px-1 py-0.5 text-[10px] font-normal text-ink-faint" aria-label={`Volver al mínimo calculado · ${circuit.id}`} onClick={() => setPointOverride(circuit.id, null)}>mín. {minimumFor(circuit.id)}</Button>
-                            )}
+                          <div className="group flex flex-col gap-0.5">
+                            <div className="flex items-center gap-1">
+                              <Input aria-label={`Puntos · ${circuit.id} · ${circuit.name}`} type="number" min="0" step="1" value={pointsFor(circuit.id)} onChange={event => setPointOverride(circuit.id, pointCount(event.target.value))} className="w-16" />
+                              {isOverridden(circuit.id) && (
+                                <Button type="button" variant="ghost" size="sm" className="h-auto gap-1 px-1 py-0.5 text-[10px] font-normal text-ink-faint" aria-label={`Volver al mínimo calculado · ${circuit.id}`} onClick={() => setPointOverride(circuit.id, null)}>mín. {minimumFor(circuit.id)}</Button>
+                              )}
+                            </div>
+                            {/* El desglose se lee al pasar el mouse y también con el teclado:
+                                `sr-only` lo deja en el árbol de accesibilidad y las variantes
+                                de grupo lo muestran al enfocar el campo de la celda. */}
+                            <span className="sr-only text-[10px] leading-4 tabular-nums text-ink-faint group-hover:not-sr-only group-focus-within:not-sr-only">
+                              {`${fmt(pointBreakdown.minimum)} mín. tabla 2 + ${fmt(pointBreakdown.declared)} declarados`}
+                            </span>
+                            {circuitPointWarnings.map(warning => (
+                              <p key={warning.message} role="alert" className="mt-1 flex items-center gap-1 text-[11px] leading-4 text-danger">
+                                <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+                                {warning.message}
+                              </p>
+                            ))}
                           </div>
                         ) : '—'}
                       </TableCell>
@@ -884,7 +941,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
             <h4 className="text-xs font-semibold text-ink-muted">Estancias y puntos de utilización · ITC-BT-25 §4</h4>
             <Button type="button" variant="outline" size="sm" className="h-auto gap-2 px-3 py-1.5" onClick={addRoom}><Plus data-icon="inline-start" /> Añadir estancia</Button>
           </div>
-          <p className="mt-1 text-[11px] leading-4 text-ink-faint">La tabla 2 fija los puntos mínimos por estancia según su superficie o longitud. C8, C9 y C10 se cuentan solo si declarás sus puntos en la tabla de circuitos de arriba.</p>
+          <p className="mt-1 text-[11px] leading-4 text-ink-faint">La tabla 2 fija los puntos mínimos por estancia según su superficie o longitud. Además, cada estancia declara sus puntos de luz (C1) y de tomas (C2), los de C3 si es cocina y los de C5 si es baño: lo declarado sustituye al mínimo sólo cuando es mayor. C8, C9 y C10 se cuentan solo si declarás sus puntos en la tabla de circuitos de arriba.</p>
 
           {dwellingArea > 0 && (
             <p className={`mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${overArea ? 'font-semibold text-danger' : 'text-ink-muted'}`}>
@@ -916,9 +973,13 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                 <Table aria-label="Estancias de la vivienda" className="w-full text-left text-xs">
                   <TableHeader>
                     <TableRow className="border-b border-line uppercase tracking-wide text-ink-faint">
-                      <TableHead scope="col" className="py-2 pr-2">Estancia</TableHead>
-                      <TableHead scope="col" className="py-2 pr-2">Superficie (m²)</TableHead>
-                      <TableHead scope="col" className="py-2 pr-2">Longitud (m)</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Estancia</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Superficie (m²)</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Longitud (m)</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Luz (C1)</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Tomas (C2)</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Cocina (C3)</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Baño (C5)</TableHead>
                       <TableHead scope="col" className="py-2"><span className="sr-only">Acciones</span></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -933,6 +994,10 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                         </TableCell>
                         <TableCell className="py-2 pr-2"><Input aria-label={`Superficie · ${roomLabel(room.type)}`} type="number" min="0" step="0.1" value={room.area || ''} onChange={event => patchRoom(room.id, { area: Math.max(0, Number(event.target.value)) })} className="w-24" /></TableCell>
                         <TableCell className="py-2 pr-2"><Input aria-label={`Longitud · ${roomLabel(room.type)}`} type="number" min="0" step="0.1" value={room.length || ''} onChange={event => patchRoom(room.id, { length: Math.max(0, Number(event.target.value)) })} className="w-20" /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" onPatch={patchRoomPoints} /></TableCell>
                         <TableCell className="py-2"><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar ${roomLabel(room.type)}`} onClick={() => setRooms(rooms.filter(entry => entry.id !== room.id))}><Trash2 /></Button></TableCell>
                       </TableRow>
                     ))}
