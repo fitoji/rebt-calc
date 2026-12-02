@@ -1,7 +1,7 @@
 # Graph Report - electro-calculos  (2026-12-02)
 
 ## Corpus Check
-- 234 files · ~277,614 words
+- 234 files · ~277,674 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 7, .css 3, .pptx 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4b005c89`
+- Built from commit: `107f2e37`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -172,14 +172,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `DGMP de la vivienda (IGA, ICP, diferenciales)` --conceptually_related_to--> `Cuadros · DGMP de vivienda y cuadro interior`  [INFERRED]
   odd/tasks/instalaciones-interiores.md → README.md
+- `Card «Formas de contadores» (ITC-BT-16)` --conceptually_related_to--> `LGA · Línea General de Alimentación (ITC-BT-14)`  [INFERRED]
+  odd/tasks/centralizacion-contadores.md → README.md
+- `Ruta C · DXF editable para AutoCAD` --conceptually_related_to--> `Esquema unifilar (UNE-EN 60617)`  [INFERRED]
+  odd/tasks/esquema-unifilar-export.md → README.md
+- `CPR y Guías FACEL · designación de cable` --conceptually_related_to--> `LGA · Línea General de Alimentación (ITC-BT-14)`  [INFERRED]
+  docs/fuentes-normativas.md → README.md
 - `Figura A de la Guía-BT-25 · protector contra sobretensiones` --conceptually_related_to--> `DGMP de la vivienda (IGA, ICP, diferenciales)`  [INFERRED]
   design/referencias/README.md → odd/tasks/instalaciones-interiores.md
-- `ELEC-2 relleno · electrificación básica` --conceptually_related_to--> `Circuitos de vivienda · tabla 1 de la ITC-BT-25`  [INFERRED]
-  design/referencias/README.md → odd/tasks/instalaciones-interiores.md
-- `ELEC-2 relleno · electrificación elevada` --conceptually_related_to--> `Circuitos de vivienda · tabla 1 de la ITC-BT-25`  [INFERRED]
-  design/referencias/README.md → odd/tasks/instalaciones-interiores.md
-- `Proposal A: right rail` --conceptually_related_to--> `Five calculation modules`  [INFERRED]
-  design/proyecto-shell/01-rail-derecho.html → README.md
 
 ## Import Cycles
 - None detected.
@@ -651,16 +651,16 @@ Nodes (3): DropOption, LineDropSelect(), LineDropSelectProps
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `@tanstack/react-table` connect `memoria_tecnica/package.json` to `Elec3Sheet.tsx`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **What connects `EXCEL_PROJECTS_DIR`, `node`, `React Table Transformation scaffold` to the rest of the system?**
   _140 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `calculation-explanations.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.14789915966386555 - nodes in this community are weakly interconnected._
-- **Why does `LoadCalculator()` connect `LoadCalculator` to `calculation-explanations.mjs`, `ref_node_assert`, `load-calculator.tsx`, `housing-points.mjs`, `source-note.tsx`, `unifilar-diagram.tsx`, `requisitos/page.tsx`, `line-modules.tsx`, `installation-config.test.mjs`, `elec3-dwelling.mjs`, `interior-administrative-card.tsx`, `requisitos/page.tsx`, `elec3.mjs`, `isRecord`, `housing-circuits.mjs`, `interior-circuits-panel.tsx`, `rail-result.tsx`, `elec3-preview.tsx`, `interior-panel.tsx`, `calculator-storage.test.mjs`, `normative-tables.test.mjs`, `project-model.mjs`, `project-documentation.test.mjs`, `administrative-panel.test.mjs`, `meter-center.mjs`, `documentation-panel.tsx`, `service-loads.test.mjs`, `interior-circuits.mjs`, `ref_react`, `requisitos-page.test.mjs`, `theme.test.mjs`, `power-units.mjs`, `calculator-storage.mjs`, `use-tab-reorder.ts`, `electrification-grade.mjs`, `protectiveSection`, `line-state.mjs`, `meter-center.test.mjs`, `di-protection-select.test.mjs`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `ref_node_assert` be split into smaller, more focused modules?**
   _Cohesion score 0.0408981555733761 - nodes in this community are weakly interconnected._
 - **Should `load-calculator.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.045718432510885344 - nodes in this community are weakly interconnected._
 - **Should `housing-points.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
+- **Should `UnifilarDiagram.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.07878787878787878 - nodes in this community are weakly interconnected._
