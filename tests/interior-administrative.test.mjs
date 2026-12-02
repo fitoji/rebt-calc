@@ -337,7 +337,11 @@ test('T2 · el panel que abre el botón es «Tablas y referencias», ya montado'
 })
 
 test('la sección se edita con el Select y la recomendada queda marcada', () => {
-  assert.doesNotMatch(panel, /mín\. tabla/, 'la celda de sección ya no dice «mín. tabla 2,5»')
+  // El desglose de la columna Puntos dice «mín. tabla 2 + N declarados» (spec de
+  // puntos por estancia), así que el literal se acota a la celda de sección, que es
+  // la que lo decía antes de tener selector.
+  const sectionCell = panel.slice(panel.indexOf('<CircuitSectionSelect'), panel.indexOf('{sectionWarning &&'))
+  assert.doesNotMatch(sectionCell, /mín\. tabla/, 'la celda de sección ya no dice «mín. tabla 2,5»')
   assert.match(panel, /CircuitSectionSelect/, 'la fila usa el selector de sección')
   assert.match(panel, /recommended=\{sizing\.recommendedSection\}/, 'la recomendada viaja al selector')
   assert.match(panel, /sectionOverride/, 'la elección se persiste por circuito')
