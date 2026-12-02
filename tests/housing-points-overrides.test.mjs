@@ -198,7 +198,7 @@ test('an imported override that is not a non-negative integer is rejected', () =
 
 test('the dwelling card lets the user edit the points of each circuit', () => {
   const panel = read('components/interior-panel.tsx')
-  assert.match(panel, /const points = totalPoints\(rooms, pointFlags\)/, 'the minimum still comes from the shared rules')
+  assert.match(panel, /const points = totalPoints\(rooms, pointFlags, grade\)/, 'the minimum still comes from the shared rules')
   assert.match(panel, /applyPointOverrides\(points, /, 'the card applies the project overrides on top of the minimum')
   assert.match(panel, />Puntos</, 'the circuits table carries an editable points column')
   assert.match(panel, /La columna Puntos arranca en el mínimo que sale de las estancias/, 'the card explains where the starting number comes from')

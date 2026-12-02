@@ -16,6 +16,9 @@ import {
   roomPoints,
   totalPoints,
 } from '../lib/housing-points.mjs'
+import { housingCircuitForecastW, housingCircuitIb, housingCircuitsFor } from '../lib/housing-circuits.mjs'
+import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
+import { explainDwelling } from '../lib/dwelling-explanation.mjs'
 import { resolveInterior } from '../lib/interior-installation.mjs'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 
@@ -93,7 +96,8 @@ function createMemoryStorage() {
 const exportProject = inputs => JSON.stringify({ exportedAt: '2026-11-03T00:00:00.000Z', projectInfo: {}, inputs, settings: {} })
 
 test('cada estancia declara luz y tomas; C3 sólo en cocina y C5 sólo en baño (S1)', () => {
-  assert.deepEqual(DECLARED_POINT_CIRCUITS, ['C1', 'C2', 'C3', 'C5'])
+  // La elevada añade C6 y C7 al declarado de la estancia (S1); en básica no se ofrecen.
+  assert.deepEqual(DECLARED_POINT_CIRCUITS, ['C1', 'C2', 'C3', 'C5', 'C6', 'C7'])
 
   for (const type of ROOM_TYPES) {
     const offered = declarableCircuits(type)
@@ -195,15 +199,17 @@ test('un declarado por debajo del mínimo emite un aviso con la estancia, el cir
 })
 
 test('el input de puntos del circuito conserva la última palabra (S5)', () => {
-  const base = totalPoints([{ type: 'salon', area: 24, length: 0, C2: 9 }])
-  assert.equal(base.totals.C2, 9, 'lo declarado por estancia arma el total')
+  // S8 acota S5 a los circuitos que las estancias no alimentan: C4 nunca se declara
+  // por estancia, así que su input sigue teniendo la última palabra entera.
+  const base = totalPoints([{ type: 'cocina', area: 10, length: 0 }])
+  assert.equal(base.totals.C4, 3, 'el mínimo de tabla 2 de la cocina')
 
-  const result = applyPointOverrides(base, { C2: 4 })
-  assert.equal(result.totals.C2, 4, 'el número escrito a mano gana, por encima y por debajo')
-  assert.equal(result.minimums.C2, 9, 'el «volver al mínimo» vuelve al total de las estancias')
+  const result = applyPointOverrides(base, { C4: 6 })
+  assert.equal(result.totals.C4, 6, 'el número escrito a mano gana, por encima y por debajo')
+  assert.equal(result.minimums.C4, 3, 'el «volver al mínimo» vuelve al total de las estancias')
   assert.equal(MAX_POINTS.C2, 20, 'el cap de la tabla 1 no se toca')
-  assert.equal(result.requiredCircuits.C2, 1, 'el recuento de circuitos sigue el número efectivo')
-  assert.equal(applyPointOverrides(base, {}).totals.C2, 9, 'sin input manda lo declarado por estancia')
+  assert.equal(result.requiredCircuits.C4, 2, 'el recuento de circuitos sigue el número efectivo')
+  assert.equal(applyPointOverrides(base, {}).totals.C4, 3, 'sin input manda lo declarado por estancia')
 })
 
 test('resolveInterior tolera los campos declarados y los conserva (S6)', () => {
@@ -257,13 +263,29 @@ test('un declarado que no es un entero no negativo se rechaza al importar (S6)',
   assert.equal(readProjectExport(exportProject(projectInputs([dwellingDerivation(withPoints(0))]))).ok, true, 'cero puntos es una declaración válida')
 })
 
+test('con electrificación elevada la estancia declara además C6 y C7 (S1)', () => {
+  for (const type of ROOM_TYPES) {
+    for (const circuit of ['C1', 'C2', 'C6', 'C7']) {
+      assert.ok(declarableCircuits(type, 'elevated').includes(circuit), `${type} declara ${circuit} en elevada`)
+    }
+    assert.equal(declarableCircuits(type, 'elevated').includes('C3'), type === 'cocina', `${type} sigue declarando C3 sólo si es cocina`)
+    assert.equal(declarableCircuits(type, 'elevated').includes('C5'), type === 'bano', `${type} sigue declarando C5 sólo si es baño`)
+    for (const circuit of ['C6', 'C7']) {
+      assert.equal(declarableCircuits(type, 'basic').includes(circuit), false, `${type} no declara ${circuit} en básica`)
+    }
+  }
+
+  assert.deepEqual(declarableCircuits('salon', 'elevated'), ['C1', 'C2', 'C6', 'C7'], 'el salón ofrece luz, tomas y sus dos adicionales')
+  assert.deepEqual(declarableCircuits('cocina'), ['C1', 'C2', 'C3'], 'sin grado se comporta como básica')
+})
+
 test('la tabla de estancias declara los puntos de luz, C2, C3 y C5 (S1, S4)', () => {
   const panel = read('components/interior-panel.tsx')
   const points = read('lib/housing-points.mjs')
 
   assert.ok(points.includes('export function declarableCircuits'), 'la regla de qué circuito se ofrece vive en el módulo compartido')
   assert.match(panel, /import \{[^}]*declarableCircuits[^}]*\} from '\.\.\/lib\/housing-points\.mjs'/, 'la card importa la regla compartida')
-  assert.match(panel, /declarableCircuits\(room\.type\)\.includes\(circuit\)/, 'el campo se dibuja sólo en los circuitos que la estancia ofrece')
+  assert.match(panel, /declarableCircuits\(room\.type, grade\)\.includes\(circuit\)/, 'el campo se dibuja sólo en los circuitos que la estancia ofrece')
   assert.ok(panel.includes('${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${roomLabel(room.type)}'), 'cada campo nombra su circuito y su estancia')
   assert.match(panel, /type="number" min="0" step="1" value=\{room\[circuit\] \?\? ''\}/, 'los puntos declarados son un entero no negativo por estancia')
   assert.match(panel, /<RoomPointField room=\{room\} circuit="C1"/, 'la luz se declara en cada estancia')
@@ -286,7 +308,7 @@ test('la celda Puntos muestra el desglose mínimo + declarado al pasar el mouse 
 test('el aviso de declarado por debajo del mínimo se muestra en la fila de su circuito (S3)', () => {
   const panel = read('components/interior-panel.tsx')
 
-  assert.match(panel, /const declaredWarnings = declaredPointsWarnings\(rooms, pointFlags\)/, 'la card arma los avisos con la regla compartida')
+  assert.match(panel, /const declaredWarnings = declaredPointsWarnings\(rooms, pointFlags, grade\)/, 'la card arma los avisos con la regla compartida')
   assert.match(panel, /declaredWarnings\.filter\(warning => warning\.circuit === circuit\.id\)/, 'cada aviso va a la fila de su circuito')
   assert.match(panel, /role="alert" className="mt-1 flex items-center gap-1 text-\[11px\] leading-4 text-danger"[\s\S]{0,160}warning\.message/, 'el aviso usa el mismo tratamiento que el de sección')
 })
@@ -300,4 +322,172 @@ test('la ayuda describe los puntos declarados por estancia y el desglose (S4)', 
   assert.match(help, /mínimo de tabla 2 más lo declarado por encima/, 'la ayuda explica el total del circuito')
   assert.match(help, /desglose .{0,40}al pasar el mouse o al enfocar el campo/, 'la ayuda explica el desglose de la columna Puntos')
   assert.match(help, /menos puntos de los que exige la tabla 2/, 'la ayuda explica el aviso')
+})
+
+/** La misma vivienda en elevada: 9.200 W y doce circuitos. */
+const elevatedRooms = [
+  { id: 'room-0', type: 'salon', area: 24, length: 0, C6: 4, C7: 2 },
+  { id: 'room-1', type: 'dormitorio', area: 12, length: 0, C6: 1 },
+  { id: 'room-2', type: 'cocina', area: 10, length: 0 },
+]
+
+const dwellingWith = (powerW, interior) => ({ ...line, powerW, id: 'dwelling-0-0', kind: 'dwelling', label: 'Vivienda 1', sourceKey: 'housing:0', system: 'single-phase', interior })
+
+test('C6 y C7 no tienen mínimo de tabla 2: lo declarado es todo el total y nunca avisan (S1, S3)', () => {
+  const salon = { type: 'salon', area: 20, length: 0, C6: 3, C7: 0 }
+  assert.equal(roomPoints(salon).C6, 0, 'la tabla 2 no publica mínimo de C6')
+  assert.equal(roomPoints(salon).C7, 0, 'la tabla 2 no publica mínimo de C7')
+
+  assert.deepEqual(declaredRoomPoints(salon, 'elevated'), { C6: 3, C7: 0 }, 'la estancia declara los dos adicionales en elevada')
+  const breakdown = roomPointBreakdown(salon, {}, 'elevated')
+  assert.deepEqual(breakdown.C6, { minimum: 0, declared: 3, total: 3 }, 'sin mínimo, el declarado es el total')
+  assert.deepEqual(breakdown.C7, { minimum: 0, declared: 0, total: 0 }, 'cero declarado es un total de cero')
+
+  assert.deepEqual(declaredPointsWarnings([salon], {}, 'elevated'), [], 'C6 y C7 no pueden quedar por debajo de su mínimo')
+
+  const totals = totalPoints([salon], {}, 'elevated')
+  assert.equal(totals.totals.C6, 3, 'el total del circuito es la suma declarada por las estancias')
+  assert.equal(totals.totals.C7, 0)
+  assert.deepEqual(totals.breakdown.C6, { minimum: 0, declared: 3, total: 3 })
+  assert.equal(totals.requiredCircuits.C6, 1, 'tres puntos caben en un C6')
+  assert.equal(totals.requiredCircuits.C7, 0, 'sin puntos no hace falta circuito')
+  assert.deepEqual(totalPoints([salon], {}, 'basic').totals.C6, 0, 'en básica las estancias no declaran C6')
+})
+
+test('los puntos declarados de C6 y C7 llegan a su potencia prevista y a su Ib (S1, S7)', () => {
+  const totals = totalPoints(elevatedRooms, {}, 'elevated')
+  assert.equal(totals.totals.C6, 5, 'cuatro del salón más uno del dormitorio')
+  assert.equal(totals.totals.C7, 2, 'dos del salón')
+
+  const circuits = housingCircuitsFor(9200)
+  for (const id of ['C6', 'C7']) {
+    const circuit = circuits.find(entry => entry.id === id)
+    assert.ok(circuit != null, `${id} es una fila de la elevada`)
+    const forecastW = housingCircuitForecastW({ powerPerPointW: circuit.powerPerPointW, points: totals.totals[id], fs: circuit.fs, fu: circuit.fu })
+    assert.ok(forecastW > 0, `${id} deja de prever 0 W`)
+    assert.ok(housingCircuitIb(forecastW) > 0, `${id} deja de tener Ib 0`)
+  }
+  assert.equal(housingCircuitsFor(5750).some(circuit => circuit.id === 'C6' || circuit.id === 'C7'), false, 'la básica no lista C6 ni C7')
+})
+
+test('una vivienda básica ignora el C6 y el C7 que quedaron declarados (S1, S8)', () => {
+  assert.deepEqual(declaredRoomPoints(elevatedRooms[0], 'basic'), {}, 'en básica la estancia no declara los adicionales')
+  assert.deepEqual(declaredRoomPoints(elevatedRooms[0], 'elevated'), { C6: 4, C7: 2 }, 'el declarado sigue guardado')
+
+  const basic = totalPoints(elevatedRooms, {}, 'basic')
+  assert.equal(basic.totals.C6, 0, 'la declaración vieja de C6 no cuenta')
+  assert.equal(basic.totals.C7, 0, 'la declaración vieja de C7 no cuenta')
+  assert.deepEqual(basic.breakdown.C6, { minimum: 0, declared: 0, total: 0 })
+  assert.deepEqual(totalPoints(elevatedRooms, {}, 'elevated').totals.C6, 5, 'en elevada sí cuenta')
+})
+
+test('el ELEC-3, la explicación y la fila del informe cuentan C6 y C7 con el grado (S7, L7)', () => {
+  const interior = { ...baseInterior, contractedPowerW: 9200, circuits: 12, rooms: elevatedRooms }
+
+  const document = dwellingDocumentInput({ derivation: dwellingWith(9200, interior), interior })
+  const c6 = document.circuits.find(circuit => circuit.id === 'C6')
+  const c7 = document.circuits.find(circuit => circuit.id === 'C7')
+  assert.ok(c6 != null && c7 != null, 'la hoja de la elevada imprime C6 y C7')
+  assert.equal(c6.powerW, 200 * 5, 'C6 prevé sus cinco puntos con la potencia por toma de C1')
+  assert.equal(c7.powerW, 3450 * 2, 'C7 prevé sus dos puntos con la potencia por toma de C2')
+  assert.equal(document.circuits.find(circuit => circuit.id === 'C6').simultaneitat, 0.75 * 0.5 * 100, 'C6 hereda los factores de C1')
+
+  const basicDocument = dwellingDocumentInput({ derivation: dwellingWith(5750, interior), interior: { ...interior, contractedPowerW: 5750, circuits: 5 } })
+  assert.deepEqual(basicDocument.circuits.filter(circuit => circuit.id === 'C6' || circuit.id === 'C7'), [], 'la hoja de la básica no tiene C6 ni C7')
+
+  const rowsOf = explained => explained.points.steps.find(step => step.id === 'points-totals').rows
+  const elevatedC6 = rowsOf(explainDwelling({ powerW: 9200, interior })).find(row => row.label.startsWith('C6 · '))
+  assert.ok(elevatedC6 != null, 'la explicación de la elevada nombra C6')
+  assert.ok(elevatedC6.value.startsWith('5 puntos'), `C6 explica sus cinco puntos, no cero (${elevatedC6.value})`)
+  assert.equal(rowsOf(explainDwelling({ powerW: 5750, interior })).some(row => row.label.startsWith('C6 · ')), false, 'la explicación de la básica no lista C6')
+
+  const report = read('components/load-calculator.tsx')
+  assert.match(
+    report,
+    /applyPointOverrides\(totalPoints\(interior\.rooms \?\? \[\], \{[\s\S]{0,240}?\}, housingGradeFor\(dwelling\.powerW\)\), interior\.pointsOverride\)/,
+    'la fila de puntos del informe pasa el grado de la vivienda a totalPoints',
+  )
+})
+
+test('C6 y C7 viajan en el snapshot y se validan como enteros no negativos (S6)', () => {
+  const storage = createMemoryStorage()
+  const declaredRooms = [{ id: 'room-0', type: 'salon', area: 24, length: 0, C1: 4, C6: 2, C7: 3 }]
+  saveCalculatorInputs(storage, projectInputs([dwellingDerivation({ ...baseInterior, rooms: declaredRooms })]))
+
+  const snapshot = JSON.parse(storage.getItem(CALCULATOR_INPUTS_STORAGE_KEY))
+  assert.deepEqual(snapshot.derivations[0].interior.rooms[0], { id: 'room-0', type: 'salon', area: 24, length: 0, C1: 4, C6: 2, C7: 3 }, 'el snapshot guarda C6 y C7')
+  const restored = loadCalculatorInputs(storage)
+  assert.deepEqual(restored.derivations[0].interior.rooms[0], declaredRooms[0], 'la restauración los lee de vuelta')
+  assert.equal(totalPoints(restored.derivations[0].interior.rooms, {}, 'elevated').totals.C6, 2, 'y el total de la elevada los usa')
+
+  const withExtra = points => ({ ...baseInterior, rooms: [{ id: 'room-0', type: 'salon', area: 20, length: 0, ...points }] })
+  for (const bad of [-1, 1.5, '2']) {
+    for (const key of ['C6', 'C7']) {
+      const result = readProjectExport(exportProject(projectInputs([dwellingDerivation(withExtra({ [key]: bad }))])))
+      assert.equal(result.ok, false, `${key}: ${JSON.stringify(bad)} no es un número de puntos`)
+    }
+  }
+  for (const key of ['C6', 'C7']) {
+    const result = readProjectExport(exportProject(projectInputs([dwellingDerivation(withExtra({ [key]: 0 }))])))
+    assert.equal(result.ok, true, `${key}: cero puntos es una declaración válida`)
+  }
+})
+
+test('el override guardado se ignora mientras la estancia declara y vuelve al desaparecer (S8, L8)', () => {
+  const declaring = [{ type: 'salon', area: 24, length: 0, C2: 9 }]
+  const withDeclaration = applyPointOverrides(totalPoints(declaring), { C2: 4 })
+  assert.equal(withDeclaration.totals.C2, 9, 'mientras la estancia declara, el número guardado no se aplica')
+  assert.deepEqual(withDeclaration.overridden, [], 'y no se muestra como declarado')
+  assert.equal(withDeclaration.minimums.C2, 9, 'el total de las estancias queda como la referencia del reset')
+
+  const withoutDeclaration = applyPointOverrides(totalPoints([{ type: 'salon', area: 24, length: 0 }]), { C2: 4 })
+  assert.equal(withoutDeclaration.totals.C2, 4, 'sin declaraciones por estancia vuelve el número guardado')
+  assert.deepEqual(withoutDeclaration.overridden, ['C2'], 'y vuelve a mostrarse como declarado')
+
+  const declaredCircuits = totalPoints(declaring).declaredCircuits
+  assert.deepEqual(declaredCircuits, ['C2'], 'el total dice qué circuitos alimentan las estancias')
+  assert.deepEqual(totalPoints([{ type: 'salon', area: 24, length: 0 }]).declaredCircuits, [], 'sin declarar no alimenta ninguno')
+})
+
+test('el override no se borra al declarar por estancia (S8, L8)', () => {
+  const storage = createMemoryStorage()
+  const interior = { ...baseInterior, rooms: [{ id: 'room-0', type: 'salon', area: 24, length: 0, C2: 9 }], pointsOverride: { C2: 4 } }
+  saveCalculatorInputs(storage, projectInputs([dwellingDerivation(interior)]))
+
+  const snapshot = JSON.parse(storage.getItem(CALCULATOR_INPUTS_STORAGE_KEY))
+  assert.deepEqual(snapshot.derivations[0].interior.pointsOverride, { C2: 4 }, 'el override sigue guardado aunque no se aplique')
+  const restored = loadCalculatorInputs(storage)
+  assert.equal(applyPointOverrides(totalPoints(restored.derivations[0].interior.rooms), restored.derivations[0].interior.pointsOverride).totals.C2, 9, 'mientras la estancia declare, manda la estancia')
+  const roomsWithoutDeclaration = restored.derivations[0].interior.rooms.map(room => ({ ...room, C2: undefined }))
+  assert.equal(applyPointOverrides(totalPoints(roomsWithoutDeclaration), restored.derivations[0].interior.pointsOverride).totals.C2, 4, 'si la declaración desaparece, vuelve el override intacto')
+})
+
+test('la columna Puntos se vuelve etiqueta cuando las estancias alimentan el circuito (S8)', () => {
+  const panel = read('components/interior-panel.tsx')
+
+  assert.match(panel, /const declaredByRooms = points\.declaredCircuits/, 'la card lee del módulo compartido qué circuitos declaran las estancias')
+  assert.match(panel, /declaredByRooms\.includes\(circuit\.id\) \? \(/, 'la celda elige entre etiqueta e input')
+  assert.match(panel, /Puntos declarados por las estancias · \$\{circuit\.id\} · \$\{circuit\.name\}/, 'la etiqueta se anuncia con su circuito y su nombre')
+  assert.match(panel, /aria-label=\{`Puntos · \$\{circuit\.id\} · \$\{circuit\.name\}`\} type="number" min="0" step="1"/, 'los circuitos sin declaraciones conservan el input de siempre')
+  assert.match(panel, /circuit\.baseId === 'C4' \? \(/, 'la rama de C4 sigue intacta')
+})
+
+test('la tabla de estancias añade las columnas C6 y C7 sólo con electrificación elevada (S1)', () => {
+  const panel = read('components/interior-panel.tsx')
+
+  assert.match(panel, /declarableCircuits\(room\.type, grade\)\.includes\(circuit\)/, 'el campo se dibuja sólo en los circuitos que la estancia ofrece en su grado')
+  assert.match(panel, /\{grade === 'elevated' && <TableHead[^>]*>Luz\+ \(C6\)<\/TableHead>\}/, 'la columna C6 sólo aparece en elevada')
+  assert.match(panel, /\{grade === 'elevated' && <TableHead[^>]*>Tomas\+ \(C7\)<\/TableHead>\}/, 'la columna C7 sólo aparece en elevada')
+  assert.match(panel, /<RoomPointField room=\{room\} circuit="C6" grade=\{grade\}/, 'C6 se declara por estancia en elevada')
+  assert.match(panel, /<RoomPointField room=\{room\} circuit="C7" grade=\{grade\}/, 'C7 se declara por estancia en elevada')
+  assert.equal((panel.match(/\{grade === 'elevated' && <TableCell/g) ?? []).length, 2, 'las dos celdas de puntos adicionales siguen al grado')
+})
+
+test('la ayuda explica C6 y C7 en elevada y la columna Puntos como etiqueta (S1, S8)', () => {
+  const help = read('components/help-doc.tsx')
+
+  assert.match(help, /con electrificación elevada la estancia declara además C6 \(iluminación adicional\) y C7 \(tomas adicionales\)/, 'la ayuda dice qué dos circuitos añade la elevada')
+  assert.match(help, /en básica esos dos campos no se ofrecen/, 'y que en básica no se ofrecen')
+  assert.match(help, /deja de ser un campo editable y pasa a ser una etiqueta con la suma/, 'la ayuda dice que Puntos se vuelve una etiqueta')
+  assert.match(help, /el número escrito a mano se conserva guardado y vuelve si desaparece la última declaración/, 'y que el número guardado vuelve al quitar la última declaración')
 })
