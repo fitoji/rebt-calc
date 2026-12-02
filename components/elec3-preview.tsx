@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { Download, FileDown, X } from 'lucide-react'
+import { Download, FileDown, Sheet, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -111,6 +111,7 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
   const rows = document?.files ?? []
   const beyondModel = document?.circuitsBeyondModel ?? 0
   const [busyDoc, setBusyDoc] = useState(false)
+  const [busyXlsx, setBusyXlsx] = useState(false)
 
   const pendingInRows = document
     ? PENDING_CELLS.filter(pending => rows.every(row => row[pending.key] == null))
@@ -153,6 +154,31 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
     }
   }
 
+  /**
+   * La planilla `.xlsx` sale del mismo documento y con las mismas dos hojas. Las
+   * celdas que son aritmética viajan como fórmula; el resto, como valor.
+   */
+  const downloadXlsx = async () => {
+    if (document == null) return
+    setBusyXlsx(true)
+    try {
+      const { buildElec3Xlsx, elec3XlsxFileName } = await import('@/lib/elec3-xlsx.mjs')
+      const blob = new Blob([new Uint8Array(buildElec3Xlsx({ document, text, dwellingLabel: label }))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      const url = URL.createObjectURL(blob)
+      const link = window.document.createElement('a')
+      link.href = url
+      link.download = elec3XlsxFileName(label)
+      window.document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      toast.error('No se pudo generar la planilla de la memoria.')
+    } finally {
+      setBusyXlsx(false)
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -175,6 +201,9 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
           <div className="flex shrink-0 items-center gap-2">
             <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyDoc} onClick={downloadDoc}>
               <FileDown className="size-3.5" aria-hidden="true" /> Descargar .doc
+            </Button>
+            <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyXlsx} onClick={downloadXlsx}>
+              <Sheet className="size-3.5" aria-hidden="true" /> Descargar .xlsx
             </Button>
             <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null} onClick={downloadPdf}>
               <Download className="size-3.5" aria-hidden="true" /> Descargar PDF
