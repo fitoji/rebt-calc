@@ -50,7 +50,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { computeLine, DiPanel, LgaPanel, LineTablesDialog, diResultElements, lgaResultElements, type ExplanationMode, type LineState, type TableKey } from '@/components/line-modules'
-import { buildDerivations, calculateProject, diDeviceColumnLabel, deviceLabelFor, mergeDerivations, syncDerivationPowers } from '../lib/project-model.mjs'
+import { buildDerivations, calculateProject, diDeviceColumnLabel, deviceLabelFor, mergeDerivations, recommendedProtectionFor, syncDerivationPowers } from '../lib/project-model.mjs'
 import { lgaNeutralSection, protectiveSection } from '../lib/conductor-sections.mjs'
 import { LGA_INSULATION, defaultLineState } from '../lib/line-state.mjs'
 import { BoeLink, BOE_ITC_BT_52, BOE_REBT, GUIA_BT_52, SourceNote } from '@/components/source-note'
@@ -554,6 +554,7 @@ export function LoadCalculator() {
       powerW: derivation.powerW,
       housingIgaA: derivation.housingIgaA,
       protectionA: derivation.protectionA,
+      recommendedProtection: recommendedProtectionFor(derivation),
       housingAreaM2: derivation.housingAreaM2,
       housingDeclaredGrade: derivation.housingDeclaredGrade,
       administrative: derivation.administrative,
@@ -849,6 +850,14 @@ export function LoadCalculator() {
   const diReportSystem = selectedDerivation?.system ?? 'single-phase'
   const diReportResult = useMemo(() => computeLine(diReportState, diReportSystem, 'di'), [diReportState, diReportSystem])
   const diReportLabel = selectedDerivation?.label ?? null
+  // El calibre recomendado de la derivación que se está editando: el IGA de su
+  // escalón de potencia en una vivienda y, en el resto, el que sugiere
+  // Ib ≤ In ≤ Iz. La DI base, sin derivación elegida, usa el de su propia línea.
+  const diRecommendedProtection = recommendedProtectionFor({
+    kind: selectedDerivation?.kind,
+    housingIgaA: selectedState.housingIgaA,
+    result: calculatedDerivations.find(derivation => derivation.id === selectedDerivation?.id)?.result ?? diResult,
+  })
 
   // El rail repite las cifras que ya existen: cada pestaña resume su propio
   // resultado, así que acá sólo se leen los que ya produjeron la previsión, el
@@ -1710,7 +1719,7 @@ export function LoadCalculator() {
                 </>
               )}
             </section>
-            <DiPanel state={selectedState} onChange={updateSelectedDerivation} onOpenTables={openLineTables} showSourceNotes={settings.showSourceNotes} installationType={installationType} explanationMode={explanationMode} system={selectedSystem} editingLabel={selectedDerivation?.label} deviceLabel={selectedDerivation == null ? 'IGA' : deviceLabelFor(selectedDerivation.kind)} powerUnit={powerUnit} powerReadOnly={selectedDerivation != null && selectedDerivation.sourceKey != null} onEditPower={() => setActiveTab('cargas')} derivationIndex={selectedDerivationIndex} derivationCount={derivations.length} onNavigateDerivation={navigateDerivation} />
+            <DiPanel state={selectedState} onChange={updateSelectedDerivation} onOpenTables={openLineTables} showSourceNotes={settings.showSourceNotes} installationType={installationType} explanationMode={explanationMode} system={selectedSystem} editingLabel={selectedDerivation?.label} deviceLabel={selectedDerivation == null ? 'IGA' : deviceLabelFor(selectedDerivation.kind)} powerUnit={powerUnit} powerReadOnly={selectedDerivation != null && selectedDerivation.sourceKey != null} onEditPower={() => setActiveTab('cargas')} derivationIndex={selectedDerivationIndex} derivationCount={derivations.length} onNavigateDerivation={navigateDerivation} recommendedProtection={diRecommendedProtection} />
           </TabsContent>
           <TabsContent value="interiores" className="tab-panel">
             <div className="flex flex-col gap-6">

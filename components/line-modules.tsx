@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Table2, TriangleAlert, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Table2, TriangleAlert, X } from 'lucide-react'
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 
 import { Button } from '@/components/ui/button'
 import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
@@ -22,7 +23,7 @@ import {
   TUBES_CONTACT_AIR,
   TUBES_CONTACT_BURIED,
 } from '@/lib/cable-tables.mjs'
-import { lineSectionWarning, sizeLine } from '@/lib/line-sizing.mjs'
+import { PROTECTION_SERIES, lineSectionWarning, sizeLine } from '@/lib/line-sizing.mjs'
 import { lineInputFromState, gammaFor, recommendedGammaFor, CONDUCTIVITY_CHOICES, insulationFor, nominalVoltageFor } from '@/lib/line-state.mjs'
 import { formatPower, powerFieldValue, storePower } from '../lib/power-units.mjs'
 import { lgaNeutralSection, protectiveSection } from '@/lib/conductor-sections.mjs'
@@ -201,6 +202,77 @@ function NumberField({ id, label, value, suffix, step = 1, onChange, tables, onO
         <span className="pointer-events-none absolute right-3 top-1.5 text-xs text-ink-faint">{suffix}</span>
       </span>
     </div>
+  )
+}
+
+/**
+ * Calibre de la derivación: la serie normalizada de automáticos con el calibre
+ * recomendado marcado y seleccionado mientras el campo guardado valga 0. Es el
+ * mismo patrón de las secciones de conductor y de la conductividad: la
+ * recomendación se conserva marcada aunque el proyecto elija otra, y elegirla
+ * vuelve a guardar 0, que sigue queriendo decir «la del cálculo». Sin
+ * recomendación el selector sólo ofrece la serie, sin romperse.
+ */
+export function ProtectionSelect({ id, ariaLabel, recommended, value, onChange }: {
+  id: string
+  /** Etiqueta accesible: el aparato y la derivación o vivienda que se edita. */
+  ariaLabel: string
+  /** Calibre que propone el cálculo; `null` cuando no hay ninguno. */
+  recommended: number | null
+  /** Calibre guardado: 0 significa «el recomendado». */
+  value: number
+  onChange: (value: number) => void
+}) {
+  const stored = Number.isFinite(value) && value > 0 ? value : 0
+  const items = [
+    ...(recommended == null
+      ? [{ value: 'none', label: 'Sin recomendación' }]
+      : [{ value: 'recommended', label: `${fmt(recommended)} A · recomendado` }]),
+    // Un calibre guardado fuera de la serie no se puede ocultar: se lee tal cual,
+    // como el valor del proyecto en los desplegables de sección y caída.
+    ...(stored > 0 && !PROTECTION_SERIES.includes(stored)
+      ? [{ value: String(stored), label: `${fmt(stored)} A · valor del proyecto` }]
+      : []),
+    ...PROTECTION_SERIES.map(rating => ({ value: String(rating), label: `${fmt(rating)} A` })),
+  ]
+  const selected = stored > 0 ? String(stored) : recommended == null ? 'none' : 'recommended'
+
+  return (
+    <Select
+      items={items}
+      value={selected}
+      onValueChange={next => onChange(next == null || next === 'recommended' || next === 'none' ? 0 : Number(next))}
+    >
+      <SelectTrigger
+        id={id}
+        aria-label={ariaLabel}
+        className="flex h-8 w-full min-w-0 items-center justify-between gap-1 rounded-control border border-line bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        <SelectValue>{(state) => <span className="block truncate">{state.label}</span>}</SelectValue>
+        <ChevronDown className="size-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
+      </SelectTrigger>
+      <SelectContent className="max-h-72 w-[var(--anchor-width)] overflow-auto rounded-control border border-line bg-paper p-1 shadow-card">
+        {items.map(item => (
+          <SelectItem
+            key={item.value}
+            value={item.value}
+            className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-xs outline-none data-[highlighted]:bg-brand-soft data-[selected]:font-semibold"
+          >
+            <span>{item.label}</span>
+            {item.value === 'recommended' ? (
+              <span className="ml-auto flex items-center gap-1 text-[10px] uppercase tracking-wide text-ink-faint">
+                <Check className="size-3" aria-hidden="true" />
+                Recomendada
+              </span>
+            ) : (
+              <SelectItemIndicator className="ml-auto">
+                <Check className="size-3.5" aria-hidden="true" />
+              </SelectItemIndicator>
+            )}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -671,7 +743,7 @@ export function LgaPanel({ state, onChange, onOpenTables, showSourceNotes = true
   )
 }
 
-export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true, installationType, explanationMode = 'calculation', system = 'single-phase', editingLabel, deviceLabel = 'IGA', powerUnit = 'W', powerReadOnly = false, onEditPower, derivationIndex = -1, derivationCount = 0, onNavigateDerivation }: {
+export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true, installationType, explanationMode = 'calculation', system = 'single-phase', editingLabel, deviceLabel = 'IGA', powerUnit = 'W', powerReadOnly = false, onEditPower, derivationIndex = -1, derivationCount = 0, onNavigateDerivation, recommendedProtection = null }: {
   state: LineState
   onChange: (patch: Partial<LineState>) => void
   onOpenTables: (tables?: TableKey[]) => void
@@ -693,6 +765,8 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
   derivationCount?: number
   /** Navegación anterior/siguiente entre derivaciones, como en Cuadros. */
   onNavigateDerivation?: (delta: -1 | 1) => void
+  /** Calibre recomendado de la derivación que se edita (0 guardado = este). */
+  recommendedProtection?: number | null
 }) {
   const result = useMemo(() => computeLine(state, system, 'di'), [state, system])
   const explanation = useMemo(() => explainLineCalculation(state, result, { system, line: 'di', powerUnit }), [state, result, system])
@@ -753,9 +827,19 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
           {powerReadOnly
             ? <PowerFromForecastField value={state.powerW} powerUnit={powerUnit} onEdit={onEditPower} />
             : <NumberField id="di-power" label="Potencia prevista (P)" value={powerFieldValue(state.powerW, powerUnit)} suffix={powerUnit} step={powerUnit === 'kW' ? '0.01' : '1'} onChange={value => onChange({ powerW: storePower(value, powerUnit) })} />}
-          {/* El calibre de la DI se lee junto a la potencia prevista: 0 deja el
-              automático que sugiere Ib ≤ In ≤ Iz. */}
-          <NumberField id="di-protection" label={`${deviceLabel} · 0 = automática`} value={state.protectionA} suffix="A" onChange={value => onChange({ protectionA: Math.max(0, value) })} />
+          {/* El calibre de la DI se elige junto a la potencia prevista: el
+              desplegable de la serie normalizada muestra el recomendado y guarda
+              0 al elegirlo, que es el valor de siempre. */}
+          <div className="block">
+            <FieldRow htmlFor="di-protection" text={deviceLabel} />
+            <ProtectionSelect
+              id="di-protection"
+              ariaLabel={editingLabel ? `${deviceLabel} · ${editingLabel}` : deviceLabel}
+              recommended={recommendedProtection ?? null}
+              value={state.protectionA}
+              onChange={value => onChange({ protectionA: value })}
+            />
+          </div>
           <NumberField id="di-cosphi" label={<>Factor de potencia (cos <span className="label-symbol">φ</span>)</>} value={state.cosPhi} suffix="cos φ" step="0.01" onChange={value => onChange({ cosPhi: value })} />
           <NumberField id="di-length" label="Longitud de la línea" value={state.lengthM} suffix="m" onChange={value => onChange({ lengthM: value })} />
           <DropField id="di-drop" role="di" value={state.maxDropPercent} recommended={limits.di} onChange={value => onChange({ maxDropPercent: value })} />

@@ -16,8 +16,12 @@ de la vivienda en Cuadros escriben el mismo valor guardado.
 S3. Cambiar el IGA en una pestaña actualiza la otra en el mismo render, sin recargar el proyecto
 ni regenerar las derivaciones.
 
-S4. `0` sigue significando IGA automático: el calibre que sugiere `Ib ≤ In ≤ Iz`. Dejar el campo
-vacío no puede romper el cálculo.
+S4. El calibre se elige con un **select de la serie normalizada** de automáticos (`PROTECTION_SERIES`,
+de 6 a 1250 A), igual que los selectores de sección de conductor: la opción **recomendada** aparece
+marcada como tal y es la que se muestra cuando el campo guardado vale 0. Elegir esa misma opción
+guarda 0; elegir otra guarda ese calibre. En una vivienda la recomendación es el IGA de su escalón
+de potencia y en el resto es el calibre que sugiere `Ib ≤ In ≤ Iz`. El campo no muestra «0 =
+automática»: muestra el valor recomendado.
 
 S5. El IGA declarado es el `In` del dimensionado: la sección cumple `Ib ≤ In ≤ Iz` y la caída se
 calcula con `In`. El motor de cálculo no cambia.
@@ -40,6 +44,7 @@ existe, el del escalón si el campo vale 0.
 | T6 | todos | inline · `components/help-doc.tsx`, suite completa | — |
 | T7 | S1 (reescrita por L7) | inline · `lib/project-model.mjs`, `components/*`, tests | — |
 | T8 | S1 (reescrita por L8) | inline · `components/load-calculator.tsx`, `components/line-modules.tsx`, tests | — |
+| T9 | S4 (reescrita por L9) | inline · `components/line-modules.tsx`, `components/interior-panel.tsx`, `components/load-calculator.tsx`, tests | — |
 
 Un solo commit, como se pidió.
 
@@ -107,3 +112,43 @@ página 9 del PDF, la card de resumen y el `deviceLabel` que recibe `DiPanel`. T
 `iga-derivation` (la tabla ya no escribe `protectionA`; lo escribe la card con
 `updateSelectedDerivation`). Verificación: focal 28/28 · `pnpm typecheck` sin errores ·
 `pnpm test` 888/888.
+
+L9 (pedido del usuario, literal): «bien el tema del iga, quiero que sea un select con los valores
+normalizados , y en vez de 0 automatico, muestre el recomendado , como hemos hecho con select
+anteriores de seccion de conductores». Reescribe S4. Se copia el patrón de
+`components/circuit-section-select.tsx` / `lib/line-conductivity` : opción recomendada marcada y
+siempre presente, el resto de la serie normalizada. 0 sigue siendo el valor guardado de
+«recomendado», así que ningún proyecto guardado cambia de resultado. Tarea: T9.
+
+L10 (evidencia de cierre de T9): el calibre es un desplegable de la serie normalizada.
+- Helper único `recommendedProtectionFor(derivation)` en `lib/project-model.mjs`: en vivienda el IGA
+de `housingIgaA`; en cualquier otra clase, `result.suggestedProtection.rating`; si la vivienda no
+tiene escalón, cae a la sugerencia del dimensionado; `null` cuando no hay ninguno de los dos.
+- `components/line-modules.tsx`: nuevo `ProtectionSelect` exportado (serie de `PROTECTION_SERIES`,
+opción `${calibre} A · recomendado` con la marca «Recomendada», un calibre guardado fuera de la
+serie como «valor del proyecto», y `Sin recomendación` cuando no hay ninguno). Valor mostrado
+`stored > 0 ? stored : recomendado`; elegir la recomendada (o «sin recomendación») guarda 0 y
+cualquier otro ítem guarda su calibre. `di-protection` deja el `NumberField` por ese selector, con
+el rótulo por clase (`deviceLabel`) y sin «0 = automática»; mismo sitio, después de la potencia
+prevista y antes de cos φ. Rótulo accesible `${deviceLabel} · ${editingLabel}`.
+- `components/interior-panel.tsx`: la celda IGA es el mismo `ProtectionSelect` (importado de
+`line-modules`, uno solo para las dos pestañas) sobre `dwelling.protectionA` con
+`dwelling.recommendedProtection`; sigue escribiendo por `onChangeIga`. `InteriorDwelling` lleva la
+recomendación y la nota `0 = automático` sale de la celda.
+- `components/load-calculator.tsx`: `diRecommendedProtection` (derivación elegida, o la DI base con
+`diResult`) y `recommendedProtection: recommendedProtectionFor(derivation)` para Cuadros.
+- `components/help-doc.tsx`: el apartado del IGA y la tabla de Cuadros describen el desplegable, la
+opción recomendada y que elegirla guarda 0; se retiró «Con 0 el calibre sale del escalón».
+- Tests: nuevo `tests/di-protection-select.test.mjs` (10 casos: helper en vivienda, fuera de
+vivienda, sin recomendación y vivienda fuera de tabla; serie normalizada; recomendada marcada y
+seleccionada con 0; guardar 0 o el calibre elegido; el selector en las dos pestañas; la guía).
+Re-pin de `device-label` (rótulo del campo), `di-card-columns` (el selector sustituye al input en el
+mismo sitio), `iga-derivation` (aria-label del selector y recomendación en Cuadros) y `help-page`
+(0 = recomendado en vez de 0 = automático).
+- Verificación: `node --test tests/di-protection-select.test.mjs` 10/10 · `pnpm typecheck` sin
+errores · `pnpm test` 898/898. RED observado antes de implementar: no existía el export
+`recommendedProtectionFor` (import roto) y fallaban las siete aserciones de selector, de las dos
+pestañas y de la guía.
+- Un proyecto guardado antes del cambio conserva `protectionA` tal cual: con 0 el desplegable
+muestra el calibre recomendado y el resultado no cambia; con un calibre declarado muestra ese
+calibre, aunque no esté en la serie («valor del proyecto»).

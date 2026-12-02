@@ -67,7 +67,7 @@ test('el calibre de la DI va inmediatamente después de la potencia prevista', (
 
   assert.match(
     di,
-    /id="di-protection" label=\{`\$\{deviceLabel\} · 0 = automática`\} value=\{state\.protectionA\} suffix="A" onChange=\{value => onChange\(\{ protectionA: Math\.max\(0, value\) \}\)\}/,
-    'el campo no cambia: mismo rótulo por clase, sufijo A y tope en 0',
+    /<ProtectionSelect\n\s*id="di-protection"\n\s*ariaLabel=\{editingLabel \? `\$\{deviceLabel\} · \$\{editingLabel\}` : deviceLabel\}\n\s*recommended=\{recommendedProtection \?\? null\}\n\s*value=\{state\.protectionA\}\n\s*onChange=\{value => onChange\(\{ protectionA: value \}\)\}/,
+    'el campo no cambia de sitio: selector de la serie sobre el mismo calibre, rótulo por clase y escritura del valor del desplegable',
   )
 })

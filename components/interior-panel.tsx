@@ -8,6 +8,7 @@ import { bindDrag, bindDragPreview, dragThreshold } from '@ui-sdk/core'
 import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
+import { ProtectionSelect } from '@/components/line-modules'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
 import { explainDwelling, resolveInteriorInputs as resolveInteriorInputsBase } from '../lib/dwelling-explanation.mjs'
 import { TableButton } from '@/components/table-button'
@@ -91,8 +92,10 @@ export type InteriorDwelling = {
   label: string
   powerW: number
   housingIgaA?: number
-  /** IGA declarado para esta derivación; el mismo valor que edita la tabla de DI (0 = automático). */
+  /** IGA declarado para esta derivación; el mismo valor que edita la tabla de DI (0 = el recomendado). */
   protectionA?: number
+  /** Calibre recomendado por su escalón de potencia; el selector lo marca y lo muestra con el campo en 0. */
+  recommendedProtection?: number | null
   housingAreaM2?: number
   /** Grado que la previsión de cargas declara para esta vivienda (ITC-BT-25 §2.3.2). */
   housingDeclaredGrade?: 'Básica' | 'Elevada'
@@ -522,7 +525,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
 
         <PanelSection title="Protección general">
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="flex items-center justify-between gap-2 font-semibold text-ink-muted">IGA<TableButton ariaLabel="Ver tabla A · escalones de potencia" onOpen={onOpenTables} /></span><Input aria-label={`IGA · ${dwelling.label}`} className="h-8 w-20" type="number" min="0" value={dwelling.protectionA || ''} onChange={event => onChangeIga(dwelling.id, Math.max(0, Number(event.target.value)))} /><span className="tabular-nums">{evaluation.igaA == null ? '—' : `${evaluation.igaA} A`}<span className="text-ink-faint"> · 0 = automático</span></span></div>
+            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="flex items-center justify-between gap-2 font-semibold text-ink-muted">IGA<TableButton ariaLabel="Ver tabla A · escalones de potencia" onOpen={onOpenTables} /></span><ProtectionSelect id={`interior-iga-${dwelling.id}`} ariaLabel={`IGA · ${dwelling.label}`} recommended={dwelling.recommendedProtection ?? null} value={dwelling.protectionA ?? 0} onChange={value => onChangeIga(dwelling.id, value)} /><span className="tabular-nums">{evaluation.igaA == null ? '—' : `${evaluation.igaA} A`}<span className="text-ink-faint"> · In del dimensionado</span></span></div>
             <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Potencia máxima admisible</span><span className="tabular-nums">{evaluation.maxPowerW == null ? '—' : formatPower(evaluation.maxPowerW, powerUnit)}</span></div>
             <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Diferenciales exigidos</span><span className="tabular-nums">mínimo {evaluation.differentials} · instalados {differentialDevices.length} · {evaluation.sensitivityMa} mA</span></div>
           </div>
