@@ -487,20 +487,26 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   return (
     <div className="flex flex-col gap-6">
       <section className="rounded-card border border-line bg-paper p-5 shadow-card">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2 font-bold"><span aria-hidden="true" className="size-2 rounded-full bg-tab-di" />Instalaciones interiores</h3>
             <p className="mt-1 text-xs text-ink-muted">Cuadro de mando y protección de la vivienda: IGA, ICP y diferenciales según la ITC-BT-25.</p>
           </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="interior-dwelling" className="text-xs font-semibold text-ink-muted">Vivienda</Label>
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Una sola fila: la navegación entre viviendas y las dos vistas comparten
+              línea. El rótulo «Vivienda» queda sólo para lectores de pantalla —la
+              opción del selector ya dice «Vivienda N»— porque apilado encima del
+              grupo empujaba los botones de vista a una tercera fila. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-3 sm:flex-nowrap">
+            <Label htmlFor="interior-dwelling" className="sr-only">Vivienda</Label>
+            <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
               <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda anterior" disabled={currentIndex <= 0} onClick={() => navigate(-1)}><ChevronLeft aria-hidden="true" /></Button>
               <Select value={dwelling.id} onValueChange={next => { if (next != null) onSelect(String(next)) }}>
-                <SelectTrigger id="interior-dwelling" className="h-9 w-full min-w-0 text-sm sm:min-w-[16rem]"><SelectValue>{(selected: string | null) => dwellings.find(entry => entry.id === selected)?.label ?? dwelling.label}</SelectValue></SelectTrigger>
+                <SelectTrigger id="interior-dwelling" className="h-9 w-full min-w-0 text-sm tabular-nums sm:w-[10rem]"><SelectValue>{(selected: string | null) => dwellings.find(entry => entry.id === selected)?.label ?? dwelling.label}</SelectValue></SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} className="w-max max-w-[22rem]"><SelectGroup>{dwellings.map(entry => <SelectItem key={entry.id} value={entry.id}>{entry.label}</SelectItem>)}</SelectGroup></SelectContent>
               </Select>
               <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda siguiente" disabled={currentIndex >= dwellings.length - 1} onClick={() => navigate(1)}><ChevronRight aria-hidden="true" /></Button>
+            </div>
+            <div className="flex items-center gap-2">
               {onViewElec3 && <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label={`Ver ELEC-3 de ${dwelling.label}`} onClick={() => onViewElec3(dwelling.id)}><FileText data-icon="inline-start" aria-hidden="true" /> Ver ELEC-3</Button>}
               <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label="Ver el esquema ELEC-2 de la vivienda" onClick={() => onViewElec2?.(dwelling.id)} disabled={!onViewElec2}><DraftingCompass data-icon="inline-start" aria-hidden="true" /> Ver ELEC-2</Button>
             </div>
