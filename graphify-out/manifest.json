@@ -109,9 +109,9 @@
     "semantic_hash": ""
   },
   "components/help-doc.tsx": {
-    "mtime": 1796285893.3453712,
-    "seen": 1796288556.5831711,
-    "ast_hash": "ed47df202c18b5c0cb338539174596f3",
+    "mtime": 1796328462.8133292,
+    "seen": 1796330122.849416,
+    "ast_hash": "ae0eb071b3ac6d1d47bf9e5e78e18bd8",
     "semantic_hash": ""
   },
   "components/interior-administrative-card.tsx": {
@@ -127,9 +127,9 @@
     "semantic_hash": ""
   },
   "components/interior-panel.tsx": {
-    "mtime": 1796285893.3456357,
-    "seen": 1796288556.583174,
-    "ast_hash": "08d29b72f9069c0f7c9587936a5f4f79",
+    "mtime": 1796328462.8135521,
+    "seen": 1796330122.849418,
+    "ast_hash": "448b7f2bbf175e0a62469976618de3e0",
     "semantic_hash": ""
   },
   "components/line-drop-select.tsx": {
@@ -151,9 +151,9 @@
     "semantic_hash": "eb1b90de6c214a651c34e2d68caba7e8"
   },
   "components/load-calculator.tsx": {
-    "mtime": 1796247417.1251354,
-    "seen": 1796288556.583178,
-    "ast_hash": "3ffdc854faa587d15af5e6b37a0a0cbc",
+    "mtime": 1796328462.8138523,
+    "seen": 1796330122.8494232,
+    "ast_hash": "fb7580fd349a4ad8feb238f263ca1f03",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -557,15 +557,15 @@
     "semantic_hash": "79a904edf499b2e5306509c55c0d1440"
   },
   "lib/calculation-explanations.mjs": {
-    "mtime": 1796168261.4884217,
-    "seen": 1796168324.8069289,
-    "ast_hash": "2114fb61b3754d4ffc25ee425c4550c9",
+    "mtime": 1796329162.698918,
+    "seen": 1796330122.84947,
+    "ast_hash": "1c52169e8bd2b777e90a50b865a80596",
     "semantic_hash": ""
   },
   "lib/calculator-storage.mjs": {
-    "mtime": 1796247417.1254354,
-    "seen": 1796288556.5832262,
-    "ast_hash": "71db98938b19ed876c25f7c393c30c93",
+    "mtime": 1796328462.8140278,
+    "seen": 1796330122.849471,
+    "ast_hash": "9cf4268c97641b431575db0389ac483e",
     "semantic_hash": ""
   },
   "lib/conductor-sections.mjs": {
@@ -665,9 +665,9 @@
     "semantic_hash": ""
   },
   "lib/housing-points.mjs": {
-    "mtime": 1796285893.3458138,
-    "seen": 1796288556.58324,
-    "ast_hash": "4a291c538ea57f7023655b6aa3320db5",
+    "mtime": 1796328462.8141813,
+    "seen": 1796330122.849484,
+    "ast_hash": "c69982ce577cdaf9684d402b7d4eefb3",
     "semantic_hash": ""
   },
   "lib/housing-supply.mjs": {
@@ -1943,15 +1943,21 @@
     "semantic_hash": ""
   },
   "tests/housing-points-declared.test.mjs": {
-    "mtime": 1796285893.3461502,
-    "seen": 1796288556.583296,
-    "ast_hash": "e3a064976db1d355edb6b1a876e6ad19",
+    "mtime": 1796328462.8146224,
+    "seen": 1796330122.84954,
+    "ast_hash": "1646e121c79ee887144001718a39daa4",
     "semantic_hash": ""
   },
   "odd/tasks/puntos-por-estancia.md": {
-    "mtime": 1796285893.345975,
-    "seen": 1796288556.583366,
-    "ast_hash": "70c83657b84db0f651f3437a67687a73",
+    "mtime": 1796328462.814469,
+    "seen": 1796330122.84961,
+    "ast_hash": "d2e3123f633ce8fc31d8d8334aaf0574",
+    "semantic_hash": ""
+  },
+  "tests/housing-room-names.test.mjs": {
+    "mtime": 1796329162.6990442,
+    "seen": 1796330122.8495429,
+    "ast_hash": "25ae79392eb374b07de9e5dead281f0c",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {
