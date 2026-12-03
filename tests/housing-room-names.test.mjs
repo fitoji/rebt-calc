@@ -9,7 +9,9 @@ import {
   declaredPointsWarningsByRoom,
   roomLabels,
   roomName,
+  totalPoints,
 } from '../lib/housing-points.mjs'
+import { explainHousingPoints } from '../lib/calculation-explanations.mjs'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -219,4 +221,14 @@ test('la ayuda menciona el nombre opcional y la numeración automática (S10)', 
   assert.match(help, /dentro de la celda de tipo/, 'la ayuda dice dónde se escribe el nombre, sin columna nueva')
   assert.match(help, /la app las numera sola \(«Baño 1», «Baño 2»\)/, 'la ayuda explica la numeración automática')
   assert.match(help, /el nombre manda sobre la numeración/, 'la ayuda dice que el nombre manda')
+})
+
+// El desarrollo del cálculo es otro consumidor de la etiqueta: si nombra por tipo,
+// el mismo documento llama distinto a la misma estancia (S10).
+test('el desarrollo del cálculo nombra las estancias como la pantalla', () => {
+  const rooms = [{ id: 'a', ...bano }, { id: 'b', ...bano }, { id: 'c', ...dormitorio, nombre: 'Dormitorio principal' }]
+  const steps = explainHousingPoints(rooms, totalPoints(rooms)).steps
+  const considered = steps.find(step => step.id === 'rooms')
+
+  assert.deepEqual(considered.rows.map(row => row.label), ['Baño 1', 'Baño 2', 'Dormitorio principal'])
 })
