@@ -34,6 +34,12 @@ de circuitos deja de ser un input y pasa a ser una **etiqueta** que muestra la s
 de ese circuito se conserva guardado pero no se aplica ni se muestra mientras haya declaraciones: si la
 última declaración por estancia de ese circuito desaparece, vuelve el input con el valor que tenía.
 
+S9. El aviso de una estancia con puntos declarados por debajo del mínimo de la tabla 2 se muestra en
+**los dos lugares**: en la fila del circuito afectado, como hoy, y en la card de estancias, junto a la
+estancia que lo provoca. Es el mismo aviso, con el mismo texto y la misma causa, no una versión
+resumida. La estancia responsable queda identificada en su propia fila, y el campo que incumple se
+marca como inválido para lectores de pantalla.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -98,3 +104,20 @@ seguirían imprimiendo 0: divergencia silenciosa entre pantalla y documento.
 L8 (decisión técnica sobre S8): el override guardado **no se borra** al empezar a declarar por
 estancia. Se ignora mientras haya declaraciones, así que volver atrás no pierde nada y no hay estado
 oculto que el usuario no pueda recuperar.
+
+L9 (pedido del usuario, literal): «me gustaria que las alertas que aparecen en circuitos de vivienda
+cuando una estancia no cumple los minimos de puntos tambien esa alarma aparezca en el card de
+estancias, doble alerta, ya que es muy importante». Agrega S9.
+
+L10 (decisión técnica): las dos alertas salen de una sola función —el aviso ya nombra la estancia, el
+circuito y el mínimo—, así que la card de estancias no resume ni reinterpreta: agrupa los mismos
+avisos por estancia. El texto no se duplica a mano para que no puedan divergir.
+
+L11 (cierre, S9): la vista por estancia es `declaredPointsWarningsByRoom(rooms, flags, grade)`; devuelve
+una entrada por estancia que incumple —`{ index, room, label, circuits, warnings }`— armada llamando a
+`declaredPointsWarnings` con esa estancia, así que lleva los mismos objetos (y el mismo `message`) que
+la fila del circuito, y `circuits` dice qué campos marcar. La card de estancias lista esos avisos bajo
+la tabla con `TriangleAlert` + `text-danger`, y el input culpable lleva `aria-invalid` y
+`aria-describedby` a un `sr-only` con el mismo aviso. La fila del circuito no se movió. RED/GREEN en
+`tests/housing-points-declared.test.mjs` (4 casos nuevos, 29 en el archivo); `pnpm typecheck` limpio y
+`pnpm test` 951/951.
