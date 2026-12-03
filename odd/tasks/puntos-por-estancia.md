@@ -40,6 +40,12 @@ estancia que lo provoca. Es el mismo aviso, con el mismo texto y la misma causa,
 resumida. La estancia responsable queda identificada en su propia fila, y el campo que incumple se
 marca como inválido para lectores de pantalla.
 
+S10. Cada estancia puede llevar un **nombre** opcional («Baño en suite»). Cuando no lo lleva y hay más
+de una estancia del mismo tipo, la etiqueta las numera sola: «Baño 1», «Baño 2». El nombre manda sobre
+la numeración. Esa etiqueta es la que usan el aviso de puntos, la tabla de estancias y el informe de
+estancias, así que dos estancias del mismo tipo dejan de producir avisos idénticos. El nombre no suma
+una columna: se edita dentro de la celda de tipo y se muestra debajo del selector.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -49,6 +55,7 @@ marca como inválido para lectores de pantalla.
 | T3 | S6 | inline · `lib/calculator-storage.mjs` | — |
 | T4 | S1, S4 | inline · `components/interior-panel.tsx` | — |
 | T5 | S7 | inline · suite completa y ayuda | — |
+| T6 | S10 | inline · tests primero (RED) | — |
 
 ## Log
 
@@ -121,3 +128,27 @@ la tabla con `TriangleAlert` + `text-danger`, y el input culpable lleva `aria-in
 `aria-describedby` a un `sr-only` con el mismo aviso. La fila del circuito no se movió. RED/GREEN en
 `tests/housing-points-declared.test.mjs` (4 casos nuevos, 29 en el archivo); `pnpm typecheck` limpio y
 `pnpm test` 951/951.
+
+L12 (pedido del usuario, literal): «podriamos agregar un campo en estancias que se llame , extra, obs, o
+algo asi donde pueda poner un nombre distinto como baño 2, baño en suite ,para resolver el problema que
+tenemos del punto 1». Decisión: «Nombre + auto-numeración». No se llama `extra` ni `obs`: el campo es
+identidad del local, no una observación, y la numeración automática resuelve la ambigüedad sin que el
+usuario tenga que escribir nada.
+
+L13 (fuera de alcance, con plan): los ids posicionales de las derivaciones se resuelven dando id estable
+a cada fila de previsión y migrando una sola vez al cargar. Es una reescritura de datos guardados
+(riesgo alto) y va como slice propia, no dentro de esta feature.
+
+L14 (cierre, S10): `lib/housing-points.mjs` es la única fuente de cómo se nombra una estancia, con
+`roomName(room)` y `roomLabels(rooms)`. La regla es: con `nombre` —recortado, hasta
+`ROOM_NAME_MAX_LENGTH` = 40 caracteres, blanco = ausente— la estancia se llama así; sin nombre se usa la
+etiqueta de su tipo y, si hay más de una estancia de ese tipo, se añade la posición que ocupa dentro del
+grupo. La posición se cuenta sobre el grupo completo, nombradas incluidas, así que poner un nombre no
+renumera a las demás («Baño 2» sigue siendo «Baño 2»), y un grupo mixto queda determinista: las
+nombradas con su nombre y las demás con el tipo y su posición. `declaredPointsWarnings` y
+`declaredPointsWarningsByRoom` comparten el aviso por estancia con la etiqueta ya resuelta sobre la
+lista completa, el informe de estancias (`housingRoomReportRows`) imprime esa misma etiqueta y la card
+muestra el nombre en un campo dentro de la celda de tipo, bajo el selector, con la etiqueta resultante
+debajo y sin columna nueva. `isInteriorRoom` valida `nombre` sin invalidar una estancia guardada sin
+él. RED/GREEN en `tests/housing-room-names.test.mjs` (10 casos); `pnpm typecheck` limpio y `pnpm test`
+961/961.

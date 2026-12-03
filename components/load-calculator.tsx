@@ -27,7 +27,7 @@ import { CIRCUIT_USE_LABELS, evaluateBoard, sizeInteriorCircuit } from '../lib/i
 import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split } from '../lib/housing-circuits.mjs'
 import { igaForDerivation } from '../lib/housing-supply.mjs'
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
-import { POINT_CIRCUITS, ROOM_LABELS, applyPointOverrides, totalPoints } from '../lib/housing-points.mjs'
+import { POINT_CIRCUITS, applyPointOverrides, roomLabels, totalPoints } from '../lib/housing-points.mjs'
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.mjs'
 import { explainDwelling } from '../lib/dwelling-explanation.mjs'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
@@ -247,7 +247,6 @@ const housingPowerItems = (level: HousingRow['level'], current: number, unit: 'W
   return steps.includes(current) ? items : [...items, { value: String(current), label: formatPower(current, unit) }]
 }
 const NORM_BY_TAB: Record<'resumen' | 'cargas' | 'lga' | 'di' | 'interiores' | 'esquema' | 'administrativos', string> = { resumen: 'ITC-BT-10 / 14 / 15', cargas: 'ITC-BT-10', lga: 'ITC-BT-14', di: 'ITC-BT-15', interiores: 'ITC-BT-25 / 19', esquema: 'ITC-BT-14 / 15 / 25', administrativos: 'ITC-BT-03' }
-const roomLabel = (type: string) => ROOM_LABELS[type as keyof typeof ROOM_LABELS] ?? type
 const INSTALLATION_LABELS: Record<string, string> = {
   centralized: 'Contadores totalmente centralizados',
   partial: 'Contadores en más de un lugar',
@@ -935,9 +934,13 @@ export function LoadCalculator() {
 
   const housingRoomReportRows = () => interiorDwellings.flatMap(dwelling => {
     const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-    return (interior.rooms ?? []).map(room => [
+    // La estancia se imprime con la misma etiqueta que la card de estancias (S10):
+    // nombre si lo lleva y, sin nombre, el tipo numerado cuando comparte tipo.
+    const rooms = interior.rooms ?? []
+    const labels = roomLabels(rooms)
+    return rooms.map((room, index) => [
       dwelling.label,
-      roomLabel(room.type),
+      labels[index],
       `${fmt(room.area, 1)} m²`,
       `${fmt(room.length, 1)} m`,
     ])
