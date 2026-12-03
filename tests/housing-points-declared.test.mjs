@@ -10,6 +10,7 @@ import {
   applyPointOverrides,
   declarableCircuits,
   declaredPointsWarnings,
+  declaredPointsWarningsByRoom,
   declaredRoomPoints,
   roomEffectivePoints,
   roomPointBreakdown,
@@ -490,4 +491,73 @@ test('la ayuda explica C6 y C7 en elevada y la columna Puntos como etiqueta (S1,
   assert.match(help, /en básica esos dos campos no se ofrecen/, 'y que en básica no se ofrecen')
   assert.match(help, /deja de ser un campo editable y pasa a ser una etiqueta con la suma/, 'la ayuda dice que Puntos se vuelve una etiqueta')
   assert.match(help, /el número escrito a mano se conserva guardado y vuelve si desaparece la última declaración/, 'y que el número guardado vuelve al quitar la última declaración')
+})
+
+test('la card de estancias agrupa por estancia los mismos avisos de la fila del circuito (S9, L10)', () => {
+  const input = [
+    { type: 'cocina', area: 8, length: 0, C1: 0, C2: 1 },
+    { type: 'salon', area: 24, length: 0 },
+    { type: 'bano', area: 4, length: 0, C5: 0 },
+  ]
+  const circuitWarnings = declaredPointsWarnings(input)
+  const byRoom = declaredPointsWarningsByRoom(input)
+
+  assert.equal(circuitWarnings.length, 3, 'dos estancias declaran por debajo del mínimo, una de ellas en dos circuitos')
+  assert.deepEqual(byRoom.flatMap(group => group.warnings), circuitWarnings, 'la vista por estancia lleva los mismos avisos, no una copia reescrita')
+  assert.deepEqual(byRoom.map(group => group.index), [0, 2], 'cada aviso queda junto a la estancia que lo provoca')
+  assert.deepEqual(byRoom.map(group => group.circuits), [['C1', 'C2'], ['C5']], 'la estancia dice qué campos incumplen')
+  assert.equal(byRoom[0].label, 'Cocina', 'la entrada nombra la estancia')
+  assert.equal(byRoom[0].warnings[1].message, 'Cocina declara 1 punto de C2 y la tabla 2 exige un mínimo de 2.', 'el texto es el de la función compartida, con la estancia nombrada')
+  assert.equal(byRoom[1].warnings[0].message, 'Baño declara 0 puntos de C5 y la tabla 2 exige un mínimo de 1.')
+
+  assert.deepEqual(declaredPointsWarningsByRoom(rooms), [], 'una vivienda que cumple no lista nada')
+  assert.deepEqual(declaredPointsWarningsByRoom([{ type: 'cocina', area: 8, length: 0, C1: 1, C2: 2, C3: 1 }]), [], 'igual al mínimo no lista nada')
+  assert.deepEqual(declaredPointsWarningsByRoom([{ type: 'salon', area: 20, length: 0, C3: 0 }]), [], 'un circuito que la estancia no ofrece no lista nada')
+  assert.deepEqual(declaredPointsWarningsByRoom([{ type: 'salon', area: 20, length: 0, C6: 3, C7: 0 }], {}, 'elevated'), [], 'C6 y C7 no tienen mínimo que incumplir')
+})
+
+test('la lista de la card y la fila del circuito muestran el mismo aviso, de una sola fuente (S9)', () => {
+  const panel = read('components/interior-panel.tsx')
+  const points = read('lib/housing-points.mjs')
+  const help = read('components/help-doc.tsx')
+
+  assert.match(panel, /import \{[^}]*declaredPointsWarningsByRoom[^}]*\} from '\.\.\/lib\/housing-points\.mjs'/, 'la card importa la vista por estancia del módulo compartido')
+  assert.match(panel, /const roomWarnings = declaredPointsWarningsByRoom\(rooms, pointFlags, grade\)/, 'la card de estancias arma su lista con la misma regla que la fila del circuito')
+  assert.match(panel, /const declaredWarnings = declaredPointsWarnings\(rooms, pointFlags, grade\)/, 'la fila del circuito sigue leyendo la misma función')
+  assert.equal((panel.match(/declara \$\{/g) ?? []).length, 0, 'la card no reescribe el texto del aviso')
+  assert.equal((points.match(/declara \$\{declared\}/g) ?? []).length, 1, 'el texto se escribe una sola vez, en el módulo compartido')
+
+  assert.match(panel, /\{roomWarnings\.map\(group => group\.warnings\.map\(warning => \(/, 'la card lista los avisos agrupados por estancia')
+  const listStart = panel.indexOf('aria-label="Avisos de puntos declarados')
+  const roomAlertList = panel.slice(listStart, panel.indexOf('</ul>', listStart))
+  assert.ok(listStart > 0, 'la card de estancias tiene su lista de avisos')
+  assert.match(roomAlertList, /role="alert" className="flex items-start gap-1 text-\[11px\] leading-4 text-danger"/, 'la entrada usa el mismo color de peligro que la fila del circuito')
+  assert.match(roomAlertList, /<TriangleAlert className="mt-0\.5 size-3 shrink-0" aria-hidden="true" \/>/, 'y el mismo icono de aviso')
+  assert.ok(roomAlertList.includes('{warning.message}'), 'y el mismo texto, sin reescribirlo')
+  assert.equal((panel.match(/[^=]\{warning\.message\}/g) ?? []).length, 3, 'el aviso se imprime en la fila del circuito, en la lista de la card y en la descripción del campo')
+  assert.equal((panel.match(/TriangleAlert className="mt-0\.5 size-3 shrink-0"/g) ?? []).length >= 2, true, 'los dos lugares comparten el tratamiento de severidad')
+
+  assert.match(help, /ese mismo aviso[\s\S]{0,80}aparece en los dos sitios/, 'la ayuda dice que el aviso está en los dos sitios')
+  assert.match(help, /en el card de estancias, junto a la estancia que lo provoca/, 'la ayuda nombra la card de estancias')
+  assert.match(help, /y en la fila de ese circuito/, 'la ayuda nombra la fila del circuito')
+})
+
+test('el campo que declara por debajo del mínimo se marca inválido y se describe (S9)', () => {
+  const panel = read('components/interior-panel.tsx')
+
+  assert.match(panel, /const descriptionId = warning == null \? undefined : `estancia-puntos-aviso-\$\{roomIndex\}-\$\{circuit\}`/, 'la descripción se ata a la estancia y al campo concretos')
+  assert.match(panel, /aria-invalid=\{warning == null \? undefined : true\}/, 'sólo el campo que incumple queda inválido')
+  assert.match(panel, /aria-describedby=\{descriptionId\}/, 'el campo inválido apunta a su descripción')
+  assert.match(panel, /\{warning != null && <span id=\{descriptionId\} className="sr-only">\{warning\.message\}<\/span>\}/, 'la descripción accesible es el mismo aviso compartido')
+  assert.match(panel, /<RoomPointField room=\{room\} circuit="C1" grade=\{grade\} roomIndex=\{index\} warning=\{fieldWarning\('C1'\)\}/, 'cada campo recibe el aviso de su propio circuito')
+
+  assert.deepEqual(declaredPointsWarningsByRoom([{ type: 'salon', area: 24, length: 0, C1: 4, C2: 6 }]), [], 'una estancia que cumple no marca ningún campo')
+  assert.deepEqual(declaredPointsWarningsByRoom([{ type: 'cocina', area: 8, length: 0, C2: 1 }]).map(group => group.circuits), [['C2']], 'sólo el campo de C2 queda marcado')
+})
+
+test('la fila del circuito sigue avisando como antes (S9, PRESERVE)', () => {
+  const panel = read('components/interior-panel.tsx')
+
+  assert.match(panel, /const circuitPointWarnings = declaredWarnings\.filter\(warning => warning\.circuit === circuit\.id\)/, 'la fila del circuito no se movió')
+  assert.match(panel, /\{circuitPointWarnings\.map\(warning => \(\s*<p key=\{warning\.message\} role="alert" className="mt-1 flex items-center gap-1 text-\[11px\] leading-4 text-danger">\s*<TriangleAlert className="mt-0\.5 size-3 shrink-0" aria-hidden="true" \/>\s*\{warning\.message\}/, 'el aviso de la fila del circuito conserva su marca y su texto')
 })

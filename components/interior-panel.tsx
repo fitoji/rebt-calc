@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.mjs'
 import { C4_PAIRS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
-import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, totalPoints } from '../lib/housing-points.mjs'
+import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, totalPoints } from '../lib/housing-points.mjs'
 import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.mjs'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.mjs'
@@ -210,6 +210,9 @@ function roomLabel(type: string) {
   return ROOM_LABELS[type as keyof typeof ROOM_LABELS] ?? type
 }
 
+/** Un aviso de S9, tal como lo emite el módulo compartido. */
+type RoomPointWarning = { room: string; label: string; circuit: string; minimum: number; declared: number; message: string }
+
 /**
  * Puntos declarados de una estancia, uno por circuito (S1).
  *
@@ -218,16 +221,26 @@ function roomLabel(type: string) {
  * con electrificación elevada. Cada campo nombra su circuito y su estancia para
  * que un lector de pantalla sepa de qué fila es. El campo vacío no declara nada:
  * la estancia vuelve a contar su mínimo de tabla 2.
+ *
+ * El campo que declara por debajo del mínimo de la tabla 2 se marca como inválido
+ * y se describe con el mismo aviso que la card lista bajo la tabla (S9): el texto
+ * sigue saliendo del módulo compartido, aquí sólo se ata al campo.
  */
-function RoomPointField({ room, circuit, grade, onPatch }: { room: InteriorRoomRow; circuit: DeclaredCircuit; grade: 'basic' | 'elevated'; onPatch: (id: string, circuit: DeclaredCircuit, raw: string) => void }) {
+function RoomPointField({ room, circuit, grade, roomIndex, warning, onPatch }: { room: InteriorRoomRow; circuit: DeclaredCircuit; grade: 'basic' | 'elevated'; roomIndex: number; warning?: RoomPointWarning; onPatch: (id: string, circuit: DeclaredCircuit, raw: string) => void }) {
   if (!declarableCircuits(room.type, grade).includes(circuit)) return <span aria-hidden="true" className="text-ink-faint">—</span>
+  const descriptionId = warning == null ? undefined : `estancia-puntos-aviso-${roomIndex}-${circuit}`
   return (
-    <Input
-      aria-label={`${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${roomLabel(room.type)}`}
-      type="number" min="0" step="1" value={room[circuit] ?? ''}
-      onChange={event => onPatch(room.id, circuit, event.target.value)}
-      className="w-14"
-    />
+    <>
+      <Input
+        aria-label={`${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${roomLabel(room.type)}`}
+        aria-invalid={warning == null ? undefined : true}
+        aria-describedby={descriptionId}
+        type="number" min="0" step="1" value={room[circuit] ?? ''}
+        onChange={event => onPatch(room.id, circuit, event.target.value)}
+        className="w-14"
+      />
+      {warning != null && <span id={descriptionId} className="sr-only">{warning.message}</span>}
+    </>
   )
 }
 
@@ -452,6 +465,9 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   // Un declarado por debajo del mínimo de la tabla 2 no resta puntos: avisa, con
   // el mismo tratamiento que el aviso de sección del conductor (S3).
   const declaredWarnings = declaredPointsWarnings(rooms, pointFlags, grade)
+  // El mismo aviso, agrupado por la estancia que lo provoca: la card de estancias
+  // lo lista y marca el campo culpable sin reescribir una palabra del texto (S9).
+  const roomWarnings = declaredPointsWarningsByRoom(rooms, pointFlags, grade)
   // Los circuitos que las estancias alimentan pierden su input y muestran la suma;
   // el override guardado no se borra, queda debajo y vuelve si la última
   // declaración desaparece (S8, L8).
@@ -1006,7 +1022,12 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rooms.map(room => (
+                    {rooms.map((room, index) => {
+                      // El aviso de esta fila sale de la vista por estancia: el campo y la
+                      // lista de abajo leen el mismo objeto, así que no pueden divergir (S9).
+                      const rowWarnings = roomWarnings.find(entry => entry.index === index)?.warnings ?? []
+                      const fieldWarning = (circuit: DeclaredCircuit) => rowWarnings.find(warning => warning.circuit === circuit)
+                      return (
                       <TableRow key={room.id} className="border-b border-line-soft">
                         <TableCell className="py-2 pr-2">
                           <Select value={room.type} onValueChange={next => { if (next != null) patchRoom(room.id, { type: String(next) }) }}>
@@ -1016,19 +1037,34 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                         </TableCell>
                         <TableCell className="py-2 pr-2"><Input aria-label={`Superficie · ${roomLabel(room.type)}`} type="number" min="0" step="0.1" value={room.area || ''} onChange={event => patchRoom(room.id, { area: Math.max(0, Number(event.target.value)) })} className="w-24" /></TableCell>
                         <TableCell className="py-2 pr-2"><Input aria-label={`Longitud · ${roomLabel(room.type)}`} type="number" min="0" step="0.1" value={room.length || ''} onChange={event => patchRoom(room.id, { length: Math.max(0, Number(event.target.value)) })} className="w-20" /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" grade={grade} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" grade={grade} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" grade={grade} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" grade={grade} onPatch={patchRoomPoints} /></TableCell>
-                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C6" grade={grade} onPatch={patchRoomPoints} /></TableCell>}
-                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C7" grade={grade} onPatch={patchRoomPoints} /></TableCell>}
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" grade={grade} roomIndex={index} warning={fieldWarning('C1')} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" grade={grade} roomIndex={index} warning={fieldWarning('C2')} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" grade={grade} roomIndex={index} warning={fieldWarning('C3')} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" grade={grade} roomIndex={index} warning={fieldWarning('C5')} onPatch={patchRoomPoints} /></TableCell>
+                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C6" grade={grade} roomIndex={index} warning={fieldWarning('C6')} onPatch={patchRoomPoints} /></TableCell>}
+                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C7" grade={grade} roomIndex={index} warning={fieldWarning('C7')} onPatch={patchRoomPoints} /></TableCell>}
                         <TableCell className="py-2"><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar ${roomLabel(room.type)}`} onClick={() => setRooms(rooms.filter(entry => entry.id !== room.id))}><Trash2 /></Button></TableCell>
                       </TableRow>
-                    ))}
+                      )
+                    })}
                   </TableBody>
                 </Table>
               </div>
             )}
+
+          {/* El aviso de S9 también vive aquí: mismo texto, mismo icono y mismo color que
+              la fila del circuito, una entrada por estancia que declara por debajo del
+              mínimo de la tabla 2. */}
+          {roomWarnings.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-1" aria-label="Avisos de puntos declarados por debajo del mínimo de la tabla 2">
+              {roomWarnings.map(group => group.warnings.map(warning => (
+                <li key={`${group.index}-${warning.circuit}`} role="alert" className="flex items-start gap-1 text-[11px] leading-4 text-danger">
+                  <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+                  {warning.message}
+                </li>
+              )))}
+            </ul>
+          )}
 
         </div>
 
