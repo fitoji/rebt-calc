@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.mjs'
 import { C4_PAIRS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
-import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, totalPoints } from '../lib/housing-points.mjs'
+import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, roomLabels, totalPoints } from '../lib/housing-points.mjs'
 import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.mjs'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.mjs'
@@ -106,7 +106,7 @@ export type InteriorDwelling = {
     circuits: number
     hasSurge: boolean
     lengths?: Record<string, number>
-    rooms?: Array<{ id?: string; type: string; area: number; length: number; C1?: number; C2?: number; C3?: number; C5?: number; C6?: number; C7?: number }>
+    rooms?: Array<{ id?: string; type: string; area: number; length: number; nombre?: string; C1?: number; C2?: number; C3?: number; C5?: number; C6?: number; C7?: number }>
     hasHeating?: boolean
     hasCooling?: boolean
     hasDryer?: boolean
@@ -162,9 +162,10 @@ export type DeclaredCircuit = 'C1' | 'C2' | 'C3' | 'C5' | 'C6' | 'C7'
 /**
  * Una estancia de la vivienda. Los seis campos de puntos son opcionales: una
  * estancia guardada sin ellos sigue siendo válida y cuenta sólo su mínimo (S6).
- * C6 y C7 sólo se ofrecen con electrificación elevada (S1).
+ * C6 y C7 sólo se ofrecen con electrificación elevada (S1). El nombre es
+ * opcional y tampoco suma una columna: se edita dentro de la celda de tipo (S10).
  */
-export type InteriorRoomRow = { id: string; type: string; area: number; length: number; C1?: number; C2?: number; C3?: number; C5?: number; C6?: number; C7?: number }
+export type InteriorRoomRow = { id: string; type: string; area: number; length: number; nombre?: string; C1?: number; C2?: number; C3?: number; C5?: number; C6?: number; C7?: number }
 
 export type InteriorInputsState = {
   contractedPowerW: number
@@ -218,21 +219,22 @@ type RoomPointWarning = { room: string; label: string; circuit: string; minimum:
  *
  * El campo sólo se dibuja en los circuitos que la estancia ofrece en el grado de
  * su vivienda: C3 en la cocina y C5 en el baño, nunca en el resto, y C6 y C7 sólo
- * con electrificación elevada. Cada campo nombra su circuito y su estancia para
- * que un lector de pantalla sepa de qué fila es. El campo vacío no declara nada:
- * la estancia vuelve a contar su mínimo de tabla 2.
+ * con electrificación elevada. Cada campo se anuncia con su circuito y con la
+ * etiqueta de su estancia —la que comparte con la tabla y con los avisos (S10)—,
+ * así que dos estancias del mismo tipo no se confunden. El campo vacío no declara
+ * nada: la estancia vuelve a contar su mínimo de tabla 2.
  *
  * El campo que declara por debajo del mínimo de la tabla 2 se marca como inválido
  * y se describe con el mismo aviso que la card lista bajo la tabla (S9): el texto
  * sigue saliendo del módulo compartido, aquí sólo se ata al campo.
  */
-function RoomPointField({ room, circuit, grade, roomIndex, warning, onPatch }: { room: InteriorRoomRow; circuit: DeclaredCircuit; grade: 'basic' | 'elevated'; roomIndex: number; warning?: RoomPointWarning; onPatch: (id: string, circuit: DeclaredCircuit, raw: string) => void }) {
+function RoomPointField({ room, circuit, grade, roomIndex, warning, label, onPatch }: { room: InteriorRoomRow; circuit: DeclaredCircuit; grade: 'basic' | 'elevated'; roomIndex: number; warning?: RoomPointWarning; label: string; onPatch: (id: string, circuit: DeclaredCircuit, raw: string) => void }) {
   if (!declarableCircuits(room.type, grade).includes(circuit)) return <span aria-hidden="true" className="text-ink-faint">—</span>
   const descriptionId = warning == null ? undefined : `estancia-puntos-aviso-${roomIndex}-${circuit}`
   return (
     <>
       <Input
-        aria-label={`${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${roomLabel(room.type)}`}
+        aria-label={`${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${label}`}
         aria-invalid={warning == null ? undefined : true}
         aria-describedby={descriptionId}
         type="number" min="0" step="1" value={room[circuit] ?? ''}
@@ -468,6 +470,10 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   // El mismo aviso, agrupado por la estancia que lo provoca: la card de estancias
   // lo lista y marca el campo culpable sin reescribir una palabra del texto (S9).
   const roomWarnings = declaredPointsWarningsByRoom(rooms, pointFlags, grade)
+  // Una sola regla nombra las estancias (S10): la tabla, los campos de puntos y los
+  // avisos leen esta misma lista, así que dos estancias del mismo tipo no pueden
+  // aparecer con el mismo nombre.
+  const labels = roomLabels(rooms)
   // Los circuitos que las estancias alimentan pierden su input y muestran la suma;
   // el override guardado no se borra, queda debajo y vuelve si la última
   // declaración desaparece (S8, L8).
@@ -529,7 +535,15 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   }
   const setRooms = (next: InteriorRoomRow[]) => onChange(dwelling.id, { rooms: next })
   const addRoom = () => setRooms([...rooms, { id: `room-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, type: 'dormitorio', area: 0, length: 0 }])
-  const patchRoom = (id: string, values: Partial<{ type: string; area: number; length: number }>) => setRooms(rooms.map(room => room.id === id ? { ...room, ...values } : room))
+  const patchRoom = (id: string, values: Partial<{ type: string; area: number; length: number; nombre: string }>) => setRooms(rooms.map(room => {
+    if (room.id !== id) return room
+    const next: InteriorRoomRow = { ...room, ...values }
+    // Un nombre en blanco no se guarda: la estancia vuelve a ser una sin nombre y su
+    // grupo se numera como antes (S10). Se guarda tal cual se escribe para no romper
+    // los espacios al tipear; el recorte ocurre al leerlo, en `roomName`.
+    if ('nombre' in values && (next.nombre ?? '').trim() === '') delete next.nombre
+    return next
+  }))
   // Lo declarado se guarda por estancia y por circuito; vaciar el campo devuelve
   // la estancia a su mínimo en vez de declarar cero.
   const patchRoomPoints = (id: string, circuit: DeclaredCircuit, raw: string) => setRooms(rooms.map(room => {
@@ -1027,23 +1041,33 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                       // lista de abajo leen el mismo objeto, así que no pueden divergir (S9).
                       const rowWarnings = roomWarnings.find(entry => entry.index === index)?.warnings ?? []
                       const fieldWarning = (circuit: DeclaredCircuit) => rowWarnings.find(warning => warning.circuit === circuit)
+                      // La etiqueta de la fila: la comparten el selector, el nombre, los
+                      // campos y los avisos, así que la fila se identifica igual en todos (S10).
+                      const label = labels[index] ?? roomLabel(room.type)
                       return (
                       <TableRow key={room.id} className="border-b border-line-soft">
                         <TableCell className="py-2 pr-2">
-                          <Select value={room.type} onValueChange={next => { if (next != null) patchRoom(room.id, { type: String(next) }) }}>
-                            <SelectTrigger aria-label={`Tipo de estancia · ${roomLabel(room.type)}`} className="h-8 w-40 text-xs"><SelectValue>{(selected: string | null) => roomLabel(selected ?? room.type)}</SelectValue></SelectTrigger>
-                            <SelectContent alignItemWithTrigger={false} className="w-max"><SelectGroup>{ROOM_TYPES.map(type => <SelectItem key={type} value={type}>{ROOM_LABELS[type]}</SelectItem>)}</SelectGroup></SelectContent>
-                          </Select>
+                          {/* El nombre no suma una columna: se escribe dentro de la celda de
+                              tipo, bajo el selector, y la etiqueta resultante queda a la vista
+                              como identidad de la fila (S10). */}
+                          <div className="flex w-44 flex-col gap-1">
+                            <Select value={room.type} onValueChange={next => { if (next != null) patchRoom(room.id, { type: String(next) }) }}>
+                              <SelectTrigger aria-label={`Tipo de estancia · ${label}`} className="h-8 w-40 text-xs"><SelectValue>{(selected: string | null) => roomLabel(selected ?? room.type)}</SelectValue></SelectTrigger>
+                              <SelectContent alignItemWithTrigger={false} className="w-max"><SelectGroup>{ROOM_TYPES.map(type => <SelectItem key={type} value={type}>{ROOM_LABELS[type]}</SelectItem>)}</SelectGroup></SelectContent>
+                            </Select>
+                            <Input aria-label={`Nombre de la estancia · ${roomLabel(room.type)}`} type="text" maxLength={ROOM_NAME_MAX_LENGTH} placeholder="Nombre (opcional)" value={room.nombre ?? ''} onChange={event => patchRoom(room.id, { nombre: event.target.value })} className="h-7 w-40 px-2 text-xs" />
+                            <span title={label} className="truncate text-[11px] leading-4 text-ink-faint">{label}</span>
+                          </div>
                         </TableCell>
-                        <TableCell className="py-2 pr-2"><Input aria-label={`Superficie · ${roomLabel(room.type)}`} type="number" min="0" step="0.1" value={room.area || ''} onChange={event => patchRoom(room.id, { area: Math.max(0, Number(event.target.value)) })} className="w-24" /></TableCell>
-                        <TableCell className="py-2 pr-2"><Input aria-label={`Longitud · ${roomLabel(room.type)}`} type="number" min="0" step="0.1" value={room.length || ''} onChange={event => patchRoom(room.id, { length: Math.max(0, Number(event.target.value)) })} className="w-20" /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" grade={grade} roomIndex={index} warning={fieldWarning('C1')} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" grade={grade} roomIndex={index} warning={fieldWarning('C2')} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" grade={grade} roomIndex={index} warning={fieldWarning('C3')} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" grade={grade} roomIndex={index} warning={fieldWarning('C5')} onPatch={patchRoomPoints} /></TableCell>
-                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C6" grade={grade} roomIndex={index} warning={fieldWarning('C6')} onPatch={patchRoomPoints} /></TableCell>}
-                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C7" grade={grade} roomIndex={index} warning={fieldWarning('C7')} onPatch={patchRoomPoints} /></TableCell>}
-                        <TableCell className="py-2"><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar ${roomLabel(room.type)}`} onClick={() => setRooms(rooms.filter(entry => entry.id !== room.id))}><Trash2 /></Button></TableCell>
+                        <TableCell className="py-2 pr-2"><Input aria-label={`Superficie · ${label}`} type="number" min="0" step="0.1" value={room.area || ''} onChange={event => patchRoom(room.id, { area: Math.max(0, Number(event.target.value)) })} className="w-24" /></TableCell>
+                        <TableCell className="py-2 pr-2"><Input aria-label={`Longitud · ${label}`} type="number" min="0" step="0.1" value={room.length || ''} onChange={event => patchRoom(room.id, { length: Math.max(0, Number(event.target.value)) })} className="w-20" /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" grade={grade} roomIndex={index} warning={fieldWarning('C1')} label={label} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" grade={grade} roomIndex={index} warning={fieldWarning('C2')} label={label} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" grade={grade} roomIndex={index} warning={fieldWarning('C3')} label={label} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" grade={grade} roomIndex={index} warning={fieldWarning('C5')} label={label} onPatch={patchRoomPoints} /></TableCell>
+                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C6" grade={grade} roomIndex={index} warning={fieldWarning('C6')} label={label} onPatch={patchRoomPoints} /></TableCell>}
+                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C7" grade={grade} roomIndex={index} warning={fieldWarning('C7')} label={label} onPatch={patchRoomPoints} /></TableCell>}
+                        <TableCell className="py-2"><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar ${label}`} onClick={() => setRooms(rooms.filter(entry => entry.id !== room.id))}><Trash2 /></Button></TableCell>
                       </TableRow>
                       )
                     })}
