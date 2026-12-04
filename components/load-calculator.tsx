@@ -24,7 +24,7 @@ import { AdministrativePanel, InstallerFields, ProjectDataFields } from '@/compo
 import { InteriorCircuitsPanel, type CircuitRow, type CircuitSupply } from '@/components/interior-circuits-panel'
 import { defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { CIRCUIT_USE_LABELS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
-import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split } from '../lib/housing-circuits.mjs'
+import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split } from '../lib/housing-circuits.mjs'
 import { igaForDerivation } from '../lib/housing-supply.mjs'
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { POINT_CIRCUITS, ROOM_NAME_MAX_LENGTH, applyPointOverrides, roomLabels, totalPoints } from '../lib/housing-points.mjs'
@@ -934,7 +934,7 @@ export function LoadCalculator() {
 
   const housingCircuitReportRows = () => interiorDwellings.flatMap(dwelling => {
     const { c4Mode, c4Pair } = resolveC4Split(dwelling.interior)
-    return housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, c4Mode, c4Pair }).map(circuit => {
+    return housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, c4Mode, c4Pair, c12Base: resolveC12Base(dwelling.interior?.c12Base) }).map(circuit => {
       const lengthM = housingCircuitLength(dwelling.interior?.lengths, circuit)
       const sizing = housingCircuitSizing(circuit, lengthM, dwelling.interior?.sectionOverride?.[circuit.id] ?? null)
       return [

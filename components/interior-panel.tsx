@@ -23,7 +23,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.mjs'
-import { C4_PAIRS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
+import { C4_PAIRS, C12_BASE_IDS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
 import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, roomLabels, totalPoints } from '../lib/housing-points.mjs'
 import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.mjs'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
@@ -126,6 +126,8 @@ export type InteriorDwelling = {
     c4Mode?: 1 | 2 | 3
     /** Par de aparatos que comparte circuito cuando `c4Mode` es 2. */
     c4Pair?: string
+    /** Qué circuito amplía C12 (C3, C4 o C5); sin declarar, C12 no hereda nada. */
+    c12Base?: C12Base
     /** Diferenciales declarados con su tipo y agrupación de circuitos. */
     differentials?: DifferentialDevice[]
   }
@@ -159,6 +161,15 @@ const ICP_SERIES_TEXT = `${ICP_RATINGS.map(rating => fmtDec(rating)).join(' · '
 /** Puntos que una estancia declara además de su mínimo de la tabla 2 (S1). */
 export type DeclaredCircuit = 'C1' | 'C2' | 'C3' | 'C5' | 'C6' | 'C7'
 
+/** Circuito base que C12 puede ampliar (ITC-BT-25 tabla 1). */
+export type C12Base = 'C3' | 'C4' | 'C5'
+
+/** Opciones del selector de C12: el id del base y el nombre que publica la tabla 1. */
+const C12_BASE_ITEMS: Array<{ value: C12Base; label: string }> = C12_BASE_IDS.map(id => {
+  const circuit = HOUSING_CIRCUIT_TABLE.find(row => row.id === id)
+  return { value: id, label: circuit == null ? id : `${id} · ${circuit.name}` }
+})
+
 /**
  * Una estancia de la vivienda. Los seis campos de puntos son opcionales: una
  * estancia guardada sin ellos sigue siendo válida y cuenta sólo su mínimo (S6).
@@ -187,11 +198,15 @@ export type InteriorInputsState = {
   differentialType?: DifferentialType
   c4Mode: 1 | 2 | 3
   c4Pair: string
+  c12Base?: C12Base
   differentials?: DifferentialDevice[]
 }
 
 export function resolveInteriorInputs(dwelling: InteriorDwelling): InteriorInputsState {
-  return resolveInteriorInputsBase(dwelling) as InteriorInputsState
+  // `c12Base` no lo resuelve el módulo compartido: la declaración viaja tal cual
+  // en el interior de la derivación y la card la lee con `resolveC12Base`, la
+  // misma regla que usa el resto de la app (S1, S5).
+  return { ...(resolveInteriorInputsBase(dwelling) as InteriorInputsState), c12Base: dwelling.interior?.c12Base }
 }
 
 /** Points typed by the user: a whole, non-negative number, `0` when the field is empty. */
@@ -378,7 +393,8 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
     onChange(dwelling.id, { sectionOverride: next })
   }
   const grade = housingGradeFor(dwelling.powerW)
-  const circuits = housingCircuitsFor(dwelling.powerW, { hasIrve, c4Mode, c4Pair })
+  const c12Base = resolveC12Base(inputs.c12Base)
+  const circuits = housingCircuitsFor(dwelling.powerW, { hasIrve, c4Mode, c4Pair, c12Base })
   const circuitIds = circuits.map(circuit => circuit.id)
   const { devices: differentialDevices, warnings: differentialWarnings } = normalizeDifferentials({
     differentials: inputs.differentials,
@@ -743,7 +759,23 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                   return (
                     <TableRow key={circuit.id} className={`border-b border-line-soft ${CIRCUIT_ROW_TINT[circuit.id] ?? ''}`}>
                       <TableCell className="py-2 pr-2 font-semibold">{circuit.id}</TableCell>
-                      <TableCell className="py-2 pr-2">{circuit.name}{circuit.note && <span className="block text-[11px] text-ink-faint">{circuit.note}</span>}</TableCell>
+                      <TableCell className="py-2 pr-2">
+                        {circuit.name}
+                        {/* C12 es el único circuito que declara qué amplía: el selector
+                            vive en su fila, así que sólo existe con electrificación
+                            elevada y no añade una columna a la tabla (S5). */}
+                        {circuit.id === 'C12' && (
+                          <Select value={c12Base ?? ''} onValueChange={value => setInput({ c12Base: value == null || value === '' ? undefined : value as C12Base })}>
+                            <SelectTrigger aria-label={`Circuito base · C12 · ${circuit.name}`} className="mt-1 h-7 w-full min-w-0 text-[11px] sm:w-48">
+                              <SelectValue>{(selected: string | null) => C12_BASE_ITEMS.find(item => item.value === selected)?.label ?? 'Sin declarar'}</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent alignItemWithTrigger={false}>
+                              {C12_BASE_ITEMS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        {circuit.note && <span className="block text-[11px] text-ink-faint">{circuit.note}</span>}
+                      </TableCell>
                       <TableCell className="py-2 pr-2"><Input aria-label={`Longitud · ${circuit.id}`} type="number" min="0" step="0.1" value={lengthM || ''} onChange={event => setLength(circuit.id, Number(event.target.value))} className="w-20" /></TableCell>
                       <TableCell className="py-2 pr-2 tabular-nums">{circuit.breakerA == null ? '—' : `${circuit.breakerA} A`}</TableCell>
                       <TableCell className="py-2 pr-2 tabular-nums align-top">
