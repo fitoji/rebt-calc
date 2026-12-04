@@ -53,9 +53,9 @@ const projectInfo = {
 }
 
 const inputs = {
-  housing: [{ level: 'Básica', power: 5750, homes: 2, area: 90 }],
-  locals: [{ name: 'Local', type: 'Comercial/oficina', area: 40, real: 0 }],
-  garages: [{ name: 'Garaje', ventilation: 'Forzada', area: 120, plazas: 12 }],
+  housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 2, area: 90 }],
+  locals: [{ id: 'b1c2d3e4', name: 'Local', type: 'Comercial/oficina', area: 40, real: 0 }],
+  garages: [{ id: 'c1d2e3f4', name: 'Garaje', ventilation: 'Forzada', area: 120, plazas: 12 }],
   elevators: [{ name: 'Ascensor', ita: 'ITA-1', power: 4000, unit: 'W' }],
   motors: [{ name: 'Motor', power: 2, unit: 'CV' }],
   otherLoads: [{ name: 'Otra', power: 500 }],
@@ -66,7 +66,7 @@ const inputs = {
   lga: { ...line, powerW: 40000, voltageV: 400 },
   lgaPowerMode: 'manual',
   di: line,
-  derivations: [{ id: 'd0', kind: 'dwelling', label: 'Vivienda 1', sourceKey: 'housing:0', system: 'single-phase', ...line }],
+  derivations: [{ id: 'dwelling-a1b2c3d4-0', kind: 'dwelling', label: 'Vivienda 1', sourceKey: 'housing:0', system: 'single-phase', ...line }],
 }
 
 /** The exact object `downloadJson` writes in `components/load-calculator.tsx`. */
@@ -314,4 +314,53 @@ test('S7/S8: the docs and the download hint name the load path', () => {
   assert.match(help, /Cargar proyecto/)
   assert.doesNotMatch(component, /para retomarlos/)
   assert.match(component, /para volver a cargarlos con «Cargar proyecto»/)
+})
+
+// ---------------------------------------------------------------------------
+// Plan 009 · la importación de JSON conserva los nombres opcionales (S4, S9)
+// ---------------------------------------------------------------------------
+
+const namedInputs = {
+  ...inputs,
+  housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 2, area: 90, dwellingNames: ['Baja', 'Ático'] }],
+  locals: [{ id: 'b1c2d3e4', name: 'Local 1', customName: 'Panadería', type: 'Comercial/oficina', area: 40, real: 0 }],
+}
+
+test('un proyecto importado conserva los nombres de locales y viviendas', () => {
+  const result = readProjectExport(wrap(namedInputs))
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.project.inputs.housing[0].dwellingNames, ['Baja', 'Ático'])
+  assert.equal(result.project.inputs.locals[0].customName, 'Panadería')
+})
+
+test('un archivo exportado antes de los nombres se sigue importando', () => {
+  const result = readProjectExport(wrap(inputs))
+  assert.equal(result.ok, true)
+  assert.equal(result.project.inputs.locals[0].customName, undefined)
+  assert.equal(result.project.inputs.housing[0].dwellingNames, undefined)
+})
+
+test('un nombre de vivienda malformado rechaza el archivo entero', () => {
+  const result = readProjectExport(wrap({
+    ...namedInputs,
+    housing: [{ ...namedInputs.housing[0], dwellingNames: 'Ático' }],
+  }))
+  assert.equal(result.ok, false)
+  assert.equal(result.project, undefined)
+})
+
+test('un nombre de más de 40 caracteres rechaza el archivo entero', () => {
+  const long = 'x'.repeat(41)
+  assert.equal(readProjectExport(wrap({ ...namedInputs, locals: [{ ...namedInputs.locals[0], customName: long }] })).ok, false)
+  assert.equal(readProjectExport(wrap({ ...namedInputs, housing: [{ ...namedInputs.housing[0], dwellingNames: [long] }] })).ok, false)
+  assert.equal(readProjectExport(wrap({ ...namedInputs, locals: [{ ...namedInputs.locals[0], customName: 'x'.repeat(40) }] })).ok, true)
+})
+
+test('la importación acepta nombres de viviendas por encima de homes', () => {
+  const result = readProjectExport(wrap({
+    ...inputs,
+    housing: [{ ...inputs.housing[0], homes: 1, dwellingNames: ['Baja', 'Ático'] }],
+  }))
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.project.inputs.housing[0].dwellingNames, ['Baja', 'Ático'])
 })

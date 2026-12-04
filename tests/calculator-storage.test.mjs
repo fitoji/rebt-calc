@@ -30,9 +30,9 @@ function createMemoryStorage(initialEntries = {}) {
 }
 
 const sampleInputs = {
-  housing: [{ level: 'Básica', power: 5750, homes: 1, area: 90 }],
-  locals: [{ name: 'Local 1', type: 'Comercial/oficina', area: 40, real: 0 }],
-  garages: [{ name: 'Garaje 1', ventilation: 'Forzada', area: 120, plazas: 12 }],
+  housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 1, area: 90 }],
+  locals: [{ id: 'b1c2d3e4', name: 'Local 1', type: 'Comercial/oficina', area: 40, real: 0 }],
+  garages: [{ id: 'c1d2e3f4', name: 'Garaje 1', ventilation: 'Forzada', area: 120, plazas: 12 }],
   elevators: [{ name: 'Ascensor 1', ita: 'ITA-1', power: 4000, unit: 'W' }],
   motors: [{ name: 'Motor 1', power: 2, unit: 'CV' }],
   otherLoads: [{ name: 'Alumbrado', power: 500 }],
@@ -46,7 +46,8 @@ const sampleInputs = {
 }
 
 const sampleDerivation = {
-  id: 'dwelling-0-0',
+  // S2: el id de la derivación sale del id de su fila (sampleInputs.housing[0]).
+  id: 'dwelling-a1b2c3d4-0',
   kind: 'dwelling',
   label: 'Vivienda 1',
   sourceKey: 'housing:0',
@@ -897,4 +898,82 @@ test('S8: the project file carries the installation data of each derivation', ()
   })))
   assert.equal(broken.ok, false, 'a malformed block rejects the file instead of losing it silently')
   assert.match(broken.error, /inputs\.derivations\[0\]\.administrative\.numero/)
+})
+
+// ---------------------------------------------------------------------------
+// Plan 009 · los nombres opcionales se guardan y se recuperan (S2-S4, S9)
+// ---------------------------------------------------------------------------
+
+const namedProject = {
+  ...sampleInputs,
+  housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 3, area: 90, dwellingNames: ['Baja', 'Ático', ''] }],
+  locals: [{ id: 'b1c2d3e4', name: 'Local 1', customName: 'Panadería', type: 'Comercial/oficina', area: 40, real: 0 }],
+}
+
+test('los nombres opcionales sobreviven al guardado y a la recarga', () => {
+  const storage = createMemoryStorage()
+  saveCalculatorInputs(storage, namedProject)
+  const restored = loadCalculatorInputs(storage)
+  assert.deepEqual(restored.housing[0].dwellingNames, ['Baja', 'Ático', ''])
+  assert.equal(restored.locals[0].customName, 'Panadería')
+})
+
+test('los nombres se guardan recortados, sin perder el hueco de cada vivienda', () => {
+  const storage = createMemoryStorage()
+  saveCalculatorInputs(storage, {
+    ...namedProject,
+    housing: [{ ...namedProject.housing[0], dwellingNames: ['  Baja  ', '   ', 'Ático'] }],
+    locals: [{ ...namedProject.locals[0], customName: '  Panadería  ' }],
+  })
+  const snapshot = JSON.parse(storage.getItem(CALCULATOR_INPUTS_STORAGE_KEY))
+  assert.deepEqual(snapshot.housing[0].dwellingNames, ['Baja', '', 'Ático'])
+  assert.equal(snapshot.locals[0].customName, 'Panadería')
+})
+
+test('un proyecto guardado antes de los nombres carga sin inventarlos', () => {
+  const storage = createMemoryStorage()
+  saveCalculatorInputs(storage, sampleInputs)
+  const restored = loadCalculatorInputs(storage)
+  assert.equal(restored.locals[0].customName, undefined)
+  assert.equal(restored.housing[0].dwellingNames, undefined)
+  assert.equal(restored.locals[0].name, 'Local 1')
+})
+
+test('los nombres no tocan el resto del proyecto guardado', () => {
+  const storage = createMemoryStorage()
+  saveCalculatorInputs(storage, namedProject)
+  const restored = loadCalculatorInputs(storage)
+  assert.equal(restored.housing[0].power, 5750)
+  assert.equal(restored.housing[0].homes, 3)
+  assert.equal(restored.housing[0].area, 90)
+  assert.equal(restored.locals[0].area, 40)
+  assert.equal(restored.locals[0].type, 'Comercial/oficina')
+  assert.equal(restored.locals[0].name, 'Local 1')
+})
+
+// S5: los huecos de un grupo reducido no se pierden ni se mudan de vivienda
+test('los nombres de viviendas inactivas sobreviven a reducir y reampliar el grupo', () => {
+  const storage = createMemoryStorage()
+  const row = { id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 2, area: 90, dwellingNames: ['Baja', 'Ático', 'Tercero'] }
+  saveCalculatorInputs(storage, { ...sampleInputs, housing: [row] })
+  const shrunk = loadCalculatorInputs(storage)
+  assert.deepEqual(shrunk.housing[0].dwellingNames, ['Baja', 'Ático', 'Tercero'], 'el hueco inactivo se guarda, no se descarta')
+  saveCalculatorInputs(storage, { ...shrunk, housing: [{ ...shrunk.housing[0], homes: 3 }] })
+  assert.deepEqual(loadCalculatorInputs(storage).housing[0].dwellingNames, ['Baja', 'Ático', 'Tercero'], 'reampliar devuelve cada nombre a su vivienda')
+})
+
+// S4: un nombre inservible no puede borrar el proyecto guardado
+test('un nombre no textual en el snapshot no descarta el proyecto entero', () => {
+  const storage = createMemoryStorage()
+  saveCalculatorInputs(storage, {
+    ...sampleInputs,
+    housing: [{ ...sampleInputs.housing[0], dwellingNames: [null, 42, 'Ático'] }],
+    locals: [{ ...sampleInputs.locals[0], customName: 42 }],
+  })
+  const restored = loadCalculatorInputs(storage)
+  assert.notEqual(restored, null, 'el proyecto tiene que seguir cargando; el nombre inválido queda sin nombre')
+  assert.deepEqual(restored.housing[0].dwellingNames, ['', '', 'Ático'])
+  assert.equal(restored.locals[0].customName, undefined)
+  assert.equal(restored.locals[0].area, 40, 'el resto de la previsión sobrevive')
+  assert.equal(restored.locals[0].name, 'Local 1')
 })

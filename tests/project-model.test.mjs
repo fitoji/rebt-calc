@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildDerivations, buildProjectSummary, calculateProject, mergeDerivations, syncDerivationPowers } from '../lib/project-model.mjs'
+import { buildDerivations, buildProjectSummary, calculateProject, mergeDerivations, syncDerivationPowers, unitLabel, unitName } from '../lib/project-model.mjs'
 
 const near = (actual, expected, tolerance, label) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ~${expected}, got ${actual}`)
@@ -27,9 +27,9 @@ const defaults = {
 }
 
 const load = {
-  housing: [{ level: 'Básica', power: 5750, homes: 3, area: 90 }],
-  locals: [{ name: 'Local 1', type: 'Comercial/oficina', area: 20, real: 0 }],
-  garages: [{ name: 'Garaje 1', ventilation: 'Forzada', area: 100 }],
+  housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 3, area: 90 }],
+  locals: [{ id: 'b1c2d3e4', name: 'Local 1', type: 'Comercial/oficina', area: 20, real: 0 }],
+  garages: [{ id: 'c1d2e3f4', name: 'Garaje 1', ventilation: 'Forzada', area: 100 }],
   parking: 30,
   irveOption: 1,
 }
@@ -394,4 +394,138 @@ test('mergeDerivations es idempotente: regenerar dos veces da el mismo resultado
   assert.deepEqual(twice, once, 'la segunda regeneración no cambia nada')
   assert.deepEqual(twice[0].administrative, administrative, 'y los datos administrativos siguen ahí')
   assert.equal(twice[1].powerW, 2400, 'los campos que siguen a la previsión tampoco se quedan atrás')
+})
+
+// ---------------------------------------------------------------------------
+// Plan 009 · nombres opcionales para locales y viviendas (S1, S2, S5, S7-S9)
+// ---------------------------------------------------------------------------
+
+const derivedOf = (loadOverrides = {}, resultOverrides = {}) =>
+  buildDerivations({ ...load, ...loadOverrides }, { ...loadResult, ...resultOverrides }, defaults)
+
+const labelsOf = (derivations, kind) => derivations.filter(row => row.kind === kind).map(row => row.label)
+
+const namedLocal = (patch = {}) => ({ id: 'b1c2d3e4', name: 'Local 1', type: 'Comercial/oficina', area: 20, real: 0, ...patch })
+
+test('un local con nombre propio conserva su número y suma el nombre', () => {
+  const derivations = derivedOf({ locals: [namedLocal({ customName: 'Panadería' })] })
+  assert.deepEqual(labelsOf(derivations, 'local'), ['Local 1 · Panadería'])
+})
+
+test('dos locales con nombre propio se distinguen sin cambiar clasificación ni potencia', () => {
+  const derivations = derivedOf({
+    locals: [
+      namedLocal({ customName: 'Panadería' }),
+      { id: 'b1c2d3e5', name: 'Local 2', customName: 'Bar', type: 'Industria', area: 30, real: 0 },
+    ],
+  }, { localPowers: [3450, 9000] })
+  const locals = derivations.filter(row => row.kind === 'local')
+  assert.deepEqual(locals.map(row => row.label), ['Local 1 · Panadería', 'Local 2 · Bar'])
+  assert.deepEqual(locals.map(row => row.powerW), [3450, 9000])
+  assert.deepEqual(locals.map(row => row.system), ['single-phase', 'three-phase'])
+})
+
+test('solo la vivienda nombrada del grupo cambia de etiqueta', () => {
+  const derivations = derivedOf({
+    housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 3, area: 90, dwellingNames: ['', 'Ático', ''] }],
+  })
+  assert.deepEqual(labelsOf(derivations, 'dwelling'), ['Vivienda 1', 'Vivienda 2 · Ático', 'Vivienda 3'])
+  const dwellings = derivations.filter(row => row.kind === 'dwelling')
+  assert.equal(dwellings.length, 3)
+  assert.deepEqual(dwellings.map(row => row.powerW), [5750, 5750, 5750])
+  assert.equal(dwellings[1].housingAreaM2, 90)
+})
+
+test('un nombre en blanco no deja separador ni repite la etiqueta numerada', () => {
+  const derivations = derivedOf({
+    housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 1, area: 90, dwellingNames: ['   '] }],
+    locals: [namedLocal({ customName: '  ' })],
+  })
+  assert.deepEqual(labelsOf(derivations, 'dwelling'), ['Vivienda 1'])
+  assert.deepEqual(labelsOf(derivations, 'local'), ['Local 1'])
+})
+
+test('el nombre se recorta antes de entrar en la etiqueta', () => {
+  const derivations = derivedOf({
+    housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 1, area: 90, dwellingNames: ['  Ático '] }],
+    locals: [namedLocal({ customName: '  Panadería  ' })],
+  })
+  assert.deepEqual(labelsOf(derivations, 'dwelling'), ['Vivienda 1 · Ático'])
+  assert.deepEqual(labelsOf(derivations, 'local'), ['Local 1 · Panadería'])
+})
+
+test('reducir y volver a ampliar el grupo conserva el nombre de cada vivienda', () => {
+  const group = { id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 3, area: 90, dwellingNames: ['Baja', 'Ático', 'Tercero'] }
+  assert.deepEqual(labelsOf(derivedOf({ housing: [{ ...group, homes: 1 }] }), 'dwelling'), ['Vivienda 1 · Baja'])
+  assert.deepEqual(
+    labelsOf(derivedOf({ housing: [{ ...group, homes: 3 }] }), 'dwelling'),
+    ['Vivienda 1 · Baja', 'Vivienda 2 · Ático', 'Vivienda 3 · Tercero'],
+  )
+})
+
+test('borrar una fila anterior no muda el nombre a otra vivienda', () => {
+  const rows = [
+    { id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 1, area: 90, dwellingNames: ['Baja'] },
+    { id: 'a1b2c3d5', level: 'Básica', power: 5750, homes: 1, area: 90, dwellingNames: ['Ático'] },
+  ]
+  assert.deepEqual(labelsOf(derivedOf({ housing: rows }), 'dwelling'), ['Vivienda 1 · Baja', 'Vivienda 2 · Ático'])
+  assert.deepEqual(labelsOf(derivedOf({ housing: rows.slice(1) }), 'dwelling'), ['Vivienda 1 · Ático'])
+})
+
+test('el nombre no es dato eléctrico: la derivación solo cambia de etiqueta', () => {
+  const bare = derivedOf({ locals: [namedLocal()] }).find(row => row.kind === 'local')
+  const named = derivedOf({ locals: [namedLocal({ customName: 'Panadería' })] }).find(row => row.kind === 'local')
+  const { label: bareLabel, ...bareRest } = bare
+  const { label: namedLabel, ...namedRest } = named
+  assert.equal(bareLabel, 'Local 1')
+  assert.equal(namedLabel, 'Local 1 · Panadería')
+  assert.deepEqual(namedRest, bareRest)
+})
+
+test('renombrar después de generar la DI actualiza la etiqueta y conserva lo editado', () => {
+  const edited = derivedOf().map(row => row.kind === 'local' ? { ...row, lengthM: 42, maxDropPercent: 2 } : row)
+  const renamed = derivedOf({ locals: [namedLocal({ customName: 'Panadería' })] })
+  const local = mergeDerivations(edited, renamed).find(row => row.kind === 'local')
+  assert.equal(local.label, 'Local 1 · Panadería')
+  assert.equal(local.id, 'local-b1c2d3e4')
+  assert.equal(local.lengthM, 42)
+  assert.equal(local.maxDropPercent, 2)
+})
+
+test('quitar el nombre después de generar la DI vuelve a la etiqueta numerada', () => {
+  const previous = derivedOf({ locals: [namedLocal({ customName: 'Panadería' })] })
+  const local = mergeDerivations(previous, derivedOf()).find(row => row.kind === 'local')
+  assert.equal(local.label, 'Local 1')
+})
+
+test('un local sin rótulo guardado cae al número de su fila', () => {
+  const derivations = derivedOf({ locals: [namedLocal({ name: '   ' })] })
+  assert.deepEqual(labelsOf(derivations, 'local'), ['Local 1'])
+})
+
+test('unitName recorta y trata el blanco como ausencia de nombre', () => {
+  assert.equal(unitName('  Panadería  '), 'Panadería')
+  assert.equal(unitName('   '), null)
+  assert.equal(unitName(''), null)
+  assert.equal(unitName(undefined), null)
+  assert.equal(unitName(42), null)
+})
+
+test('unitLabel nunca deja un separador colgando', () => {
+  assert.equal(unitLabel('Local 1', 'Panadería'), 'Local 1 · Panadería')
+  assert.equal(unitLabel('Local 1', '   '), 'Local 1')
+  assert.equal(unitLabel('Local 1', undefined), 'Local 1')
+})
+
+test('dos viviendas con el mismo nombre conservan derivaciones y ediciones propias', () => {
+  const rows = [
+    { id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 2, area: 90, dwellingNames: ['Ático', 'Ático'] },
+    { id: 'a1b2c3d5', level: 'Básica', power: 5750, homes: 1, area: 90, dwellingNames: ['Ático'] },
+  ]
+  const built = derivedOf({ housing: rows }).filter(row => row.kind === 'dwelling')
+  assert.deepEqual(built.map(row => row.id), ['dwelling-a1b2c3d4-0', 'dwelling-a1b2c3d4-1', 'dwelling-a1b2c3d5-0'])
+  assert.deepEqual(built.map(row => row.label), ['Vivienda 1 · Ático', 'Vivienda 2 · Ático', 'Vivienda 3 · Ático'])
+  const edited = built.map((row, index) => ({ ...row, lengthM: 30 + index }))
+  const merged = mergeDerivations(edited, derivedOf({ housing: rows })).filter(row => row.kind === 'dwelling')
+  assert.deepEqual(merged.map(row => row.lengthM), [30, 31, 32], 'el nombre visible nunca se usa como identidad')
 })

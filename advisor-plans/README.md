@@ -33,6 +33,12 @@ eso ya está cubierto por sus propias suites.
 Los ocho ejecutados el 2026-11-30: `pnpm typecheck` limpio, `pnpm test`
 862/862, `pnpm build` OK.
 
+## Plan de funcionalidad independiente
+
+| Plan | Título | Estado |
+|------|--------|--------|
+| [009](009-optional-unit-names.md) | Nombres opcionales para locales y viviendas | TODO |
+
 ## Ejecución
 
 | Plan | Commit | Nota |
