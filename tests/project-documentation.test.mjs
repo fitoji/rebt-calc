@@ -381,14 +381,14 @@ function createMemoryStorage(initialEntries = {}) {
 
 const forecastInputs = {
   housing: [
-    { level: 'Básica', power: 5_750, homes: 2, area: 90 },
-    { level: 'Elevada', power: 9_200, homes: 1, area: 120 },
+    { id: 'a1b2c3d4', level: 'Básica', power: 5_750, homes: 2, area: 90 },
+    { id: 'a1b2c3d5', level: 'Elevada', power: 9_200, homes: 1, area: 120 },
   ],
   locals: [
-    { name: 'Nave', type: 'Industria', area: 100, real: 25_000 },
-    { name: 'Oficina', type: 'Comercial/oficina', area: 40, real: 0 },
+    { id: 'b1c2d3e4', name: 'Nave', type: 'Industria', area: 100, real: 25_000 },
+    { id: 'b1c2d3e5', name: 'Oficina', type: 'Comercial/oficina', area: 40, real: 0 },
   ],
-  garages: [{ name: 'Sótano', ventilation: 'Forzada', area: 120, plazas: 12 }],
+  garages: [{ id: 'c1d2e3f4', name: 'Sótano', ventilation: 'Forzada', area: 120, plazas: 12 }],
   elevators: [{ name: 'Ascensor', ita: 'ITA-1', power: 4_000, unit: 'W' }],
   motors: [{ name: 'Motor', power: 2, unit: 'CV' }],
   otherLoads: [{ name: 'Otras', power: 500 }],
