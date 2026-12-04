@@ -151,9 +151,9 @@
     "semantic_hash": "eb1b90de6c214a651c34e2d68caba7e8"
   },
   "components/load-calculator.tsx": {
-    "mtime": 1796328462.8138523,
-    "seen": 1796330122.8494232,
-    "ast_hash": "fb7580fd349a4ad8feb238f263ca1f03",
+    "mtime": 1796372577.2805345,
+    "seen": 1796373387.739448,
+    "ast_hash": "5b5b51c26786ead52fd1d22ad5d54ed3",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -563,9 +563,9 @@
     "semantic_hash": ""
   },
   "lib/calculator-storage.mjs": {
-    "mtime": 1796328462.8140278,
-    "seen": 1796330122.849471,
-    "ast_hash": "9cf4268c97641b431575db0389ac483e",
+    "mtime": 1796372577.2807434,
+    "seen": 1796373387.739498,
+    "ast_hash": "575d6743f0797d947fa6137dd4038b9d",
     "semantic_hash": ""
   },
   "lib/conductor-sections.mjs": {
@@ -761,9 +761,9 @@
     "semantic_hash": "548240360b78256661336f1cf03926e5"
   },
   "lib/project-model.mjs": {
-    "mtime": 1796170458.1666305,
-    "seen": 1796170559.512255,
-    "ast_hash": "39fed4b23e722eb3bc1ee8d8fef0a540",
+    "mtime": 1796372577.280904,
+    "seen": 1796373387.739522,
+    "ast_hash": "f54121b10119017f6bcc1a748811f4db",
     "semantic_hash": ""
   },
   "lib/project-warnings.mjs": {
@@ -899,9 +899,9 @@
     "semantic_hash": "7ef2360df727bdb35004e34566d74bbf"
   },
   "tests/calculator-storage.test.mjs": {
-    "mtime": 1795979771.7215188,
-    "seen": 1795979974.183307,
-    "ast_hash": "bb7ed705b3c1c61c483611da60c8e404",
+    "mtime": 1796372577.2816195,
+    "seen": 1796373387.7395399,
+    "ast_hash": "fcd73d9a401fc45cc47dc7d3a56c8845",
     "semantic_hash": ""
   },
   "tests/ci-config.test.mjs": {
@@ -1109,10 +1109,10 @@
     "semantic_hash": "e8bc8e7949abd9905e3c4017967b70dc"
   },
   "tests/import-json-project.test.mjs": {
-    "mtime": 1794758149.3652785,
-    "seen": 1795944613.044232,
-    "ast_hash": "ab47a5241235d2ca15dc81739cf6f462",
-    "semantic_hash": "ab47a5241235d2ca15dc81739cf6f462"
+    "mtime": 1796372577.281745,
+    "seen": 1796373387.739574,
+    "ast_hash": "0da92af70aa9081a08b555edbdc625a3",
+    "semantic_hash": ""
   },
   "tests/inspection.test.mjs": {
     "mtime": 1794422772.6190183,
@@ -1247,15 +1247,15 @@
     "semantic_hash": "59a0736a6902e64fa1fd045317339d56"
   },
   "tests/project-documentation.test.mjs": {
-    "mtime": 1795287230.0573976,
-    "seen": 1795944613.044595,
-    "ast_hash": "f0894db2cad7d08d38f31967cf38ec71",
-    "semantic_hash": "f0894db2cad7d08d38f31967cf38ec71"
+    "mtime": 1796372577.281869,
+    "seen": 1796373387.73959,
+    "ast_hash": "8ae1bbccffb2dcc24742a2f16bce83dc",
+    "semantic_hash": ""
   },
   "tests/project-model.test.mjs": {
-    "mtime": 1796170458.1669729,
-    "seen": 1796170559.51232,
-    "ast_hash": "4ec8137f85b81396fe741d3c9483c858",
+    "mtime": 1796372577.2820106,
+    "seen": 1796373387.73959,
+    "ast_hash": "1d8be6105d420638fbdcd5260b3c1128",
     "semantic_hash": ""
   },
   "tests/project-rail.test.mjs": {
@@ -1865,9 +1865,9 @@
     "semantic_hash": ""
   },
   "advisor-plans/README.md": {
-    "mtime": 1796039410.625598,
-    "seen": 1796158442.676917,
-    "ast_hash": "ef23576fa533cc9a75496787f084694b",
+    "mtime": 1796372577.2801971,
+    "seen": 1796373387.7396128,
+    "ast_hash": "6d09ca9c89b75d372c6dd17e7ba25a1b",
     "semantic_hash": ""
   },
   "graphify-out/memory/query_20261129_194656_035d69a1_por_que_la_di_de_una_vivienda_muestra_caida_parcia.md": {
@@ -1958,6 +1958,36 @@
     "mtime": 1796329162.6990442,
     "seen": 1796330122.8495429,
     "ast_hash": "25ae79392eb374b07de9e5dead281f0c",
+    "semantic_hash": ""
+  },
+  "tests/stable-derivation-ids.test.mjs": {
+    "mtime": 1796372577.2821395,
+    "seen": 1796373387.7395961,
+    "ast_hash": "02f6ed779837514a6cb1da55111b4cab",
+    "semantic_hash": ""
+  },
+  "tests/unit-names-ui.test.mjs": {
+    "mtime": 1796372577.2822902,
+    "seen": 1796373387.7396019,
+    "ast_hash": "96b306394f8fdf9d1df9030c7674d34b",
+    "semantic_hash": ""
+  },
+  "advisor-plans/009-optional-unit-names.md": {
+    "mtime": 1796372577.2800694,
+    "seen": 1796373387.7396128,
+    "ast_hash": "bc3951b175c485b948960be4217aaa95",
+    "semantic_hash": ""
+  },
+  "odd/tasks/ids-estables-derivaciones.md": {
+    "mtime": 1796372577.281105,
+    "seen": 1796373387.739637,
+    "ast_hash": "3f237f85c81f5b1f914c75d52c2e9d7c",
+    "semantic_hash": ""
+  },
+  "odd/tasks/nombres-opcionales-locales-viviendas.md": {
+    "mtime": 1796372577.281455,
+    "seen": 1796373387.7396421,
+    "ast_hash": "10143aaf655b1977523ec83fbd1153f1",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {
