@@ -99,8 +99,9 @@ test('the project letterhead preview shows the uploaded logo without stretching 
 })
 
 test('the example building starts from the legal IRVE minimum', () => {
-  // El 10 % de las plazas es el mínimo reglamentario de previsión (Guía-BT-52,
-  // Anexo 2, no un apartado de la ITC-BT-10). El ejemplo es el documento de
+  // El 10 % de las plazas es el mínimo reglamentario de previsión (ITC-BT-10 §5.2,
+  // apartado añadido por el RD 1053/2014 y reproducido por Guía-BT-52, Anexo 2). El
+  // ejemplo es el documento de
   // referencia de la primera visita: si arrancara con "todas las plazas", P5 se
   // comería más de la mitad del total y enseñaría un edificio desproporcionado
   // como si fuera lo normal.

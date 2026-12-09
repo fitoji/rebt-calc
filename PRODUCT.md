@@ -71,8 +71,8 @@ on-screen row, the subtotal and the PDF, so display, totals and export cannot di
   scenario derived from it.
 - Previsión blocks: P1 viviendas with simultaneity coefficient, P2 servicios generales
   (elevators, largest-motor 25 % uplift, other loads, common-area lighting), P3 locales
-  and industry, P4 garajes, P5 IRVE (with the 10 % minimum set by Guía-BT-52,
-  Anexo 2), plus the total.
+  and industry, P4 garajes, P5 IRVE (with the 10 % minimum of ITC-BT-10 §5.2,
+  reproduced by Guía-BT-52, Anexo 2), plus the total.
 - Line sizing returns `Ib`, section by voltage drop, normalized section adopted, `Iz`
   corrected by grouping/laying, proposed protection with `Ib ≤ In ≤ Iz` verified, and
   neutral/PE derived from the phase section.

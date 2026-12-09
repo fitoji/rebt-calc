@@ -6,9 +6,8 @@ export const BOE_REBT = 'https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099'
 /** RD 1053/2014, which added the EV charging section to the REBT. */
 export const BOE_ITC_BT_52 = 'https://www.boe.es/buscar/doc.php?id=BOE-A-2014-13681'
 /**
- * Ministry's ITC-BT-52 application guide. Its Anexo 2 is the source of the
- * 10 % EV load forecast; the instruction itself only fixes the technical
- * requirements.
+ * Ministry's ITC-BT-52 application guide. Its Anexo 2 reproduces the 10 % EV
+ * load forecast that ITC-BT-10 §5.2 publishes; the instruction is the source.
  */
 export const GUIA_BT_52 = 'https://industria.gob.es/Calidad-Industrial/seguridadindustrial/instalacionesindustriales/baja-tension/Documents/bt/guia_bt_52_nov17R1.pdf'
 

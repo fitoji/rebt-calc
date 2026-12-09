@@ -176,7 +176,7 @@ El tipo se elige por fila, así que un mismo edificio puede sumar locales comerc
 
 - Ventilación forzada: 20 W/m² · natural: 10 W/m².
 - Una fila sin superficie aporta 0.
-- Cada garaje registra su **número de plazas**. Es informativo: no interviene en la fórmula de P4 y solo se suma para mostrar el total de plazas de estacionamiento, que es el dato que la Guía-BT-52 (Anexo 2) usa en el mínimo del 10 % de IRVE.
+- Cada garaje registra su **número de plazas**. Es informativo: no interviene en la fórmula de P4 y solo se suma para mostrar el total de plazas de estacionamiento, que es el dato que la ITC-BT-10 §5.2 usa en el mínimo del 10 % de IRVE.
 
 ### P5 · IRVE
 
@@ -184,7 +184,7 @@ El tipo se elige por fila, así que un mismo edificio puede sumar locales comerc
 
 - `Cs = 1` sin SPL · `Cs = 0,3` con SPL.
 - Con la opción de mínimo 10 % se consideran `⌈plazas × 0,1⌉` plazas (al menos una).
-- El 10 % es el mínimo reglamentario de **previsión de potencia** y lo fija el Anexo 2 de la Guía-BT-52 para vivienda nueva con garaje en régimen de condominio; no es un apartado de la ITC-BT-10. La **preinstalación de conductos** es otra obligación: el CTE (DB-HE 6) la lleva al 100 % de las plazas en residencial privado. Las opciones «todas las plazas» son una previsión ampliada.
+- El 10 % es el mínimo reglamentario de **previsión de potencia** y lo publica la ITC-BT-10 §5.2 para vivienda nueva con garaje en régimen de condominio, incorporado por la disposición final 4.ª del RD 1053/2014; el Anexo 2 de la Guía-BT-52 lo reproduce como guía de aplicación. La instrucción no fija regla de redondeo: redondear al alza es criterio de este programa. La **preinstalación de conductos** es otra obligación: el CTE (DB-HE 6) la lleva al 100 % de las plazas en residencial privado. Las opciones «todas las plazas» son una previsión ampliada.
 
 ### Total del suministro
 

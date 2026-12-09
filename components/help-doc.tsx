@@ -297,7 +297,7 @@ export function HelpDoc() {
                   Los garajes se prevén por superficie y por cómo se ventilan, porque la ventilación es lo que determina la carga de los extractores.
                 </p>
                 <p>
-                  Cada garaje lleva además el número de plazas. Es un dato informativo: no cambia la potencia de P4, que sale de la superficie, y sirve para el recuento de plazas construidas que la Guía-BT-52 (Anexo 2) usa en el mínimo del 10 % de recarga.
+                  Cada garaje lleva además el número de plazas. Es un dato informativo: no cambia la potencia de P4, que sale de la superficie, y sirve para el recuento de plazas construidas que la ITC-BT-10 §5.2 usa en el mínimo del 10 % de recarga.
                 </p>
                 <p>{garageLoadHelp()}</p>
                 <Shot
@@ -309,7 +309,7 @@ export function HelpDoc() {
 
               <Section id="p5" title="P5 · Recarga de vehículos">
                 <p>
-                  La recarga del vehículo eléctrico entra en la previsión con la ITC-BT-52 (añadida por el RD 1053/2014): <strong>3.680 W por cada plaza</strong> de las que hay que prever. Cuántas plazas se consideran depende del escenario que elijas; el mínimo del 10 % lo fija el Anexo 2 de la Guía-BT-52.
+                  La recarga del vehículo eléctrico entra en la previsión por la ITC-BT-10 §5.2, apartado que añadió al REBT la disposición final 4.ª del RD 1053/2014: <strong>3.680 W por el 10 % de las plazas construidas</strong>, que se traduce en 3.680 W por cada plaza que ese 10 % alcance. Cuántas plazas se consideran depende del escenario que elijas; el mínimo reglamentario del 10 % lo publica la instrucción y la Guía-BT-52, Anexo 2 lo reproduce.
                 </p>
                 <DataTable
                   head={['Escenario', 'Plazas consideradas', 'Simultaneidad']}
@@ -320,7 +320,7 @@ export function HelpDoc() {
                   ]}
                 />
                 <p>
-                  El 10 % es el mínimo reglamentario de previsión de potencia: lo fija el Anexo 2 de la Guía-BT-52 para vivienda nueva con garaje en régimen de condominio, no un apartado de la ITC-BT-10. La preinstalación de conductos es otra obligación: el CTE (DB-HE 6) la lleva al 100 % de las plazas en residencial privado. Las dos opciones de «todas las plazas» son una previsión ampliada: tienen sentido cuando el promotor ya sabe que va a electrificar el aparcamiento completo y quiere dimensionar la LGA para ello. El SPL (sistema de protección de la línea) permite aplicar el 0,3 de la ITC-BT-52.
+                  El 10 % es el mínimo reglamentario de previsión de potencia: lo publica la ITC-BT-10 §5.2 para vivienda nueva con garaje en régimen de condominio, y el Anexo 2 de la Guía-BT-52 lo reproduce como guía de aplicación. La instrucción no fija regla de redondeo: redondear hacia arriba es un criterio de este programa, y sin plazas declaradas la previsión es cero. La preinstalación de conductos es otra obligación: el CTE (DB-HE 6) la lleva al 100 % de las plazas en residencial privado. Las dos opciones de «todas las plazas» son una previsión ampliada: tienen sentido cuando el promotor ya sabe que va a electrificar el aparcamiento completo y quiere dimensionar la LGA para ello. El SPL (sistema de protección de la línea) permite aplicar el 0,3 de la ITC-BT-52.
                 </p>
                 <Shot
                   id="irve"
@@ -651,8 +651,8 @@ export function HelpDoc() {
                 <p>Las reglas que aplica la app salen de estos textos:</p>
                 <Bullets items={[
                   <><a href={BOE_REBT} target="_blank" rel="noopener noreferrer" className={LINK}>RD 842/2002 · Reglamento Electrotécnico de Baja Tensión<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, con sus instrucciones técnicas complementarias ITC-BT-04 (documentación exigible: proyecto o memoria técnica de diseño), ITC-BT-10 (previsión de cargas), ITC-BT-14 (LGA), ITC-BT-15 (derivaciones individuales), ITC-BT-16 (centralización de contadores), ITC-BT-19 (intensidades admisibles) y ITC-BT-47 (motores).</>,
-                  <><a href={BOE_ITC_BT_52} target="_blank" rel="noopener noreferrer" className={LINK}>RD 1053/2014<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, que añadió al REBT la infraestructura para la recarga del vehículo eléctrico (ITC-BT-52).</>,
-                  <><a href={GUIA_BT_52} target="_blank" rel="noopener noreferrer" className={LINK}>Guía-BT-52, Anexo 2<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, que fija en el 10 % de las plazas construidas la previsión de potencia mínima para la recarga en vivienda nueva.</>,
+                  <><a href={BOE_ITC_BT_52} target="_blank" rel="noopener noreferrer" className={LINK}>RD 1053/2014<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, cuya disposición final 4.ª añadió al REBT la infraestructura para la recarga del vehículo eléctrico (ITC-BT-52) y el apartado 5 de la ITC-BT-10, que es el que fija el 10 % de las plazas como previsión mínima.</>,
+                  <><a href={GUIA_BT_52} target="_blank" rel="noopener noreferrer" className={LINK}>Guía-BT-52, Anexo 2<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, guía de aplicación que reproduce el 10 % de las plazas construidas de la ITC-BT-10 §5.2.</>,
                   <>Guía-BT-19 del Ministerio de Industria, Turismo y Comercio (febrero de 2009, revisión 2), que reproduce las tablas de la UNE 20460-5-523:2004 que la instrucción aplica.</>,
                 ]} />
                 <p className="pt-2 text-sm text-ink-faint">

@@ -29,8 +29,29 @@ test('source notes cite the verified sections', () => {
   assert.match(premises, /§3\.3/, 'commercial premises come from ITC-BT-10 §3.3')
   assert.match(premises, /§4\.2/, 'industry concentration comes from ITC-BT-10 §4.2')
   assert.match(garages, /§3\.4/, 'garages come from ITC-BT-10 §3.4')
-  assert.match(irve, /Guía-BT-52/, 'EV charging comes from Guía-BT-52, Anexo 2')
-  assert.doesNotMatch(irve, /ITC-BT-10 §5\.2/, 'the guide is not an ITC-BT-10 clause')
+  assert.match(irve, /Guía-BT-52/, 'EV charging also cites Guía-BT-52, the application guide')
+  assert.match(irve, /ITC-BT-10 §5\.2/, 'the 10 % forecast is ITC-BT-10 §5.2, added by RD 1053/2014')
+})
+
+test('the normative map records ITC-BT-10 §5.2 as the source of the EV forecast', () => {
+  const map = readFileSync(path.join(root, 'docs/fuentes-normativas.md'), 'utf8')
+
+  assert.match(map, /ITC-BT-10 §5\.2/, 'el mapa nombra el apartado 5.2 de la ITC-BT-10')
+  assert.match(
+    map,
+    /RD 1053\/2014[\s\S]{0,240}disposici[oó]n final 4/, 'atribuye el apartado 5 a la disposición final 4.ª del RD 1053/2014',
+  )
+  assert.match(
+    map,
+    /3\.680 W,\s+por el 10 % del total de las plazas de aparcamiento construidas/,
+    'cita el texto literal de la previsión de recarga',
+  )
+  assert.match(map, /Suministro monofásico[^\n]*§7/, 'renumera: suministros monofásicos es el §7 vigente')
+  assert.match(map, /Previsión de cargas[^\n]*§6/, 'renumera: la previsión de cargas es el §6 vigente')
+  assert.doesNotMatch(map, /ni un «§5\.2»/, 'ya no niega un apartado que la instrucción publica')
+  assert.doesNotMatch(
+    map, /El apartado 5\s+se titula «Previsión de cargas»/, 'ya no describe la numeración anterior a 2015',
+  )
 })
 
 test('BOE links point to the consolidated regulation', () => {
@@ -83,7 +104,7 @@ test('the on-screen note is only the short reference; the detail lives in the ho
   const lines = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
   const shared = readFileSync(path.join(root, 'components/source-note.tsx'), 'utf8')
 
-  const labels = ['ITC-BT-25 tabla A e ITC-BT-10 §3.1', 'ITC-BT-10 §3.2', 'ITC-BT-10 §3.3 y §4.2', 'ITC-BT-10 §3.4', 'Guía-BT-52 · Anexo 2', 'ITC-BT-14 §3', 'ITC-BT-15 §3']
+  const labels = ['ITC-BT-25 tabla A e ITC-BT-10 §3.1', 'ITC-BT-10 §3.2', 'ITC-BT-10 §3.3 y §4.2', 'ITC-BT-10 §3.4', 'ITC-BT-10 §5.2 y Guía-BT-52', 'Guía-BT-52 · Anexo 2', 'ITC-BT-14 §3', 'ITC-BT-15 §3']
   for (const label of labels) assert.ok(`${calc}\n${lines}`.includes(`label="${label}"`), `short label present: ${label}`)
 
   assert.match(shared, /<HoverCard>/, 'the note uses the shadcn hover card')
