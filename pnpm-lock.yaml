@@ -17,9 +17,6 @@ importers:
       '@ui-sdk/react':
         specifier: 0.1.0-beta.10
         version: 0.1.0-beta.10(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@vercel/analytics':
-        specifier: 1.6.1
-        version: 1.6.1(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@24.10.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -879,32 +876,6 @@ packages:
       react-dom: '>=19'
     peerDependenciesMeta:
       '@types/react':
-        optional: true
-
-  '@vercel/analytics@1.6.1':
-    resolution: {integrity: sha512-oH9He/bEM+6oKlv3chWuOOcp8Y6fo6/PSro8hEkgCW3pu9/OiCXiUpRUogDh3Fs3LH2sosDrx8CxeOLBEE+afg==}
-    peerDependencies:
-      '@remix-run/react': ^2
-      '@sveltejs/kit': ^1 || ^2
-      next: '>= 13'
-      react: ^18 || ^19 || ^19.0.0-rc
-      svelte: '>= 4'
-      vue: ^3
-      vue-router: ^4
-    peerDependenciesMeta:
-      '@remix-run/react':
-        optional: true
-      '@sveltejs/kit':
-        optional: true
-      next:
-        optional: true
-      react:
-        optional: true
-      svelte:
-        optional: true
-      vue:
-        optional: true
-      vue-router:
         optional: true
 
   accepts@2.0.0:
@@ -2982,11 +2953,6 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.0
-
-  '@vercel/analytics@1.6.1(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@24.10.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
-    optionalDependencies:
-      next: 16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@24.10.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
 
   accepts@2.0.0:
     dependencies:

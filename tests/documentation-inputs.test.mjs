@@ -68,6 +68,7 @@ const P2_LABELS = ['Líneas con apoyos comunes con AT, tensiones especiales, ró
 const P3_LABELS = [
   'Local de pública concurrencia',
   'Local con riesgo de incendio o explosión',
+  'Aparcamiento con riesgo de incendio o explosión',
   'Quirófanos y salas de intervención',
   'Locales húmedos, polvorientos o con riesgo de corrosión',
   'Locales mojados',
@@ -214,7 +215,7 @@ test('S6: las piscinas y fuentes se declaran dentro de P3', () => {
   assert.match(panel, /no suman a P3/, 'el grupo de P3 dice que estos datos no suman a P3')
 })
 
-test('S6: los nueve criterios se declaran una sola vez y todos tienen destino', () => {
+test('S6: los diez criterios se declaran una sola vez y todos tienen destino', () => {
   const declared = [...panel.matchAll(/label: '([^']+)'/g)].map(match => match[1])
   for (const label of TOGGLE_LABELS) {
     assert.ok(declared.includes(label), `el panel declara «${label}»`)
@@ -229,7 +230,7 @@ test('S6: los nueve criterios se declaran una sola vez y todos tienen destino', 
 })
 
 test('S6: las categorías de locales se preguntan dentro de P3', () => {
-  assert.deepEqual(labelsOf(groupKeys('P3_TOGGLE_KEYS')), P3_LABELS, 'P3 reúne las cinco categorías de locales')
+  assert.deepEqual(labelsOf(groupKeys('P3_TOGGLE_KEYS')), P3_LABELS, 'P3 reúne las seis categorías de locales')
   assert.match(
     p3,
     /<DocumentationToggles group="p3" documentation=\{documentation\} onChange=\{/,
@@ -273,7 +274,7 @@ test('S6: la card de documentación solo conserva la instalación temporal', () 
   assert.match(card, /no suman a P1–P5/, 'la card dice que el conjunto nunca suma a P1–P5')
 })
 
-test('S6: los nueve criterios siguen llegando al clasificador', () => {
+test('S6: los diez criterios siguen llegando al clasificador', () => {
   const start = calc.indexOf('classifyDocumentation({')
   assert.notEqual(start, -1, 'la previsión clasifica su documentación')
   const end = calc.indexOf('\n  })', start)

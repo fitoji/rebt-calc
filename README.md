@@ -176,15 +176,15 @@ El tipo se elige por fila, así que un mismo edificio puede sumar locales comerc
 
 - Ventilación forzada: 20 W/m² · natural: 10 W/m².
 - Una fila sin superficie aporta 0.
-- Cada garaje registra su **número de plazas**. Es informativo: no interviene en la fórmula de P4 y solo se suma para mostrar el total de plazas de estacionamiento, que es el dato que la Guía-BT-52 (Anexo 2) usa en el mínimo del 10 % de IRVE.
+- Cada garaje registra su **número de plazas**. Es informativo: no interviene en la fórmula de P4 y solo se suma para mostrar el total de plazas de estacionamiento, que es el dato que la ITC-BT-10 §5.2 usa en el mínimo del 10 % de IRVE.
 
 ### P5 · IRVE
 
 `P5 = plazas consideradas × 3.680 W × Cs`
 
 - `Cs = 1` sin SPL · `Cs = 0,3` con SPL.
-- Con la opción de mínimo 10 % se consideran `⌈plazas × 0,1⌉` plazas (al menos una).
-- El 10 % es el mínimo reglamentario de **previsión de potencia** y lo fija el Anexo 2 de la Guía-BT-52 para vivienda nueva con garaje en régimen de condominio; no es un apartado de la ITC-BT-10. La **preinstalación de conductos** es otra obligación: el CTE (DB-HE 6) la lleva al 100 % de las plazas en residencial privado. Las opciones «todas las plazas» son una previsión ampliada.
+- Con la opción de mínimo 10 % se consideran `⌈plazas × 0,1⌉` plazas, con las plazas declaradas: sin plazas no hay previsión. El redondeo al alza es criterio del programa, no de la instrucción, y la interfaz lo declara junto al resultado.
+- El 10 % es el mínimo reglamentario de **previsión de potencia** y lo publica la ITC-BT-10 §5.2 para vivienda nueva con garaje en régimen de condominio, incorporado por la disposición final 4.ª del RD 1053/2014; el Anexo 2 de la Guía-BT-52 lo reproduce como guía de aplicación. La instrucción no fija regla de redondeo: redondear al alza es criterio de este programa. La **preinstalación de conductos** es otra obligación: el CTE (DB-HE 6) la lleva al 100 % de las plazas en residencial privado. Las opciones «todas las plazas» son una previsión ampliada.
 
 ### Total del suministro
 
@@ -206,6 +206,7 @@ La conductividad `γ` sale del anexo 2 de la Guía Técnica de Aplicación del R
 2. `Iz_corregida = Iz_tabla × factor de reducción`, con el factor de agrupamiento, capas, tubos o resistividad del terreno según el caso (`lib/cable-tables.mjs`).
 3. Si no se fija una protección, se propone la de la serie normalizada y se verifica `Ib ≤ In ≤ Iz_corregida`.
 4. Cuando ninguna sección cumple, el módulo lo dice y explica cuál de los dos criterios falla; no devuelve en silencio la mayor.
+4 bis. Antes de recorrer la serie, las entradas se validan (`lib/line-input-validation.mjs`): una tensión, una longitud, una conductividad o una caída no finita, negativa o fuera de rango físico, y un `cos φ` fuera de `(0, 1]`, **detienen el dimensionamiento** con un aviso `INPUT-INVALID` o `INPUT-PENDING` que nombra el campo. Un campo sin declarar y un cero válido son estados distintos. Cuando la combinación de material y método no está tabulada, el aviso es `METHOD-NOT-COVERED` y no se entrega sección: el aluminio nunca se dimensiona con una tabla de cobre.
 5. El conductor de protección se deriva de la sección de fase con la tabla 2 de la ITC-BT-18 (S hasta 16 mm², 16 mm² hasta 35 mm² y S/2 por encima) y, cuando esa mitad no es una sección normalizada, se toma la superior más próxima: 95 → 50, 150 → 95. El neutro parte de la fase; ambos quedan editables en el formulario.
 6. La tarjeta, el PDF y el JSON declaran el **momento eléctrico** `M = P(kW) · L` y el **γ** con el que se calculó, para que la memoria pueda justificar la sección con las dos columnas que pide el ELEC-3.
 7. Cuando la protección se fija a mano en el formulario, la caída se comprueba también con `In` y ese es el criterio que elige la sección: es lo que la Guía-BT-25 escribe como `M = 230 · In · L` y lo que usan sus tablas de longitudes máximas. La tarjeta muestra la caída con `Ib` y con `In` y dice cuál gobernó. Con la protección en automático, la caída con `In` se informa pero no cambia el resultado, para no mover memorias ya emitidas.
@@ -276,6 +277,7 @@ Todo vive en `localStorage`, con claves propias y validación al leer:
 - **Limpiar** borra las entradas y los datos del proyecto, pero **conserva** los parámetros de cálculo. Deja además la marca `electrocalc-new-project`, así que una recarga mantiene el proyecto vacío; **Cargar ejemplo** retira esa marca.
 - **Cargar proyecto** reemplaza el proyecto en curso por el de un JSON exportado y también retira la marca `electrocalc-new-project`.
 - Nada se envía a un servidor: no hay backend ni base de datos.
+- **El guardado declara su estado.** `saveCalculatorInputs` y `saveDocumentationSnapshot` devuelven `{ ok: true }` o `{ ok: false, reason: 'quota' | 'unavailable', message }`, y la calculadora muestra «Guardado en este dispositivo» o, si el navegador rechaza la escritura, un aviso con la **descarga del JSON de emergencia** para no perder el proyecto. Un fallo de almacenamiento nunca se presenta como un guardado correcto.
 
 ---
 

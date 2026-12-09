@@ -77,25 +77,72 @@ Valores confirmados contra el PDF de la ITC-BT-10 (texto original, 5 páginas):
 | Locales comerciales y oficinas | 100 W/m² y planta, mínimo 3 450 W por local, Cs = 1 | §3.3 |
 | Garajes | 10 W/m² (natural) / 20 W/m² (forzada), mínimo 3 450 W, Cs = 1 | §3.4 |
 | Concentración de industrias | 125 W/m² y planta, mínimo 10 350 W | §4.2 |
-| Suministro monofásico | Hasta 14 490 W a 230 V | §6 |
+| Previsión de recarga · unifamiliares | Grado de electrificación elevado | §5.1 |
+| Previsión de recarga · plazas colectivas | 3 680 W por el 10 % de las plazas construidas, por el factor de simultaneidad del esquema | §5.2 |
+| Previsión de cargas del edificio | La carga total prevista (capítulos 2 a 5) es la que se usa en acometidas y instalaciones de enlace | §6 |
+| Suministro monofásico | Hasta 14 490 W a 230 V | §7 |
 
-Lo que la ITC-BT-10 **no** contiene: ni la P5, ni el IRVE, ni un «§5.2». El apartado 5
-se titula «Previsión de cargas» y remite a las acometidas e instalaciones de enlace.
+El apartado **5** de la ITC-BT-10 se titula «Previsión de cargas de las instalaciones de
+estacionamiento con infraestructura para la recarga de los vehículos eléctricos en viviendas de
+nueva construcción» y lo incorporó la **disposición final 4.ª del RD 1053/2014, con efectos desde
+el 30/06/2015**. Publica dos apartados: **§5.1** (viviendas unifamiliares dotadas de esa
+infraestructura: se consideran de grado de electrificación elevado) y **§5.2** (plazas colectivas en
+régimen de propiedad horizontal). Esa incorporación **renumeró** lo que en el texto de 2002 era el
+§5: hoy **§6** es «Previsión de cargas» y **§7** son los suministros monofásicos.
 
-### 4.2 P5 · IRVE
+Texto literal del **§5.2**: «La previsión de cargas para la carga del vehículo eléctrico se calculará
+multiplicando 3.680 W, por el 10 % del total de las plazas de aparcamiento construidas. La suma de
+todas estas potencias se multiplicará por el factor de simultaneidad que corresponda y su sumará con
+la previsión de potencia del resto de la instalación del edificio, en función del esquema de la
+instalación y de la disponibilidad de un sistema protección de la línea general de alimentación, tal
+y como se establece en la (ITC) BT-52. No obstante el proyectista de la instalación podrá prever una
+potencia instalada mayor cuando disponga de los datos que lo justifiquen.»
+
+La instrucción **no publica regla de redondeo**: redondear el 10 % hacia arriba es un criterio de
+proyecto de la app, no un precepto. Con **cero plazas declaradas** el 10 % es cero y P5 es cero.
+
+> **Hipótesis del modelo de inspección (ITC-BT-05 a y d).** La app compara esas dos comprobaciones
+> contra la **potencia total prevista P**, que ya lleva los coeficientes de simultaneidad, aunque la
+> instrucción dice «potencia instalada». Se mantiene así por decisión de producto: la potencia
+> instalada es una suma de potencias nominales que el proyecto no declara por receptor, y fabricarla
+> a partir del grado de electrificación daría por instalada una potencia que nadie ha instalado. Es
+> una **hipótesis declarada**, no una prescripción de la instrucción, y puede producir un falso
+> negativo cuando la instalación real supera el umbral con la prevista por debajo.
+
+### 4.2 Documentación e inspección · ITC-BT-04 §3.1 e ITC-BT-05 §4.1
+
+Las dos instrucciones tratan el riesgo de incendio de un aparcamiento de forma **distinta**, y de ahí
+que la app pregunte ese riesgo por separado:
+
+- **ITC-BT-04 §3.1 l** (proyecto): «Las correspondientes a locales con riesgo de incendio o explosión,
+  **excepto aparcamientos o estacionamientos**. Sin límite.» Un aparcamiento **nunca** exige proyecto
+  por este grupo; se juzga por su ventilación (§3.1 g y h).
+- **ITC-BT-05 §4.1 c** (inspección inicial): «Locales con riesgo de incendio o explosión, de clase I,
+  **excepto aparcamientos o estacionamientos de menos de 25 plazas**.» Aquí la excepción es parcial:
+  un aparcamiento de clase I con **25 plazas o más** sí se inspecciona, y con menos de 25 queda exento.
+
+Por eso `fireRisk` (local que no es aparcamiento) alimenta el grupo l de la ITC-BT-04 y el grupo c de
+la ITC-BT-05, mientras que `fireRiskParking` solo alimenta la inspección, medida sobre las plazas
+declaradas en los garajes.
+
+El grupo **h** de la ITC-BT-05 («estaciones de recarga que requieran proyecto») se decide con el
+criterio propio de la recarga —ITC-BT-04 §3.1 z— y no con el veredicto del edificio: una recarga
+puede exigir proyecto dentro de un edificio que solo necesita memoria técnica, y al revés.
+
+### 4.3 P5 · IRVE
 
 Hay **dos obligaciones distintas** que no hay que mezclar: la **previsión de potencia**
 (cuántos W se reservan) y la **preinstalación** (cuántos conductos se dejan).
 
 **Previsión de potencia**
 
-- **Viviendas nuevas con garaje en régimen de condominio**: la **Guía-BT-52, Anexo 2**
-  («Previsión de cargas en edificios de viviendas de nueva construcción con garajes en
-  régimen de condominio») fija la carga mínima multiplicando **3 680 W por el 10 % del
-  total de plazas construidas**, y ese 10 % lo declara expresamente «valor mínimo
-  reglamentario». La potencia se multiplica por el factor de simultaneidad que
-  corresponda y se suma al resto de la instalación. El anexo se apoya en la ITC-BT-10,
-  pero **no es un apartado de la ITC-BT-10**.
+- **Viviendas nuevas con garaje en régimen de condominio**: la fuente es la **ITC-BT-10 §5.2** (texto
+  literal arriba), incorporada por la **disposición final 4.ª del RD 1053/2014**: **3 680 W por el
+  10 % del total de las plazas construidas**, multiplicado por el factor de simultaneidad del esquema
+  de la ITC-BT-52 y sumado al resto de la previsión. La **Guía-BT-52, Anexo 2** («Previsión de cargas
+  en edificios de viviendas de nueva construcción con garajes en régimen de condominio») reproduce el
+  mismo criterio y lo declara «valor mínimo reglamentario»; es la guía de aplicación, no la fuente
+  única: el precepto vive en la instrucción.
 - **Uso no residencial**: la Guía remite a la **disposición adicional primera del
   RD 1053/2014**, con una previsión de **3,68 kW por cada 40 plazas**.
 - **3 680 W** es la potencia de la tabla 1 de la ITC-BT-52 para un circuito monofásico de
@@ -117,12 +164,12 @@ Hay **dos obligaciones distintas** que no hay que mezclar: la **previsión de po
      **20 plazas**.
    - **Plazas accesibles**: una estación por cada **5** plazas accesibles.
 
-Conclusión práctica: el 10 % de la Guía-BT-52 sigue vigente como **previsión de potencia
-mínima en vivienda nueva**, pero no describe la preinstalación (que es el 100 % de las
-plazas en residencial privado). En la app conviene nombrar la fuente correcta y, si se
-quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
+Conclusión práctica: la fuente de la previsión de potencia mínima en vivienda nueva es la **ITC-BT-10
+§5.2** (incorporada por el RD 1053/2014), y la Guía-BT-52, Anexo 2 la reproduce. Ninguna de las dos
+describe la preinstalación (que es el 100 % de las plazas en residencial privado). En la app conviene
+citar la instrucción y, si se quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
 
-### 4.3 LGA · ITC-BT-14
+### 4.4 LGA · ITC-BT-14
 
 - Caída máxima: **0,5 %** con contadores totalmente centralizados; **1 %** con
   centralizaciones parciales (§3).
@@ -133,7 +180,7 @@ quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
   240→120/200).
 - Intensidad admisible según UNE 20.460-5-523 con los factores de corrección del montaje.
 
-### 4.4 DI · ITC-BT-15
+### 4.5 DI · ITC-BT-15
 
 - Caída máxima: **0,5 %** contadores concentrados en más de un lugar; **1 %** totalmente
   concentrados; **1,5 %** único usuario sin LGA (§3).
@@ -142,7 +189,7 @@ quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
 - Material y designación: tablas C, D y E de la propia ITC-BT-15 (E es el multiconductor
   de enterrado).
 
-### 4.5 Puestas a tierra · ITC-BT-18 (bloque futuro)
+### 4.6 Puestas a tierra · ITC-BT-18 (bloque futuro)
 
 - Criterio de resistencia: la tensión de contacto no puede superar **24 V** en local o
   emplazamiento conductor ni **50 V** en los demás casos (§9).
@@ -151,7 +198,7 @@ quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
 - Fórmulas de resistencia del electrodo: tabla 5.
 - Es el material que falta para el bloque «puestas a tierra» que PRODUCT.md ya prevé.
 
-### 4.6 Cable y CPR · `10 CPR y Guías FACEL`
+### 4.7 Cable y CPR · `10 CPR y Guías FACEL`
 
 - Reglamento Delegado 2016/364: clases de reacción al fuego (`Aca`…`Fca`), humos
   (`s1`-`s3`), gotas (`d0`-`d2`) y acidez (`a1`-`a3`).
@@ -161,7 +208,7 @@ quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
   instrucción exige el comportamiento (no propagador, humos y opacidad reducidos); la
   clase concreta la fija el CTE/REBT según el local.
 
-### 4.7 Anexo de información al usuario · FENIE
+### 4.8 Anexo de información al usuario · FENIE
 
 - La ITC-BT-04 §5.5 exige que el Certificado de Instalación se acompañe de «su
   correspondiente anexo de información al usuario».
@@ -170,14 +217,14 @@ quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
 - Uso en la app: candidato a un anexo más del PDF exportado, separado de la memoria
   técnica.
 
-### 4.8 Modelos autonómicos
+### 4.9 Modelos autonómicos
 
 - Cada comunidad tiene su MTD/certificado, pero **la carpeta está desactualizada por su
   propio aviso**. Solo sirven como referencia de estructura y campos.
 - Si en el futuro se quiere «memoria por comunidad», la fuente es la web oficial de cada
   consejería, no estos `.doc`.
 
-### 4.9 Normas particulares de distribuidoras
+### 4.10 Normas particulares de distribuidoras
 
 - Fijan requisitos **más estrictos** que el REBT (secciones mínimas, CGP, módulos de
   contador, esquemas de enlace). Ejemplo: la norma de enlace de ENDESA recomienda
@@ -187,7 +234,7 @@ quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
   defecto globales; si se usan, como perfil opcional por distribuidora, con la fecha de
   la norma a la vista.
 
-### 4.10 Fuera de alcance
+### 4.11 Fuera de alcance
 
 REEAE y alumbrado exterior (RD 1890/2008), NTP de seguridad laboral, Ley 24/2013 y
 RD 1955/2000 (contexto de suministro), HE 3/HE 5 del CTE (iluminación y fotovoltaica).
@@ -199,10 +246,10 @@ Documentados aquí para no volver a abrirlos cuando se busque «qué más hay».
 
 | # | Dónde | Lo que decía | Lo que dice la fuente | Estado |
 |---|---|---|---|---|
-| D1 | `README.md` §P5, `components/load-calculator.tsx` (P4 y P5), `lib/calculation-explanations.mjs`, `components/help-doc.tsx`, `lib/calculator-storage.mjs`, `lib/load-previews.mjs` | «El 10 % de las plazas es el mínimo legal (ITC-BT-10 §5.2)» | El 10 % es correcto, pero la fuente es la **Guía-BT-52, Anexo 2** («valor mínimo reglamentario»), que se apoya en la ITC-BT-10. La ITC-BT-10 no tiene §5.2 ni menciona IRVE | **Resuelto**: se cita la Guía-BT-52, Anexo 2 |
+| D1 | `README.md` §P5, `components/load-calculator.tsx` (P4 y P5), `lib/calculation-explanations.mjs`, `components/help-doc.tsx`, `lib/calculator-storage.mjs`, `lib/load-previews.mjs` | «El 10 % de las plazas es el mínimo legal (ITC-BT-10 §5.2)» | La cita era **correcta**: la ITC-BT-10 §5.2 existe desde el RD 1053/2014 y fija el 3 680 W por el 10 % de las plazas construidas. La Guía-BT-52, Anexo 2 lo reproduce como guía de aplicación | **Resuelto**: se citan la instrucción y la guía |
 | D2 | `components/help-doc.tsx` | «RD 1053/2014 … añadió … la previsión de P5» | Añadió la ITC-BT-52 y adaptó ITC-BT-19/25/44; el 10 % de previsión está en el Anexo 2 de la Guía | **Resuelto** |
-| D3 | `components/load-calculator.tsx` §P5 | «ITC-BT-10 §5.2 (apartado añadido por el RD 1053/2014)» | No existe ese apartado; el RD 1053/2014 no modificó la ITC-BT-10 | **Resuelto**; un test impide que vuelva |
-| D4 | `README.md` §P5 | «3 680 W por plaza» como base legal | La Guía multiplica 3 680 W por el **10 % de las plazas**: no es una dotación por plaza, es la potencia de un circuito de 16 A | Reformular como «3 680 W por punto de recarga» |
+| D3 | `components/load-calculator.tsx` §P5 | «ITC-BT-10 §5.2 (apartado añadido por el RD 1053/2014)» | La afirmación era **correcta**: la disposición final 4.ª del RD 1053/2014 añadió el apartado 5 de la ITC-BT-10, en vigor desde el 30/06/2015 | **Corregido al revés**: la nota de la interfaz vuelve a citar la instrucción y un test impide que se pierda |
+| D4 | `README.md` §P5 | «3 680 W por plaza» como base legal | La instrucción multiplica 3 680 W por el **10 % de las plazas**: no es una dotación por plaza, es la potencia de un circuito de 16 A | **Resuelto**: se lee «3 680 W por el 10 % de las plazas construidas» y se aclara que son 3 680 W por cada plaza que ese 10 % alcanza |
 | D5 | `components/line-modules.tsx`, `lib/calculation-explanations.mjs`, `README.md` | «La ITC-BT-14 sólo admite cable unipolar RZ1-K o DZ1-K (XLPE)» | La ITC exige 0,6/1 kV, unipolar, no propagador del incendio y con humos/opacidad reducidos (UNE 21.123-4/5). RZ1-K/DZ1-K lo cumplen, pero la instrucción no nombra la designación | Suavizar la afirmación: requisito funcional, no lista cerrada |
 | D6 | `components/load-calculator.tsx` §P1 | «ITC-BT-25 tabla A: 5 750/7 360/9 200/11 500/14 490 W» | No verificado en este corpus: la tabla de la ITC-BT-25 se extrae desordenada y la Guía-BT-25 del corpus está escaneada | Pendiente de comprobar en el visor antes de volver a citarla |
 

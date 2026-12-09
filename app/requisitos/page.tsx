@@ -102,8 +102,14 @@ export default function RequisitosPage() {
     ? classification.groups.filter(group => classification.decidingGroups.includes(group.id))
     : []
   const requiresProject = classification?.verdict === 'proyecto'
-  // La inspección inicial se clasifica con la misma previsión y el veredicto
-  // de proyecto ya calculado: los grupos a y h dependen de él.
+  // El grupo h de la inspección no depende del veredicto del edificio sino del
+  // criterio propio de la recarga (ITC-BT-04 §3.1 z), que ya calculó el grupo z.
+  const irveRequiresProject = classification?.groups.find(group => group.id === 'z')?.requiresProject === true
+  // Las plazas del aparcamiento deciden la exención del grupo c de la ITC-BT-05
+  // §4.1: los estacionamientos de menos de 25 plazas no se inspeccionan.
+  const parkingSpaces = (state.snapshot?.garages ?? []).reduce((sum, garage) => sum + (garage.plazas ?? 0), 0)
+  // La inspección inicial se clasifica con la misma previsión, el veredicto de
+  // proyecto ya calculado (grupos a) y el suyo propio para la recarga (grupo h).
   const inspection = useMemo(
     () => state.snapshot
       ? classifyInspection({
@@ -112,9 +118,11 @@ export default function RequisitosPage() {
         irvePowerW: state.snapshot.irvePowerW,
         documentation: state.documentation,
         requiresProject,
+        irveRequiresProject,
+        parkingSpaces,
       })
       : null,
-    [state, requiresProject],
+    [state, requiresProject, irveRequiresProject, parkingSpaces],
   )
   const inspectionQuote = NORMATIVE_REGISTRY['inspection.initial'].values.quote
   const inspected = inspection?.verdict === 'inspeccion'
@@ -206,6 +214,9 @@ export default function RequisitosPage() {
                 <h2 id="inspeccion-title" className="text-xl font-bold tracking-tight">Inspección inicial</h2>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-subtle">
                   Independiente del veredicto de proyecto: la lista de la ITC-BT-05 §4.1 marca qué instalaciones ejecutadas se inspeccionan antes de documentarse ante el órgano competente. «{inspectionQuote}»
+                </p>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-subtle">
+                  Los grupos §4.1 a y d hablan de «potencia instalada» y aquí se comparan contra la <strong className="text-ink">potencia total prevista P</strong>, que ya lleva los coeficientes de simultaneidad. Es una hipótesis declarada de este programa, no una prescripción: la potencia instalada real es la suma de las potencias nominales de los receptores, que el proyecto no declara uno a uno. Una instalación muy electrificada puede superar el umbral con la potencia instalada y no con la prevista.
                 </p>
                 <section
                   aria-labelledby="inspeccion-veredicto-title"

@@ -11,6 +11,7 @@ import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/norma
 import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, saveCalculatorInputs, saveDocumentationSnapshot, setClearedProjectMark } from '../lib/calculator-storage.mjs'
 import { previewGaragePower, previewLightingPower, previewLocalPower, sumGaragePowers, sumLightingPowers, sumLocalPowers } from '../lib/load-previews.mjs'
 import { itaPowerW, largestMotorIncrement, sumServiceGeneralPowers } from '../lib/service-loads.mjs'
+import { IRVE_OPTIONS, irveForecastSpots } from '../lib/irve-forecast.mjs'
 import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.mjs'
 import { limitsForInstallation, type InstallationType } from '../lib/installation-config.mjs'
 import { DEFAULT_METER_CENTER, ASSEMBLY_LABELS, CABINET_LABELS, FLOOR_LABELS, PLACEMENT_LABELS, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, suggestMeterCount } from '../lib/meter-center.mjs'
@@ -326,6 +327,9 @@ export function LoadCalculator() {
   const [motors, setMotors] = useState<MotorRow[]>([])
   const [otherLoads, setOtherLoads] = useState<OtherLoadRow[]>([])
   const [lighting, setLighting] = useState<LightingRow[]>(emptyLighting)
+  // Estado real del guardado: el técnico no puede creer que su proyecto quedó
+  // en el navegador cuando el almacenamiento lo rechazó.
+  const [saveStatus, setSaveStatus] = useState<{ state: 'pendiente' | 'guardado' | 'error', message: string }>({ state: 'pendiente', message: '' })
   const [parking, setParking] = useState(0)
   const [irveOption, setIrveOption] = useState(1)
   // Tipo de conductor de los circuitos interiores (ITC-BT-26): se imprime en el
@@ -523,7 +527,7 @@ export function LoadCalculator() {
     const p3 = sumLocalPowers(locals, settings)
     const p4 = sumGaragePowers(garages, settings)
     const irveCs = irveOption === 2 ? 0.3 : 1
-    const plazas = irveOption === 3 ? Math.max(1, Math.ceil(parking * 0.1)) : parking
+    const plazas = irveForecastSpots({ parking, option: irveOption })
     const p5 = plazas * settings.evChargerPower * irveCs
     return {
       homes, housingPower, average, cs, p1, p2, p3, p4, p5, total: p1 + p2 + p3 + p4 + p5,
@@ -653,8 +657,7 @@ export function LoadCalculator() {
 
   useEffect(() => {
     if (!storageLoaded) return
-    try {
-      saveCalculatorInputs(window.localStorage, {
+    const savedProject = saveCalculatorInputs(window.localStorage, {
         housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor,
         lga: lineTouched ? lga : null,
         lgaPowerMode,
@@ -663,7 +666,7 @@ export function LoadCalculator() {
       })
       // La instantánea sale de la previsión ya calculada: /requisitos clasifica
       // estos números con ITC-BT-04 en lugar de repetir P1–P5 por su cuenta.
-      saveDocumentationSnapshot(window.localStorage, {
+    const savedSnapshot = saveDocumentationSnapshot(window.localStorage, {
         totalW: result.total,
         homes: result.homes,
         localPowers: result.localPowers,
@@ -673,7 +676,10 @@ export function LoadCalculator() {
         cgpCount: meterCenter.concentrations,
         hasLiftingMachines: elevators.length > 0 || motors.length > 0,
       })
-    } catch { /* Storage failure does not block calculator use. */ }
+    const failure = !savedProject.ok ? savedProject : !savedSnapshot.ok ? savedSnapshot : null
+    setSaveStatus(failure
+      ? { state: 'error', message: failure.message }
+      : { state: 'guardado', message: '' })
   }, [storageLoaded, housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor, lga, lgaPowerMode, di, derivations, lineTouched, result])
 
   // Recuento informativo: las plazas de los garajes no intervienen en P4.
@@ -1532,6 +1538,20 @@ export function LoadCalculator() {
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto" onClick={() => setShowProjectInfo(false)}>Cerrar</Button><Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto" onClick={() => setShowProjectInfo(false)}><Check data-icon="inline-start" /> Guardar datos</Button></div>
           </DialogContent>
         </Dialog>
+        {saveStatus.state === 'error' ? (
+          <div role="alert" className="mb-4 flex flex-col gap-3 rounded-card border border-danger-line bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-start gap-2 text-sm leading-6 text-ink">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
+              <span><strong className="font-semibold">No se pudo guardar en este navegador.</strong> {saveStatus.message} El proyecto sigue en pantalla, pero se perdería al cerrar la pestaña.</span>
+            </p>
+            <Button type="button" variant="outline" className="h-auto shrink-0 gap-2 rounded-control px-4 py-2.5 font-semibold" onClick={() => downloadJson()}><FileJson data-icon="inline-start" /> Descargar JSON de emergencia</Button>
+          </div>
+        ) : (
+          <p className="mb-4 flex items-center gap-2 text-xs text-ink-faint" role="status">
+            <Check className={`size-3.5 ${saveStatus.state === 'guardado' ? 'text-brand' : 'text-ink-faint'}`} aria-hidden="true" />
+            {saveStatus.state === 'guardado' ? 'Guardado en este dispositivo' : 'Guardando…'}
+          </p>
+        )}
         <Tabs value={activeTabValue} onValueChange={value => setActiveTab(value as TabValue)} className="gap-6">
           <div ref={tabListRef} className="max-w-full">
             <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
@@ -1679,7 +1699,7 @@ export function LoadCalculator() {
                   </AccordionHeader>
                   <AccordionPanel>
                     <div className="border-t border-line-soft px-5 py-5">
-                      <EditableTable headers={['Descripción', 'Ventilación', 'Plazas', 'Superficie (m²)', `P prevista (${powerUnit})`, '']} rows={garages.map((row, i) => [row.name, <ChoiceSelect key="a" label={`Ventilación · ${row.name}`} value={row.ventilation} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, ventilation: e as GarageRow['ventilation'] } : x))} items={['Forzada', 'Natural']} />, <Input key="p" aria-label={`Plazas · ${row.name}`} className="w-20" type="number" min="0" step="1" value={row.plazas || ''} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, plazas: Number(e.target.value) } : x))} />, <Input key="b" aria-label={`Superficie (m²) · ${row.name}`} className="w-24" type="number" min="0" value={row.area || ''} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, area: Number(e.target.value) } : x))} />, <strong key="c" className="tabular-nums">{powerValue(previewGaragePower(row, settings))}</strong>, <Button key="d" type="button" variant="ghost" size="icon" aria-label={`Eliminar ${row.name}`} onClick={() => setGarages(gs => gs.filter((_, j) => j !== i))}><Trash2 data-icon="inline-start" /></Button>])} />{garages.length === 0 && <p className="py-4 text-center text-sm text-ink-faint">No hay garajes añadidos.</p>}<div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto sm:flex-1" onClick={() => setGarages(gs => [...gs, { id: createRowId(), name: `Garaje ${gs.length + 1}`, ventilation: 'Forzada', area: 0, plazas: 0 }])}><Plus data-icon="inline-start" /> Añadir garaje</Button><div className="flex flex-wrap items-end gap-3"><Metric label="Plazas en estacionamientos · informativo" value={fmt(garageParkingSpaces)} /><Metric label="P4 · Garajes" value={`${power(result.p4)}`} accent /></div></div>{settings.showSourceNotes && <SourceNote label="ITC-BT-10 §3.4">ITC-BT-10 §3.4: 10 W/m² y planta con ventilación natural y 20 W/m² con ventilación forzada, con un mínimo de 3.450 W por garaje y CS = 1. El número de plazas de cada garaje es informativo: no interviene en P4, que se calcula por superficie; su total es el que la Guía-BT-52 (Anexo 2) usa en el mínimo del 10 % de IRVE. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}</div></AccordionPanel></AccordionItem>
+                      <EditableTable headers={['Descripción', 'Ventilación', 'Plazas', 'Superficie (m²)', `P prevista (${powerUnit})`, '']} rows={garages.map((row, i) => [row.name, <ChoiceSelect key="a" label={`Ventilación · ${row.name}`} value={row.ventilation} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, ventilation: e as GarageRow['ventilation'] } : x))} items={['Forzada', 'Natural']} />, <Input key="p" aria-label={`Plazas · ${row.name}`} className="w-20" type="number" min="0" step="1" value={row.plazas || ''} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, plazas: Number(e.target.value) } : x))} />, <Input key="b" aria-label={`Superficie (m²) · ${row.name}`} className="w-24" type="number" min="0" value={row.area || ''} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, area: Number(e.target.value) } : x))} />, <strong key="c" className="tabular-nums">{powerValue(previewGaragePower(row, settings))}</strong>, <Button key="d" type="button" variant="ghost" size="icon" aria-label={`Eliminar ${row.name}`} onClick={() => setGarages(gs => gs.filter((_, j) => j !== i))}><Trash2 data-icon="inline-start" /></Button>])} />{garages.length === 0 && <p className="py-4 text-center text-sm text-ink-faint">No hay garajes añadidos.</p>}<div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto sm:flex-1" onClick={() => setGarages(gs => [...gs, { id: createRowId(), name: `Garaje ${gs.length + 1}`, ventilation: 'Forzada', area: 0, plazas: 0 }])}><Plus data-icon="inline-start" /> Añadir garaje</Button><div className="flex flex-wrap items-end gap-3"><Metric label="Plazas en estacionamientos · informativo" value={fmt(garageParkingSpaces)} /><Metric label="P4 · Garajes" value={`${power(result.p4)}`} accent /></div></div>{settings.showSourceNotes && <SourceNote label="ITC-BT-10 §3.4">ITC-BT-10 §3.4: 10 W/m² y planta con ventilación natural y 20 W/m² con ventilación forzada, con un mínimo de 3.450 W por garaje y CS = 1. El número de plazas de cada garaje es informativo: no interviene en P4, que se calcula por superficie; su total es el que la ITC-BT-10 §5.2 usa en el mínimo del 10 % de IRVE. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}</div></AccordionPanel></AccordionItem>
                 <AccordionItem value="p5">
                   <AccordionHeader>
                     <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
@@ -1692,8 +1712,8 @@ export function LoadCalculator() {
                   </AccordionHeader>
                   <AccordionPanel>
                     <div className="border-t border-line-soft px-5 py-5">
-                      <div className="grid gap-3 sm:grid-cols-[180px_1fr]"><LabeledInput label="Plazas de aparcamiento" value={parking === 0 ? '' : String(parking)} suffix="uds." onChange={e => setParking(Number(e.target.value))} /><FieldSet><FieldLegend className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Opción de cálculo</FieldLegend><RadioGroup value={irveOption} onValueChange={value => setIrveOption(Number(value))}>{IRVE_OPTION_LABELS.map((name, i) => <FieldLabel key={name} htmlFor={`irve-${i + 1}`} onClick={() => setIrveOption(i + 1)} className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm ${irveOption === i + 1 ? 'border-brand-mark bg-brand-soft' : 'border-line'}`}><RadioGroupItem id={`irve-${i + 1}`} value={i + 1} />{name}<span className="ml-auto text-xs text-ink-faint">Cs {i === 1 ? '0,3' : '1'}</span></FieldLabel>)}</RadioGroup></FieldSet></div><div className="mt-4 flex justify-end"><Metric label={`P5 · IRVE · ${result.plazas} plazas consideradas`} value={`${power(result.p5)}`} accent /></div><DocumentationToggles group="p5" documentation={documentation} onChange={patch => setDocumentation(current => ({ ...current, ...patch }))} />
-            {settings.showSourceNotes && <SourceNote label="Guía-BT-52 · Anexo 2">Guía-BT-52, Anexo 2 («Previsión de cargas en edificios de viviendas de nueva construcción con garajes en régimen de condominio»): 3.680 W por el 10 % de las plazas construidas, que la Guía declara valor mínimo reglamentario, multiplicado por el factor de simultaneidad de la ITC-BT-52 (1 sin SPL, 0,3 con SPL). Es previsión de potencia, no la preinstalación de conductos, que fija el CTE (DB-HE 6: 100 % de las plazas en residencial privado). Las opciones «todas las plazas» son una previsión ampliada. <BoeLink href={GUIA_BT_52} label="Guía-BT-52 · Anexo 2" /> · <BoeLink href={BOE_ITC_BT_52} label="RD 1053/2014 · BOE-A-2014-13681" /></SourceNote>}</div></AccordionPanel></AccordionItem>
+                      <div className="grid gap-3 sm:grid-cols-[180px_1fr]"><LabeledInput label="Plazas de aparcamiento" value={parking === 0 ? '' : String(parking)} suffix="uds." onChange={e => setParking(Number(e.target.value))} /><FieldSet><FieldLegend className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Opción de cálculo</FieldLegend><RadioGroup value={irveOption} onValueChange={value => setIrveOption(Number(value))}>{IRVE_OPTION_LABELS.map((name, i) => <FieldLabel key={name} htmlFor={`irve-${i + 1}`} onClick={() => setIrveOption(i + 1)} className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm ${irveOption === i + 1 ? 'border-brand-mark bg-brand-soft' : 'border-line'}`}><RadioGroupItem id={`irve-${i + 1}`} value={i + 1} />{name}<span className="ml-auto text-xs text-ink-faint">Cs {i === 1 ? '0,3' : '1'}</span></FieldLabel>)}</RadioGroup></FieldSet></div><div className="mt-4 flex justify-end"><Metric label={`P5 · IRVE · ${result.plazas} plazas consideradas${irveOption === IRVE_OPTIONS.legalMinimum ? ' · 10 % al alza (criterio del programa)' : ''}`} value={`${power(result.p5)}`} accent /></div><DocumentationToggles group="p5" documentation={documentation} onChange={patch => setDocumentation(current => ({ ...current, ...patch }))} />
+            {settings.showSourceNotes && <SourceNote label="ITC-BT-10 §5.2 y Guía-BT-52">ITC-BT-10 §5.2, incorporado por la disposición final 4.ª del RD 1053/2014 (en vigor desde el 30/06/2015): 3.680 W por el 10 % del total de las plazas de aparcamiento construidas, multiplicado por el factor de simultaneidad que corresponda según el esquema de la instalación y la disponibilidad de protección de la LGA, que fija la ITC-BT-52 (1 sin SPL, 0,3 con SPL: criterio que reproduce la Guía-BT-52, Anexo 2). La instrucción no publica regla de redondeo: redondear el 10 % hacia arriba es un criterio de este programa, y sin plazas declaradas la previsión es cero. Es previsión de potencia, no la preinstalación de conductos, que fija el CTE (DB-HE 6: 100 % de las plazas en residencial privado). Las opciones «todas las plazas» son una previsión ampliada. <BoeLink href={GUIA_BT_52} label="Guía-BT-52 · Anexo 2" /> · <BoeLink href={BOE_ITC_BT_52} label="RD 1053/2014 · BOE-A-2014-13681" /></SourceNote>}</div></AccordionPanel></AccordionItem>
               </Accordion>
             </section>
           </div>
