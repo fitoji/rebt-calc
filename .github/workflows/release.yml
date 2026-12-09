@@ -6,6 +6,9 @@ name: Release
 on:
   push:
     branches: [main]
+  # Permite reintentar el release sin empujar un commit nuevo: sirve cuando el
+  # workflow falla por infraestructura y el tag todavía no existe.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -26,6 +29,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      # `git tag -a` firma el tag con una identidad y actions/checkout no la
+      # configura: sin esto el workflow muere con «Committer identity unknown».
+      - name: Configurar la identidad del bot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Informar el próximo tag
         run: node scripts/release-tag.mjs
