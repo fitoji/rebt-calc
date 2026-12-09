@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { TriangleAlert, Minus, Plus, Maximize2 } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { TriangleAlert, Minus, Plus, Maximize2, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Busbar,
@@ -30,7 +30,9 @@ import {
   polesFor,
   shortCable,
   stepZoom,
+  svgStyleBlock,
   truncateLabel,
+  unifilarSvgTokenNames,
 } from '../lib/unifilar.mjs'
 import { igaForDerivation } from '../lib/housing-supply.mjs'
 
@@ -249,6 +251,7 @@ export function UnifilarDiagram({
     [lga, derivations, installationType],
   )
   const [zoom, setZoom] = useState(1)
+  const svgRef = useRef<SVGSVGElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedNode = scene.nodes.find(node => node.id === selectedId) ?? null
   const selectedDerivation = selectedNode?.derivationId == null
@@ -270,6 +273,33 @@ export function UnifilarDiagram({
   }
 
   const select = (id: string) => setSelectedId(current => (current === id ? null : id))
+
+  /**
+   * Descarga el esquema como SVG suelto.
+   *
+   * No redibuja: clona la lámina viva, así que el archivo no puede describir una
+   * instalación distinta de la que se está viendo. Lo único que agrega son los
+   * tokens resueltos, porque un SVG fuera de la aplicación no hereda la hoja de
+   * estilos y `var(--ink)` se quedaría sin color.
+   */
+  const exportSvg = () => {
+    const svg = svgRef.current
+    if (svg == null) return
+    const clone = svg.cloneNode(true) as SVGSVGElement
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    const computed = getComputedStyle(document.documentElement)
+    const tokens: Record<string, string> = {}
+    for (const name of unifilarSvgTokenNames()) tokens[name] = computed.getPropertyValue(name).trim()
+    const style = svgStyleBlock(tokens)
+    if (style !== '') clone.insertAdjacentHTML('afterbegin', style)
+    const markup = new XMLSerializer().serializeToString(clone)
+    const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'unifilar.svg'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
   const selectableCount = scene.nodes.filter(node => node.selectable).length
 
   return (
@@ -300,6 +330,12 @@ export function UnifilarDiagram({
           >
             <Maximize2 aria-hidden="true" />
           </Button>
+          <Button
+            type="button" variant="ghost" size="icon-sm" aria-label="Descargar el esquema en SVG"
+            onClick={exportSvg}
+          >
+            <Download aria-hidden="true" />
+          </Button>
         </div>
       </div>
       <div
@@ -310,6 +346,7 @@ export function UnifilarDiagram({
         className="w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <svg
+          ref={svgRef}
           width={scene.width * zoom}
           height={scene.height * zoom}
           viewBox={`0 0 ${scene.width} ${scene.height}`}

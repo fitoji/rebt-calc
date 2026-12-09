@@ -41,6 +41,13 @@ escalones, con controles nombrados, el nivel anunciado y el botón deshabilitado
 zoom multiplica el ancho y el alto del SVG dejando el `viewBox` intacto, así que las cajas de la escena
 siguen sirviendo para la capa de interacción sin conversión.
 
+S10. El esquema se descarga como SVG suelto clonando la lámina viva, nunca redibujándola: el archivo no
+puede describir una instalación distinta de la que se está viendo. El export escribe en el propio
+archivo el valor resuelto de los tokens que la lámina pinta en línea, porque un SVG fuera de la
+aplicación no hereda su hoja de estilos.
+S11. La numeración de los elementos sale del orden de la escena, así que la lámina, el detalle y el
+archivo exportado nombran el mismo elemento igual.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -50,6 +57,7 @@ siguen sirviendo para la capa de interacción sin conversión.
 | T3 | S3, S7 | capa de interacción sobre las cajas de la escena | `tests/unifilar-interaction.test.mjs` (5 pruebas) |
 | T4 | S4, S5, S6 | `NodeDetail` debajo de la lámina | mismo commit |
 | T5 | S9 | `stepZoom` + controles de la lámina | `tests/unifilar-zoom.test.mjs` (7 pruebas) |
+| T6 | S10 | `unifilarSvgTokenNames`, `svgStyleBlock` + export de la lámina | `tests/unifilar-export.test.mjs` (4 pruebas) |
 
 ## Log
 
@@ -91,3 +99,12 @@ accesibilidad que no conviene reemplazar. Quedan los tres controles con nombre y
 
 L10 (límite, T5): igual que la selección, el zoom es comportamiento del navegador. Las pruebas fijan el
 contrato —escalones, extremos, caja ampliada, controles— y no el foco ni el clic reales.
+
+L11 (decisión técnica, T6): el export **clona el SVG vivo** con `cloneNode` en lugar de construir una
+segunda cadena de dibujo. Un generador paralelo habría sido el modo más rápido de que el PDF, la pantalla
+y el archivo se desincronizaran, que es justo lo que la auditoría prohíbe. Lo único que se agrega es un
+`<style>` con los tokens resueltos, y solo se escriben variables CSS con el valor saneado.
+
+L12 (límite, T6): el comportamiento del botón —descarga real, apertura del archivo en un visor— no se
+puede verificar en `node --test`. Se fijan el contrato del código y las dos funciones puras
+(`unifilarSvgTokenNames`, `svgStyleBlock`), que son las que pueden tener errores propios.
