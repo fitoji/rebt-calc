@@ -183,7 +183,7 @@ El tipo se elige por fila, así que un mismo edificio puede sumar locales comerc
 `P5 = plazas consideradas × 3.680 W × Cs`
 
 - `Cs = 1` sin SPL · `Cs = 0,3` con SPL.
-- Con la opción de mínimo 10 % se consideran `⌈plazas × 0,1⌉` plazas (al menos una).
+- Con la opción de mínimo 10 % se consideran `⌈plazas × 0,1⌉` plazas, con las plazas declaradas: sin plazas no hay previsión. El redondeo al alza es criterio del programa, no de la instrucción, y la interfaz lo declara junto al resultado.
 - El 10 % es el mínimo reglamentario de **previsión de potencia** y lo publica la ITC-BT-10 §5.2 para vivienda nueva con garaje en régimen de condominio, incorporado por la disposición final 4.ª del RD 1053/2014; el Anexo 2 de la Guía-BT-52 lo reproduce como guía de aplicación. La instrucción no fija regla de redondeo: redondear al alza es criterio de este programa. La **preinstalación de conductos** es otra obligación: el CTE (DB-HE 6) la lleva al 100 % de las plazas en residencial privado. Las opciones «todas las plazas» son una previsión ampliada.
 
 ### Total del suministro
