@@ -49,3 +49,11 @@ test('la selección no se guarda en el proyecto', () => {
   assert.doesNotMatch(diagram, /localStorage|saveCalculatorInputs|saveDocumentationSnapshot/, 'la lámina no toca la persistencia')
   assert.match(diagram, /useState<string \| null>\(null\)/, 'es estado local de la lámina')
 })
+
+test('la numeración sale del orden de la escena y se comparte', () => {
+  const scene = readFileSync(path.join(root, 'lib/unifilar.mjs'), 'utf8')
+  assert.match(scene, /index, /, 'cada nodo lleva su lugar en la escena')
+  assert.match(diagram, /'DI-'\}\{index \+ 1\}/, 'la lámina numera la columna con ese lugar')
+  assert.match(diagram, /const number = `DI-\$\{\(node\.index \?\? 0\) \+ 1\}`/, 'los nombres accesibles usan el mismo número')
+  assert.match(diagram, /DI-\$\{\(node\.index \?\? 0\) \+ 1\} · \$\{derivation\?\.label\}/, 'y el detalle también')
+})

@@ -142,8 +142,8 @@ function OriginColumn({ x, lga, singleUser }: { x: number; lga: UnifilarLine; si
  * abonado y receptor.
  */
 function DerivationColumn({
-  derivation, x, withMeter,
-}: { derivation: UnifilarDerivation; x: number; withMeter: boolean }) {
+  derivation, x, withMeter, index,
+}: { derivation: UnifilarDerivation; x: number; withMeter: boolean; index: number }) {
   const color = kindColor(derivation.kind)
   const ink = kindInk(derivation.kind)
   const res = derivation.result
@@ -166,7 +166,7 @@ function DerivationColumn({
         color={color}
         ticks={derivation.system === 'three-phase' ? 3 : 1}
       />
-      <text x={x - 8} y={L.busY + 18} fontSize={9} fontWeight={700} textAnchor="end" style={{ fill: ink }}>DI</text>
+      <text x={x - 8} y={L.busY + 18} fontSize={9} fontWeight={700} textAnchor="end" style={{ fill: ink }}>{'DI-'}{index + 1}</text>
       <text x={x - 8} y={L.busY + 29} fontSize={8} textAnchor="end" style={{ fill: 'var(--ink-faint)' }}>{section(res?.effectiveSection ?? res?.finalSection)}</text>
 
       {withMeter && (
@@ -259,7 +259,7 @@ export function UnifilarDiagram({
     : derivations.find(derivation => String(derivation.id) === selectedNode.derivationId) ?? null
 
   /** Nombre accesible de cada control: qué es y con qué protección. */
-  const nameFor = (node: { role: string, derivationId?: string }) => {
+  const nameFor = (node: { role: string, derivationId?: string, index?: number | null }) => {
     if (node.role === 'origin') {
       const res = lga.result
       return `Acometida y LGA · ${section(res?.effectiveSection ?? res?.finalSection)} · In ${amps(res?.protection ?? lga.protectionA)}`
@@ -267,9 +267,12 @@ export function UnifilarDiagram({
     const derivation = derivations.find(row => String(row.id) === node.derivationId)
     if (derivation == null) return 'Elemento del esquema'
     const protection = derivation.result?.protection ?? derivation.protectionA
+    // La numeración sale de la escena: la lámina, el detalle y el SVG exportado
+    // nombran igual el mismo elemento.
+    const number = `DI-${(node.index ?? 0) + 1}`
     return node.role === 'load'
-      ? `${derivation.label} · ${kindLabel(derivation.kind)} · ${formatPower(derivation.powerW, 'kW')}`
-      : `${derivation.label} · protección ${amps(protection)}`
+      ? `${number} · ${derivation.label} · ${kindLabel(derivation.kind)} · ${formatPower(derivation.powerW, 'kW')}`
+      : `${number} · ${derivation.label} · protección ${amps(protection)}`
   }
 
   const select = (id: string) => setSelectedId(current => (current === id ? null : id))
@@ -370,6 +373,7 @@ export function UnifilarDiagram({
               derivation={derivation}
               x={columnX(index)}
               withMeter={!singleUser}
+              index={index}
             />
           ))}
 
@@ -414,7 +418,7 @@ export function UnifilarDiagram({
  */
 function NodeDetail({
   node, lga, derivation,
-}: { node: { role: string }, lga: UnifilarLine, derivation: UnifilarDerivation | null }) {
+}: { node: { role: string, index?: number | null }, lga: UnifilarLine, derivation: UnifilarDerivation | null }) {
   const isOrigin = node.role === 'origin'
   const line: UnifilarLine = isOrigin ? lga : derivation as UnifilarLine
   if (line == null) return null
@@ -446,7 +450,7 @@ function NodeDetail({
 
   const title = isOrigin
     ? 'Acometida y línea general de alimentación'
-    : `${derivation?.label} · ${kindLabel(derivation?.kind)}`
+    : `DI-${(node.index ?? 0) + 1} · ${derivation?.label} · ${kindLabel(derivation?.kind)}`
 
   return (
     <section
