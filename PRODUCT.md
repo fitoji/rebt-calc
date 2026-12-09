@@ -89,7 +89,7 @@ on-screen row, the subtotal and the PDF, so display, totals and export cannot di
 
 - **Spanish-only UI, permanently.** Not an i18n candidate. Copy, labels and terminology
   stay Spanish; a translation layer is not a product goal.
-- Browser-only. No server, no auth, no sync, no cloud storage.
+- Browser-only. No server, no auth, no sync, no cloud storage. **No analytics or telemetry either:** production loads no third-party script, so nothing about a project or its visits leaves the device.
 - TypeScript + Next.js + React + Tailwind + shadcn/Base UI. Color is consumed only
   through semantic tokens declared in `app/globals.css`; raw Tailwind palette classes in
   `components/**` or `app/**` are treated as bugs and guarded by a test. The PDF is the
