@@ -48,6 +48,11 @@ aplicación no hereda su hoja de estilos.
 S11. La numeración de los elementos sale del orden de la escena, así que la lámina, el detalle y el
 archivo exportado nombran el mismo elemento igual.
 
+S12. La interacción tiene prueba de comportamiento real: Playwright abre el esquema, alcanza sus
+controles, selecciona con Enter y Espacio, suelta con Escape, lee el detalle y mueve el zoom. En local
+usa el Chrome instalado; en CI, el Chromium que instala el propio Playwright. El fixture es un proyecto
+guardado por la aplicación, así que la prueba cubre además que un proyecto guardado siga cargando.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -58,6 +63,7 @@ archivo exportado nombran el mismo elemento igual.
 | T4 | S4, S5, S6 | `NodeDetail` debajo de la lámina | mismo commit |
 | T5 | S9 | `stepZoom` + controles de la lámina | `tests/unifilar-zoom.test.mjs` (7 pruebas) |
 | T6 | S10 | `unifilarSvgTokenNames`, `svgStyleBlock` + export de la lámina | `tests/unifilar-export.test.mjs` (4 pruebas) |
+| T7 | S12 | `playwright.config.ts`, `e2e/`, CI | `e2e/unifilar.spec.ts` (6 pruebas) |
 
 ## Log
 
@@ -108,3 +114,16 @@ y el archivo se desincronizaran, que es justo lo que la auditoría prohíbe. Lo 
 L12 (límite, T6): el comportamiento del botón —descarga real, apertura del archivo en un visor— no se
 puede verificar en `node --test`. Se fijan el contrato del código y las dos funciones puras
 (`unifilarSvgTokenNames`, `svgStyleBlock`), que son las que pueden tener errores propios.
+
+L13 (incidente, T7): la primera corrida de Playwright quedó esperando selectores para siempre. La página
+se quedaba en «Cargando datos guardados…» porque el origen era `127.0.0.1`: Next bloquea los recursos
+de desarrollo de otro origen, el HMR no conectaba y React nunca hidrataba. **No era Playwright.** Con
+`localhost` hidrata y las seis pruebas pasan; queda escrito en `playwright.config.ts`.
+
+L14 (evidencia, T7): `@playwright/test@1.65.2` espera chromium v1255, que ya estaba en
+`~/Library/Caches/ms-playwright`: la corrida local no descarga nada. El paquete es CommonJS, así que
+`import.meta` no está disponible en los specs y las rutas se resuelven desde `process.cwd()`.
+
+L15 (deuda que queda): el marcado de incumplimientos sobre el nodo (F4) sigue pendiente porque los
+avisos de `line-sizing` no llevan un `elementId` estable. El detalle ya los muestra, y la selección y el
+zoom ya tienen prueba de comportamiento.
