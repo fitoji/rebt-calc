@@ -61,13 +61,18 @@ dependencias, y ningún texto de producto promete privacidad que el código cont
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S4 | `docs/fuentes-normativas.md` + test invertido | pendiente |
-| T2 | S2, S3, S5 | `lib/` + `components/load-calculator.tsx` | pendiente |
-| T3 | S1 | `lib/cable-tables.mjs`, `lib/line-sizing.mjs` | pendiente |
-| T4 | S7, S8, S6 | `lib/inspection.mjs`, `lib/project-documentation.mjs` | pendiente |
-| T5 | S9, S10 | `lib/line-sizing.mjs`, avisos | pendiente |
-| T6 | S11 | `lib/calculator-storage.mjs`, `components/load-calculator.tsx` | pendiente |
-| T7 | S12 | `app/layout.tsx`, `package.json`, `PRODUCT.md` | pendiente |
+| T1 | S4, S5 | `docs/fuentes-normativas.md`, citas de interfaz y ayuda | `f7d0c07` |
+| T2 | S2, S3 | `lib/irve-forecast.mjs` + `components/load-calculator.tsx` | `3f4ecb6` |
+| T3 | S1 | `lib/guide-tables.mjs`, `lib/line-sizing.mjs` | `91ef8c9` |
+| T4 | S6, S7, S8 | `lib/inspection.mjs`, `lib/project-documentation.mjs`, `app/requisitos/page.tsx`, `components/documentation-panel.tsx` | `59cbb6d` |
+| T5 | S9, S10 | `lib/line-input-validation.mjs`, `lib/line-sizing.mjs` | `7f170d0` |
+| T6 | S11 | `lib/calculator-storage.mjs`, `components/load-calculator.tsx` | `6889f3b` |
+| T7 | S12 | `app/layout.tsx`, `package.json`, `PRODUCT.md` | `f9aff47` |
+
+Slice boundary: la rama `feat/fase1-fiabilidad-nucleo` acumula ~1108 líneas autoradas en 7 commits,
+por encima del presupuesto de revisión de ~400 líneas por unidad. Los cortes naturales para publicar
+son **T1–T3** (motor y normativa), **T4–T5** (inspección y validación) y **T6–T7** (persistencia y
+privacidad); la forma de entrega la decide el usuario.
 
 ## Log
 
@@ -110,3 +115,17 @@ aunque `lib/project-documentation.mjs` ya calcula `irveRequiresProject` con las 
 L10 (evidencia del código, previa a T6): `lib/calculator-storage.mjs:875` envuelve `setItem` en un
 `catch {}` vacío con el comentario «Storage can be unavailable or full; the calculator remains usable
 in memory».
+
+L11 (evidencia, T3): el diff toca `baseCurrent` y `guideAdmissibleCurrent`. Diferencial contra
+`main` en `mktemp -d` sobre 864 combinaciones (rol × material × sistema × instalación × método ×
+aislamiento × potencia × sección fijada): **0 diferencias en cobre**; las diferencias en aluminio son
+exactamente los casos que leían una tabla de cobre (LGA en aire con método C o E, LGA monofásico, DI en
+aire y DI enterrada de tres hilos con sección de la tabla de cobre).
+
+L12 (evidencia, T5): el bloqueo se implementa no generando candidatos, para no cambiar el tipo del
+resultado que consumen la tarjeta, el ELEC-3 y el PDF; un `chosen` anulable propagaba `number | null`
+a diez sitios de `components/load-calculator.tsx`.
+
+L13 (decisión de proceso): el escritor delegado no pudo prepararse en este repositorio («Writer
+repository preparation was unavailable»), así que T4 se completó inline. Los siete commits se
+verificaron con `node --test "tests/*.test.mjs"` (1063 pruebas) y `npx tsc --noEmit` limpio.
