@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { TriangleAlert } from 'lucide-react'
+import { TriangleAlert, Minus, Plus, Maximize2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   Busbar,
   CircuitBreaker,
@@ -15,6 +16,7 @@ import {
 import { formatPower } from '../lib/power-units.mjs'
 import {
   UNIFILAR_LAYOUT as L,
+  UNIFILAR_ZOOM,
   buildUnifilarScene,
   busEndX,
   columnX,
@@ -27,6 +29,7 @@ import {
   kindLabel,
   polesFor,
   shortCable,
+  stepZoom,
   truncateLabel,
 } from '../lib/unifilar.mjs'
 import { igaForDerivation } from '../lib/housing-supply.mjs'
@@ -245,6 +248,7 @@ export function UnifilarDiagram({
     () => buildUnifilarScene({ lga, derivations, installationType }),
     [lga, derivations, installationType],
   )
+  const [zoom, setZoom] = useState(1)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedNode = scene.nodes.find(node => node.id === selectedId) ?? null
   const selectedDerivation = selectedNode?.derivationId == null
@@ -270,6 +274,34 @@ export function UnifilarDiagram({
 
   return (
     <div className="w-full rounded-card border border-line bg-paper">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <p className="text-xs leading-5 text-ink-faint">
+          Seleccioná un elemento para ver su cálculo.
+        </p>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button" variant="ghost" size="icon-sm" aria-label="Alejar el esquema"
+            disabled={zoom <= UNIFILAR_ZOOM.min} onClick={() => setZoom(current => stepZoom(current, -1))}
+          >
+            <Minus aria-hidden="true" />
+          </Button>
+          <output className="w-12 text-center text-xs tabular-nums text-ink-subtle" aria-live="polite">
+            {Math.round(zoom * 100)} %
+          </output>
+          <Button
+            type="button" variant="ghost" size="icon-sm" aria-label="Acercar el esquema"
+            disabled={zoom >= UNIFILAR_ZOOM.max} onClick={() => setZoom(current => stepZoom(current, 1))}
+          >
+            <Plus aria-hidden="true" />
+          </Button>
+          <Button
+            type="button" variant="ghost" size="icon-sm" aria-label="Ajustar el esquema al ancho"
+            disabled={zoom === 1} onClick={() => setZoom(1)}
+          >
+            <Maximize2 aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
       <div
         role="region"
         aria-label={`Esquema unifilar del edificio, desplazable en horizontal. ${selectableCount} elementos se pueden seleccionar para ver su cálculo.`}
@@ -278,11 +310,11 @@ export function UnifilarDiagram({
         className="w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <svg
-          width={scene.width}
-          height={scene.height}
+          width={scene.width * zoom}
+          height={scene.height * zoom}
           viewBox={`0 0 ${scene.width} ${scene.height}`}
           className="block"
-          style={{ minWidth: scene.width }}
+          style={{ minWidth: scene.width * zoom }}
           role="group"
           aria-roledescription="esquema unifilar"
           aria-label={`Esquema unifilar: acometida, ${singleUser ? 'medida individual' : 'LGA'} y ${derivations.length} derivaciones individuales`}

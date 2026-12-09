@@ -36,6 +36,11 @@ región con su encabezado.
 
 S8. La leyenda de tipos y el resto del panel no cambian.
 
+S9. La lámina se amplía sin encogerse por debajo de su tamaño natural: 100 %, 125 %… hasta 300 % en
+escalones, con controles nombrados, el nivel anunciado y el botón deshabilitado en cada extremo. El
+zoom multiplica el ancho y el alto del SVG dejando el `viewBox` intacto, así que las cajas de la escena
+siguen sirviendo para la capa de interacción sin conversión.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -44,6 +49,7 @@ S8. La leyenda de tipos y el resto del panel no cambian.
 | T2 | S2 | `components/unifilar-diagram.tsx` consume la escena | mismo commit |
 | T3 | S3, S7 | capa de interacción sobre las cajas de la escena | `tests/unifilar-interaction.test.mjs` (5 pruebas) |
 | T4 | S4, S5, S6 | `NodeDetail` debajo de la lámina | mismo commit |
+| T5 | S9 | `stepZoom` + controles de la lámina | `tests/unifilar-zoom.test.mjs` (7 pruebas) |
 
 ## Log
 
@@ -78,3 +84,10 @@ L8 (pendiente para F4): las marcas de incumplimiento sobre el nodo necesitan que
 `elementId` estable. Hoy los avisos de `line-sizing` llevan `targetTab` y el componente les agrega un
 `subject` con el rótulo, así que el detalle sí puede mostrar los avisos de la línea, pero el esquema
 todavía no puede pintarlos en el nodo correcto.
+
+L9 (decisión técnica, T5): el zoom **no** secuestra `Ctrl`+rueda. React adjunta el listener de `wheel`
+como pasivo, así que `preventDefault` no es fiable ahí, y el zoom del navegador es una salida de
+accesibilidad que no conviene reemplazar. Quedan los tres controles con nombre y el nivel anunciado.
+
+L10 (límite, T5): igual que la selección, el zoom es comportamiento del navegador. Las pruebas fijan el
+contrato —escalones, extremos, caja ampliada, controles— y no el foco ni el clic reales.
