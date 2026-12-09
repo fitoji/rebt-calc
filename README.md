@@ -418,10 +418,21 @@ Sin framework: `node:test` + `node:assert/strict`, sin dependencias.
 pnpm dev      # Servidor de desarrollo (hot reload)
 pnpm build    # Build de producción
 pnpm start    # Sirve el build de producción
-pnpm test     # Suite de pruebas
+pnpm test     # Suite de pruebas de node
+pnpm e2e      # Playwright (usa el Chrome instalado; en CI, Chromium)
 ```
 
 > **Ojo con los tipos**: `next.config.mjs` incluye `typescript.ignoreBuildErrors: true`, así que `pnpm build` **no** valida TypeScript. Antes de abrir un PR, ejecuta `pnpm exec tsc --noEmit` (los errores de `mcp-excel-server/` son preexistentes: esa utilidad tiene sus propias dependencias sin instalar).
+
+### Versión y releases
+
+La versión que muestra el pie **sale del tag de git**, no de un número escrito a mano:
+
+- El workflow `.github/workflows/release.yml` corre `node scripts/release-tag.mjs --apply` en cada push a `main`.
+- El script lee los commits desde el último tag y calcula el salto con Conventional Commits: `feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` o `!` → major (en `0.x` sube minor), y `docs`/`chore`/`test`/`ci` no publican. **Sólo crea el tag**: no escribe `package.json` ni el lockfile, así que no hay commits automáticos que conflictúen con las ramas abiertas.
+- `next.config.mjs` resuelve la versión con `git describe --tags --always --dirty` y la publica como `NEXT_PUBLIC_APP_VERSION`. Sin tags —o en un clon de Vercel sin etiquetas— cae a `v<package.json>+<commit>`.
+
+Para verlo sin tocar nada: `node scripts/release-tag.mjs` informa el próximo tag. Con `--apply`, lo crea y lo empuja.
 
 ---
 
