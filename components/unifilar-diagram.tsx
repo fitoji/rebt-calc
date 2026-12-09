@@ -1,5 +1,7 @@
 'use client'
 
+import { useMemo, useState } from 'react'
+import { TriangleAlert } from 'lucide-react'
 import {
   Busbar,
   CircuitBreaker,
@@ -13,8 +15,10 @@ import {
 import { formatPower } from '../lib/power-units.mjs'
 import {
   UNIFILAR_LAYOUT as L,
+  buildUnifilarScene,
   busEndX,
   columnX,
+  derivationSlots,
   diagramWidth,
   differentialDevicesFor,
   differentialsFor,
@@ -36,6 +40,8 @@ export type UnifilarResult = {
   cableType?: string
   dropPercent?: number | null
   ok?: boolean
+  /** Avisos que el motor de líneas ya emitió para esta línea. */
+  issues?: Array<{ code?: string, message?: string }>
 }
 
 export type UnifilarLine = {
@@ -144,10 +150,7 @@ function DerivationColumn({
   const label = truncateLabel(derivation.label)
   const poles = polesFor(derivation.system)
 
-  const meterY = L.busY + 40
-  const inY = meterY + 44
-  const rcdY = inY + 40
-  const loadY = rcdY + (devices.length > 1 ? 58 : 48)
+  const { meterY, inY, rcdY, loadY } = derivationSlots(derivation)
 
   return (
     <g>
@@ -238,43 +241,176 @@ export function UnifilarDiagram({
   lga, derivations, installationType = 'centralized',
 }: { lga: UnifilarLine; derivations: UnifilarDerivation[]; installationType?: InstallationKind }) {
   const singleUser = installationType === 'single-user'
-  const width = diagramWidth(derivations.length)
-  const busEnd = busEndX(derivations.length)
+  const scene = useMemo(
+    () => buildUnifilarScene({ lga, derivations, installationType }),
+    [lga, derivations, installationType],
+  )
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selectedNode = scene.nodes.find(node => node.id === selectedId) ?? null
+  const selectedDerivation = selectedNode?.derivationId == null
+    ? null
+    : derivations.find(derivation => String(derivation.id) === selectedNode.derivationId) ?? null
+
+  /** Nombre accesible de cada control: qué es y con qué protección. */
+  const nameFor = (node: { role: string, derivationId?: string }) => {
+    if (node.role === 'origin') {
+      const res = lga.result
+      return `Acometida y LGA · ${section(res?.effectiveSection ?? res?.finalSection)} · In ${amps(res?.protection ?? lga.protectionA)}`
+    }
+    const derivation = derivations.find(row => String(row.id) === node.derivationId)
+    if (derivation == null) return 'Elemento del esquema'
+    const protection = derivation.result?.protection ?? derivation.protectionA
+    return node.role === 'load'
+      ? `${derivation.label} · ${kindLabel(derivation.kind)} · ${formatPower(derivation.powerW, 'kW')}`
+      : `${derivation.label} · protección ${amps(protection)}`
+  }
+
+  const select = (id: string) => setSelectedId(current => (current === id ? null : id))
+  const selectableCount = scene.nodes.filter(node => node.selectable).length
 
   return (
-    <div
-      role="region"
-      aria-label="Esquema unifilar del edificio, desplazable en horizontal"
-      tabIndex={0}
-      className="w-full overflow-x-auto rounded-card border border-line bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-    >
-      <svg
-        width={width}
-        height={L.height}
-        viewBox={`0 0 ${width} ${L.height}`}
-        className="block"
-        style={{ minWidth: width }}
-        role="img"
-        aria-label={`Esquema unifilar: acometida, ${singleUser ? 'medida individual' : 'LGA'} y ${derivations.length} derivaciones individuales`}
+    <div className="w-full rounded-card border border-line bg-paper">
+      <div
+        role="region"
+        aria-label={`Esquema unifilar del edificio, desplazable en horizontal. ${selectableCount} elementos se pueden seleccionar para ver su cálculo.`}
+        tabIndex={0}
+        onKeyDown={event => { if (event.key === 'Escape') setSelectedId(null) }}
+        className="w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        <text x={L.lgaX + 9} y={L.busY - 12} fontSize={9.5} fontWeight={700} style={{ fill: 'var(--ink)' }}>
-          Embarrado general
-        </text>
+        <svg
+          width={scene.width}
+          height={scene.height}
+          viewBox={`0 0 ${scene.width} ${scene.height}`}
+          className="block"
+          style={{ minWidth: scene.width }}
+          role="group"
+          aria-roledescription="esquema unifilar"
+          aria-label={`Esquema unifilar: acometida, ${singleUser ? 'medida individual' : 'LGA'} y ${derivations.length} derivaciones individuales`}
+        >
+          <text x={L.lgaX + 9} y={L.busY - 12} fontSize={9.5} fontWeight={700} style={{ fill: 'var(--ink)' }}>
+            Embarrado general
+          </text>
 
-        <OriginColumn x={L.lgaX} lga={lga} singleUser={singleUser} />
+          <OriginColumn x={L.lgaX} lga={lga} singleUser={singleUser} />
 
-        <Busbar x1={L.lgaX} y1={L.busY} x2={busEnd} y2={L.busY} sw={5} />
+          <Busbar x1={scene.bus.x1} y1={scene.bus.y1} x2={scene.bus.x2} y2={scene.bus.y2} sw={5} />
 
-        {derivations.map((derivation, index) => (
-          <DerivationColumn
-            key={derivation.id}
-            derivation={derivation}
-            x={columnX(index)}
-            withMeter={!singleUser}
-          />
-        ))}
-      </svg>
+          {derivations.map((derivation, index) => (
+            <DerivationColumn
+              key={derivation.id}
+              derivation={derivation}
+              x={columnX(index)}
+              withMeter={!singleUser}
+            />
+          ))}
+
+          {/* Capa de interacción: las cajas salen de la escena, no del dibujo. */}
+          {scene.nodes.filter(node => node.selectable).map(node => {
+            const selected = node.id === selectedId
+            return (
+              <g key={node.id}>
+                {selected && (
+                  <rect
+                    x={node.box.x} y={node.box.y} width={node.box.width} height={node.box.height}
+                    rx={6} fill="none" stroke="var(--brand)" strokeWidth={1.4} strokeDasharray="4 3"
+                  />
+                )}
+                <rect
+                  x={node.box.x} y={node.box.y} width={node.box.width} height={node.box.height}
+                  rx={6} fill="transparent" role="button" tabIndex={0}
+                  aria-label={nameFor(node)} aria-pressed={selected}
+                  className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  onClick={() => select(node.id)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(node.id) }
+                  }}
+                />
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+
+      {selectedNode && <NodeDetail node={selectedNode} lga={lga} derivation={selectedDerivation} />}
     </div>
+  )
+}
+
+/**
+ * Detalle técnico del elemento seleccionado.
+ *
+ * No recalcula nada: lee el resultado que el motor de líneas ya resolvió para
+ * esa línea y lo escribe con los mismos formatos que la lámina. Los avisos son
+ * los que el motor emitió, con su mensaje.
+ */
+function NodeDetail({
+  node, lga, derivation,
+}: { node: { role: string }, lga: UnifilarLine, derivation: UnifilarDerivation | null }) {
+  const isOrigin = node.role === 'origin'
+  const line: UnifilarLine = isOrigin ? lga : derivation as UnifilarLine
+  if (line == null) return null
+
+  const res = line.result
+  const protection = res?.protection ?? line.protectionA
+  const iga = derivation == null ? null : igaForDerivation(derivation)
+  const devices = derivation == null ? [] : differentialDevicesFor(derivation)
+  const issues = res?.issues ?? []
+
+  const rows: Array<[string, string]> = [
+    ['Potencia', formatPower(line.powerW, 'kW')],
+    ['Tensión', `${line.voltageV} V`],
+    ['cos φ', String(line.cosPhi)],
+    ['Longitud', `${line.lengthM} m`],
+    ['Sección', section(res?.effectiveSection ?? res?.finalSection)],
+    [isOrigin ? 'In de la LGA' : 'In de la derivación', amps(protection)],
+  ]
+  if (iga != null && iga > 0) rows.push(['IGA del escalón', amps(iga)])
+  rows.push(['Cable', shortCable(res?.cableType)])
+  rows.push(['Caída', res?.dropPercent == null ? '—' : `${drop.format(res.dropPercent)} %`])
+  if (derivation != null) {
+    rows.push(['Sistema', derivation.system === 'three-phase' ? 'Trifásico' : 'Monofásico'])
+    rows.push([
+      'Diferenciales',
+      devices.length === 0 ? '—' : `${devices.length} · ${differentialsFor(derivation).sensitivityMa} mA`,
+    ])
+  }
+
+  const title = isOrigin
+    ? 'Acometida y línea general de alimentación'
+    : `${derivation?.label} · ${kindLabel(derivation?.kind)}`
+
+  return (
+    <section
+      aria-labelledby="unifilar-detail-title"
+      className="border-t border-line bg-surface-muted px-4 py-4 sm:px-5"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <h4 id="unifilar-detail-title" className="text-sm font-bold text-ink">{title}</h4>
+        {res && (
+          <span className={`shrink-0 rounded-tab border px-2 py-0.5 text-[11px] font-semibold ${res.ok ? 'border-brand-line bg-brand-soft text-brand-ink' : 'border-danger-line bg-danger-soft text-danger'}`}>
+            {res.ok ? 'Conforme' : 'Revisar'}
+          </span>
+        )}
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3 lg:grid-cols-4">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-ink-faint">{label}</dt>
+            <dd className="font-semibold tabular-nums text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {issues.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {issues.map((item, index) => (
+            <li key={`${item.code ?? 'aviso'}-${index}`} className="flex items-start gap-2 text-xs leading-5 text-ink-subtle">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-danger" aria-hidden="true" />
+              {item.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
