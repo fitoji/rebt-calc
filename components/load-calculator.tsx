@@ -327,6 +327,9 @@ export function LoadCalculator() {
   const [motors, setMotors] = useState<MotorRow[]>([])
   const [otherLoads, setOtherLoads] = useState<OtherLoadRow[]>([])
   const [lighting, setLighting] = useState<LightingRow[]>(emptyLighting)
+  // Estado real del guardado: el técnico no puede creer que su proyecto quedó
+  // en el navegador cuando el almacenamiento lo rechazó.
+  const [saveStatus, setSaveStatus] = useState<{ state: 'pendiente' | 'guardado' | 'error', message: string }>({ state: 'pendiente', message: '' })
   const [parking, setParking] = useState(0)
   const [irveOption, setIrveOption] = useState(1)
   // Tipo de conductor de los circuitos interiores (ITC-BT-26): se imprime en el
@@ -654,8 +657,7 @@ export function LoadCalculator() {
 
   useEffect(() => {
     if (!storageLoaded) return
-    try {
-      saveCalculatorInputs(window.localStorage, {
+    const savedProject = saveCalculatorInputs(window.localStorage, {
         housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor,
         lga: lineTouched ? lga : null,
         lgaPowerMode,
@@ -664,7 +666,7 @@ export function LoadCalculator() {
       })
       // La instantánea sale de la previsión ya calculada: /requisitos clasifica
       // estos números con ITC-BT-04 en lugar de repetir P1–P5 por su cuenta.
-      saveDocumentationSnapshot(window.localStorage, {
+    const savedSnapshot = saveDocumentationSnapshot(window.localStorage, {
         totalW: result.total,
         homes: result.homes,
         localPowers: result.localPowers,
@@ -674,7 +676,10 @@ export function LoadCalculator() {
         cgpCount: meterCenter.concentrations,
         hasLiftingMachines: elevators.length > 0 || motors.length > 0,
       })
-    } catch { /* Storage failure does not block calculator use. */ }
+    const failure = !savedProject.ok ? savedProject : !savedSnapshot.ok ? savedSnapshot : null
+    setSaveStatus(failure
+      ? { state: 'error', message: failure.message }
+      : { state: 'guardado', message: '' })
   }, [storageLoaded, housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor, lga, lgaPowerMode, di, derivations, lineTouched, result])
 
   // Recuento informativo: las plazas de los garajes no intervienen en P4.
@@ -1533,6 +1538,20 @@ export function LoadCalculator() {
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto" onClick={() => setShowProjectInfo(false)}>Cerrar</Button><Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto" onClick={() => setShowProjectInfo(false)}><Check data-icon="inline-start" /> Guardar datos</Button></div>
           </DialogContent>
         </Dialog>
+        {saveStatus.state === 'error' ? (
+          <div role="alert" className="mb-4 flex flex-col gap-3 rounded-card border border-danger-line bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-start gap-2 text-sm leading-6 text-ink">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
+              <span><strong className="font-semibold">No se pudo guardar en este navegador.</strong> {saveStatus.message} El proyecto sigue en pantalla, pero se perdería al cerrar la pestaña.</span>
+            </p>
+            <Button type="button" variant="outline" className="h-auto shrink-0 gap-2 rounded-control px-4 py-2.5 font-semibold" onClick={() => downloadJson()}><FileJson data-icon="inline-start" /> Descargar JSON de emergencia</Button>
+          </div>
+        ) : (
+          <p className="mb-4 flex items-center gap-2 text-xs text-ink-faint" role="status">
+            <Check className={`size-3.5 ${saveStatus.state === 'guardado' ? 'text-brand' : 'text-ink-faint'}`} aria-hidden="true" />
+            {saveStatus.state === 'guardado' ? 'Guardado en este dispositivo' : 'Guardando…'}
+          </p>
+        )}
         <Tabs value={activeTabValue} onValueChange={value => setActiveTab(value as TabValue)} className="gap-6">
           <div ref={tabListRef} className="max-w-full">
             <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">

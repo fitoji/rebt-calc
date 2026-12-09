@@ -277,6 +277,7 @@ Todo vive en `localStorage`, con claves propias y validación al leer:
 - **Limpiar** borra las entradas y los datos del proyecto, pero **conserva** los parámetros de cálculo. Deja además la marca `electrocalc-new-project`, así que una recarga mantiene el proyecto vacío; **Cargar ejemplo** retira esa marca.
 - **Cargar proyecto** reemplaza el proyecto en curso por el de un JSON exportado y también retira la marca `electrocalc-new-project`.
 - Nada se envía a un servidor: no hay backend ni base de datos.
+- **El guardado declara su estado.** `saveCalculatorInputs` y `saveDocumentationSnapshot` devuelven `{ ok: true }` o `{ ok: false, reason: 'quota' | 'unavailable', message }`, y la calculadora muestra «Guardado en este dispositivo» o, si el navegador rechaza la escritura, un aviso con la **descarga del JSON de emergencia** para no perder el proyecto. Un fallo de almacenamiento nunca se presenta como un guardado correcto.
 
 ---
 
