@@ -148,23 +148,59 @@ test('industrial installations need both a project and more than 100 kW installe
   assert.deepEqual(over.decidingGroups, ['a'])
 })
 
-test('EV charging stations are inspected when the project verdict already applies', () => {
-  const noProject = classifyInspection({
-    totalW: 0,
+test('la inspección de recarga se decide con su propio criterio de proyecto', () => {
+  // ITC-BT-05 §4.1 h: estaciones de recarga «que requieran proyecto». El criterio
+  // es el de la ITC-BT-04 §3.1 z para la recarga, no el veredicto del edificio:
+  // un edificio con proyecto no arrastra a la recarga, ni al revés.
+  const buildingNeedsProjectOnly = classifyInspection({
+    totalW: 200_000,
     localTypes: [],
-    irvePowerW: 7360,
-    documentation: {},
-    requiresProject: false,
-  })
-  assert.equal(noProject.verdict, 'sin-inspeccion')
-  const withProject = classifyInspection({
-    totalW: 0,
-    localTypes: [],
-    irvePowerW: 7360,
+    irvePowerW: 7_360,
     documentation: {},
     requiresProject: true,
+    irveRequiresProject: false,
   })
-  assert.deepEqual(withProject.decidingGroups, ['h'])
+  assert.equal(buildingNeedsProjectOnly.verdict, 'sin-inspeccion', 'la recarga no exige proyecto: no hay grupo h')
+
+  const irveNeedsProjectOnly = classifyInspection({
+    totalW: 6_690,
+    localTypes: [],
+    irvePowerW: 60_000,
+    documentation: {},
+    requiresProject: false,
+    irveRequiresProject: true,
+  })
+  assert.deepEqual(irveNeedsProjectOnly.decidingGroups, ['h'], 'la recarga con proyecto se inspecciona aunque el edificio no lo exija')
+})
+
+test('un aparcamiento con riesgo de incendio se inspecciona desde 25 plazas', () => {
+  // ITC-BT-05 §4.1 c: «Locales con riesgo de incendio o explosión, de clase I,
+  // excepto aparcamientos o estacionamientos de menos de 25 plazas».
+  const classify = parkingSpaces => classifyInspection({
+    totalW: 6_690,
+    localTypes: [],
+    irvePowerW: 0,
+    documentation: { fireRiskParking: true },
+    requiresProject: false,
+    parkingSpaces,
+  })
+
+  assert.equal(classify(24).verdict, 'sin-inspeccion', '24 plazas quedan exentas')
+  assert.equal(classify(0).verdict, 'sin-inspeccion', 'sin plazas declaradas no hay aparcamiento que inspeccionar')
+  assert.deepEqual(classify(25).decidingGroups, ['c'], '25 plazas ya se inspeccionan: el límite es «menos de 25»')
+  assert.deepEqual(classify(48).decidingGroups, ['c'])
+})
+
+test('un local con riesgo de incendio que no es aparcamiento se inspecciona siempre', () => {
+  const result = classifyInspection({
+    totalW: 100,
+    localTypes: [],
+    irvePowerW: 0,
+    documentation: { fireRisk: true },
+    requiresProject: false,
+    parkingSpaces: 4,
+  })
+  assert.deepEqual(result.decidingGroups, ['c'], 'la exención de 25 plazas no cubre a otros locales')
 })
 
 test('several groups can decide at once and the verdict reports all of them', () => {

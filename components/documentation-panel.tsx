@@ -41,7 +41,12 @@ const TOGGLES: ReadonlyArray<{ key: ToggleKey; label: string; hint: string }> = 
   {
     key: 'fireRisk',
     label: 'Local con riesgo de incendio o explosión',
-    hint: '§3.1 l: exige proyecto sin umbral, excepto los aparcamientos, que se juzgan por su ventilación (§3.1 g y h).',
+    hint: '§3.1 l: exige proyecto sin umbral, excepto los aparcamientos, que se juzgan por su ventilación (§3.1 g y h) y por la inspección inicial (§4.1 c de la ITC-BT-05).',
+  },
+  {
+    key: 'fireRiskParking',
+    label: 'Aparcamiento con riesgo de incendio o explosión',
+    hint: '§4.1 c de la ITC-BT-05: la inspección inicial alcanza a los aparcamientos de clase I desde 25 plazas y los exime por debajo; la ITC-BT-04 §3.1 l nunca pide proyecto por un aparcamiento.',
   },
   {
     key: 'operatingRooms',
@@ -94,7 +99,7 @@ export const DOCUMENTATION_CRITERIA: ReadonlyArray<{ key: keyof Documentation; l
 /** P2 · Servicios generales: el alumbrado exterior y lo que la elevación no revela. */
 export const P2_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['liftingMachines']
 /** P3 · Locales, oficinas e industrias. */
-export const P3_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['publicConcurrence', 'fireRisk', 'operatingRooms', 'dampLocales', 'wetLocales']
+export const P3_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['publicConcurrence', 'fireRisk', 'fireRiskParking', 'operatingRooms', 'dampLocales', 'wetLocales']
 /** P5 · Recarga de vehículo eléctrico. */
 export const P5_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['irveOutdoor', 'irveMode4']
 /** Sin bloque de previsión propio: la única que no depende de ninguna sección. */

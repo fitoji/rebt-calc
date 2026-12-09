@@ -109,7 +109,27 @@ proyecto de la app, no un precepto. Con **cero plazas declaradas** el 10 % es ce
 > una **hipótesis declarada**, no una prescripción de la instrucción, y puede producir un falso
 > negativo cuando la instalación real supera el umbral con la prevista por debajo.
 
-### 4.2 P5 · IRVE
+### 4.2 Documentación e inspección · ITC-BT-04 §3.1 e ITC-BT-05 §4.1
+
+Las dos instrucciones tratan el riesgo de incendio de un aparcamiento de forma **distinta**, y de ahí
+que la app pregunte ese riesgo por separado:
+
+- **ITC-BT-04 §3.1 l** (proyecto): «Las correspondientes a locales con riesgo de incendio o explosión,
+  **excepto aparcamientos o estacionamientos**. Sin límite.» Un aparcamiento **nunca** exige proyecto
+  por este grupo; se juzga por su ventilación (§3.1 g y h).
+- **ITC-BT-05 §4.1 c** (inspección inicial): «Locales con riesgo de incendio o explosión, de clase I,
+  **excepto aparcamientos o estacionamientos de menos de 25 plazas**.» Aquí la excepción es parcial:
+  un aparcamiento de clase I con **25 plazas o más** sí se inspecciona, y con menos de 25 queda exento.
+
+Por eso `fireRisk` (local que no es aparcamiento) alimenta el grupo l de la ITC-BT-04 y el grupo c de
+la ITC-BT-05, mientras que `fireRiskParking` solo alimenta la inspección, medida sobre las plazas
+declaradas en los garajes.
+
+El grupo **h** de la ITC-BT-05 («estaciones de recarga que requieran proyecto») se decide con el
+criterio propio de la recarga —ITC-BT-04 §3.1 z— y no con el veredicto del edificio: una recarga
+puede exigir proyecto dentro de un edificio que solo necesita memoria técnica, y al revés.
+
+### 4.3 P5 · IRVE
 
 Hay **dos obligaciones distintas** que no hay que mezclar: la **previsión de potencia**
 (cuántos W se reservan) y la **preinstalación** (cuántos conductos se dejan).
@@ -149,7 +169,7 @@ Conclusión práctica: la fuente de la previsión de potencia mínima en viviend
 describe la preinstalación (que es el 100 % de las plazas en residencial privado). En la app conviene
 citar la instrucción y, si se quiere cubrir uso no residencial, añadir la vía de 3,68 kW / 40 plazas.
 
-### 4.3 LGA · ITC-BT-14
+### 4.4 LGA · ITC-BT-14
 
 - Caída máxima: **0,5 %** con contadores totalmente centralizados; **1 %** con
   centralizaciones parciales (§3).
@@ -160,7 +180,7 @@ citar la instrucción y, si se quiere cubrir uso no residencial, añadir la vía
   240→120/200).
 - Intensidad admisible según UNE 20.460-5-523 con los factores de corrección del montaje.
 
-### 4.4 DI · ITC-BT-15
+### 4.5 DI · ITC-BT-15
 
 - Caída máxima: **0,5 %** contadores concentrados en más de un lugar; **1 %** totalmente
   concentrados; **1,5 %** único usuario sin LGA (§3).
@@ -169,7 +189,7 @@ citar la instrucción y, si se quiere cubrir uso no residencial, añadir la vía
 - Material y designación: tablas C, D y E de la propia ITC-BT-15 (E es el multiconductor
   de enterrado).
 
-### 4.5 Puestas a tierra · ITC-BT-18 (bloque futuro)
+### 4.6 Puestas a tierra · ITC-BT-18 (bloque futuro)
 
 - Criterio de resistencia: la tensión de contacto no puede superar **24 V** en local o
   emplazamiento conductor ni **50 V** en los demás casos (§9).
@@ -178,7 +198,7 @@ citar la instrucción y, si se quiere cubrir uso no residencial, añadir la vía
 - Fórmulas de resistencia del electrodo: tabla 5.
 - Es el material que falta para el bloque «puestas a tierra» que PRODUCT.md ya prevé.
 
-### 4.6 Cable y CPR · `10 CPR y Guías FACEL`
+### 4.7 Cable y CPR · `10 CPR y Guías FACEL`
 
 - Reglamento Delegado 2016/364: clases de reacción al fuego (`Aca`…`Fca`), humos
   (`s1`-`s3`), gotas (`d0`-`d2`) y acidez (`a1`-`a3`).
@@ -188,7 +208,7 @@ citar la instrucción y, si se quiere cubrir uso no residencial, añadir la vía
   instrucción exige el comportamiento (no propagador, humos y opacidad reducidos); la
   clase concreta la fija el CTE/REBT según el local.
 
-### 4.7 Anexo de información al usuario · FENIE
+### 4.8 Anexo de información al usuario · FENIE
 
 - La ITC-BT-04 §5.5 exige que el Certificado de Instalación se acompañe de «su
   correspondiente anexo de información al usuario».
@@ -197,14 +217,14 @@ citar la instrucción y, si se quiere cubrir uso no residencial, añadir la vía
 - Uso en la app: candidato a un anexo más del PDF exportado, separado de la memoria
   técnica.
 
-### 4.8 Modelos autonómicos
+### 4.9 Modelos autonómicos
 
 - Cada comunidad tiene su MTD/certificado, pero **la carpeta está desactualizada por su
   propio aviso**. Solo sirven como referencia de estructura y campos.
 - Si en el futuro se quiere «memoria por comunidad», la fuente es la web oficial de cada
   consejería, no estos `.doc`.
 
-### 4.9 Normas particulares de distribuidoras
+### 4.10 Normas particulares de distribuidoras
 
 - Fijan requisitos **más estrictos** que el REBT (secciones mínimas, CGP, módulos de
   contador, esquemas de enlace). Ejemplo: la norma de enlace de ENDESA recomienda
@@ -214,7 +234,7 @@ citar la instrucción y, si se quiere cubrir uso no residencial, añadir la vía
   defecto globales; si se usan, como perfil opcional por distribuidora, con la fecha de
   la norma a la vista.
 
-### 4.10 Fuera de alcance
+### 4.11 Fuera de alcance
 
 REEAE y alumbrado exterior (RD 1890/2008), NTP de seguridad laboral, Ley 24/2013 y
 RD 1955/2000 (contexto de suministro), HE 3/HE 5 del CTE (iluminación y fotovoltaica).

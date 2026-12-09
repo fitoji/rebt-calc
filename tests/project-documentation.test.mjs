@@ -402,6 +402,7 @@ const declaredDocumentation = {
   poolsW: 7_500,
   publicConcurrence: true,
   fireRisk: false,
+  fireRiskParking: true,
   operatingRooms: false,
   dampLocales: true,
   wetLocales: false,
