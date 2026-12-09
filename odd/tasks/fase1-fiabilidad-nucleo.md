@@ -129,3 +129,8 @@ a diez sitios de `components/load-calculator.tsx`.
 L13 (decisión de proceso): el escritor delegado no pudo prepararse en este repositorio («Writer
 repository preparation was unavailable»), así que T4 se completó inline. Los siete commits se
 verificaron con `node --test "tests/*.test.mjs"` (1063 pruebas) y `npx tsc --noEmit` limpio.
+
+L14 (decisión del usuario, cierre): los commits se hacen tranquilos, sin recortar la rama en PRs
+encadenados; la entrega queda como `feat/fase1-fiabilidad-nucleo` con sus 8 commits. Lo que la
+auditoría deja pendiente —§3, §5, §9, §10 y la comprobación de tráfico saliente en producción del
+§2.7— queda anotado para features futuras en `docs/auditoria-rebt-calc-pendiente.md`.
