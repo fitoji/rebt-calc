@@ -48,6 +48,9 @@ aplicación no hereda su hoja de estilos.
 S11. La numeración de los elementos sale del orden de la escena, así que la lámina, el detalle y el
 archivo exportado nombran el mismo elemento igual.
 
+S12 bis. Cada aviso del motor de líneas lleva el `elementId` de la línea que lo causó —`origin` para la LGA
+y el id de la derivación para cada DI— y la lámina marca ese nodo con una insignia y lo dice en su nombre
+accesible. Un aviso sin elemento, o de un elemento que no está en la escena, no se pinta.
 S12. La interacción tiene prueba de comportamiento real: Playwright abre el esquema, alcanza sus
 controles, selecciona con Enter y Espacio, suelta con Escape, lee el detalle y mueve el zoom. En local
 usa el Chrome instalado; en CI, el Chromium que instala el propio Playwright. El fixture es un proyecto
@@ -63,7 +66,8 @@ guardado por la aplicación, así que la prueba cubre además que un proyecto gu
 | T4 | S4, S5, S6 | `NodeDetail` debajo de la lámina | mismo commit |
 | T5 | S9 | `stepZoom` + controles de la lámina | `tests/unifilar-zoom.test.mjs` (7 pruebas) |
 | T6 | S10 | `unifilarSvgTokenNames`, `svgStyleBlock` + export de la lámina | `tests/unifilar-export.test.mjs` (4 pruebas) |
-| T7 | S12 | `playwright.config.ts`, `e2e/`, CI | `e2e/unifilar.spec.ts` (6 pruebas) |
+| T7 | S12 | `playwright.config.ts`, `e2e/`, CI | `e2e/unifilar.spec.ts` (7 pruebas, un fixture con incumplimiento) |
+| T8 | S12 bis | `unifilarIssueCounts` + `elementId` en los avisos + insignia | `tests/unifilar-issues.test.mjs` (7 pruebas) |
 
 ## Log
 
@@ -127,3 +131,12 @@ L14 (evidencia, T7): `@playwright/test@1.65.2` espera chromium v1255, que ya est
 L15 (deuda que queda): el marcado de incumplimientos sobre el nodo (F4) sigue pendiente porque los
 avisos de `line-sizing` no llevan un `elementId` estable. El detalle ya los muestra, y la selección y el
 zoom ya tienen prueba de comportamiento.
+
+L16 (F4, T8): el marcado por nodo necesitaba el `elementId` que los avisos no tenían. Se agregó en
+`issue()`, `sizeLine()` lo hereda de la línea y `lineInputFromState` lo resuelve —`origin` para la LGA,
+el id de la derivación para cada DI—. `unifilarIssueCounts` es puro y no pinta un aviso huérfano.
+
+L17 (evidencia, T8): el primer fixture de incumplimiento usaba 300 m y **no fallaba**: el motor subía a
+150 mm² y la caída quedaba en 0,91 %. Con 1 500 m ninguna sección normalizada cumple el 1 % y el aviso
+aparece. Es la misma lección del §10 de la auditoría: un caso de prueba tiene que fallar de verdad antes
+de servir.

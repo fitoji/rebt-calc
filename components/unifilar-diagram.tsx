@@ -32,6 +32,7 @@ import {
   stepZoom,
   svgStyleBlock,
   truncateLabel,
+  unifilarIssueCounts,
   unifilarSvgTokenNames,
 } from '../lib/unifilar.mjs'
 import { igaForDerivation } from '../lib/housing-supply.mjs'
@@ -45,8 +46,8 @@ export type UnifilarResult = {
   cableType?: string
   dropPercent?: number | null
   ok?: boolean
-  /** Avisos que el motor de líneas ya emitió para esta línea. */
-  issues?: Array<{ code?: string, message?: string }>
+  /** Avisos que el motor de líneas ya emitió para esta línea, con su elemento. */
+  issues?: Array<{ code?: string, message?: string, elementId?: string }>
 }
 
 export type UnifilarLine = {
@@ -252,6 +253,15 @@ export function UnifilarDiagram({
   )
   const [zoom, setZoom] = useState(1)
   const svgRef = useRef<SVGSVGElement>(null)
+  // Los avisos llegan con el resultado de cada línea: no se recalculan ni se
+  // buscan por texto. El nodo culpable se marca con su cuenta.
+  const issueCounts = useMemo(
+    () => unifilarIssueCounts(scene, [
+      ...(lga.result?.issues ?? []),
+      ...derivations.flatMap(derivation => derivation.result?.issues ?? []),
+    ]),
+    [scene, lga, derivations],
+  )
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedNode = scene.nodes.find(node => node.id === selectedId) ?? null
   const selectedDerivation = selectedNode?.derivationId == null
@@ -259,10 +269,15 @@ export function UnifilarDiagram({
     : derivations.find(derivation => String(derivation.id) === selectedNode.derivationId) ?? null
 
   /** Nombre accesible de cada control: qué es y con qué protección. */
-  const nameFor = (node: { role: string, derivationId?: string, index?: number | null }) => {
+  const issueText = (id: string) => {
+    const count = issueCounts[id] ?? 0
+    return count === 0 ? '' : ` · ${count} ${count === 1 ? 'aviso' : 'avisos'}`
+  }
+
+  const nameFor = (node: { id: string, role: string, derivationId?: string, index?: number | null }) => {
     if (node.role === 'origin') {
       const res = lga.result
-      return `Acometida y LGA · ${section(res?.effectiveSection ?? res?.finalSection)} · In ${amps(res?.protection ?? lga.protectionA)}`
+      return `Acometida y LGA · ${section(res?.effectiveSection ?? res?.finalSection)} · In ${amps(res?.protection ?? lga.protectionA)}${issueText(node.id)}`
     }
     const derivation = derivations.find(row => String(row.id) === node.derivationId)
     if (derivation == null) return 'Elemento del esquema'
@@ -271,8 +286,8 @@ export function UnifilarDiagram({
     // nombran igual el mismo elemento.
     const number = `DI-${(node.index ?? 0) + 1}`
     return node.role === 'load'
-      ? `${number} · ${derivation.label} · ${kindLabel(derivation.kind)} · ${formatPower(derivation.powerW, 'kW')}`
-      : `${number} · ${derivation.label} · protección ${amps(protection)}`
+      ? `${number} · ${derivation.label} · ${kindLabel(derivation.kind)} · ${formatPower(derivation.powerW, 'kW')}${issueText(node.id)}`
+      : `${number} · ${derivation.label} · protección ${amps(protection)}${issueText(node.id)}`
   }
 
   const select = (id: string) => setSelectedId(current => (current === id ? null : id))
@@ -387,6 +402,20 @@ export function UnifilarDiagram({
                     x={node.box.x} y={node.box.y} width={node.box.width} height={node.box.height}
                     rx={6} fill="none" stroke="var(--brand)" strokeWidth={1.4} strokeDasharray="4 3"
                   />
+                )}
+                {(issueCounts[node.id] ?? 0) > 0 && (
+                  <g aria-hidden="true">
+                    <circle
+                      cx={node.box.x + node.box.width - 3} cy={node.box.y + 3} r={7}
+                      fill="var(--danger)" stroke="var(--paper)" strokeWidth={1.5}
+                    />
+                    <text
+                      x={node.box.x + node.box.width - 3} y={node.box.y + 6.5}
+                      fontSize={8.5} fontWeight={700} textAnchor="middle" fill="#fff"
+                    >
+                      {issueCounts[node.id]}
+                    </text>
+                  </g>
                 )}
                 <rect
                   x={node.box.x} y={node.box.y} width={node.box.width} height={node.box.height}
