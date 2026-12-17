@@ -5,7 +5,7 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, X, Table2, SlidersHorizontal, FileText, FileJson, FileCode2, FileType, HelpCircle, ClipboardCheck, Moon, Sun, TriangleAlert } from 'lucide-react'
+import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, X, Table2, SlidersHorizontal, FileText, FileJson, FileCode2, FileType, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
 import { getSimultaneityCoefficient } from '../lib/simultaneity.mjs'
 import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/normative-tables.mjs'
 import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, saveCalculatorInputs, saveDocumentationSnapshot, setClearedProjectMark } from '../lib/calculator-storage.mjs'
@@ -357,6 +357,10 @@ export function LoadCalculator() {
   // pestaña no mueve la vivienda que estabas mirando en Cuadros.
   const [selectedAdministrativeDwellingId, setSelectedAdministrativeDwellingId] = useState<string | null>(null)
   const [lgaPowerMode, setLgaPowerMode] = useState<'auto' | 'manual'>('auto')
+  // Vistas del contenido, no preferencias guardadas: se abren cuando se
+  // necesita una tabla ancha y vuelven al estado de lectura al recargar.
+  const [wideLayout, setWideLayout] = useState(false)
+  const [railCollapsed, setRailCollapsed] = useState(false)
   const openLineTables = (tables?: TableKey[]) => { setLineTableFocus(tables ?? null); setShowLineTables(true) }
   // El botón de tabla de un valor abre el panel único enfocado en su tabla (S3, S4):
   // un solo sitio decide qué tabla se pide, en vez de repetir el array en cada card.
@@ -1391,7 +1395,7 @@ export function LoadCalculator() {
   })
 
   if (!storageLoaded) {
-    return <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" aria-busy="true"><ModeBackdrop /><div className="mx-auto max-w-7xl px-5 py-10 text-sm text-ink-faint" role="status">Cargando datos guardados…</div></main>
+    return <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" aria-busy="true"><ModeBackdrop /><div className="mx-auto shell-width px-5 py-10 text-sm text-ink-faint" role="status">Cargando datos guardados…</div></main>
   }
 
   // Las pestañas surgen a medida que el proyecto las necesita: con 0 viviendas
@@ -1460,12 +1464,12 @@ export function LoadCalculator() {
   const effectiveActiveTab: Exclude<TabValue, 'administrativos' | 'resumen'> = activeTabValue === 'administrativos' || activeTabValue === 'resumen' ? 'cargas' : activeTabValue
 
   return (
-    <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode}>
+    <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode} data-wide={wideLayout ? 'true' : undefined}>
       <ModeBackdrop />
       <SiteHeader titleAs="h1">
         <div className="flex items-center gap-2"><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={toggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
       </SiteHeader>
-      <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+      <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
         <Dialog open={showSettings} onOpenChange={setShowSettings}>
           <DialogContent showCloseButton={false} className="max-h-[90vh] w-full overflow-y-auto rounded-panel bg-paper p-6 shadow-panel ring-0 gap-0 sm:max-w-3xl">
@@ -1553,25 +1557,57 @@ export function LoadCalculator() {
           </p>
         )}
         <Tabs value={activeTabValue} onValueChange={value => setActiveTab(value as TabValue)} className="gap-6">
-          <div ref={tabListRef} className="max-w-full">
-            <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
-              <TabsIndicator />
-              {orderedVisibleTabs.map(tab => (
-                <TabsTrigger
-                  key={tab}
-                  value={tab}
-                  {...getTabProps(tab)}
-                  className="tab-trigger relative z-10 h-auto flex-none gap-1.5 whitespace-nowrap rounded-tab px-2 py-1.5 text-center text-xs font-semibold sm:px-2.5 sm:text-sm"
-                >
-                  <span aria-hidden="true" {...getGripProps(tab)} className="tab-grip shrink-0"><GripVertical className="size-3.5" /></span>
-                  <span aria-hidden="true" className={cn('tab-dot size-1.5 shrink-0 rounded-full', TAB_META[tab as TabValue].dot)} />
-                  {TAB_META[tab as TabValue].label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+          <div className="flex items-end justify-between gap-3">
+            {/* El control de ancho queda fuera del tablist: un tablist sólo
+                contiene tabs, y así el reorden mide únicamente las pestañas. */}
+            <div ref={tabListRef} className="min-w-0 max-w-full flex-1">
+              <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
+                <TabsIndicator />
+                {orderedVisibleTabs.map(tab => (
+                  <TabsTrigger
+                    key={tab}
+                    value={tab}
+                    {...getTabProps(tab)}
+                    className="tab-trigger relative z-10 h-auto flex-none gap-1.5 whitespace-nowrap rounded-tab px-2 py-1.5 text-center text-xs font-semibold sm:px-2.5 sm:text-sm"
+                  >
+                    <span aria-hidden="true" {...getGripProps(tab)} className="tab-grip shrink-0"><GripVertical className="size-3.5" /></span>
+                    <span aria-hidden="true" className={cn('tab-dot size-1.5 shrink-0 rounded-full', TAB_META[tab as TabValue].dot)} />
+                    {TAB_META[tab as TabValue].label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+            {/* Controles de vista agrupados: siempre visibles, incluso con el
+                rail minimizado, para poder restaurarlo. */}
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-pressed={wideLayout}
+                title={wideLayout ? 'Volver al ancho centrado' : 'Ocupar todo el ancho de la pantalla'}
+                onClick={() => setWideLayout(current => !current)}
+                className="gap-1.5"
+              >
+                {wideLayout ? <Minimize2 aria-hidden="true" className="size-3.5" /> : <Maximize2 aria-hidden="true" className="size-3.5" />}
+                <span>Ancho completo</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Panel de proyecto"
+                aria-expanded={!railCollapsed}
+                aria-controls="project-rail"
+                title={railCollapsed ? 'Mostrar el panel de proyecto' : 'Minimizar el panel de proyecto'}
+                onClick={() => setRailCollapsed(current => !current)}
+              >
+                {railCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
+              </Button>
+            </div>
           </div>
           <p role="status" className="sr-only">{reorderStatus}</p>
-          <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className={cn('grid min-w-0 items-start gap-6 shell-grid', railCollapsed ? 'xl:grid-cols-[minmax(0,1fr)_0px] xl:gap-0' : 'xl:grid-cols-[minmax(0,1fr)_320px]')}>
             <div className="min-w-0">
           <TabsContent value="resumen" className="tab-panel">
             <ProjectSummary
@@ -1804,7 +1840,7 @@ export function LoadCalculator() {
           </TabsContent>
 
             </div>
-<aside className="flex min-w-0 flex-col gap-4 [&>*]:shrink-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:self-start xl:overflow-y-auto"><RailResult
+<aside id="project-rail" data-collapsed={railCollapsed ? 'true' : undefined} aria-hidden={railCollapsed ? true : undefined} inert={railCollapsed} className="rail-panel flex min-w-0 flex-col gap-4 overflow-x-hidden [&>*]:shrink-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:self-start xl:overflow-y-auto"><RailResult
             // Datos administrativos no calcula nada: la tarjeta sigue la previsión.
             tab={effectiveActiveTab}
             unit={powerUnit}

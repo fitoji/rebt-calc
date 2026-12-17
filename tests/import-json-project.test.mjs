@@ -266,7 +266,7 @@ test('S6: a loaded project retires the mark and reloads instead of the example',
 const component = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
 
 test('S1: Cargar proyecto opens a JSON-only, single-file picker from the rail', () => {
-  const rail = component.slice(component.indexOf('<aside className'), component.indexOf('</Tabs>'))
+  const rail = component.slice(component.indexOf('<aside id="project-rail"'), component.indexOf('</Tabs>'))
   const grupoAt = rail.indexOf('<RailGroup title="Proyecto">')
   const grupo = rail.slice(grupoAt, rail.indexOf('</RailGroup>', grupoAt))
 

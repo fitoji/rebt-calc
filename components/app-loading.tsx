@@ -18,7 +18,7 @@ export function AppLoading() {
       <span className="sr-only">Cargando la aplicación…</span>
 
       <div className="border-b border-line bg-paper">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 lg:px-8">
+        <div className="mx-auto flex shell-width flex-wrap items-center justify-between gap-4 px-5 py-5 lg:px-8">
           <div className="flex items-center gap-3">
             <Skeleton className="size-10 shrink-0 rounded-control" />
             <div className="space-y-2">
@@ -35,7 +35,7 @@ export function AppLoading() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+      <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl space-y-3">
           <Skeleton className="h-9 w-3/4" />
           <Skeleton className="h-4 w-full" />

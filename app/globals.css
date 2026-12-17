@@ -956,6 +956,75 @@ html.dark[data-explanation-mode="calculation"] {
   }
 
   /*
+   * Ancho del shell. La medida por defecto es la de lectura; el control
+   * «Ancho completo» la abre a todo el viewport para trabajar con tablas.
+   * 100% y no 100vw: el viewport unit ignora la barra de scroll y desborda.
+   */
+  .mode-shell {
+    --shell-max: 80rem;
+  }
+
+  .mode-shell[data-wide='true'] {
+    --shell-max: 100%;
+  }
+
+  .shell-width {
+    max-width: var(--shell-max, 80rem);
+    transition: max-width var(--dur-base) var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shell-width {
+      transition: none;
+    }
+  }
+
+  /*
+   * Plegado del rail. La columna del grid y el hueco se encogen al mismo ritmo
+   * que la tarjeta se desvanece y se corre unos píxeles. visibility se retrasa
+   * al final para que el contenido no desaparezca antes de animarse; display no
+   * se anima (allow-discrete falla en Firefox) y en móvil, donde el rail se
+   * apila, el cierre es directo.
+   */
+  .shell-grid {
+    transition:
+      grid-template-columns var(--dur-slow) var(--ease-in-out),
+      gap var(--dur-slow) var(--ease-in-out);
+  }
+
+  .rail-panel {
+    transition:
+      opacity var(--dur-slow) var(--ease-in-out),
+      translate var(--dur-slow) var(--ease-in-out),
+      visibility 0s;
+  }
+
+  .rail-panel[data-collapsed='true'] {
+    opacity: 0;
+    translate: -8px 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-slow) var(--ease-in-out),
+      translate var(--dur-slow) var(--ease-in-out),
+      visibility 0s linear var(--dur-slow);
+  }
+
+  @media (max-width: 1279px) {
+    .rail-panel[data-collapsed='true'] {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shell-grid,
+    .rail-panel,
+    .rail-panel[data-collapsed='true'] {
+      transition: none;
+    }
+  }
+
+  /*
    * Barra de módulos. El acento de cada pestaña es una variable que la barra
    * reasigna según el módulo activo; el indicador deslizante y el punto de
    * color la consumen. El estado activo se distingue por forma y posición, no
