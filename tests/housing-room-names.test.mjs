@@ -186,7 +186,7 @@ test('la celda de tipo lleva el nombre y la etiqueta, sin columna nueva (S10)', 
   const tableStart = panel.indexOf('aria-label="Estancias de la vivienda"')
   assert.ok(tableStart > 0, 'la tabla de estancias sigue ahí')
   const headers = panel.slice(tableStart, panel.indexOf('</TableHeader>', tableStart))
-  assert.equal((headers.match(/<TableHead /g) ?? []).length, 10, 'la tabla conserva sus columnas: el nombre no suma una')
+  assert.equal((headers.match(/<TableHead /g) ?? []).length, 11, 'la tabla conserva sus columnas: el nombre no suma una')
   assert.equal(/Nombre|nombre/.test(headers), false, 'ninguna columna nueva se llama Nombre')
 
   const typeCellStart = panel.indexOf('<Select value={room.type}')

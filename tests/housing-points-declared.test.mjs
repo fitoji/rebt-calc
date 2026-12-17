@@ -96,16 +96,17 @@ function createMemoryStorage() {
 
 const exportProject = inputs => JSON.stringify({ exportedAt: '2026-11-03T00:00:00.000Z', projectInfo: {}, inputs, settings: {} })
 
-test('cada estancia declara luz y tomas; C3 sólo en cocina y C5 sólo en baño (S1)', () => {
+test('cada estancia declara luz y tomas; C2 nunca en baño, C3 y C4 en cocina, C5 en baño y cocina (S1)', () => {
   // La elevada añade C6 y C7 al declarado de la estancia (S1); en básica no se ofrecen.
-  assert.deepEqual(DECLARED_POINT_CIRCUITS, ['C1', 'C2', 'C3', 'C5', 'C6', 'C7'])
+  assert.deepEqual(DECLARED_POINT_CIRCUITS, ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'])
 
   for (const type of ROOM_TYPES) {
     const offered = declarableCircuits(type)
     assert.ok(offered.includes('C1'), `${type} declara puntos de luz`)
-    assert.ok(offered.includes('C2'), `${type} declara tomas de uso general`)
+    assert.equal(offered.includes('C2'), type !== 'bano', `${type} declara C2 salvo el baño`)
     assert.equal(offered.includes('C3'), type === 'cocina', `${type} sólo declara C3 si es cocina`)
-    assert.equal(offered.includes('C5'), type === 'bano', `${type} sólo declara C5 si es baño`)
+    assert.equal(offered.includes('C4'), type === 'cocina', `${type} sólo declara C4 si es cocina`)
+    assert.equal(offered.includes('C5'), type === 'bano' || type === 'cocina', `${type} declara C5 si es baño o cocina`)
   }
 
   assert.deepEqual(
@@ -114,9 +115,9 @@ test('cada estancia declara luz y tomas; C3 sólo en cocina y C5 sólo en baño 
     'lo declarado en un circuito que la estancia no ofrece no cuenta',
   )
   assert.deepEqual(
-    declaredRoomPoints({ type: 'cocina', area: 8, length: 0, C1: 2, C2: 3, C3: 2, C5: 4 }),
-    { C1: 2, C2: 3, C3: 2 },
-    'la cocina declara C3 y no C5',
+    declaredRoomPoints({ type: 'cocina', area: 8, length: 0, C1: 2, C2: 3, C3: 2, C4: 2, C5: 4 }),
+    { C1: 2, C2: 3, C3: 2, C4: 2, C5: 4 },
+    'la cocina declara C3, C4 y las bases auxiliares de C5',
   )
   assert.deepEqual(declaredRoomPoints({ type: 'terraza', area: 4, length: 0 }), {}, 'una estancia sin campos no declara nada')
 })
@@ -130,7 +131,7 @@ test('el declarado sustituye al mínimo de tabla 2 sólo cuando es mayor (S2)', 
   assert.equal(roomEffectivePoints({ ...kitchen, C2: minimum.C2 }).C2, minimum.C2, 'igual al mínimo deja el mínimo')
   assert.equal(roomEffectivePoints({ ...kitchen, C3: 0 }).C3, minimum.C3, 'por debajo del mínimo manda la tabla 2')
   assert.equal(roomEffectivePoints({ ...kitchen, C3: -1 }).C3, minimum.C3, 'un declarado imposible no cambia el mínimo')
-  assert.equal(roomEffectivePoints({ ...kitchen, C4: 9 }).C4, minimum.C4, 'los circuitos que la estancia no declara no cambian')
+  assert.equal(roomEffectivePoints({ ...kitchen, C6: 9 }).C6, minimum.C6, 'los circuitos que la estancia no declara no cambian')
 
   const breakdown = roomPointBreakdown({ ...kitchen, C1: minimum.C1 + 2, C2: 1 })
   assert.deepEqual(breakdown.C1, { minimum: minimum.C1, declared: 2, total: minimum.C1 + 2 })
@@ -200,8 +201,8 @@ test('un declarado por debajo del mínimo emite un aviso con la estancia, el cir
 })
 
 test('el input de puntos del circuito conserva la última palabra (S5)', () => {
-  // S8 acota S5 a los circuitos que las estancias no alimentan: C4 nunca se declara
-  // por estancia, así que su input sigue teniendo la última palabra entera.
+  // S8 acota S5 a los circuitos que las estancias no alimentan: sin declaración
+  // de C4 por estancia, su input sigue teniendo la última palabra entera.
   const base = totalPoints([{ type: 'cocina', area: 10, length: 0 }])
   assert.equal(base.totals.C4, 3, 'el mínimo de tabla 2 de la cocina')
 
@@ -266,21 +267,23 @@ test('un declarado que no es un entero no negativo se rechaza al importar (S6)',
 
 test('con electrificación elevada la estancia declara además C6 y C7 (S1)', () => {
   for (const type of ROOM_TYPES) {
-    for (const circuit of ['C1', 'C2', 'C6', 'C7']) {
+    for (const circuit of ['C1', 'C6', 'C7']) {
       assert.ok(declarableCircuits(type, 'elevated').includes(circuit), `${type} declara ${circuit} en elevada`)
     }
+    assert.equal(declarableCircuits(type, 'elevated').includes('C2'), type !== 'bano', `${type} declara C2 en elevada salvo el baño`)
     assert.equal(declarableCircuits(type, 'elevated').includes('C3'), type === 'cocina', `${type} sigue declarando C3 sólo si es cocina`)
-    assert.equal(declarableCircuits(type, 'elevated').includes('C5'), type === 'bano', `${type} sigue declarando C5 sólo si es baño`)
+    assert.equal(declarableCircuits(type, 'elevated').includes('C4'), type === 'cocina', `${type} declara C4 sólo si es cocina`)
+    assert.equal(declarableCircuits(type, 'elevated').includes('C5'), type === 'bano' || type === 'cocina', `${type} declara C5 si es baño o cocina`)
     for (const circuit of ['C6', 'C7']) {
       assert.equal(declarableCircuits(type, 'basic').includes(circuit), false, `${type} no declara ${circuit} en básica`)
     }
   }
 
   assert.deepEqual(declarableCircuits('salon', 'elevated'), ['C1', 'C2', 'C6', 'C7'], 'el salón ofrece luz, tomas y sus dos adicionales')
-  assert.deepEqual(declarableCircuits('cocina'), ['C1', 'C2', 'C3'], 'sin grado se comporta como básica')
+  assert.deepEqual(declarableCircuits('cocina'), ['C1', 'C2', 'C3', 'C4', 'C5'], 'sin grado se comporta como básica')
 })
 
-test('la tabla de estancias declara los puntos de luz, C2, C3 y C5 (S1, S4)', () => {
+test('la tabla de estancias declara los puntos de luz, C2, C3, C4 y C5 (S1, S4)', () => {
   const panel = read('components/interior-panel.tsx')
   const points = read('lib/housing-points.mjs')
 
@@ -293,6 +296,7 @@ test('la tabla de estancias declara los puntos de luz, C2, C3 y C5 (S1, S4)', ()
   assert.match(panel, /<RoomPointField room=\{room\} circuit="C1"/, 'la luz se declara en cada estancia')
   assert.match(panel, /<RoomPointField room=\{room\} circuit="C2"/, 'C2 se declara en cada estancia')
   assert.match(panel, /<RoomPointField room=\{room\} circuit="C3"/, 'C3 se ofrece como columna y la regla decide si aparece')
+  assert.match(panel, /<RoomPointField room=\{room\} circuit="C4"/, 'C4 se ofrece como columna y la regla decide si aparece')
   assert.match(panel, /<RoomPointField room=\{room\} circuit="C5"/, 'C5 se ofrece como columna y la regla decide si aparece')
 })
 
@@ -319,7 +323,7 @@ test('la ayuda describe los puntos declarados por estancia y el desglose (S4)', 
   const help = read('components/help-doc.tsx')
 
   assert.match(help, /Cada estancia declara, además de su superficie y su longitud, los puntos de luz \(C1\) y de tomas \(C2\)/, 'la ayuda nombra los campos por estancia')
-  assert.match(help, /sólo C3 en la cocina y sólo C5 en el baño/, 'la ayuda dice dónde se ofrecen C3 y C5')
+  assert.match(help, /C3, C4 y C5 en la cocina y C5 en el baño/, 'la ayuda dice dónde se ofrecen C3, C4 y C5')
   assert.match(help, /lo declarado sustituye al mínimo de la tabla 2 sólo cuando es mayor/, 'la ayuda explica el máximo con la tabla 2')
   assert.match(help, /mínimo de tabla 2 más lo declarado por encima/, 'la ayuda explica el total del circuito')
   assert.match(help, /desglose .{0,40}al pasar el mouse o al enfocar el campo/, 'la ayuda explica el desglose de la columna Puntos')
@@ -535,7 +539,7 @@ test('la lista de la card y la fila del circuito muestran el mismo aviso, de una
   assert.match(roomAlertList, /role="alert" className="flex items-start gap-1 text-\[11px\] leading-4 text-danger"/, 'la entrada usa el mismo color de peligro que la fila del circuito')
   assert.match(roomAlertList, /<TriangleAlert className="mt-0\.5 size-3 shrink-0" aria-hidden="true" \/>/, 'y el mismo icono de aviso')
   assert.ok(roomAlertList.includes('{warning.message}'), 'y el mismo texto, sin reescribirlo')
-  assert.equal((panel.match(/[^=]\{warning\.message\}/g) ?? []).length, 3, 'el aviso se imprime en la fila del circuito, en la lista de la card y en la descripción del campo')
+  assert.equal((panel.match(/[^=]\{warning\.message\}/g) ?? []).length, 4, 'el aviso se imprime en la fila del circuito, en el tope de la tabla 1, en la lista de la card y en la descripción del campo')
   assert.equal((panel.match(/TriangleAlert className="mt-0\.5 size-3 shrink-0"/g) ?? []).length >= 2, true, 'los dos lugares comparten el tratamiento de severidad')
 
   assert.match(help, /ese mismo aviso[\s\S]{0,80}aparece en los dos sitios/, 'la ayuda dice que el aviso está en los dos sitios')

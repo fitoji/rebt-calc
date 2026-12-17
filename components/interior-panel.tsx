@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.mjs'
 import { C4_PAIRS, C12_BASE_IDS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
-import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, roomLabels, totalPoints } from '../lib/housing-points.mjs'
+import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, pointLimitWarnings, roomLabels, totalPoints } from '../lib/housing-points.mjs'
 import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.mjs'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.mjs'
@@ -159,7 +159,7 @@ const CIRCUIT_ROW_TINT: Record<string, string> = {
 const ICP_SERIES_TEXT = `${ICP_RATINGS.map(rating => fmtDec(rating)).join(' · ')} A`
 
 /** Puntos que una estancia declara además de su mínimo de la tabla 2 (S1). */
-export type DeclaredCircuit = 'C1' | 'C2' | 'C3' | 'C5' | 'C6' | 'C7'
+export type DeclaredCircuit = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7'
 
 /** Circuito base que C12 puede ampliar (ITC-BT-25 tabla 1). */
 export type C12Base = 'C3' | 'C4' | 'C5'
@@ -176,7 +176,7 @@ const C12_BASE_ITEMS: Array<{ value: C12Base; label: string }> = C12_BASE_IDS.ma
  * C6 y C7 sólo se ofrecen con electrificación elevada (S1). El nombre es
  * opcional y tampoco suma una columna: se edita dentro de la celda de tipo (S10).
  */
-export type InteriorRoomRow = { id: string; type: string; area: number; length: number; nombre?: string; C1?: number; C2?: number; C3?: number; C5?: number; C6?: number; C7?: number }
+export type InteriorRoomRow = { id: string; type: string; area: number; length: number; nombre?: string; C1?: number; C2?: number; C3?: number; C4?: number; C5?: number; C6?: number; C7?: number }
 
 export type InteriorInputsState = {
   contractedPowerW: number
@@ -233,7 +233,7 @@ type RoomPointWarning = { room: string; label: string; circuit: string; minimum:
  * Puntos declarados de una estancia, uno por circuito (S1).
  *
  * El campo sólo se dibuja en los circuitos que la estancia ofrece en el grado de
- * su vivienda: C3 en la cocina y C5 en el baño, nunca en el resto, y C6 y C7 sólo
+ * su vivienda: C3 y C4 en la cocina, C5 en baño y cocina, nunca en el resto, y C6 y C7 sólo
  * con electrificación elevada. Cada campo se anuncia con su circuito y con la
  * etiqueta de su estancia —la que comparte con la tabla y con los avisos (S10)—,
  * así que dos estancias del mismo tipo no se confunden. El campo vacío no declara
@@ -497,6 +497,9 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   // El mínimo de la tabla 2 es el punto de partida: el proyecto declara cuántos
   // puntos instala de verdad en cada circuito, y ese número decide los circuitos.
   const effectivePoints = applyPointOverrides(points, inputs.pointsOverride)
+  // Un total por encima del tope de la tabla 1 obliga a desdoblar el circuito:
+  // el aviso vive en la fila que lo provoca, con el límite y su referencia.
+  const limitWarnings = pointLimitWarnings(effectivePoints.totals)
   // El aviso de la ITC-BT-25 §2.3.2 se arma una sola vez por render: la superficie, las
   // previsiones y los puntos que obligan a más de un circuito C1–C5 son la misma regla.
   const gradeWarning = electrificationGradeWarning({
@@ -756,6 +759,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                   // vuelve a contar estancias. El aviso de S3 queda en la fila del circuito.
                   const pointBreakdown = points.breakdown?.[circuit.id] ?? { minimum: 0, declared: 0, total: 0 }
                   const circuitPointWarnings = declaredWarnings.filter(warning => warning.circuit === circuit.id)
+                  const circuitLimitWarnings = limitWarnings.filter(warning => warning.circuit === circuit.id)
                   return (
                     <TableRow key={circuit.id} className={`border-b border-line-soft ${CIRCUIT_ROW_TINT[circuit.id] ?? ''}`}>
                       <TableCell className="py-2 pr-2 font-semibold">{circuit.id}</TableCell>
@@ -822,6 +826,12 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                               {`${fmt(pointBreakdown.minimum)} mín. tabla 2 + ${fmt(pointBreakdown.declared)} declarados`}
                             </span>
                             {circuitPointWarnings.map(warning => (
+                              <p key={warning.message} role="alert" className="mt-1 flex items-center gap-1 text-[11px] leading-4 text-danger">
+                                <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+                                {warning.message}
+                              </p>
+                            ))}
+                            {circuitLimitWarnings.map(warning => (
                               <p key={warning.message} role="alert" className="mt-1 flex items-center gap-1 text-[11px] leading-4 text-danger">
                                 <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
                                 {warning.message}
@@ -1023,7 +1033,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
             <h4 className="text-xs font-semibold text-ink-muted">Estancias y puntos de utilización · ITC-BT-25 §4</h4>
             <Button type="button" variant="outline" size="sm" className="h-auto gap-2 px-3 py-1.5" onClick={addRoom}><Plus data-icon="inline-start" /> Añadir estancia</Button>
           </div>
-          <p className="mt-1 text-[11px] leading-4 text-ink-faint">La tabla 2 fija los puntos mínimos por estancia según su superficie o longitud. Además, cada estancia declara sus puntos de luz (C1) y de tomas (C2), los de C3 si es cocina y los de C5 si es baño: lo declarado sustituye al mínimo sólo cuando es mayor. Con electrificación elevada la estancia declara además C6 (iluminación adicional) y C7 (tomas adicionales); en básica esos dos campos no se ofrecen. C8, C9 y C10 se cuentan solo si declarás sus puntos en la tabla de circuitos de arriba.</p>
+          <p className="mt-1 text-[11px] leading-4 text-ink-faint">La tabla 2 fija los puntos mínimos por estancia según su superficie o longitud. Además, cada estancia declara sus puntos de luz (C1) y de tomas (C2), los de C3 y C4 si es cocina y los de C5 si es baño o cocina (bases auxiliares): lo declarado sustituye al mínimo sólo cuando es mayor. Con electrificación elevada la estancia declara además C6 (iluminación adicional) y C7 (tomas adicionales); en básica esos dos campos no se ofrecen. C8, C9 y C10 se cuentan solo si declarás sus puntos en la tabla de circuitos de arriba.</p>
 
           {dwellingArea > 0 && (
             <p className={`mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${overArea ? 'font-semibold text-danger' : 'text-ink-muted'}`}>
@@ -1061,7 +1071,8 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                       <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Luz (C1)</TableHead>
                       <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Tomas (C2)</TableHead>
                       <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Cocina (C3)</TableHead>
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Baño (C5)</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2" title="Lavadora, lavavajillas y termo eléctrico">Electrodomésticos (C4)</TableHead>
+                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2" title="Baño y bases auxiliares de cocina">Baño/Cocina (C5)</TableHead>
                       {grade === 'elevated' && <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Luz+ (C6)</TableHead>}
                       {grade === 'elevated' && <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Tomas+ (C7)</TableHead>}
                       <TableHead scope="col" className="py-2"><span className="sr-only">Acciones</span></TableHead>
@@ -1096,6 +1107,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                         <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" grade={grade} roomIndex={index} warning={fieldWarning('C1')} label={label} onPatch={patchRoomPoints} /></TableCell>
                         <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" grade={grade} roomIndex={index} warning={fieldWarning('C2')} label={label} onPatch={patchRoomPoints} /></TableCell>
                         <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" grade={grade} roomIndex={index} warning={fieldWarning('C3')} label={label} onPatch={patchRoomPoints} /></TableCell>
+                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C4" grade={grade} roomIndex={index} warning={fieldWarning('C4')} label={label} onPatch={patchRoomPoints} /></TableCell>
                         <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" grade={grade} roomIndex={index} warning={fieldWarning('C5')} label={label} onPatch={patchRoomPoints} /></TableCell>
                         {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C6" grade={grade} roomIndex={index} warning={fieldWarning('C6')} label={label} onPatch={patchRoomPoints} /></TableCell>}
                         {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C7" grade={grade} roomIndex={index} warning={fieldWarning('C7')} label={label} onPatch={patchRoomPoints} /></TableCell>}
