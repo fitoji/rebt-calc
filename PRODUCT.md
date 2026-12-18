@@ -93,7 +93,7 @@ on-screen row, the subtotal and the PDF, so display, totals and export cannot di
 - TypeScript + Next.js + React + Tailwind + shadcn/Base UI. Color is consumed only
   through semantic tokens declared in `app/globals.css`; raw Tailwind palette classes in
   `components/**` or `app/**` are treated as bugs and guarded by a test. The PDF is the
-  one documented exception (RGB palette in `lib/pdf-theme.mjs`).
+  one documented exception (RGB palette in `lib/pdf-theme.ts`).
 - `pnpm build` does not type-check (`ignoreBuildErrors: true`); `tsc --noEmit` is the
   gate.
 - The tool is a calculation aid, never a substitute for the competent technician; the

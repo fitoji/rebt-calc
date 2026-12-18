@@ -5,19 +5,23 @@
  * así que no puede leer las variables CSS. Estos son los equivalentes RGB de los
  * tokens semánticos de `app/globals.css` y deben moverse juntos: si cambia un
  * token de marca, cambia también el PDF.
- *
- * @type {{
- *   headerBand: [number, number, number],
- *   onBand: [number, number, number],
- *   title: [number, number, number],
- *   ink: [number, number, number],
- *   inkMuted: [number, number, number],
- *   inkFaint: [number, number, number],
- *   line: [number, number, number],
- *   brandSoft: [number, number, number],
- * }}
  */
-export const PDF_COLORS = {
+
+/** Color RGB, en el orden que espera jsPDF. */
+export type PdfColor = [number, number, number]
+
+export interface PdfPalette {
+  headerBand: PdfColor
+  onBand: PdfColor
+  title: PdfColor
+  ink: PdfColor
+  inkMuted: PdfColor
+  inkFaint: PdfColor
+  line: PdfColor
+  brandSoft: PdfColor
+}
+
+export const PDF_COLORS: PdfPalette = {
   /** Banda de cabecera de cada página. */
   headerBand: [8, 47, 73],
   /** Texto sobre la banda de cabecera. */

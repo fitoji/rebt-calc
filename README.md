@@ -308,7 +308,7 @@ Reglas:
 
 - En `components/**` y `app/**` un `bg-slate-500`, un `text-cyan-700` o un `bg-[#f5f7f8]` es un bug: usá el token equivalente.
 - `components/ui/**` son primitivas de shadcn y ya consumen sus propios tokens (`bg-background`, `border-input`, `text-muted-foreground`).
-- **El PDF es la excepción**: jsPDF dibuja en su propio lienzo y no puede leer variables CSS. Sus colores viven en `lib/pdf-theme.mjs` como equivalentes RGB de los mismos tokens y se mueven junto con `:root`.
+- **El PDF es la excepción**: jsPDF dibuja en su propio lienzo y no puede leer variables CSS. Sus colores viven en `lib/pdf-theme.ts` como equivalentes RGB de los mismos tokens y se mueven junto con `:root`.
 - `conversion-de-planilla-a-web/` y `.agents/` están excluidos del escaneo de Tailwind (`@source not`), para que no inyecten clases en el bundle.
 
 ---
@@ -354,7 +354,7 @@ Reglas:
 | `housing-points.mjs` | Puntos de utilización mínimos por estancia, tabla 2 de la ITC-BT-25 |
 | `cable-tables.mjs` | Intensidades admisibles y factores de corrección |
 | `export-formats.mjs` | Informe en Markdown y texto simple |
-| `pdf-theme.mjs` | Paleta del PDF (equivalente a los tokens de color) |
+| `pdf-theme.ts` | Paleta del PDF (equivalente a los tokens de color) |
 | `unifilar.mjs` | Categorías, rótulos, diferenciales y geometría del esquema unifilar |
 | `calculator-storage.mjs` | Persistencia versionada con validación por fila |
 

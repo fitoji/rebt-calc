@@ -56,7 +56,7 @@ test('hover emphasis is its own token, not a paler copy of the resting state', (
 })
 
 test('the PDF keeps its colours in one module because jsPDF cannot read CSS', () => {
-  const pdfTheme = read('lib/pdf-theme.mjs')
+  const pdfTheme = read('lib/pdf-theme.ts')
   const calc = read('components/load-calculator.tsx')
 
   assert.match(pdfTheme, /export const PDF_COLORS/, 'PDF palette is exported')

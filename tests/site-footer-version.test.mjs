@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { resolveAppVersion } from '../lib/app-version.mjs'
+import { resolveAppVersion } from '../lib/app-version.ts'
 import { nextVersion } from '../lib/release-version.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

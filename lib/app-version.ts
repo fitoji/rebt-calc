@@ -15,13 +15,17 @@
 /** Un `git describe` que ya empieza con una versión. */
 const DESCRIBED = /^v?\d+\.\d+\.\d+/
 
-/**
- * @param {{ describe?: string, packageVersion?: string, commitSha?: string }} input
- *   `describe` es la salida de `git describe --tags --always --dirty` (puede ser
- *   sólo el sha cuando el repositorio no tiene tags, o venir vacía).
- * @returns {string} versión para mostrar, siempre con `v` inicial
- */
-export function resolveAppVersion({ describe = '', packageVersion = '0.0.0', commitSha = '' } = {}) {
+export interface AppVersionInput {
+  /** Salida de `git describe --tags --always --dirty` (sha si no hay tags, o vacía). */
+  describe?: string
+  /** Versión del manifiesto, base cuando no hay tags. */
+  packageVersion?: string
+  /** Commit del build, sufijo cuando no hay tags ni `describe`. */
+  commitSha?: string
+}
+
+/** Devuelve la versión para mostrar, siempre con `v` inicial. */
+export function resolveAppVersion({ describe = '', packageVersion = '0.0.0', commitSha = '' }: AppVersionInput = {}): string {
   const described = String(describe ?? '').trim()
   if (DESCRIBED.test(described)) return described.startsWith('v') ? described : `v${described}`
 

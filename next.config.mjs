@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { resolveAppVersion } from './lib/app-version.mjs'
+import { resolveAppVersion } from './lib/app-version.ts'
 
 /** La salida de `git describe`, o vacía si no hay git (build empaquetado). */
 function describe() {
