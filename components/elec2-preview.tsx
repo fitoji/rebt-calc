@@ -22,6 +22,8 @@ const ELEC2_MODEL_SRC = '/elec2_esquema_unifilar_v3.svg'
 /** La lámina completa y el alto del diagrama sin el cajetín (empieza en y = 1759,5). */
 const ELEC2_SHEET_ASPECT = '1628 / 2323'
 const ELEC2_DIAGRAM_ASPECT = '1628 / 1759.5'
+/** Alto del diagrama sin el cajetín, en coordenadas de la plantilla (2323 de alto). */
+const ELEC2_DIAGRAM_HEIGHT = 1759.5
 /** Ancho de la lámina dentro del marco girado: 1628 / alto visible. */
 const ELEC2_ROTATED_WIDTH = '70.0818%'
 const ELEC2_ROTATED_DIAGRAM_WIDTH = '92.526%'
@@ -68,27 +70,56 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
       image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
       await image.decode()
 
-      const canvas = window.document.createElement('canvas')
+      const full = window.document.createElement('canvas')
       // 1,5× de la plantilla: 2442 × 3484 px ≈ 295 ppp sobre A4. Al doble, el PNG
       // superaba lo que el navegador entrega en una sola descarga.
       const scale = 1.6
-      canvas.width = Math.round(1628 * scale)
-      canvas.height = Math.round(2323 * scale)
-      const context = canvas.getContext('2d')
+      full.width = Math.round(1628 * scale)
+      full.height = Math.round(2323 * scale)
+      const context = full.getContext('2d')
       if (context == null) throw new Error('sin canvas')
       context.fillStyle = '#ffffff'
-      context.fillRect(0, 0, canvas.width, canvas.height)
-      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      context.fillRect(0, 0, full.width, full.height)
+      context.drawImage(image, 0, 0, full.width, full.height)
 
-      const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
+      // El PDF respeta las dos vistas: recorta la hoja al alto del diagrama
+      // cuando el cajetín está oculto y gira la lámina cuando la vista está girada.
+      const cropped = window.document.createElement('canvas')
+      cropped.width = full.width
+      cropped.height = hideCajetin ? Math.round(ELEC2_DIAGRAM_HEIGHT * scale) : full.height
+      const croppedContext = cropped.getContext('2d')
+      if (croppedContext == null) throw new Error('sin canvas')
+      croppedContext.drawImage(full, 0, 0, cropped.width, cropped.height, 0, 0, cropped.width, cropped.height)
+
+      let output = cropped
+      if (rotated) {
+        output = window.document.createElement('canvas')
+        output.width = cropped.height
+        output.height = cropped.width
+        const outputContext = output.getContext('2d')
+        if (outputContext == null) throw new Error('sin canvas')
+        outputContext.fillStyle = '#ffffff'
+        outputContext.fillRect(0, 0, output.width, output.height)
+        outputContext.translate(output.width, 0)
+        outputContext.rotate(Math.PI / 2)
+        outputContext.drawImage(cropped, 0, 0)
+      }
+
+      const landscape = output.width > output.height
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: landscape ? 'landscape' : 'portrait' })
       const pageWidth = pdf.internal.pageSize.getWidth()
       const pageHeight = pdf.internal.pageSize.getHeight()
-      const height = pageHeight
-      const width = (height * 1628) / 2323
+      const imageRatio = output.width / output.height
+      let width = pageWidth
+      let height = width / imageRatio
+      if (height > pageHeight) {
+        height = pageHeight
+        width = height * imageRatio
+      }
       // PNG y no JPEG: el JPEG submuestrea el croma y los trazos finos en color
       // salen oscuros y con fantasma. La hoja es casi toda blanca, así que el PNG
       // pesa poco y conserva el color exacto.
-      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', (pageWidth - width) / 2, 0, width, height, undefined, 'FAST')
+      pdf.addImage(output.toDataURL('image/png'), 'PNG', (pageWidth - width) / 2, (pageHeight - height) / 2, width, height, undefined, 'FAST')
       pdf.save(`ELEC-2${label ? ` ${label}` : ''}.pdf`)
     } catch (error) {
       console.error('ELEC-2 PDF', error)

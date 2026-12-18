@@ -35,10 +35,25 @@ test('rotar 90° gira la lámina con su proporción intercambiada', () => {
   assert.match(preview, /aspectRatio: hideCajetin \? '1759\.5 \/ 1628' : '2323 \/ 1628'/)
 })
 
-test('ocultar el cajetín recorta al diagrama y no toca el PDF', () => {
+test('ocultar el cajetín recorta al diagrama en la vista', () => {
   assert.match(preview, /const ELEC2_DIAGRAM_ASPECT = '1628 \/ 1759\.5'/)
   assert.match(preview, /const ELEC2_ROTATED_DIAGRAM_WIDTH = '92\.526%'/)
   assert.match(preview, /hideCajetin && 'overflow-hidden'/)
   assert.match(preview, /aspectRatio: hideCajetin \? ELEC2_DIAGRAM_ASPECT : ELEC2_SHEET_ASPECT/)
   assert.match(preview, /querySelector\('#elec2-sheet-layer'\)/)
+})
+
+test('el PDF respeta la rotación y el cajetín oculto como la vista', () => {
+  const start = preview.indexOf('const downloadPdf = async')
+  const block = preview.slice(start, preview.indexOf('return (', start))
+  assert.ok(start > 0, 'existe downloadPdf')
+
+  assert.match(preview, /const ELEC2_DIAGRAM_HEIGHT = 1759\.5/)
+  assert.match(block, /const full = window\.document\.createElement\('canvas'\)/)
+  assert.match(block, /hideCajetin \? Math\.round\(ELEC2_DIAGRAM_HEIGHT \* scale\) : full\.height/)
+  assert.match(block, /if \(rotated\)/, 'el PDF gira la hoja')
+  assert.match(block, /rotate\(Math\.PI \/ 2\)/)
+  assert.match(block, /const landscape = output\.width > output\.height/)
+  assert.match(block, /orientation: landscape \? 'landscape' : 'portrait'/)
+  assert.match(block, /output\.toDataURL\('image\/png'\), 'PNG'/)
 })
