@@ -41,5 +41,5 @@ test('la explicación no es la suma de ramas y usa el límite del 3 %', () => {
 
 test('la ayuda general describe el mismo criterio', () => {
   assert.match(help, /longitud del circuito, medida desde el cuadro hasta el punto de utilización más alejado/)
-  assert.match(help, /con ella se calcula la caída al 3 %/)
+  assert.match(help, /[Cc]on ella se calcula la caída al 3 %/)
 })

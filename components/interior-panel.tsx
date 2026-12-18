@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.mjs'
 import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.mjs'
 import { C4_PAIRS, C12_BASE_IDS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
-import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, pointLimitWarnings, roomLabels, totalPoints } from '../lib/housing-points.mjs'
+import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, pointLimitWarnings, roomLabels, suggestedLengthFor, totalPoints } from '../lib/housing-points.mjs'
 import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.mjs'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.mjs'
@@ -778,6 +778,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
               <TableBody>
                 {circuits.map(circuit => {
                   const lengthM = housingCircuitLength(inputs.lengths, circuit)
+                  const suggestion = suggestedLengthFor(rooms, circuit.id, grade, c12Base ?? undefined)
                   const sizing = housingCircuitSizing(circuit, lengthM, inputs.sectionOverride?.[circuit.id] ?? null)
                   const sectionWarning = sectionOverrideWarning(sizing)
                   // La potencia escrita por el proyecto entra en la unidad elegida y
@@ -824,7 +825,23 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                         )}
                         {circuit.note && <span className="block text-[11px] text-ink-faint">{circuit.note}</span>}
                       </TableCell>
-                      <TableCell className="py-2 pr-2"><Input aria-label={`Longitud · ${circuit.id}`} type="number" min="0" step="0.1" value={lengthM || ''} onChange={event => setLength(circuit.id, Number(event.target.value))} className="w-20" /></TableCell>
+                      <TableCell className="py-2 pr-2">
+                        <div className="flex flex-col gap-0.5">
+                          <Input aria-label={`Longitud · ${circuit.id}`} type="number" min="0" step="0.1" value={lengthM || ''} onChange={event => setLength(circuit.id, Number(event.target.value))} className="w-20" />
+                          {suggestion != null && suggestion.length !== lengthM && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Longitud sugerida desde estancias · ${circuit.id} · ${fmtDec(suggestion.length)} m · ${labels[suggestion.roomIndex]}`}
+                              onClick={() => setLength(circuit.id, suggestion.length)}
+                              className="h-auto gap-1 px-1 py-0.5 text-[10px] font-normal whitespace-nowrap text-ink-faint"
+                            >
+                              Usar {fmtDec(suggestion.length)} m · {labels[suggestion.roomIndex]}
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell className="py-2 pr-2 tabular-nums">{circuit.breakerA == null ? '—' : `${circuit.breakerA} A`}</TableCell>
                       <TableCell className="py-2 pr-2 tabular-nums align-top">
                         <CircuitSectionSelect
