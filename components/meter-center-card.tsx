@@ -18,7 +18,7 @@ import {
   FLOOR_LOCATIONS,
   FLOOR_LABELS,
   LOCATION_LABELS,
-} from '../lib/meter-center.mjs'
+} from '../lib/meter-center.ts'
 import { limitsForInstallation } from '../lib/installation-config.mjs'
 
 export type MeterCenterState = {

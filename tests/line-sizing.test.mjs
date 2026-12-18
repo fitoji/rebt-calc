@@ -13,9 +13,9 @@ import {
   COLUMN_BY_VARIANT,
   tubesContactAirFactor,
   tubesContactBuriedFactor,
-} from '../lib/cable-tables.mjs'
+} from '../lib/cable-tables.ts'
 import { PROTECTION_SERIES, sizeLine } from '../lib/line-sizing.mjs'
-import { lineInputFromState } from '../lib/line-state.mjs'
+import { lineInputFromState } from '../lib/line-state.ts'
 
 const near = (actual, expected, tolerance, label) =>
   assert.ok(Math.abs(actual - expected) <= tolerance,

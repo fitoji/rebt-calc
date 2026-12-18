@@ -16,41 +16,52 @@
  */
 
 import { issue } from './project-warnings.ts'
+import type { ProjectIssue } from './project-warnings.ts'
+
+export type Placement = 'individual' | 'concentrated'
+export type Assembly = 'cpm' | 'local' | 'armario' | 'modulos' | 'paneles'
+export type Cabinet = 'empotrado' | 'adosado'
+export type FloorLocation = 'baja' | 'entresuelo' | 'primer-sotano' | 'intermedias' | 'por-plantas'
+
+export type MeterCenter = {
+  placement: Placement
+  meters: number | null
+  concentrations: number
+  assembly: Assembly
+  cabinet: Cabinet
+  floor: FloorLocation
+  buildingFloors: number
+  mainSwitchA: number
+  hasMando: boolean
+  hasTelecom: boolean
+  exterior: boolean
+}
 
 /** A meter centre with more than this many meters must sit in a room. */
-export const MAX_ARMARIO_METERS = 16
+export const MAX_ARMARIO_METERS: number = 16
 
 /** Floors above this allow intermediate-floor concentrations. */
-export const INTERMEDIATE_FLOOR_THRESHOLD = 12
+export const INTERMEDIATE_FLOOR_THRESHOLD: number = 12
 
 /** Building floors each intermediate concentration must cover. */
-export const FLOORS_PER_CONCENTRATION = 6
+export const FLOORS_PER_CONCENTRATION: number = 6
 
 /**
  * Rating of the main switch, by installed power. Above the last step the
  * instruction publishes no value.
  */
-export const MAIN_SWITCH_STEPS = [
+export const MAIN_SWITCH_STEPS: Array<{ maxPowerW: number, amps: number }> = [
   { maxPowerW: 90_000, amps: 160 },
   { maxPowerW: 150_000, amps: 250 },
 ]
 
 /** Protection grades of the assembly (§1). */
-export const PROTECTION_GRADES = {
+export const PROTECTION_GRADES: { interior: string, exterior: string } = {
   interior: 'IP40 · IK09',
   exterior: 'IP43 · IK09',
 }
 
-/**
- * @typedef {'individual' | 'concentrated'} Placement
- * @typedef {'cpm' | 'local' | 'armario' | 'modulos' | 'paneles'} Assembly
- * @typedef {'empotrado' | 'adosado'} Cabinet
- * @typedef {'baja' | 'entresuelo' | 'primer-sotano' | 'intermedias' | 'por-plantas'} FloorLocation
- * @typedef {{ placement: Placement, meters: number | null, concentrations: number, assembly: Assembly, cabinet: Cabinet, floor: FloorLocation, buildingFloors: number, mainSwitchA: number, hasMando: boolean, hasTelecom: boolean, exterior: boolean }} MeterCenter
- */
-
-/** @type {MeterCenter} */
-export const DEFAULT_METER_CENTER = {
+export const DEFAULT_METER_CENTER: MeterCenter = {
   placement: 'concentrated',
   meters: null,
   concentrations: 1,
@@ -65,29 +76,26 @@ export const DEFAULT_METER_CENTER = {
 }
 
 /** Whether the centre still holds every default, so it is not project data. */
-export function isDefaultMeterCenter(center) {
+export function isDefaultMeterCenter(center: MeterCenter | null | undefined): boolean {
   if (!center) return true
-  return Object.entries(DEFAULT_METER_CENTER).every(([key, value]) => center[key] === value)
+  const candidate = center as Record<string, unknown>
+  return Object.entries(DEFAULT_METER_CENTER as Record<string, unknown>).every(([key, value]) => candidate[key] === value)
 }
 
-/** @type {Placement[]} */
-export const PLACEMENTS = ['individual', 'concentrated']
+export const PLACEMENTS: Placement[] = ['individual', 'concentrated']
 
-/** @type {Assembly[]} */
-export const ASSEMBLIES = ['cpm', 'local', 'armario', 'modulos', 'paneles']
+export const ASSEMBLIES: Assembly[] = ['cpm', 'local', 'armario', 'modulos', 'paneles']
 
-/** @type {Cabinet[]} */
-export const CABINETS = ['empotrado', 'adosado']
+export const CABINETS: Cabinet[] = ['empotrado', 'adosado']
 
-/** @type {FloorLocation[]} */
-export const FLOOR_LOCATIONS = ['baja', 'entresuelo', 'primer-sotano', 'intermedias', 'por-plantas']
+export const FLOOR_LOCATIONS: FloorLocation[] = ['baja', 'entresuelo', 'primer-sotano', 'intermedias', 'por-plantas']
 
-export const PLACEMENT_LABELS = {
+export const PLACEMENT_LABELS: Record<Placement, string> = {
   individual: 'Individual · caja de protección y medida',
   concentrated: 'Concentrada',
 }
 
-export const ASSEMBLY_LABELS = {
+export const ASSEMBLY_LABELS: Record<Assembly, string> = {
   cpm: 'Caja de protección y medida (ITC-BT-13)',
   local: 'Concentración en local',
   armario: 'Concentración en armario',
@@ -95,7 +103,7 @@ export const ASSEMBLY_LABELS = {
   paneles: 'Paneles',
 }
 
-export const CABINET_LABELS = {
+export const CABINET_LABELS: Record<Cabinet, string> = {
   empotrado: 'Empotrado',
   adosado: 'Adosado',
 }
@@ -105,7 +113,7 @@ export const CABINET_LABELS = {
  * as a checklist; they are not inputs, they are what the project must comply
  * with once the arrangement is chosen.
  */
-export const ROOM_REQUIREMENTS = {
+export const ROOM_REQUIREMENTS: Record<Assembly, string[]> = {
   cpm: [
     'Envolvente única con los fusibles generales, el contador y la discriminación horaria (ITC-BT-13).',
   ],
@@ -135,7 +143,7 @@ export const ROOM_REQUIREMENTS = {
   ],
 }
 
-export const FLOOR_LABELS = {
+export const FLOOR_LABELS: Record<FloorLocation, string> = {
   baja: 'Planta baja',
   entresuelo: 'Entresuelo',
   'primer-sotano': 'Primer sótano',
@@ -143,7 +151,7 @@ export const FLOOR_LABELS = {
   'por-plantas': 'Una concentración por planta',
 }
 
-export const LOCATION_LABELS = {
+export const LOCATION_LABELS: Record<'interior' | 'exterior', string> = {
   interior: 'Interior · IP40 · IK09',
   exterior: 'Exterior · IP43 · IK09',
 }
@@ -152,11 +160,10 @@ export const LOCATION_LABELS = {
  * Meters a project needs, suggested from the forecast. Each dwelling unit and
  * each local is a supply; the common services have their own meter, and so does
  * the EV infrastructure when there are parking spaces.
- *
- * @param {{ dwellings?: number, locals?: number, hasCommonServices?: boolean, hasIrve?: boolean }} project
- * @returns {number}
  */
-export function suggestMeterCount({ dwellings = 0, locals = 0, hasCommonServices = false, hasIrve = false } = {}) {
+export function suggestMeterCount(
+  { dwellings = 0, locals = 0, hasCommonServices = false, hasIrve = false }: { dwellings?: number, locals?: number, hasCommonServices?: boolean, hasIrve?: boolean } = {},
+): number {
   const count = Math.max(0, Math.round(dwellings)) + Math.max(0, Math.round(locals))
     + (hasCommonServices ? 1 : 0)
     + (hasIrve ? 1 : 0)
@@ -166,11 +173,8 @@ export function suggestMeterCount({ dwellings = 0, locals = 0, hasCommonServices
 /**
  * Link scenario implied by the placement: the meter centre decides the
  * voltage-drop limits of the LGA and the derivations.
- *
- * @param {MeterCenter} center
- * @returns {'single-user' | 'centralized' | 'partial'}
  */
-export function installationTypeFor(center) {
+export function installationTypeFor(center: MeterCenter): 'single-user' | 'centralized' | 'partial' {
   if (center.placement === 'individual') return 'single-user'
   return Math.max(1, Math.round(center.concentrations)) > 1 ? 'partial' : 'centralized'
 }
@@ -180,12 +184,8 @@ export function installationTypeFor(center) {
  * más de una vivienda deja de ser single-user: se pasa a una concentración en un
  * lugar para que la card, el supuesto de enlace y los límites de caída (ITC-BT-14
  * y ITC-BT-15) vuelvan a coincidir.
- *
- * @param {MeterCenter} center
- * @param {number} dwellings
- * @returns {MeterCenter}
  */
-export function normalizeMeterCenterForDwellings(center, dwellings) {
+export function normalizeMeterCenterForDwellings(center: MeterCenter, dwellings: number): MeterCenter {
   if (!(dwellings > 1) || center?.placement !== 'individual') return center
   return {
     ...center,
@@ -198,23 +198,22 @@ export function normalizeMeterCenterForDwellings(center, dwellings) {
 /**
  * Centre that reproduces a scenario saved before the card existed, so old
  * projects keep their drop limits instead of reopening as fully centralized.
- *
- * @param {'single-user' | 'centralized' | 'partial' | undefined} type
- * @returns {MeterCenter}
  */
-export function meterCenterFromInstallationType(type) {
+export function meterCenterFromInstallationType(type: 'single-user' | 'centralized' | 'partial' | undefined): MeterCenter {
   if (type === 'single-user') return { ...DEFAULT_METER_CENTER, placement: 'individual', assembly: 'cpm' }
   if (type === 'partial') return { ...DEFAULT_METER_CENTER, concentrations: 2 }
   return { ...DEFAULT_METER_CENTER }
 }
 
+export type MainSwitchRequirement =
+  | { required: false, amps: null, outOfRange: false }
+  | { required: true, amps: number, outOfRange: false }
+  | { required: true, amps: null, outOfRange: true }
+
 /**
  * Main switch the instruction requires for a given installed power.
- *
- * @param {number} powerW
- * @returns {{ required: boolean, amps: number | null, outOfRange: boolean }}
  */
-export function mainSwitchFor(powerW, meterCount = 0) {
+export function mainSwitchFor(powerW: number, meterCount: number = 0): MainSwitchRequirement {
   const required = meterCount > 2
   if (!required) return { required: false, amps: null, outOfRange: false }
 
@@ -226,31 +225,34 @@ export function mainSwitchFor(powerW, meterCount = 0) {
 
 /**
  * Meters per concentration, rounded up.
- *
- * @param {MeterCenter} center
- * @returns {number}
  */
-export function metersPerConcentration(center) {
+export function metersPerConcentration(center: MeterCenter): number {
   const concentrations = Math.max(1, Math.round(center.concentrations))
-  return Math.ceil(Math.max(0, Math.round(center.meters)) / concentrations)
+  return Math.ceil(Math.max(0, Math.round(Number(center.meters))) / concentrations)
+}
+
+export type MeterCenterEvaluation = {
+  installationType: 'single-user' | 'centralized' | 'partial'
+  requiredAssembly: 'cpm' | 'local' | null
+  mainSwitch: MainSwitchRequirement
+  problems: string[]
+  issues: ProjectIssue[]
+  notes: string[]
+  requirements: string[]
 }
 
 /**
  * Checks the card shows. `problems` block the combination; `notes` are fixed
  * requirements the project must satisfy but that the card cannot verify;
  * `requirements` is the instruction checklist for the chosen arrangement.
- *
- * @param {MeterCenter} center
- * @param {{ powerW?: number }} [context]
- * @returns {{ installationType: 'single-user' | 'centralized' | 'partial', requiredAssembly: 'cpm' | 'local' | null, mainSwitch: { required: boolean, amps: number | null, outOfRange: boolean }, problems: string[], issues: Array<{ code: string, severity: 'error' | 'warning' | 'info', message: string, source: string, targetTab: string, subject?: string }>, notes: string[], requirements: string[] }}
  */
-export function evaluateMeterCenter(center, { powerW = 0 } = {}) {
+export function evaluateMeterCenter(center: MeterCenter, { powerW = 0 }: { powerW?: number } = {}): MeterCenterEvaluation {
   const meters = Math.max(0, Math.round(center.meters ?? 0))
   const perConcentration = metersPerConcentration(center)
-  const problems = []
-  const issues = []
-  const notes = []
-  const warn = (code, message) => {
+  const problems: string[] = []
+  const issues: ProjectIssue[] = []
+  const notes: string[] = []
+  const warn = (code: string, message: string): void => {
     problems.push(message)
     issues.push(issue({ code, message, source: 'ITC-BT-16', targetTab: 'lga', severity: 'error' }))
   }

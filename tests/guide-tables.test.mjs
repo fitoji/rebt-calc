@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { GUIDE_TABLES, guideAdmissibleCurrent } from '../lib/guide-tables.mjs'
+import { GUIDE_TABLES, guideAdmissibleCurrent } from '../lib/guide-tables.ts'
 
 test('the guide tables reproduce the anchors printed in the PDFs', () => {
   const byKey = Object.fromEntries(GUIDE_TABLES.map(table => [table.key, table]))

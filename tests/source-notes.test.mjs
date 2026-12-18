@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
-const settingsDefault = readFileSync(path.join(root, 'lib/calculation-settings.mjs'), 'utf8')
+const settingsDefault = readFileSync(path.join(root, 'lib/calculation-settings.ts'), 'utf8')
 
 const notes = [...calc.matchAll(/<SourceNote\b([\s\S]*?)<\/SourceNote>/g)].map(match => match[1])
 

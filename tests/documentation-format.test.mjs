@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { COUNT_LABEL, formatGroupComparison, formatGroupLimit, formatGroupValue } from '../lib/documentation-format.mjs'
+import { COUNT_LABEL, formatGroupComparison, formatGroupLimit, formatGroupValue } from '../lib/documentation-format.ts'
 
 const threshold = { id: 'e', applies: true, value: 66900, limit: 100000 }
 const count = { id: 'h', applies: true, value: 12, limit: 5 }

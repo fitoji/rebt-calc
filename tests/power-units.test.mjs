@@ -44,7 +44,7 @@ test('a missing number never becomes NaN on screen', () => {
 })
 
 const calc = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
-const settingsDefault = readFileSync(new URL('../lib/calculation-settings.mjs', import.meta.url), 'utf8')
+const settingsDefault = readFileSync(new URL('../lib/calculation-settings.ts', import.meta.url), 'utf8')
 const modules = readFileSync(new URL('../components/line-modules.tsx', import.meta.url), 'utf8')
 const explanations = readFileSync(new URL('../lib/calculation-explanations.mjs', import.meta.url), 'utf8')
 

@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { COPPER_CONDUCTIVITY } from '../lib/normative-tables.ts'
-import { lineInputFromState } from '../lib/line-state.mjs'
+import { lineInputFromState } from '../lib/line-state.ts'
 import { sizeLine } from '../lib/line-sizing.mjs'
 import { explainLineCalculation } from '../lib/calculation-explanations.mjs'
 

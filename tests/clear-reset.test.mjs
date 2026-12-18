@@ -3,13 +3,13 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defaultLineState } from '../lib/line-state.mjs'
+import { defaultLineState } from '../lib/line-state.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
-const lineState = read('lib/line-state.mjs')
+const lineState = read('lib/line-state.ts')
 
 const clearBody = (() => {
   const start = calc.indexOf('const clear = () => {')
@@ -19,8 +19,8 @@ const clearBody = (() => {
 })()
 
 test('clear() restores the shared default line states, not a hand-rolled copy', () => {
-  assert.match(lineState, /export function defaultLineState\(/, 'lib/line-state.mjs exports defaultLineState')
-  assert.match(calc, /import \{[^}]*\bdefaultLineState\b[^}]*\} from '\.\.\/lib\/line-state\.mjs'/, 'calculator imports the defaults instead of inlining them')
+  assert.match(lineState, /export function defaultLineState\(/, 'lib/line-state.ts exports defaultLineState')
+  assert.match(calc, /import \{[^}]*\bdefaultLineState\b[^}]*\} from '\.\.\/lib\/line-state\.ts'/, 'calculator imports the defaults instead of inlining them')
   assert.match(calc, /useState<LineState>\(defaultLineState\('lga'\)\)/, 'the initial LGA state is the shared default')
   assert.match(calc, /useState<LineState>\(defaultLineState\('di'\)\)/, 'the initial DI state is the shared default')
   assert.match(clearBody, /setLga\(defaultLineState\('lga'\)\)/, 'clear restores the LGA default')

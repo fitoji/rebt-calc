@@ -12,7 +12,7 @@ import {
   evaluateMeterCenter,
   normalizeMeterCenterForDwellings,
   suggestMeterCount,
-} from '../lib/meter-center.mjs'
+} from '../lib/meter-center.ts'
 import { explainMeterCenter } from '../lib/calculation-explanations.mjs'
 
 const base = { ...DEFAULT_METER_CENTER, meters: 10 }

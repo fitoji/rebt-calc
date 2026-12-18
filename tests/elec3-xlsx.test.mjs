@@ -8,7 +8,7 @@ import { ELEC3_COLUMNS, buildDwellingDocument } from '../lib/elec3.mjs'
 import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
 import { ELEC3_XLSX_PARAMETERS, buildElec3Xlsx, elec3XlsxFileName } from '../lib/elec3-xlsx.mjs'
 import { housingCircuitSizing } from '../lib/housing-circuits.mjs'
-import { defaultLineState, lineInputFromState } from '../lib/line-state.mjs'
+import { defaultLineState, lineInputFromState } from '../lib/line-state.ts'
 import { sizeLine } from '../lib/line-sizing.mjs'
 
 /** El documento real de una vivienda: la DI, dos circuitos y la hoja 2 declarada. */

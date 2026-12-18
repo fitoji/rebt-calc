@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getSimultaneityCoefficient } from '../lib/simultaneity.mjs'
+import { getSimultaneityCoefficient } from '../lib/simultaneity.ts'
 
 test('uses the ITC-BT-10 simultaneity table and formula above 21 dwellings', () => {
   const expected = [

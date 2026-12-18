@@ -20,22 +20,15 @@ export { ITA_POWER_KW } from './normative-tables.ts'
 
 /**
  * Reference motor power for an ITA type, in watts.
- *
- * @param {keyof typeof ITA_POWER_KW} ita
- * @returns {number}
  */
-export function itaPowerW(ita) {
+export function itaPowerW(ita: keyof typeof ITA_POWER_KW): number {
   return (ITA_POWER_KW[ita] ?? 0) * 1000
 }
 
 /**
  * Extra power added by the largest motor.
- *
- * @param {number[]} motorPowers nominal power of every motor, in W
- * @param {number} coefficient coefficient of the largest motor (1,25 by default)
- * @returns {number}
  */
-export function largestMotorIncrement(motorPowers, coefficient) {
+export function largestMotorIncrement(motorPowers: number[], coefficient: number): number {
   const largest = motorPowers.reduce((max, power) => Math.max(max, power || 0), 0)
 
   return Math.max(0, coefficient - 1) * largest
@@ -43,12 +36,11 @@ export function largestMotorIncrement(motorPowers, coefficient) {
 
 /**
  * P2 total for the building services block.
- *
- * @param {{ elevatorPower: number, motorPowers: number[], otherPower: number, lightingPower: number }} loads
- * @param {{ elevatorCoefficient: number, motorCoefficient: number }} settings
- * @returns {number}
  */
-export function sumServiceGeneralPowers({ elevatorPower, motorPowers, otherPower, lightingPower }, settings) {
+export function sumServiceGeneralPowers(
+  { elevatorPower, motorPowers, otherPower, lightingPower }: { elevatorPower: number, motorPowers: number[], otherPower: number, lightingPower: number },
+  settings: { elevatorCoefficient: number, motorCoefficient: number },
+): number {
   const motorPower = motorPowers.reduce((sum, power) => sum + Math.max(0, power || 0), 0)
 
   return elevatorPower * settings.elevatorCoefficient

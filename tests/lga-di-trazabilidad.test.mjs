@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sizeLine } from '../lib/line-sizing.mjs'
-import { lineInputFromState } from '../lib/line-state.mjs'
+import { lineInputFromState } from '../lib/line-state.ts'
 import { buildDerivations, calculateProject, syncDerivationPowers } from '../lib/project-model.mjs'
 import { BT14_NEUTRAL_ROWS, LGA_TUBE_DIAMETER } from '../lib/normative-tables.ts'
 

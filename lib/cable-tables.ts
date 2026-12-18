@@ -40,27 +40,23 @@ export {
   TUBES_CONTACT_BURIED,
 } from './normative-tables.ts'
 
-/**
- * @param {number} section
- * @param {{ method: string, loadedConductors: 2 | 3, insulation: 'PVC' | 'XLPE' }} variant
- * @returns {number | null} admissible current, or null when the table gives no value
- */
-export function admissibleCurrent(section, variant) {
+type GroupingLayout = keyof typeof GROUPING_LAYOUTS
+
+export function admissibleCurrent(
+  section: number,
+  variant: { method: string, loadedConductors: 2 | 3, insulation: 'PVC' | 'XLPE' },
+): number | null {
   const index = SECTIONS.indexOf(section)
   if (index === -1) throw new RangeError(`Unknown nominal section: ${section} mm2`)
-  const column = COLUMN_BY_VARIANT[`${variant.method}|${variant.loadedConductors}|${variant.insulation}`]
+  const column = (COLUMN_BY_VARIANT as Record<string, number | undefined>)[`${variant.method}|${variant.loadedConductors}|${variant.insulation}`]
   if (column == null) {
     throw new RangeError(`Unknown installation variant: ${variant.method} ${variant.loadedConductors}x ${variant.insulation}`)
   }
-  return COLUMN_VALUES[column][index]
+  const values = COLUMN_VALUES as Record<number, ReadonlyArray<number | null>>
+  return values[column][index]
 }
 
-/**
- * @param {number} circuits
- * @param {keyof typeof GROUPING_LAYOUTS} [layout]
- * @returns {number}
- */
-export function groupingFactor(circuits, layout = 'embedded') {
+export function groupingFactor(circuits: number, layout: GroupingLayout = 'embedded'): number {
   const table = GROUPING_LAYOUTS[layout]
   if (!table) throw new RangeError(`Unknown grouping layout: ${layout}`)
   if (!Number.isFinite(circuits) || circuits < 1) throw new RangeError('Circuit count must be at least 1.')
@@ -72,11 +68,7 @@ export function groupingFactor(circuits, layout = 'embedded') {
   return table.factors[resolved]
 }
 
-/**
- * @param {number} layers
- * @returns {number}
- */
-export function layerFactor(layers) {
+export function layerFactor(layers: number): number {
   if (!Number.isFinite(layers) || layers < 1) throw new RangeError('Layer count must be at least 1.')
   if (layers < 2) return 1
   const match = LAYER_FACTORS.find(entry => entry.layers >= layers)
@@ -86,40 +78,27 @@ export function layerFactor(layers) {
 /**
  * Combined reduction for a grouped installation, as the guide prescribes:
  * Table E times Table F when the circuits are installed in several layers.
- * @param {{ layout?: keyof typeof GROUPING_LAYOUTS, circuits?: number, layers?: number }} grouping
- * @returns {number}
  */
-export function groupingReduction({ layout = 'embedded', circuits = 1, layers = 1 } = {}) {
+export function groupingReduction(
+  { layout = 'embedded', circuits = 1, layers = 1 }: { layout?: GroupingLayout, circuits?: number, layers?: number } = {},
+): number {
   return groupingFactor(circuits, layout) * (layers > 1 ? layerFactor(layers) : 1)
 }
 
-/**
- * @param {number} tubes number of tubes in horizontal, 1 to 6
- * @param {number} layers number of vertical layers, 1 to 6
- * @returns {number}
- */
-export function tubesContactAirFactor(tubes, layers) {
+export function tubesContactAirFactor(tubes: number, layers: number): number {
   const row = TUBES_CONTACT_AIR[Math.min(Math.max(layers, 1), 6) - 1]
   return row[Math.min(Math.max(tubes, 1), 6) - 1]
 }
 
-/**
- * @param {number} tubes number of tubes in horizontal, 2 to 6
- * @param {number} layers number of vertical layers, 1 to 6
- * @returns {number}
- */
-export function tubesContactBuriedFactor(tubes, layers) {
-  const row = TUBES_CONTACT_BURIED[Math.min(Math.max(tubes, 2), 6)]
+export function tubesContactBuriedFactor(tubes: number, layers: number): number {
+  const rows = TUBES_CONTACT_BURIED as Record<number, number[]>
+  const row = rows[Math.min(Math.max(tubes, 2), 6)]
   return row[Math.min(Math.max(layers, 1), 6) - 1]
 }
 
-/**
- * @param {number} cables number of buried cables, 2 to 6
- * @param {number} spacing distance between tubes in metres
- * @returns {number}
- */
-export function buriedSpacingFactor(cables, spacing) {
-  const row = BURIED_CABLE_SPACING.factors[Math.min(Math.max(cables, 2), 6)]
+export function buriedSpacingFactor(cables: number, spacing: number): number {
+  const factorRows = BURIED_CABLE_SPACING.factors as Record<number, number[]>
+  const row = factorRows[Math.min(Math.max(cables, 2), 6)]
   const { spacings } = BURIED_CABLE_SPACING
   // A distance between two tabulated points takes the factor of the smaller
   // one: less separation means less admissible current, so rounding up would
@@ -136,11 +115,11 @@ export function buriedSpacingFactor(cables, spacing) {
 
 /**
  * Admissible current for a buried tube installation.
- * @param {number} section
- * @param {{ loadedConductors: 2 | 3, material?: 'copper' | 'aluminium' }} variant
- * @returns {number | null}
  */
-export function buriedAdmissibleCurrent(section, variant) {
+export function buriedAdmissibleCurrent(
+  section: number,
+  variant: { loadedConductors: 2 | 3, material?: 'copper' | 'aluminium' },
+): number | null {
   const index = SECTIONS.indexOf(section)
   if (index === -1) throw new RangeError(`Unknown nominal section: ${section} mm2`)
   const material = variant.material ?? 'copper'
@@ -151,13 +130,13 @@ export function buriedAdmissibleCurrent(section, variant) {
 
 /**
  * Table value reduced by the grouping factor.
- * @param {number} section
- * @param {{ method: string, loadedConductors: 2 | 3, insulation: 'PVC' | 'XLPE' }} variant
- * @param {number} circuits
- * @param {keyof typeof GROUPING_LAYOUTS} [layout]
- * @returns {number | null}
  */
-export function correctedAdmissibleCurrent(section, variant, circuits, layout = 'embedded') {
+export function correctedAdmissibleCurrent(
+  section: number,
+  variant: { method: string, loadedConductors: 2 | 3, insulation: 'PVC' | 'XLPE' },
+  circuits: number,
+  layout: GroupingLayout = 'embedded',
+): number | null {
   const base = admissibleCurrent(section, variant)
   return base == null ? null : base * groupingFactor(circuits, layout)
 }

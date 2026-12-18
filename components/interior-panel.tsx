@@ -29,7 +29,7 @@ import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.ts'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { INTERIOR_CONDUCTORS, type InteriorConductor } from '../lib/interior-conductors.ts'
-import { igaForDerivation } from '../lib/housing-supply.mjs'
+import { igaForDerivation } from '../lib/housing-supply.ts'
 
 /**
  * Los datos administrativos de una instalación (S5): número, piso, puerta,

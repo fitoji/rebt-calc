@@ -19,18 +19,17 @@
 import { LGA_NEUTRAL_SECTION, SECTIONS } from './normative-tables.ts'
 
 /** Smallest nominal section that is not below a value. */
-function nextSectionAtLeast(value) {
+function nextSectionAtLeast(value: number): number {
   return SECTIONS.find(section => section >= value) ?? SECTIONS[SECTIONS.length - 1]
 }
 
 /**
  * Neutral section for a line general de alimentación.
- *
- * @param {number | null | undefined} phaseSection
- * @param {'copper' | 'aluminium'} [material]
- * @returns {number | null} null when there is no phase section yet
  */
-export function lgaNeutralSection(phaseSection, material = 'copper') {
+export function lgaNeutralSection(
+  phaseSection: number | null | undefined,
+  material: 'copper' | 'aluminium' = 'copper',
+): number | null {
   if (phaseSection == null || !Number.isFinite(phaseSection) || phaseSection <= 0) return null
 
   // The table only splits by material at 16 mm², where aluminium keeps its
@@ -54,11 +53,8 @@ export function lgaNeutralSection(phaseSection, material = 'copper') {
  * normalizados, se han de utilizar conductores que tengan la sección
  * normalizada superior más próxima". So 95 mm² gives 50 — never 48, which is
  * not a cable anyone manufactures — and 150 mm² gives 95, not 75.
- *
- * @param {number} phaseSection
- * @returns {number}
  */
-export function protectiveSection(phaseSection) {
+export function protectiveSection(phaseSection: number): number {
   if (phaseSection <= 16) return phaseSection
   if (phaseSection <= 35) return 16
   return nextSectionAtLeast(phaseSection / 2)

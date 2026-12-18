@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sizeLine } from '../lib/line-sizing.mjs'
-import { admissibleCurrent } from '../lib/cable-tables.mjs'
-import { guideAdmissibleCurrent } from '../lib/guide-tables.mjs'
+import { admissibleCurrent } from '../lib/cable-tables.ts'
+import { guideAdmissibleCurrent } from '../lib/guide-tables.ts'
 
 /**
  * ITC-BT-19 table A is a copper table, and the instructions that publish their

@@ -69,7 +69,7 @@ test('un elemento que no está en la escena se ignora', () => {
 
 test('el motor de líneas pone el elemento en cada aviso', () => {
   assert.match(sizing, /elementId: input\.elementId/, 'el aviso hereda el elemento de la línea')
-  const state = readFileSync(path.join(root, 'lib/line-state.mjs'), 'utf8')
+  const state = readFileSync(path.join(root, 'lib/line-state.ts'), 'utf8')
   assert.match(state, /elementId: role === 'lga' \? 'origin' : state\.id/, 'la LGA es el origen y la DI se identifica con su id')
 })
 

@@ -22,12 +22,12 @@ import {
   SOIL_RESISTIVITY,
   TUBES_CONTACT_AIR,
   TUBES_CONTACT_BURIED,
-} from '@/lib/cable-tables.mjs'
+} from '@/lib/cable-tables.ts'
 import { PROTECTION_SERIES, lineSectionWarning, sizeLine } from '@/lib/line-sizing.mjs'
-import { lineInputFromState, gammaFor, recommendedGammaFor, CONDUCTIVITY_CHOICES, insulationFor, nominalVoltageFor } from '@/lib/line-state.mjs'
+import { lineInputFromState, gammaFor, recommendedGammaFor, CONDUCTIVITY_CHOICES, insulationFor, nominalVoltageFor } from '@/lib/line-state.ts'
 import { formatPower, powerFieldValue, storePower } from '../lib/power-units.ts'
-import { lgaNeutralSection, protectiveSection } from '@/lib/conductor-sections.mjs'
-import { GUIDE_TABLES } from '@/lib/guide-tables.mjs'
+import { lgaNeutralSection, protectiveSection } from '@/lib/conductor-sections.ts'
+import { GUIDE_TABLES } from '@/lib/guide-tables.ts'
 import { explainLineCalculation } from '@/lib/calculation-explanations.mjs'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { LineSectionSelect } from '@/components/line-section-select'

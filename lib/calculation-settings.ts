@@ -1,11 +1,33 @@
 import { NORMATIVE_REGISTRY } from './normative-tables.ts'
-import { isPowerUnit } from './power-units.ts'
+import { isPowerUnit, type PowerUnit } from './power-units.ts'
 
 /**
  * Valores de fábrica de «Parámetros de cálculo». El motor trabaja siempre en
  * vatios: `powerUnit` solo cambia cómo se escriben y se ven las potencias.
  */
-export const DEFAULT_CALCULATION_SETTINGS = {
+export type CalculationSettings = {
+  basicHousingPower: number
+  elevatedHousingPower: number
+  localPowerPerM2: number
+  industrialPowerPerM2: number
+  minimumSupplyPower: number
+  industrialMinimumSupplyPower: number
+  forcedGaragePowerPerM2: number
+  naturalGaragePowerPerM2: number
+  elevatorCoefficient: number
+  motorCoefficient: number
+  evChargerPower: number
+  cvToWatts: number
+  portalLightPowerPerM2: number
+  portalLightLedPowerPerM2: number
+  stairLightPowerPerM2: number
+  stairLightLedPowerPerM2: number
+  dischargeLampCoefficient: number
+  showSourceNotes: boolean
+  powerUnit: PowerUnit
+}
+
+export const DEFAULT_CALCULATION_SETTINGS: CalculationSettings = {
   basicHousingPower: 5750,
   elevatedHousingPower: 9200,
   localPowerPerM2: NORMATIVE_REGISTRY['loads.commercial'].values.powerPerM2W,
@@ -27,22 +49,22 @@ export const DEFAULT_CALCULATION_SETTINGS = {
   powerUnit: 'W',
 }
 
+export type ReadCalculationSettingsResult =
+  | { ok: true, settings: Record<string, number | boolean | string> }
+  | { ok: false, field: string, reason: string }
+
 /**
  * Lee el bloque `settings` de un JSON exportado. Las claves ausentes toman el
  * valor de fábrica (así un archivo anterior a un parámetro nuevo sigue abriendo);
  * una clave presente con el tipo equivocado rechaza el bloque entero.
- *
- * @param {unknown} value
- * @returns {{ ok: true, settings: Record<string, number | boolean | string> } | { ok: false, field: string, reason: string }}
  */
-export function readCalculationSettings(value) {
+export function readCalculationSettings(value: unknown): ReadCalculationSettingsResult {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return { ok: false, field: 'settings', reason: 'must be an object with the calculation parameters' }
   }
-  /** @type {Record<string, number | boolean | string>} */
-  const settings = { ...DEFAULT_CALCULATION_SETTINGS }
-  for (const [key, fallback] of Object.entries(DEFAULT_CALCULATION_SETTINGS)) {
-    const item = /** @type {Record<string, unknown>} */ (value)[key]
+  const settings: Record<string, number | boolean | string> = { ...DEFAULT_CALCULATION_SETTINGS }
+  for (const [key, fallback] of Object.entries(DEFAULT_CALCULATION_SETTINGS as Record<string, number | boolean | string>)) {
+    const item = (value as Record<string, unknown>)[key]
     if (item === undefined) continue
     if (key === 'powerUnit') {
       if (!isPowerUnit(item)) return { ok: false, field: 'settings.powerUnit', reason: 'must be W or kW' }

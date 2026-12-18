@@ -27,22 +27,28 @@ import {
 
 export { BT14_NEUTRAL_ROWS, GUIDE_TABLES } from './normative-tables.ts'
 
-function pick(values, sections, section) {
+function pick(values: ReadonlyArray<number | null>, sections: ReadonlyArray<number>, section: number): number | null {
   const index = sections.indexOf(section)
   if (index === -1) return null
   return values[index] ?? null
+}
+
+export interface GuideAdmissibleInput {
+  role: 'lga' | 'di'
+  system: 'three-phase' | 'single-phase'
+  insulation: 'PVC' | 'XLPE'
+  installation?: 'air' | 'buried'
+  method?: string
+  material?: 'copper' | 'aluminium'
+  section: number
 }
 
 /**
  * Admissible current the guide publishes for this line, or `null` when the
  * guide does not tabulate that combination and the caller must fall back to
  * the ITC-BT-19 tables.
- *
- * @param {{ role: 'lga' | 'di', system: 'three-phase' | 'single-phase', insulation: 'PVC' | 'XLPE',
- *   installation?: 'air' | 'buried', method?: string, material?: 'copper' | 'aluminium', section: number }} input
- * @returns {number | null}
  */
-export function guideAdmissibleCurrent(input) {
+export function guideAdmissibleCurrent(input: GuideAdmissibleInput): number | null {
   const { role, system, insulation, section } = input
   const installation = input.installation ?? 'air'
   const method = input.method ?? 'B1'

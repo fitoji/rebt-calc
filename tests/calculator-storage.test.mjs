@@ -12,7 +12,7 @@ import {
   saveCalculatorInputs,
   setClearedProjectMark,
 } from '../lib/calculator-storage.mjs'
-import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.mjs'
+import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 
 function createMemoryStorage(initialEntries = {}) {
   const values = new Map(Object.entries(initialEntries))

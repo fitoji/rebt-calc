@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { lineInputFromState, nominalVoltageFor } from '../lib/line-state.mjs'
+import { lineInputFromState, nominalVoltageFor } from '../lib/line-state.ts'
 import { sizeLine } from '../lib/line-sizing.mjs'
 import { INSTALLATION_SCENARIOS } from '../lib/installation-config.mjs'
 

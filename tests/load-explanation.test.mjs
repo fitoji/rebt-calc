@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { explainHousingPoints, explainLoadForecast } from '../lib/calculation-explanations.mjs'
-import { getSimultaneityCoefficient } from '../lib/simultaneity.mjs'
+import { getSimultaneityCoefficient } from '../lib/simultaneity.ts'
 
 const settings = {
   basicHousingPower: 5750,

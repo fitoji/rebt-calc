@@ -5,10 +5,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import * as normative from '../lib/normative-tables.ts'
-import * as cableTables from '../lib/cable-tables.mjs'
-import * as guideTables from '../lib/guide-tables.mjs'
-import * as simultaneity from '../lib/simultaneity.mjs'
-import * as serviceLoads from '../lib/service-loads.mjs'
+import * as cableTables from '../lib/cable-tables.ts'
+import * as guideTables from '../lib/guide-tables.ts'
+import * as simultaneity from '../lib/simultaneity.ts'
+import * as serviceLoads from '../lib/service-loads.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -62,7 +62,7 @@ test('the logic modules re-export the same object, never a copy', () => {
 test('every module that reads a table imports it from the tables file', () => {
   for (const file of ['cable-tables', 'guide-tables', 'simultaneity', 'service-loads', 'conductor-sections']) {
     assert.match(
-      read(`lib/${file}.mjs`),
+      read(`lib/${file}.ts`),
       /from '\.\/normative-tables\.ts'/,
       `${file} must read its values from the single tables file`,
     )

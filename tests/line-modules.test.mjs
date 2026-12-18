@@ -45,12 +45,12 @@ test('each control opens only the tables it uses', () => {
 
 test('the panels size lines through the shared engine, not inline formula copies', () => {
   assert.match(modules, /import \{[^}]*\bsizeLine\b[^}]*\} from '@\/lib\/line-sizing\.mjs'/, 'engine imported')
-  assert.match(modules, /import \{[^}]*\blineInputFromState\b[^}]*\} from '@\/lib\/line-state\.mjs'/, 'line input builder imported')
+  assert.match(modules, /import \{[^}]*\blineInputFromState\b[^}]*\} from '@\/lib\/line-state\.ts'/, 'line input builder imported')
   assert.equal(count(modules, /sizeLine\(lineInputFromState/g), 1, 'one sizing call, inside computeLine')
   assert.equal(count(modules, /export function computeLine/g), 1, 'one shared helper')
   assert.ok(modules.includes("computeLine(state, 'three-phase', 'lga')"), 'LGA panel uses the helper')
   assert.ok(modules.includes("computeLine(state, system, 'di')"), 'DI panel uses the helper with its own system')
-  assert.match(read('lib/line-state.mjs'), /loadedConductors:.*system === 'three-phase' \? 3 : 2/, 'loaded conductors follow the system')
+  assert.match(read('lib/line-state.ts'), /loadedConductors:.*system === 'three-phase' \? 3 : 2/, 'loaded conductors follow the system')
   assert.ok(calc.includes("computeLine(lga, 'three-phase', 'lga')"), 'JSON and PDF use the same LGA result')
   assert.ok(calc.includes("computeLine(di, 'single-phase', 'di')"), 'JSON and PDF use the same DI result')
   assert.doesNotMatch(modules, /Math\.max\([^)]*\* 100/, 'no hardcoded 100 W/m2 ladder')
@@ -73,7 +73,7 @@ test('the table viewer shows the reference source instead of an unattributed lis
   assert.match(modules, /BT-15/, 'the DI guide is cited')
   assert.ok(modules.includes('GUIDE_TABLES'), 'the transcribed guide tables are rendered')
   assert.match(modules, /<SourceNote label=\{table\.doc\.split\('\.'\)\[0\]\}/, 'each guide table cites its source in a hover note')
-  assert.match(read('lib/guide-tables.mjs'), /BT14_AIR_COPPER/, 'table A of the LGA guide is transcribed')
+  assert.match(read('lib/guide-tables.ts'), /BT14_AIR_COPPER/, 'table A of the LGA guide is transcribed')
   assert.match(modules, /40 °C/, 'reference ambient temperature stated')
   assert.match(modules, /400 mm²/, 'published erratum disclosed')
   assert.ok(modules.includes('GROUPING_LAYOUTS'), 'grouping layouts shown')

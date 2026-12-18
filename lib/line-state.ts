@@ -6,6 +6,7 @@
  * drifting away from the derivations generated from the load forecast.
  */
 
+import type { Insulation, LineState } from '../components/line-modules.tsx'
 import { COPPER_CONDUCTIVITY } from './normative-tables.ts'
 
 /**
@@ -18,11 +19,8 @@ export const LGA_INSULATION = 'XLPE'
 /**
  * The insulation the engine actually uses: the LGA is fixed to XLPE by
  * ITC-BT-14 §3, the DI keeps whatever the user chose.
- *
- * @param {object} state line inputs (LineState)
- * @param {'lga' | 'di'} role
  */
-export function insulationFor(state, role) {
+export function insulationFor(state: LineState, role: 'lga' | 'di'): Insulation {
   return role === 'lga' ? LGA_INSULATION : state.insulation
 }
 
@@ -31,7 +29,7 @@ export function insulationFor(state, role) {
  * 2 tabula 56 a 20 °C, 48 a 70 °C y 44 a 90 °C; la derivación puede salirse de
  * la recomendada, pero nunca de esos tres valores.
  */
-export const CONDUCTIVITY_CHOICES = Object.entries(COPPER_CONDUCTIVITY)
+export const CONDUCTIVITY_CHOICES: Array<{ value: number, temperature: number }> = Object.entries(COPPER_CONDUCTIVITY)
   .map(([temperature, value]) => ({ value, temperature: Number(temperature) }))
   .sort((a, b) => b.value - a.value)
 
@@ -39,11 +37,8 @@ export const CONDUCTIVITY_CHOICES = Object.entries(COPPER_CONDUCTIVITY)
  * Conductividad que fija el aislamiento, sin mirar la elección del proyecto.
  * El panel la usa para marcar la opción recomendada y avisar cuando la línea
  * se aparta de ella.
- *
- * @param {object} state line inputs (LineState)
- * @param {'lga' | 'di'} role
  */
-export function recommendedGammaFor(state, role) {
+export function recommendedGammaFor(state: LineState, role: 'lga' | 'di'): number {
   return insulationFor(state, role) === 'XLPE' ? COPPER_CONDUCTIVITY[90] : COPPER_CONDUCTIVITY[70]
 }
 
@@ -56,11 +51,8 @@ export function recommendedGammaFor(state, role) {
  * the project says so — a stored `gamma` from an older snapshot is still
  * ignored — but the LGA never does: ITC-BT-14 admits only XLPE, so 44 is the
  * only defensible value there.
- *
- * @param {object} state line inputs (LineState)
- * @param {'lga' | 'di'} role
  */
-export function gammaFor(state, role) {
+export function gammaFor(state: LineState, role: 'lga' | 'di'): number {
   const recommended = recommendedGammaFor(state, role)
   if (role === 'lga') return recommended
 
@@ -73,27 +65,21 @@ export function gammaFor(state, role) {
  * 400 V entre fases en trifásica. No es un dato que se escriba: lo fija el
  * sistema de la línea, y la app lo deriva en lugar de ofrecer un número libre
  * que podría dejar la línea incoherente.
- *
- * @type {Record<'three-phase' | 'single-phase', number>}
  */
-export const NOMINAL_VOLTAGE = { 'three-phase': 400, 'single-phase': 230 }
+export const NOMINAL_VOLTAGE: Record<'three-phase' | 'single-phase', number> = { 'three-phase': 400, 'single-phase': 230 }
 
-/**
- * @param {'three-phase' | 'single-phase'} system
- * @returns {number}
- */
-export function nominalVoltageFor(system) {
+export type LineSystem = 'three-phase' | 'single-phase'
+export type LineRole = 'lga' | 'di'
+
+export function nominalVoltageFor(system: LineSystem): number {
   return NOMINAL_VOLTAGE[system] ?? NOMINAL_VOLTAGE['single-phase']
 }
 
 /**
  * The line inputs a fresh project starts with. initState and «Limpiar» both
  * use this builder so a cleared line cannot drift away from the first render.
- *
- * @param {'lga' | 'di'} role
- * @returns {import('../components/line-modules').LineState}
  */
-export function defaultLineState(role) {
+export function defaultLineState(role: LineRole): LineState {
   return role === 'lga'
     ? {
         powerW: 75000, voltageV: 400, cosPhi: 1, lengthM: 25, maxDropPercent: 0.5,
@@ -109,7 +95,13 @@ export function defaultLineState(role) {
       }
 }
 
-export function groupingFor(state) {
+export type LineGrouping =
+  | { kind: 'tubes-buried', tubes: number, layers: number }
+  | { kind: 'buried-cables', cables: number, spacing: number }
+  | { kind: 'tubes-air', tubes: number, layers: number }
+  | { layout: LineState['layout'], circuits: number, layers: number }
+
+export function groupingFor(state: LineState): LineGrouping {
   if (state.installation === 'buried') {
     return state.tubes > 1
       ? { kind: 'tubes-buried', tubes: state.tubes, layers: state.layers }
@@ -121,12 +113,35 @@ export function groupingFor(state) {
   return { layout: state.layout, circuits: state.circuits, layers: state.layers }
 }
 
-/**
- * @param {object} state line inputs (LineState)
- * @param {'three-phase' | 'single-phase'} system
- * @param {'lga' | 'di'} role which instruction sets the minimum section
- */
-export function lineInputFromState(state, system, role) {
+export interface LineInput {
+  role: LineRole
+  system: LineSystem
+  powerW: number
+  voltageV: number
+  cosPhi: number
+  lengthM: number
+  maxDropPercent: number
+  gamma: number
+  variant: {
+    method: string
+    loadedConductors: 2 | 3
+    insulation: Insulation
+  }
+  installation: LineState['installation']
+  grouping: LineGrouping
+  circuits: number
+  protectionA: number | null
+  tubeDiameter: number | null
+  housingIgaA: number | null
+  sectionOverride: number | null
+  elementId: string | undefined
+}
+
+export function lineInputFromState(
+  state: LineState & { id?: string },
+  system: LineSystem,
+  role: LineRole,
+): LineInput {
   const insulation = insulationFor(state, role)
 
   return {
@@ -142,7 +157,7 @@ export function lineInputFromState(state, system, role) {
     gamma: gammaFor(state, role),
     variant: {
       method: state.method,
-      loadedConductors: /** @type {2 | 3} */ (system === 'three-phase' ? 3 : 2),
+      loadedConductors: system === 'three-phase' ? 3 : 2,
       insulation,
     },
     installation: state.installation,
@@ -151,7 +166,7 @@ export function lineInputFromState(state, system, role) {
     protectionA: state.protectionA > 0 ? state.protectionA : null,
     tubeDiameter: state.tubeDiameter > 0 ? state.tubeDiameter : null,
     housingIgaA: state.housingIgaA ?? null,
-    sectionOverride: (state.sectionOverride ?? 0) > 0 ? state.sectionOverride : null,
+    sectionOverride: (state.sectionOverride ?? 0) > 0 ? state.sectionOverride! : null,
     // Quién es esta línea en el proyecto: la lámina marca el nodo con sus avisos.
     elementId: role === 'lga' ? 'origin' : state.id,
   }

@@ -35,7 +35,7 @@ import {
   unifilarIssueCounts,
   unifilarSvgTokenNames,
 } from '../lib/unifilar.mjs'
-import { igaForDerivation } from '../lib/housing-supply.mjs'
+import { igaForDerivation } from '../lib/housing-supply.ts'
 
 /** Lo que la lámina necesita del resultado de una línea ya dimensionada. */
 export type UnifilarResult = {

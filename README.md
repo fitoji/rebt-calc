@@ -200,10 +200,10 @@ S_caída = (m × P × L) / (γ × U × ΔUadm)    m = 1 (trifásica) · 2 (monof
 
 La caída se plantea directamente como sección: al sustituir `I = P / (k × U × cos φ)` en la fórmula de caída, el `cos φ` se cancela. Por eso el trifásico no lleva `√3` en la sección y el monofásico lleva el factor 2 del retorno.
 
-La conductividad `γ` sale del anexo 2 de la Guía Técnica de Aplicación del REBT: se toma la de la temperatura máxima de servicio del conductor, que la ITC-BT-07 fija en 70 °C para el aislamiento termoplástico (PVC → 48 m/(Ω·mm²)) y 90 °C para el termoestable (XLPE/EPR → 44). La LGA va siempre a 44 porque la ITC-BT-14 sólo admite XLPE. La derivación individual puede apartarse de la recomendada con el selector del panel —`gammaOverride`, con 0 = la del aislamiento— y el desarrollo del cálculo deja constancia de que el valor se eligió a mano; ningún valor `gamma` guardado por un proyecto antiguo puede sustituirla. Los valores están en `COPPER_CONDUCTIVITY` y `CONDUCTIVITY_CHOICES`, dentro de `lib/normative-tables.ts` y `lib/line-state.mjs`.
+La conductividad `γ` sale del anexo 2 de la Guía Técnica de Aplicación del REBT: se toma la de la temperatura máxima de servicio del conductor, que la ITC-BT-07 fija en 70 °C para el aislamiento termoplástico (PVC → 48 m/(Ω·mm²)) y 90 °C para el termoestable (XLPE/EPR → 44). La LGA va siempre a 44 porque la ITC-BT-14 sólo admite XLPE. La derivación individual puede apartarse de la recomendada con el selector del panel —`gammaOverride`, con 0 = la del aislamiento— y el desarrollo del cálculo deja constancia de que el valor se eligió a mano; ningún valor `gamma` guardado por un proyecto antiguo puede sustituirla. Los valores están en `COPPER_CONDUCTIVITY` y `CONDUCTIVITY_CHOICES`, dentro de `lib/normative-tables.ts` y `lib/line-state.ts`.
 
 1. Se recorre la serie comercial y se elige la **primera sección** que cumpla a la vez `S ≥ S_caída`, `Iz_corregida ≥ Ib` y la sección mínima normativa (10 mm² en cobre para LGA, 6 mm² para DI).
-2. `Iz_corregida = Iz_tabla × factor de reducción`, con el factor de agrupamiento, capas, tubos o resistividad del terreno según el caso (`lib/cable-tables.mjs`).
+2. `Iz_corregida = Iz_tabla × factor de reducción`, con el factor de agrupamiento, capas, tubos o resistividad del terreno según el caso (`lib/cable-tables.ts`).
 3. Si no se fija una protección, se propone la de la serie normalizada y se verifica `Ib ≤ In ≤ Iz_corregida`.
 4. Cuando ninguna sección cumple, el módulo lo dice y explica cuál de los dos criterios falla; no devuelve en silencio la mayor.
 4 bis. Antes de recorrer la serie, las entradas se validan (`lib/line-input-validation.ts`): una tensión, una longitud, una conductividad o una caída no finita, negativa o fuera de rango físico, y un `cos φ` fuera de `(0, 1]`, **detienen el dimensionamiento** con un aviso `INPUT-INVALID` o `INPUT-PENDING` que nombra el campo. Un campo sin declarar y un cero válido son estados distintos. Cuando la combinación de material y método no está tabulada, el aviso es `METHOD-NOT-COVERED` y no se entrega sección: el aluminio nunca se dimensiona con una tabla de cobre.
@@ -341,18 +341,18 @@ Reglas:
 
 | Archivo | Responsabilidad |
 |---------|-----------------|
-| `simultaneity.mjs` | Tabla 1 de la ITC-BT-10 y coeficiente para `n > 21` |
+| `simultaneity.ts` | Tabla 1 de la ITC-BT-10 y coeficiente para `n > 21` |
 | `load-previews.ts` | Potencia por fila de locales, garajes y alumbrado |
-| `service-loads.mjs` | P2: ascensores, motor mayor, otras cargas y alumbrado |
+| `service-loads.ts` | P2: ascensores, motor mayor, otras cargas y alumbrado |
 | `line-sizing.mjs` | Dimensionado de LGA/DI: `Ib`, sección por caída, protección, momento y caída con `In` |
-| `housing-supply.mjs` | Escalones de potencia de vivienda: IGA y potencia máxima admisible |
-| `meter-center.mjs` | Centralización de contadores: selecciones de la ITC-BT-16 y sus verificaciones |
+| `housing-supply.ts` | Escalones de potencia de vivienda: IGA y potencia máxima admisible |
+| `meter-center.ts` | Centralización de contadores: selecciones de la ITC-BT-16 y sus verificaciones |
 | `interior-installation.mjs` | DGMP de la vivienda: IGA, ICP y diferenciales de la ITC-BT-25 |
 | `interior-circuits.mjs` | Cuadro interior de locales y servicios generales: circuitos libres de la ITC-BT-19 |
 | `project-documentation.mjs` | Clasificación ITC-BT-04 §3 y §4: ¿proyecto o memoria técnica de diseño? |
 | `housing-circuits.mjs` | Circuitos de la vivienda por grado, tabla 1 de la ITC-BT-25 |
 | `housing-points.mjs` | Puntos de utilización mínimos por estancia, tabla 2 de la ITC-BT-25 |
-| `cable-tables.mjs` | Intensidades admisibles y factores de corrección |
+| `cable-tables.ts` | Intensidades admisibles y factores de corrección |
 | `export-formats.mjs` | Informe en Markdown y texto simple |
 | `pdf-theme.ts` | Paleta del PDF (equivalente a los tokens de color) |
 | `unifilar.mjs` | Categorías, rótulos, diferenciales y geometría del esquema unifilar |

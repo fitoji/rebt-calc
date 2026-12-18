@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { igaForDerivation } from '../lib/housing-supply.mjs'
+import { igaForDerivation } from '../lib/housing-supply.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { differentialDevicesFor, differentialsFor } from '../lib/unifilar.mjs'
 import { sizeLine } from '../lib/line-sizing.mjs'
