@@ -14,7 +14,7 @@ import { itaPowerW, largestMotorIncrement, sumServiceGeneralPowers } from '../li
 import { IRVE_OPTIONS, irveForecastSpots } from '../lib/irve-forecast.mjs'
 import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.mjs'
 import { limitsForInstallation, type InstallationType } from '../lib/installation-config.mjs'
-import { DEFAULT_METER_CENTER, ASSEMBLY_LABELS, CABINET_LABELS, FLOOR_LABELS, PLACEMENT_LABELS, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, suggestMeterCount } from '../lib/meter-center.mjs'
+import { DEFAULT_METER_CENTER, ASSEMBLY_LABELS, CABINET_LABELS, FLOOR_LABELS, PLACEMENT_LABELS, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.mjs'
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation, type Documentation } from '../lib/project-documentation.mjs'
 import { MeterCenterCard, type MeterCenterState } from '@/components/meter-center-card'
 import { TableButton } from '@/components/table-button'
@@ -547,8 +547,8 @@ export function LoadCalculator() {
     hasIrve: parking > 0,
   }), [result.homes, result.p2, locals.length, parking])
   const effectiveMeterCenter = useMemo(
-    () => ({ ...meterCenter, meters: meterCenter.meters ?? suggestedMeters }),
-    [meterCenter, suggestedMeters],
+    () => normalizeMeterCenterForDwellings({ ...meterCenter, meters: meterCenter.meters ?? suggestedMeters }, result.homes),
+    [meterCenter, suggestedMeters, result.homes],
   )
   // Una vivienda es una unifamiliar: un solo suministro, sin línea general, y la
   // ITC-BT-15 le asigna el 1,5 % de caída a la DI. El resto de supuestos se
@@ -557,6 +557,11 @@ export function LoadCalculator() {
     () => (result.homes === 1 ? 'single-user' : installationTypeFor(effectiveMeterCenter)),
     [effectiveMeterCenter, result.homes],
   )
+  // Al sumar viviendas una colocación individual deja de valer: se guarda ya
+  // concentrada para que la card, el JSON y los límites no queden vencidos.
+  useEffect(() => {
+    setMeterCenter(current => normalizeMeterCenterForDwellings(current, result.homes))
+  }, [result.homes])
   const meterEvaluation = useMemo(
     () => evaluateMeterCenter(effectiveMeterCenter, { powerW: result.total }),
     [effectiveMeterCenter, result.total],
@@ -1048,7 +1053,7 @@ export function LoadCalculator() {
         columns: ['Concepto', 'Valor'],
         rows: [
           ['Forma de colocación', PLACEMENT_LABELS[meterCenter.placement]],
-          ['Contadores', fmt(effectiveMeterCenter.meters)],
+          ['Contadores', fmt(effectiveMeterCenter.meters ?? suggestedMeters)],
           ['Concentraciones', fmt(meterCenter.concentrations)],
           ['Conjunto de medida', ASSEMBLY_LABELS[meterCenter.assembly]],
           ...(meterCenter.assembly === 'armario' ? [['Tipo de armario', CABINET_LABELS[meterCenter.cabinet]]] : []),
@@ -1293,7 +1298,7 @@ export function LoadCalculator() {
     addDetailPage('5. Garajes', ['Descripción', 'Ventilación', 'Plazas', 'Superficie', 'Previsión'], garages.map(row => [row.name, row.ventilation, fmt(row.plazas || 0), `${row.area} m²`, `${power(Math.max(row.area * (row.ventilation === 'Forzada' ? settings.forcedGaragePowerPerM2 : settings.naturalGaragePowerPerM2), row.area ? settings.minimumSupplyPower : 0))}`]))
     addDetailPage('6. Centralización de contadores · ITC-BT-16', ['Concepto', 'Valor'], [
       ['Forma de colocación', PLACEMENT_LABELS[meterCenter.placement]],
-      ['Contadores', fmt(effectiveMeterCenter.meters)],
+      ['Contadores', fmt(effectiveMeterCenter.meters ?? suggestedMeters)],
       ['Concentraciones', fmt(meterCenter.concentrations)],
       ['Conjunto de medida', ASSEMBLY_LABELS[meterCenter.assembly]],
       ...(meterCenter.assembly === 'armario' ? [['Tipo de armario', CABINET_LABELS[meterCenter.cabinet]]] : []),
@@ -1757,7 +1762,7 @@ export function LoadCalculator() {
         {explanationMode === 'didactic' && <CalculationSteps steps={loadExplanation.steps as ExplanationStep[]} />}
           </TabsContent>
           <TabsContent value="lga" className="tab-panel">
-            <MeterCenterCard center={meterCenter} onChange={updateMeterCenter} suggestedMeters={suggestedMeters} evaluation={meterEvaluation} explanation={meterExplanation} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} />
+            <MeterCenterCard center={meterCenter} onChange={updateMeterCenter} suggestedMeters={suggestedMeters} evaluation={meterEvaluation} explanation={meterExplanation} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} allowIndividual={result.homes <= 1} />
             {installationType === 'single-user'
               ? <p className="mt-6 rounded-card border border-line bg-brand-soft p-4 text-sm leading-6 text-brand-ink"><b>Único usuario sin línea general.</b> La medida es individual: no hay LGA. El supuesto y la centralización se gestionan en la card de arriba.</p>
               : <LgaPanel state={lga} onChange={updateLga} onOpenTables={openLineTables} showSourceNotes={settings.showSourceNotes} installationType={installationType} explanationMode={explanationMode} powerMode={lgaPowerMode} onPowerModeChange={changeLgaPowerMode} loadTotal={result.total} powerUnit={powerUnit} />}

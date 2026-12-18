@@ -10,12 +10,27 @@ import {
   meterCenterFromInstallationType,
   metersPerConcentration,
   evaluateMeterCenter,
+  normalizeMeterCenterForDwellings,
   suggestMeterCount,
 } from '../lib/meter-center.mjs'
 import { explainMeterCenter } from '../lib/calculation-explanations.mjs'
 
 const base = { ...DEFAULT_METER_CENTER, meters: 10 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+test('al sumar viviendas, una colocación individual pasa a concentrada', () => {
+  const individual = { ...DEFAULT_METER_CENTER, placement: 'individual', assembly: 'cpm', concentrations: 2 }
+  assert.equal(normalizeMeterCenterForDwellings(individual, 1), individual, 'una vivienda conserva la individual')
+
+  const normalized = normalizeMeterCenterForDwellings(individual, 3)
+  assert.equal(normalized.placement, 'concentrated')
+  assert.equal(normalized.assembly, 'local')
+  assert.equal(normalized.concentrations, 1)
+  assert.equal(installationTypeFor(normalized), 'centralized', 'el supuesto vuelve a tener LGA')
+
+  const concentrated = { ...DEFAULT_METER_CENTER, placement: 'concentrated' }
+  assert.equal(normalizeMeterCenterForDwellings(concentrated, 3), concentrated, 'sin cambios devuelve el mismo objeto')
+})
 
 test('the suggested meter count adds every supply and never drops below one', () => {
   assert.equal(suggestMeterCount({ dwellings: 0, locals: 0 }), 1, 'an empty project still needs one meter')

@@ -90,7 +90,7 @@ function SelectField<T extends string>({ id, label, value, items, labels, onChan
  * evaluation arrives from `evaluateMeterCenter`, so the card, the report and the
  * JSON read the same numbers.
  */
-export function MeterCenterCard({ center, onChange, suggestedMeters, evaluation, explanation, explanationMode = 'calculation', showSourceNotes = true }: {
+export function MeterCenterCard({ center, onChange, suggestedMeters, evaluation, explanation, explanationMode = 'calculation', showSourceNotes = true, allowIndividual = true }: {
   center: MeterCenterState
   onChange: (patch: Partial<MeterCenterState>) => void
   suggestedMeters: number
@@ -98,16 +98,20 @@ export function MeterCenterCard({ center, onChange, suggestedMeters, evaluation,
   explanation: { steps: ExplanationStep[] }
   explanationMode?: 'calculation' | 'didactic'
   showSourceNotes?: boolean
+  /** Con más de una vivienda no se ofrece la colocación individual (ITC-BT-15). */
+  allowIndividual?: boolean
 }) {
   const effective = { ...center, meters: center.meters ?? suggestedMeters }
   const individual = center.placement === 'individual'
   const assemblyItems = individual ? ['cpm'] as const : CONCENTRATED_ASSEMBLIES
   const choice: PlacementChoice = individual ? 'individual' : center.concentrations > 1 ? 'multiple-places' : 'single-place'
+  const placementChoices = allowIndividual ? PLACEMENT_CHOICES : PLACEMENT_CHOICES.filter(option => option !== 'individual')
   const limits = limitsForInstallation(evaluation.installationType)
 
   const choosePlacement = (next: PlacementChoice) => {
-    if (next === 'individual') onChange({ placement: 'individual' })
-    else if (next === 'single-place') onChange({ placement: 'concentrated', concentrations: 1 })
+    if (next === 'individual') {
+      if (allowIndividual) onChange({ placement: 'individual' })
+    } else if (next === 'single-place') onChange({ placement: 'concentrated', concentrations: 1 })
     else onChange({ placement: 'concentrated', concentrations: Math.max(2, center.concentrations) })
   }
 
@@ -122,7 +126,7 @@ export function MeterCenterCard({ center, onChange, suggestedMeters, evaluation,
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SelectField id="cc-placement" label="Forma de colocación" value={choice} items={PLACEMENT_CHOICES} labels={PLACEMENT_CHOICE_LABELS} onChange={choosePlacement} />
+        <SelectField id="cc-placement" label="Forma de colocación" value={choice} items={placementChoices} labels={PLACEMENT_CHOICE_LABELS} onChange={choosePlacement} />
 
         <SelectField id="cc-assembly" label="Conjunto de medida" value={center.assembly} items={assemblyItems} labels={ASSEMBLY_LABELS} onChange={assembly => onChange({ assembly })} />
 

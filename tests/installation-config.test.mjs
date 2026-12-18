@@ -51,6 +51,20 @@ test('una vivienda se trata como unifamiliar: sin LGA y con el 1,5 % en la DI', 
   assert.match(calc, /hasLga: installationType !== 'single-user'/, 'the summary is told when there is no LGA')
 })
 
+test('al agregar viviendas la centralización individual se normaliza y el escenario se recalcula', () => {
+  assert.match(calc, /normalizeMeterCenterForDwellings/, 'el cálculo conoce la normalización')
+  assert.match(
+    calc,
+    /normalizeMeterCenterForDwellings\(\{ \.\.\.meterCenter, meters: meterCenter\.meters \?\? suggestedMeters \}, result\.homes\)/,
+    'el centro efectivo pasa a concentrado con más de una vivienda',
+  )
+  assert.match(calc, /setMeterCenter\(current => normalizeMeterCenterForDwellings\(current, result\.homes\)\)/, 'el estado guardado también se normaliza')
+  assert.match(calc, /allowIndividual=\{result\.homes <= 1\}/, 'con más de una vivienda no se ofrece la colocación individual')
+  const card = read('components/meter-center-card.tsx')
+  assert.match(card, /allowIndividual = true/, 'la card admite el límite')
+  assert.match(card, /allowIndividual \? PLACEMENT_CHOICES : PLACEMENT_CHOICES\.filter/, 'y filtra la opción individual')
+})
+
 test('the LGA tab stays open and explains the single-user scenario', () => {
   assert.doesNotMatch(calc, /<TabsTrigger value="lga" disabled=/, 'the tab is never disabled: the card lives there')
   assert.match(calc, /Único usuario sin línea general\./, 'the panel explains why there is no LGA')
