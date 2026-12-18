@@ -79,6 +79,15 @@ test('los puntos de C4 se reparten entre las ramas sin cambiar el total', () => 
   assert.deepEqual(c4BranchPoints(3, 2, 'lavavajillas-termo'), { 'C4.1': 2, 'C4.2': 1 })
 })
 
+test('con menos de tres tomas ninguna rama de C4 se vacía mientras otra tenga de más', () => {
+  assert.deepEqual(c4BranchPoints(2, 2, 'lavadora-lavavajillas'), { 'C4.1': 1, 'C4.2': 1 })
+  assert.deepEqual(c4BranchPoints(2, 2, 'lavadora-termo'), { 'C4.1': 1, 'C4.2': 1 })
+  assert.deepEqual(c4BranchPoints(1, 2, 'lavadora-lavavajillas'), { 'C4.1': 1, 'C4.2': 0 })
+  assert.deepEqual(c4BranchPoints(4, 2, 'lavadora-lavavajillas'), { 'C4.1': 2, 'C4.2': 1 })
+  assert.deepEqual(c4BranchPoints(2, 3), { 'C4.1': 1, 'C4.2': 1, 'C4.3': 0 })
+  assert.deepEqual(c4BranchPoints(1, 3), { 'C4.1': 1, 'C4.2': 0, 'C4.3': 0 })
+})
+
 test('el panel ofrece tres estados con RadioGroup y no con un checkbox', () => {
   const panel = read('components/interior-panel.tsx')
   assert.match(panel, /C4 · configuración/, 'el control está rotulado y es específico de C4')
