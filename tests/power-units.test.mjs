@@ -44,12 +44,13 @@ test('a missing number never becomes NaN on screen', () => {
 })
 
 const calc = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
+const settingsDefault = readFileSync(new URL('../lib/calculation-settings.mjs', import.meta.url), 'utf8')
 const modules = readFileSync(new URL('../components/line-modules.tsx', import.meta.url), 'utf8')
 const explanations = readFileSync(new URL('../lib/calculation-explanations.mjs', import.meta.url), 'utf8')
 
 test('the preference lives in the calculation parameters and defaults to watts', () => {
   assert.match(calc, /powerUnit: 'W' \| 'kW'/, 'the settings type declares the unit')
-  assert.match(calc, /powerUnit: 'W',/, 'the default is the watt')
+  assert.match(settingsDefault, /powerUnit: 'W',/, 'the default is the watt')
   assert.match(calc, /Unidades de potencia/, 'the dialog offers it')
   assert.match(calc, /isPowerUnit\(parsed\.powerUnit\)/, 'a stored value is validated on read')
 })

@@ -11,6 +11,7 @@ import {
   saveCalculatorInputs,
   setClearedProjectMark,
 } from '../lib/calculator-storage.mjs'
+import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.mjs'
 
 function createMemoryStorage(initialEntries = {}) {
   const values = new Map(Object.entries(initialEntries))
@@ -147,13 +148,48 @@ test('S2/S4: the JSON export round-trips inputs and projectInfo', () => {
   assert.deepEqual(loadCalculatorInputs(storage), parsed.project.inputs, 'the restored inputs survive save+load')
 })
 
-test('S2: settings, calculations, lines and project never reach the restored project', () => {
+test('S5: the restored project carries the settings saved in the file over the factory values', () => {
   const parsed = readProjectExport(wrap(inputs))
 
-  assert.deepEqual(Object.keys(parsed.project).sort(), ['inputs', 'projectInfo'])
-  const wire = JSON.stringify(parsed.project)
-  for (const marker of ['CALC-MARKER', 'LINES-MARKER', 'PROJECT-MARKER', '999999', '111111']) {
-    assert.equal(wire.includes(marker), false, `${marker} must stay out`)
+  assert.equal(parsed.ok, true)
+  assert.deepEqual(parsed.project.settings, { ...DEFAULT_CALCULATION_SETTINGS, basicHousingPower: 999999 })
+})
+
+test('S5: a file written before settings existed keeps the parameters of this browser', () => {
+  const file = exportFile()
+  delete file.settings
+  const parsed = readProjectExport(JSON.stringify(file))
+
+  assert.equal(parsed.ok, true, 'a file without the settings block still loads the project')
+  assert.equal(parsed.project.settings, null, 'no settings in the file: the caller leaves its own untouched')
+})
+
+test('S5: a malformed settings block rejects the file instead of mixing parameters', () => {
+  const cases = [
+    ['settings', 'x'],
+    ['settings', []],
+    ['settings.basicHousingPower', { basicHousingPower: 'mucho' }],
+    ['settings.powerUnit', { powerUnit: 'MW' }],
+    ['settings.showSourceNotes', { showSourceNotes: 'sí' }],
+  ]
+
+  for (const [field, settings] of cases) {
+    const parsed = readProjectExport(JSON.stringify(exportFile({ settings })))
+
+    assert.equal(parsed.ok, false, `settings ${JSON.stringify(settings)} must reject the file`)
+    assert.equal(parsed.project, undefined, 'a rejected file hands no partial project to the caller')
+    assert.ok(parsed.error.includes(field), `the reason names the ${field} field: ${parsed.error}`)
+    assert.match(parsed.error, /No se cargó nada/)
+  }
+})
+
+test('S2: the restored project keeps the file settings and leaves the derived blocks out', () => {
+  const parsed = readProjectExport(wrap(inputs))
+
+  assert.deepEqual(Object.keys(parsed.project).sort(), ['inputs', 'projectInfo', 'settings'])
+  const derived = JSON.stringify([parsed.project.inputs, parsed.project.projectInfo])
+  for (const marker of ['CALC-MARKER', 'LINES-MARKER', 'PROJECT-MARKER', '111111']) {
+    assert.equal(derived.includes(marker), false, `${marker} must stay out`)
   }
   assert.equal('lga' in parsed.project.inputs, true, 'lga comes from inputs, not from lines')
   assert.equal(parsed.project.inputs.lga.powerW, 40000)

@@ -251,9 +251,9 @@ La hoja 1 publica dos caídas por fila: la **parcial** del tramo y la **total**,
 
 ### Cargar un proyecto desde el JSON
 
-Debajo de **Limpiar**, el botón **Cargar proyecto** abre el selector de archivos y acepta el `.json` que escribió **Descargar datos**. Del archivo se restauran `projectInfo` y `inputs` (filas de previsión, supuesto de enlace, LGA, DI y derivaciones); `settings`, `calculations`, `lines` y `project` se ignoran a propósito: los primeros son parámetros normativos del usuario y el resto los recalcula el motor al cargar.
+Debajo de **Limpiar**, el botón **Cargar proyecto** abre el selector de archivos y acepta el `.json` que escribió **Descargar datos**. Del archivo se restauran `projectInfo`, `inputs` (filas de previsión, supuesto de enlace, LGA, DI y derivaciones) y `settings` (parámetros de cálculo), así que el proyecto vuelve a calcular los mismos números que al exportarlo; `calculations`, `lines` y `project` se ignoran a propósito porque los recalcula el motor al cargar. Un archivo anterior a los parámetros no trae `settings` y conserva los de este navegador.
 
-- La validación es **todo o nada**: el proyecto solo se reemplaza si el archivo entero es válido. Si no lo es (JSON roto, archivo vacío, filas malformadas) no se toca nada y el motivo aparece bajo el botón.
+- La validación es **todo o nada**: el proyecto solo se reemplaza si el archivo entero es válido, incluidos los parámetros. Si no lo es (JSON roto, archivo vacío, filas o parámetros malformados) no se toca nada y el motivo aparece bajo el botón.
 - El archivo pasa por los mismos validadores que el snapshot de `localStorage` en el núcleo de la previsión, así que ambos caminos no pueden aceptar filas distintas. En los bloques opcionales la política difiere a propósito: un proyecto guardado sobrevive a un bloque ilegible (lo descarta), y un archivo importado no, porque su promesa es todo o nada.
 - Cargar un proyecto **reemplaza el proyecto actual** y no tiene deshacer: descargá el JSON del proyecto en curso antes si querés conservarlo.
 - La carga retira la marca de proyecto vaciado, así que recargar la página mantiene el proyecto importado en vez de reabrir el ejemplo.

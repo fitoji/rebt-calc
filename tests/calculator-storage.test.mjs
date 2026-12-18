@@ -12,6 +12,7 @@ import {
   saveCalculatorInputs,
   setClearedProjectMark,
 } from '../lib/calculator-storage.mjs'
+import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.mjs'
 
 function createMemoryStorage(initialEntries = {}) {
   const values = new Map(Object.entries(initialEntries))
@@ -602,12 +603,13 @@ function exportedProject(overrides = {}) {
   }
 }
 
-test('a downloaded project file restores its inputs and project data', () => {
+test('a downloaded project file restores its inputs, project data and parameters', () => {
   const parsed = readProjectExport(JSON.stringify(exportedProject()))
 
   assert.equal(parsed.ok, true, 'a file written by the JSON export is accepted')
   assert.deepEqual(parsed.project.inputs, exportedInputs)
   assert.deepEqual(parsed.project.projectInfo, sampleProjectInfo)
+  assert.deepEqual(parsed.project.settings, { ...DEFAULT_CALCULATION_SETTINGS, basicHousingPower: 9999 })
 })
 
 test('only the persisted blocks are restored, never the derived ones', () => {
@@ -616,8 +618,8 @@ test('only the persisted blocks are restored, never the derived ones', () => {
   assert.equal(parsed.ok, true, 'an unknown top-level key does not discard the project')
   assert.deepEqual(
     Object.keys(parsed.project).sort(),
-    ['inputs', 'projectInfo'],
-    'settings, calculations, lines and project stay out of the restored project',
+    ['inputs', 'projectInfo', 'settings'],
+    'calculations, lines and project stay out of the restored project',
   )
 })
 

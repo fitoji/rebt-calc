@@ -9,6 +9,7 @@ import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, Ro
 import { getSimultaneityCoefficient } from '../lib/simultaneity.mjs'
 import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/normative-tables.mjs'
 import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, saveCalculatorInputs, saveDocumentationSnapshot, setClearedProjectMark } from '../lib/calculator-storage.mjs'
+import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.mjs'
 import { previewGaragePower, previewLightingPower, previewLocalPower, sumGaragePowers, sumLightingPowers, sumLocalPowers } from '../lib/load-previews.mjs'
 import { itaPowerW, largestMotorIncrement, sumServiceGeneralPowers } from '../lib/service-loads.mjs'
 import { IRVE_OPTIONS, irveForecastSpots } from '../lib/irve-forecast.mjs'
@@ -184,27 +185,7 @@ type CalculationSettings = {
   powerUnit: 'W' | 'kW'
 }
 
-const defaultSettings: CalculationSettings = {
-  basicHousingPower: 5750,
-  elevatedHousingPower: 9200,
-  localPowerPerM2: NORMATIVE_REGISTRY['loads.commercial'].values.powerPerM2W,
-  industrialPowerPerM2: NORMATIVE_REGISTRY['loads.industry-specific-default'].values.powerPerM2W,
-  minimumSupplyPower: NORMATIVE_REGISTRY['loads.commercial'].values.minimumSupplyPowerW,
-  industrialMinimumSupplyPower: NORMATIVE_REGISTRY['loads.industry-specific-default'].values.minimumSupplyPowerW,
-  forcedGaragePowerPerM2: NORMATIVE_REGISTRY['loads.garage'].values.forcedPowerPerM2W,
-  naturalGaragePowerPerM2: NORMATIVE_REGISTRY['loads.garage'].values.naturalPowerPerM2W,
-  elevatorCoefficient: 1.3,
-  motorCoefficient: NORMATIVE_REGISTRY['service-load.project-defaults'].values.motorCoefficient,
-  evChargerPower: 3680,
-  cvToWatts: 735.5,
-  portalLightPowerPerM2: 15,
-  portalLightLedPowerPerM2: 8,
-  stairLightPowerPerM2: 7,
-  stairLightLedPowerPerM2: 4,
-  dischargeLampCoefficient: 1.8,
-  showSourceNotes: true,
-  powerUnit: 'W',
-}
+const defaultSettings: CalculationSettings = DEFAULT_CALCULATION_SETTINGS as CalculationSettings
 
 const LIGHTING_LABELS: Record<LightingId, string> = {
   portal: 'Portal y espacios comunes',
@@ -846,10 +827,11 @@ export function LoadCalculator() {
    * Replaces the whole project with the one the file describes. `readProjectExport`
    * validated the file as a whole, so nothing here can be applied halfway.
    */
-  const applyProject = (inputs: NonNullable<ReturnType<typeof loadCalculatorInputs>>, info: ProjectInfo) => {
+  const applyProject = (inputs: NonNullable<ReturnType<typeof loadCalculatorInputs>>, info: ProjectInfo, importedSettings: CalculationSettings | null) => {
     // A loaded project is not an emptied one: the mark that keeps «Limpiar» across
     // a reload has to retire, or a reload would reopen the example instead.
     setClearedProjectMark(window.localStorage, false)
+    if (importedSettings) setSettings(importedSettings)
     setHousing(inputs.housing)
     setLocals(inputs.locals)
     setGarages(inputs.garages)
@@ -882,7 +864,7 @@ export function LoadCalculator() {
         setProjectLoad({ kind: 'error', message: parsed.error })
         return
       }
-      applyProject(parsed.project.inputs, parsed.project.projectInfo)
+      applyProject(parsed.project.inputs, parsed.project.projectInfo, parsed.project.settings as CalculationSettings | null)
       setProjectLoad({ kind: 'ok', message: `Proyecto cargado desde ${file.name}. Se reemplazó el proyecto anterior.` })
     })
     reader.readAsText(file)

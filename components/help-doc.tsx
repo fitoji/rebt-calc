@@ -599,7 +599,7 @@ export function HelpDoc() {
                   ]}
                 />
                 <p>
-                  <code>Cargar proyecto</code>, debajo de <code>Limpiar</code>, abre el selector de archivos y acepta ese JSON: restaura los datos del proyecto, la previsión, la LGA, la DI y las derivaciones. Reemplaza el proyecto en curso y no tiene deshacer, así que descarga antes el JSON del que tengas abierto. Si el archivo no es válido no se carga nada y el motivo aparece bajo el botón. Los parámetros de cálculo no se tocan: son tuyos, no del archivo.
+                  <code>Cargar proyecto</code>, debajo de <code>Limpiar</code>, abre el selector de archivos y acepta ese JSON: restaura los datos del proyecto, la previsión, la LGA, la DI, las derivaciones y los parámetros de cálculo guardados en el archivo, así que el proyecto vuelve a calcular los mismos números que al exportarlo. Reemplaza el proyecto en curso y no tiene deshacer, así que descarga antes el JSON del que tengas abierto. Si el archivo no es válido no se carga nada y el motivo aparece bajo el botón. Un JSON anterior a los parámetros no los trae y conserva los de este navegador.
                 </p>
                 <p>
                   El membrete del PDF se configura en <code>Datos de la memoria técnica → Editar datos del proyecto</code>: nombre de la empresa, logo y datos del proyecto. Ese botón también contiene la opción de limpiar los datos del proyecto.
