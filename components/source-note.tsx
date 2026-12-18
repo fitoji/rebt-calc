@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Info } from 'lucide-react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 
 /** Consolidated REBT text (RD 842/2002) on the BOE. */
@@ -32,6 +33,33 @@ export function SourceNote({ label, children }: { label: string; children: React
         </HoverCardContent>
       </HoverCard>
     </div>
+  )
+}
+
+/**
+ * Small (i) affordance for an explanation that would clutter the surface if it
+ * were always visible. The trigger is a button with its own accessible name,
+ * so the same text is reachable by hover, keyboard focus and touch.
+ */
+export function InfoHint({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <HoverCard>
+      <HoverCardTrigger
+        render={
+          <button
+            type="button"
+            aria-label={label}
+            className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          />
+        }
+      >
+        <Info aria-hidden="true" className="size-3.5" />
+        <span className="sr-only">(ver detalle)</span>
+      </HoverCardTrigger>
+      <HoverCardContent className="w-80 max-w-[90vw] rounded-panel bg-note-sand p-3 text-xs leading-5 text-note-sand-ink ring-line">
+        {children}
+      </HoverCardContent>
+    </HoverCard>
   )
 }
 

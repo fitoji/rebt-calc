@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, DraftingCompass, FileText, Info, Plus, Table
 import { toast } from 'sonner'
 import { bindDrag, bindDragPreview, dragThreshold } from '@ui-sdk/core'
 
-import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
+import { BoeLink, BOE_REBT, InfoHint, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
 import { ProtectionSelect } from '@/components/line-modules'
@@ -126,6 +126,8 @@ export type InteriorDwelling = {
     c4Mode?: 1 | 2 | 3
     /** Par de aparatos que comparte circuito cuando `c4Mode` es 2. */
     c4Pair?: string
+    /** Circuitos que el proyecto desactiva: no se listan ni se tienen en cuenta. */
+    disabledCircuits?: string[]
     /** Qué circuito amplía C12 (C3, C4 o C5); sin declarar, C12 no hereda nada. */
     c12Base?: C12Base
     /** Diferenciales declarados con su tipo y agrupación de circuitos. */
@@ -198,6 +200,7 @@ export type InteriorInputsState = {
   differentialType?: DifferentialType
   c4Mode: 1 | 2 | 3
   c4Pair: string
+  disabledCircuits: string[]
   c12Base?: C12Base
   differentials?: DifferentialDevice[]
 }
@@ -380,12 +383,18 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
     igaA: igaForDerivation(dwelling),
     powerW: dwelling.powerW,
     ...inputs,
-    circuits: defaultCircuitsFor(dwelling.powerW) + (c4Mode - 1),
+    circuits: Math.max(0, defaultCircuitsFor(dwelling.powerW) + (c4Mode - 1) - inputs.disabledCircuits.length),
     c4Mode,
   })
 
   const setInput = (patch: Partial<typeof inputs>) => onChange(dwelling.id, patch)
   const setLength = (id: string, value: number) => onChange(dwelling.id, { lengths: { ...(inputs.lengths ?? {}), [id]: Math.max(0, value) } })
+  const setCircuitEnabled = (id: string, enabled: boolean) => {
+    const next = new Set(inputs.disabledCircuits)
+    if (enabled) next.delete(id)
+    else next.add(id)
+    setInput({ disabledCircuits: [...next] })
+  }
   const setSectionOverride = (id: string, section: number | null) => {
     const next = { ...(inputs.sectionOverride ?? {}) }
     if (section == null) delete next[id]
@@ -394,7 +403,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   }
   const grade = housingGradeFor(dwelling.powerW)
   const c12Base = resolveC12Base(inputs.c12Base)
-  const circuits = housingCircuitsFor(dwelling.powerW, { hasIrve, c4Mode, c4Pair, c12Base })
+  const circuits = housingCircuitsFor(dwelling.powerW, { hasIrve, c4Mode, c4Pair, c12Base, disabledCircuits: inputs.disabledCircuits })
   const circuitIds = circuits.map(circuit => circuit.id)
   const { devices: differentialDevices, warnings: differentialWarnings } = normalizeDifferentials({
     differentials: inputs.differentials,
@@ -723,9 +732,17 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
             <Table aria-label={`Circuitos de la vivienda · ${grade === 'elevated' ? 'electrificación elevada' : 'electrificación básica'}`} className="w-full text-left text-xs">
               <TableHeader>
                 <TableRow className="border-b border-line uppercase tracking-wide text-ink-faint">
+                  {grade === 'elevated' && <TableHead scope="col" className="py-2 pr-2"><span className="sr-only">Uso</span></TableHead>}
                   <TableHead scope="col" className="py-2 pr-2">Circuito</TableHead>
                   <TableHead scope="col" className="py-2 pr-2">Nombre</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Longitud</TableHead>
+                  <TableHead scope="col" className="py-2 pr-2">
+                    <span className="inline-flex items-center gap-1">
+                      Longitud
+                      <InfoHint label="Cómo se mide la longitud del circuito">
+                        Desde el origen de la instalación interior (el cuadro) hasta el punto de utilización más alejado de ese circuito, siguiendo el recorrido del cable. No es la suma de las ramas. La caída se calcula con la intensidad nominal del interruptor automático y el límite es del 3 % (6,9 V a 230 V), según la ITC-BT-25 §3.
+                      </InfoHint>
+                    </span>
+                  </TableHead>
                   <TableHead scope="col" className="py-2 pr-2">PIA</TableHead>
                   <TableHead scope="col" className="py-2 pr-2">Sección</TableHead>
                   <TableHead scope="col" className="py-2 pr-2">Tubo</TableHead>
@@ -762,6 +779,15 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                   const circuitLimitWarnings = limitWarnings.filter(warning => warning.circuit === circuit.id)
                   return (
                     <TableRow key={circuit.id} className={`border-b border-line-soft ${CIRCUIT_ROW_TINT[circuit.id] ?? ''}`}>
+                      {grade === 'elevated' && (
+                        <TableCell className="py-2 pr-2">
+                          <Checkbox
+                            aria-label={`Usar circuito ${circuit.id} · ${circuit.name}`}
+                            checked={!inputs.disabledCircuits.includes(circuit.id)}
+                            onCheckedChange={checked => setCircuitEnabled(circuit.id, checked === true)}
+                          />
+                        </TableCell>
+                      )}
                       <TableCell className="py-2 pr-2 font-semibold">{circuit.id}</TableCell>
                       <TableCell className="py-2 pr-2">
                         {circuit.name}

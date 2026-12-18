@@ -67,7 +67,7 @@ test('the default circuit count follows the electrification grade', () => {
   assert.equal(defaultCircuitsFor(14490), 10, 'elevada 63 A')
   assert.equal(defaultCircuitsFor(1234), 5, 'an unknown step falls back to the basic default')
 
-  assert.deepEqual(resolveInterior(9200, undefined), { contractedPowerW: 9200, circuits: 10, hasSurge: false, lengths: {}, rooms: [], hasHeating: false, hasCooling: false, hasDryer: false })
+  assert.deepEqual(resolveInterior(9200, undefined), { contractedPowerW: 9200, circuits: 10, hasSurge: false, lengths: {}, rooms: [], hasHeating: false, hasCooling: false, hasDryer: false, disabledCircuits: [] })
   assert.equal(resolveInterior(9200, { contractedPowerW: 4600 }).contractedPowerW, 4600, 'a declared contracted power is respected')
   assert.equal(resolveInterior(5750, null).circuits, 5)
   assert.equal(resolveInterior(9200, { contractedPowerW: 0, circuits: 0, hasSurge: false }).circuits, 0, 'an explicit zero is respected')

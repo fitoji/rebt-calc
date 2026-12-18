@@ -146,7 +146,7 @@ type OtherLoadRow = { name: string; power: number }
 type LightingId = 'portal' | 'stair' | 'known'
 type LightingRow = { id: LightingId; area: number; lamp: 'Incandescencia' | 'Fluorescencia/LED'; power: number }
 type DerivationKind = 'dwelling' | 'local' | 'common-services' | 'garage' | 'irve' | 'custom'
-type Derivation = LineState & { id: string; kind: DerivationKind; label: string; sourceKey: string | null; system: 'single-phase' | 'three-phase'; housingAreaM2?: number; housingDeclaredGrade?: 'Básica' | 'Elevada'; administrative?: InteriorAdministrative; interior?: { contractedPowerW: number; circuits: number; hasSurge: boolean }; interiorCircuits?: Array<{ id: string; description: string; use: 'alumbrado' | 'otros'; powerW: number; lengthM: number }> }
+type Derivation = LineState & { id: string; kind: DerivationKind; label: string; sourceKey: string | null; system: 'single-phase' | 'three-phase'; housingAreaM2?: number; housingDeclaredGrade?: 'Básica' | 'Elevada'; administrative?: InteriorAdministrative; interior?: { contractedPowerW: number; circuits: number; hasSurge: boolean; disabledCircuits?: string[] }; interiorCircuits?: Array<{ id: string; description: string; use: 'alumbrado' | 'otros'; powerW: number; lengthM: number }> }
 const DERIVATION_LABELS: Record<DerivationKind, string> = { dwelling: 'Vivienda', local: 'Local', 'common-services': 'Servicios generales', garage: 'Garaje', irve: 'IRVE', custom: 'Manual' }
 type PdfExplanationStep = {
   id: string
@@ -711,7 +711,7 @@ export function LoadCalculator() {
     : buildDwellingDocument(dwellingDocumentInput({
         derivation: dwelling,
         interior: resolveInterior(dwelling.powerW, dwelling.interior),
-        circuits: housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, ...resolveC4Split(dwelling.interior) }),
+        circuits: housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, ...resolveC4Split(dwelling.interior), disabledCircuits: dwelling.interior?.disabledCircuits ?? [] }),
         projectInfo,
         // Sin línea general no hay tramo aguas arriba: el ELEC-3 no puede sumar
         // una LGA que la instalación no tiene.
@@ -792,7 +792,7 @@ export function LoadCalculator() {
     if (!dwelling) return null
     // Mismo cuadro que resuelve la pestaña Cuadros: el grado fija los circuitos.
     const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-    const evaluation = evaluateInterior({ igaA: igaForDerivation(dwelling), powerW: dwelling.powerW, ...interior, circuits: defaultCircuitsFor(dwelling.powerW) })
+    const evaluation = evaluateInterior({ igaA: igaForDerivation(dwelling), powerW: dwelling.powerW, ...interior, circuits: Math.max(0, defaultCircuitsFor(dwelling.powerW) - (interior.disabledCircuits?.length ?? 0)) })
     const step = HOUSING_POWER_STEPS.find(([, watts]) => Number(watts) === dwelling.powerW)
     return {
       label: dwelling.label,
@@ -944,7 +944,7 @@ export function LoadCalculator() {
 
   const housingCircuitReportRows = () => interiorDwellings.flatMap(dwelling => {
     const { c4Mode, c4Pair } = resolveC4Split(dwelling.interior)
-    return housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, c4Mode, c4Pair, c12Base: resolveC12Base(dwelling.interior?.c12Base) }).map(circuit => {
+    return housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, c4Mode, c4Pair, c12Base: resolveC12Base(dwelling.interior?.c12Base), disabledCircuits: dwelling.interior?.disabledCircuits ?? [] }).map(circuit => {
       const lengthM = housingCircuitLength(dwelling.interior?.lengths, circuit)
       const sizing = housingCircuitSizing(circuit, lengthM, dwelling.interior?.sectionOverride?.[circuit.id] ?? null)
       return [

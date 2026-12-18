@@ -274,7 +274,7 @@ test('the C12 row of the dwelling card offers the base selector (S5)', () => {
   assert.match(panel, /aria-label=\{`Circuito base · C12 · \$\{circuit\.name\}`\}/, 'el lector de pantalla sabe que el selector es de C12')
   assert.match(panel, /onValueChange=\{value => setInput\(\{ c12Base:[\s\S]{0,200}undefined/, 'elegir «sin declarar» borra la declaración')
   assert.match(panel, /resolveC12Base\(inputs\.c12Base\)/, 'la declaración se lee con la misma regla que el resto')
-  assert.match(panel, /housingCircuitsFor\(dwelling\.powerW, \{ hasIrve, c4Mode, c4Pair, c12Base \}\)/, 'la tabla se arma con el base declarado')
+  assert.match(panel, /housingCircuitsFor\(dwelling\.powerW, \{ hasIrve, c4Mode, c4Pair, c12Base, disabledCircuits: inputs\.disabledCircuits \}\)/, 'la tabla se arma con el base declarado y los circuitos activos')
 })
 
 test('the guide describes the selector and what C12 inherits (S7)', () => {
@@ -292,7 +292,7 @@ test('S3/S4: la tabla de circuitos del informe recibe el circuito base declarado
   const calc = read('components/load-calculator.tsx')
   assert.match(
     calc,
-    /housingCircuitsFor\(dwelling\.powerW, \{ hasIrve: parking > 0, c4Mode, c4Pair, c12Base: resolveC12Base\(dwelling\.interior\?\.c12Base\) \}\)/,
+    /housingCircuitsFor\(dwelling\.powerW, \{ hasIrve: parking > 0, c4Mode, c4Pair, c12Base: resolveC12Base\(dwelling\.interior\?\.c12Base\), disabledCircuits: dwelling\.interior\?\.disabledCircuits \?\? \[\] \}\)/,
     'la fila del informe resuelve el base igual que la card',
   )
 })
