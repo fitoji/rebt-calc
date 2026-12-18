@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { recommendedProtectionFor } from '../lib/project-model.mjs'
-import { PROTECTION_SERIES } from '../lib/line-sizing.mjs'
+import { PROTECTION_SERIES } from '../lib/line-sizing.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

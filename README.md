@@ -344,7 +344,7 @@ Reglas:
 | `simultaneity.ts` | Tabla 1 de la ITC-BT-10 y coeficiente para `n > 21` |
 | `load-previews.ts` | Potencia por fila de locales, garajes y alumbrado |
 | `service-loads.ts` | P2: ascensores, motor mayor, otras cargas y alumbrado |
-| `line-sizing.mjs` | Dimensionado de LGA/DI: `Ib`, sección por caída, protección, momento y caída con `In` |
+| `line-sizing.ts` | Dimensionado de LGA/DI: `Ib`, sección por caída, protección, momento y caída con `In` |
 | `housing-supply.ts` | Escalones de potencia de vivienda: IGA y potencia máxima admisible |
 | `meter-center.ts` | Centralización de contadores: selecciones de la ITC-BT-16 y sus verificaciones |
 | `interior-installation.ts` | DGMP de la vivienda: IGA, ICP y diferenciales de la ITC-BT-25 |

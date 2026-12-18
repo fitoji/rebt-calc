@@ -25,6 +25,7 @@
 import { BASIC_CIRCUIT_IDS } from './housing-circuits.ts'
 import { MAX_POINTS, POINT_CIRCUIT_LABELS } from './housing-points.ts'
 import { issue } from './project-warnings.ts'
+import type { ProjectIssue } from './project-warnings.ts'
 
 /** Superficie útil máxima de la electrificación básica, ITC-BT-25 §2.3.2. */
 export const BASIC_MAX_SURFACE_M2 = 160
@@ -43,14 +44,17 @@ const SURFACE_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2
  * siguen al escalón, pero la ITC-BT-25 §2.3.2 responde a lo que la vivienda
  * declara ser, y confundir los dos hace que una vivienda declarada elevada con
  * escalón de 5.750 W se avise en falso.
- *
- * @param {unknown} level
- * @returns {'basic' | 'elevated' | null}
  */
-export function declaredGradeOf(level) {
+export function declaredGradeOf(level: unknown): 'basic' | 'elevated' | null {
   if (level === 'Básica') return 'basic'
   if (level === 'Elevada') return 'elevated'
   return null
+}
+
+export interface ElectrificationTrigger {
+  id: string
+  source: string
+  label: string
 }
 
 /**
@@ -61,7 +65,7 @@ export function declaredGradeOf(level) {
  * y en la existencia del circuito C10, porque el literal del §2.3.2 no la
  * enumera: la tabla 1 solo define C10 para electrificación elevada.
  */
-export const ELECTRIFICATION_TRIGGERS = [
+export const ELECTRIFICATION_TRIGGERS: ElectrificationTrigger[] = [
   {
     id: 'surface',
     source: ELECTRIFICATION_GRADE_SOURCE,
@@ -89,18 +93,20 @@ export const ELECTRIFICATION_TRIGGERS = [
   },
 ]
 
+export interface ElectrificationReason {
+  id: string
+  condition: string
+  source: string
+}
+
 /**
  * Motivo por el que los puntos declarados de un circuito C1–C5 exigen elevada.
  *
  * El texto es el que se lee en el aviso: nombra el circuito, los puntos que el
  * proyecto declara y el máximo de la tabla 1 que se pasó. El máximo sale de
  * `MAX_POINTS`, que ya lo toma de la tabla 1: acá no se reescribe ningún número.
- *
- * @param {string} circuitId
- * @param {number} points
- * @returns {{ id: string, condition: string, source: string }}
  */
-function pointOverflowReason(circuitId, points) {
+function pointOverflowReason(circuitId: string, points: number): ElectrificationReason {
   const max = MAX_POINTS[circuitId]
   const label = POINT_CIRCUIT_LABELS[circuitId] ?? circuitId
   const condition = `${label.charAt(0).toLowerCase()}${label.slice(1)}`
@@ -111,18 +117,29 @@ function pointOverflowReason(circuitId, points) {
   }
 }
 
+export interface ElectrificationGradeConditions {
+  areaM2?: number
+  hasCooling?: boolean
+  hasHeating?: boolean
+  hasAutomation?: boolean
+  hasDryer?: boolean
+  pointsByCircuit?: Record<string, number | null> | null
+}
+
+export interface RequiredGradeResult {
+  grade: 'basic' | 'elevated'
+  reasons: ElectrificationReason[]
+}
+
 /**
  * Grado de electrificación que exige la instrucción.
  *
  * La superficie es estricta: 160 m² exactos siguen admitiendo electrificación
  * básica, porque el texto dice «superiores a 160 m²».
- *
- * @param {{ areaM2?: number, hasCooling?: boolean, hasHeating?: boolean, hasAutomation?: boolean, hasDryer?: boolean, pointsByCircuit?: Record<string, number | null> | null }} [conditions]
- * @returns {{ grade: 'basic' | 'elevated', reasons: Array<{ id: string, condition: string, source: string }> }}
  */
-export function requiredGradeFor(conditions = {}) {
+export function requiredGradeFor(conditions: ElectrificationGradeConditions = {}): RequiredGradeResult {
   const { areaM2, hasCooling, hasHeating, hasAutomation, hasDryer, pointsByCircuit } = conditions
-  const reasons = []
+  const reasons: ElectrificationReason[] = []
 
   const area = Number(areaM2)
   if (Number.isFinite(area) && area > BASIC_MAX_SURFACE_M2) {
@@ -172,7 +189,7 @@ export function requiredGradeFor(conditions = {}) {
   // previsiones, pero los motivos se agregan al final a propósito: el orden de
   // `reasons` ya está publicado y quién avisa solo necesita que los cinco
   // motivos declarados vayan primero y los de puntos no se intercalen con ellos.
-  const declared = pointsByCircuit != null && typeof pointsByCircuit === 'object' ? pointsByCircuit : {}
+  const declared: Record<string, number | null> = pointsByCircuit != null && typeof pointsByCircuit === 'object' ? pointsByCircuit : {}
   for (const circuitId of BASIC_CIRCUIT_IDS) {
     const max = MAX_POINTS[circuitId]
     if (typeof max !== 'number' || !Number.isFinite(max) || max <= 0) continue
@@ -184,14 +201,21 @@ export function requiredGradeFor(conditions = {}) {
   return { grade: reasons.length > 0 ? 'elevated' : 'basic', reasons }
 }
 
+export interface ElectrificationGradeInput extends ElectrificationGradeConditions {
+  declaredGrade?: 'basic' | 'elevated'
+}
+
+export interface ElectrificationGradeWarning extends ProjectIssue {
+  title: string
+  description: string
+  reasons: ElectrificationReason[]
+}
+
 /**
  * Aviso para un grado declarado que contradice la instrucción, o `null` cuando
  * lo declarado es conforme o ya es elevado.
- *
- * @param {{ declaredGrade?: 'basic' | 'elevated', areaM2?: number, hasCooling?: boolean, hasHeating?: boolean, hasAutomation?: boolean, hasDryer?: boolean, pointsByCircuit?: Record<string, number | null> | null }} [input]
- * @returns {{ title: string, description: string, reasons: Array<{ id: string, condition: string, source: string }>, code: string, severity: 'error' | 'warning' | 'info', message: string, source: string, targetTab: string, subject?: string } | null}
  */
-export function electrificationGradeWarning(input = {}) {
+export function electrificationGradeWarning(input: ElectrificationGradeInput = {}): ElectrificationGradeWarning | null {
   const { declaredGrade, areaM2, hasCooling, hasHeating, hasAutomation, hasDryer, pointsByCircuit } = input
   if (declaredGrade === 'elevated') return null
 

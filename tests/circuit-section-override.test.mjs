@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { housingCircuitSizing, housingCircuitsFor, sectionOverrideWarning } from '../lib/housing-circuits.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
-import { buildDwellingDocument } from '../lib/elec3.mjs'
+import { buildDwellingDocument } from '../lib/elec3.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

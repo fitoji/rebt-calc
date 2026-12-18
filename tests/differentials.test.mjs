@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { DIFFERENTIAL_RATED_CURRENTS_A, DIFFERENTIAL_TRIP_TIMES, DIFFERENTIAL_TYPE_INFO, DIFFERENTIAL_TYPES, assignCircuit, canAssignCircuit, differentialTripChartData, normalizeDifferentials } from '../lib/differentials.ts'
 import { housingCircuitsFor } from '../lib/housing-circuits.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
-import { buildDwellingDocument } from '../lib/elec3.mjs'
+import { buildDwellingDocument } from '../lib/elec3.ts'
 import { differentialDevicesFor } from '../lib/unifilar.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

@@ -1,7 +1,7 @@
 /**
  * La memoria ELEC-3 en PDF, a partir del mismo documento que pinta la vista.
  *
- * No rearma datos: recibe el documento ya construido (`lib/elec3.mjs`) y el
+ * No rearma datos: recibe el documento ya construido (`lib/elec3.ts`) y el
  * diccionario de rótulos (`lib/elec3-i18n.ts`), y sólo lo dispone en A4
  * horizontal. Lo que la app no calcula se imprime con un guion, igual que en
  * pantalla: la memoria nunca estima una celda.

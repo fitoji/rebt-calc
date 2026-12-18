@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { buildDwellingDocument } from '../lib/elec3.mjs'
+import { buildDwellingDocument } from '../lib/elec3.ts'
 import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
 
 /**

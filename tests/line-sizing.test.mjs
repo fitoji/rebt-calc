@@ -14,7 +14,7 @@ import {
   tubesContactAirFactor,
   tubesContactBuriedFactor,
 } from '../lib/cable-tables.ts'
-import { PROTECTION_SERIES, sizeLine } from '../lib/line-sizing.mjs'
+import { PROTECTION_SERIES, sizeLine } from '../lib/line-sizing.ts'
 import { lineInputFromState } from '../lib/line-state.ts'
 
 const near = (actual, expected, tolerance, label) =>

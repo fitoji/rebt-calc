@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { buildDwellingDocument, ELEC3_COLUMNS } from '../lib/elec3.mjs'
+import { buildDwellingDocument, ELEC3_COLUMNS } from '../lib/elec3.ts'
 import { DEFAULT_ELEC3_LOCALE, ELEC3_TEXT } from '../lib/elec3-i18n.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { housingCircuitsFor } from '../lib/housing-circuits.ts'

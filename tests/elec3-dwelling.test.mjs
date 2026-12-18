@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { buildDwellingDocument, ELEC3_COLUMNS, PENDING_CELLS } from '../lib/elec3.mjs'
+import { buildDwellingDocument, ELEC3_COLUMNS, PENDING_CELLS } from '../lib/elec3.ts'
 
 /** A dwelling already sized by the engine: its own derivación individual plus ITC-BT-25 circuits. */
 const dwellingInput = {

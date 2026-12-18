@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { lineSectionWarning, sizeLine } from '../lib/line-sizing.mjs'
+import { lineSectionWarning, sizeLine } from '../lib/line-sizing.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -111,8 +111,8 @@ test('el panel ofrece el select en LGA y DI con la recomendada marcada', () => {
 })
 
 test('la memoria y el ELEC-3 imprimen la sección efectiva, nunca la menor', () => {
-  assert.match(read('lib/elec3.mjs'), /doc\?\.effectiveSection \?\? doc\?\.finalSection/, 'el ELEC-3 usa la efectiva documentada')
-  assert.match(read('lib/elec3.mjs'), /result\?\.documentable \?\? result/, 'el ELEC-3 prefiere el resultado coherente')
+  assert.match(read('lib/elec3.ts'), /doc\?\.effectiveSection \?\? doc\?\.finalSection/, 'el ELEC-3 usa la efectiva documentada')
+  assert.match(read('lib/elec3.ts'), /result\?\.documentable \?\? result/, 'el ELEC-3 prefiere el resultado coherente')
   assert.match(read('lib/elec3-dwelling.mjs'), /effectiveSection \?\? result\.finalSection/, 'la hoja de vivienda usa la efectiva')
   assert.match(read('lib/elec3-dwelling.mjs'), /documentable \?\? (result|raw|sizing)/, 'la hoja de vivienda prefiere el resultado coherente')
   assert.match(read('components/load-calculator.tsx'), /lgaResult\.effectiveSection \?\? lgaResult\.finalSection/, 'el informe de la LGA usa la efectiva')

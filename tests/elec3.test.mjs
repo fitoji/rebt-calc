@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { buildDocument, ELEC3_COLUMNS, PENDING_CELLS, readCalculatorExport } from '../lib/elec3.mjs'
+import { buildDocument, ELEC3_COLUMNS, PENDING_CELLS, readCalculatorExport } from '../lib/elec3.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -113,7 +113,7 @@ test('el botón vive en la card «Instalaciones interiores», junto al selector 
   assert.ok(panel.indexOf('id="interior-dwelling"') < panel.indexOf('Ver ELEC-3'), 'it sits with the dwelling selector, after it')
   assert.match(panel, /aria-label={`Ver ELEC-3 de \$\{dwelling\.label\}`}/, 'its accessible name says which dwelling it opens')
   assert.match(panel, /onViewElec3\?: \(dwellingId: string\) => void/, 'the panel takes the callback and does not import the model')
-  assert.doesNotMatch(panel, /elec3\.mjs|buildDwellingDocument/, 'the panel never builds the document')
+  assert.doesNotMatch(panel, /elec3\.ts|buildDwellingDocument/, 'the panel never builds the document')
 
   assert.doesNotMatch(calc, /Ver ELEC-3/, 'the provisional rail button is gone')
   assert.match(calc, /onViewElec3=\{setElec3DwellingId\}/, 'the calculator hands the selected dwelling to the document')

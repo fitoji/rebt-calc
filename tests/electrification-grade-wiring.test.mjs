@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildDerivations, syncDerivationPowers } from '../lib/project-model.mjs'
-import { declaredGradeOf } from '../lib/electrification-grade.mjs'
+import { declaredGradeOf } from '../lib/electrification-grade.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -57,10 +57,10 @@ test('S7: the interior panel passes the declared points of every circuit into th
 
 test('S7: no consumer reimplements the table-1 point maxima', () => {
   // `components/electrification-grade.mjs` no existe: la regla vive en lib/.
-  for (const file of ['components/interior-panel.tsx', 'lib/electrification-grade.mjs']) {
+  for (const file of ['components/interior-panel.tsx', 'lib/electrification-grade.ts']) {
     assert.doesNotMatch(read(file), /[<>]=?\s*(?:30|20|6)\b/, `${file} must compare through MAX_POINTS`)
   }
-  assert.match(read('lib/electrification-grade.mjs'), /BASIC_CIRCUIT_IDS/)
+  assert.match(read('lib/electrification-grade.ts'), /BASIC_CIRCUIT_IDS/)
 })
 
 // S8: el toast sale cuando el exceso aparece, no en cada tecla ni al montar.

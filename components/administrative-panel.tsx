@@ -84,7 +84,7 @@ const PROJECT_TEXT_FIELDS: ReadonlyArray<TextFieldSpec> = [
 
 /**
  * Los tres tipos de instalación que imprime la hoja 2, con los valores que
- * `lib/elec3.mjs` traduce a etiqueta. «Sin declarar» deja la celda pendiente en
+ * `lib/elec3.ts` traduce a etiqueta. «Sin declarar» deja la celda pendiente en
  * vez de inventar un tipo (S5).
  */
 const INSTALLATION_TYPE_ITEMS = [

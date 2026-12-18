@@ -175,7 +175,7 @@ test('A2 · la card lleva el atajo «Ver ELEC-3» de la vivienda elegida', () =>
   assert.match(card, /onViewElec3 && <Button/, 'el botón sólo aparece cuando hay callback')
   assert.match(card, /aria-label=\{`Ver ELEC-3 de \$\{dwelling\.label\}`\}/, 'su nombre accesible dice qué vivienda abre')
   assert.match(card, /onClick=\{\(\) => onViewElec3\(dwelling\.id\)\}/, 'abre la vivienda seleccionada')
-  assert.doesNotMatch(card, /elec3\.mjs|buildDwellingDocument/, 'la card nunca arma el documento')
+  assert.doesNotMatch(card, /elec3\.ts|buildDwellingDocument/, 'la card nunca arma el documento')
   assert.match(calc, /onViewElec3=\{setElec3DwellingId\}/, 'es el mismo diálogo que abre Cuadros')
 })
 

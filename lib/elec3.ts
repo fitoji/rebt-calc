@@ -14,253 +14,327 @@
  */
 
 import { NOMINAL_VOLTAGE } from './line-state.ts'
+import type { LineSystem } from './line-state.ts'
 
-/** @typedef {{ finalSection?: number | null, ratedCurrent?: number, dropPercent?: number | null, dropPercentIn?: number | null, protection?: number | null, momentKwM?: number, gamma?: number, cableType?: string, neutralSection?: number | null, protectiveSection?: number | null, minimumTube?: number | null, housingIga?: number | null, maxAdmissiblePowerW?: number | null, documentable?: ExportedLineResult | null }} ExportedLineResult */
+export type PowerTerms = {
+  powerW?: number
+  powerPerPointW?: number
+  points?: number
+  fs?: number | null
+  fu?: number | null
+}
 
-/** @typedef {{ powerW?: number, cosPhi?: number, lengthM?: number, voltageV?: number, installation?: 'air' | 'buried', tubeDiameter?: number, method?: string, result?: ExportedLineResult }} ExportedLine */
+export type ExportedLineResult = {
+  effectiveSection?: number | null
+  finalSection?: number | null
+  ratedCurrent?: number
+  dropPercent?: number | null
+  dropPercentIn?: number | null
+  protection?: number | null
+  momentKwM?: number
+  gamma?: number
+  voltageV?: number
+  cableType?: string
+  neutralSection?: number | null
+  protectiveSection?: number | null
+  minimumTube?: number | null
+  housingIga?: number | null
+  maxAdmissiblePowerW?: number | null
+  documentable?: ExportedLineResult | null
+}
 
-/** @typedef {ExportedLine & { id?: string, kind?: string, label?: string }} ExportedDerivation */
+export type ExportedLine = {
+  powerW?: number
+  cosPhi?: number
+  lengthM?: number
+  voltageV?: number
+  installation?: 'air' | 'buried'
+  tubeDiameter?: number | null
+  method?: string
+  result?: ExportedLineResult
+  simultaneitat?: number
+  powerTerms?: PowerTerms | null
+  caigudaTotal?: number | null
+  aillament?: number | null
+  installationType?: InstallationType
+  buriedDepthM?: number | null
+  senseTubSystem?: string
+}
 
-/** @typedef {{ inputs?: ExportedLine, result?: ExportedLineResult }} ExportedLineBlock */
+export type ExportedDerivation = ExportedLine & { id?: string; kind?: string; label?: string }
 
-/** @typedef {{ exportedAt?: string, projectInfo?: { companyName?: string, workAddress?: string }, calculations?: { total?: number }, lines?: { lga?: ExportedLineBlock, di?: ExportedLineBlock }, project?: { lga?: ExportedLine & { result?: ExportedLineResult }, derivations?: ExportedDerivation[], summary?: { loadTotal?: number } } }} CalculatorExport */
+export type ExportedLineBlock = { inputs?: ExportedLine; result?: ExportedLineResult }
 
-/**
- * @typedef {object} Elec3Row
- * @property {string} id
- * @property {string} nom
- * @property {string} tipus
- * @property {number | null} simultaneitat
- * @property {number | null} potencia
- * @property {number | null} cosPhi
- * @property {number | null} intensitat
- * @property {number | null} seccio
- * @property {number | null} longitud
- * @property {number | null} moment
- * @property {number | null} caigudaParcial
- * @property {number | null} caigudaTotal
- * @property {string | null} conductor
- * @property {string | null} tensio
- * @property {string | null} senseTub sin tubo protector (sistema)
- * @property {number | null} tubEncastrat tubo Ø mm encastrado
- * @property {number | null} tubSenseEncastrar tubo Ø mm sin encastrar
- * @property {number | null} enterratProfunditat conductor enterrado, profundidad en m
- * @property {number | null} aillament
- * @property {number | null} neutre
- * @property {number | null} proteccio
- */
+export type CalculatorExport = {
+  exportedAt?: string
+  projectInfo?: { companyName?: string; workAddress?: string }
+  calculations?: { total?: number }
+  lines?: { lga?: ExportedLineBlock; di?: ExportedLineBlock }
+  project?: {
+    lga?: ExportedLine & { result?: ExportedLineResult }
+    derivations?: ExportedDerivation[]
+    summary?: { loadTotal?: number }
+  }
+}
 
-/**
- * @typedef {object} LgaContext
- * @property {number | null} potencia
- * @property {number | null} seccio
- * @property {number | null} proteccio
- * @property {number | null} neutre
- * @property {number | null} terra
- * @property {number | null} tub
- * @property {number | null} caiguda
- */
+export type Elec3Row = {
+  id: string
+  nom: string
+  tipus: string
+  simultaneitat: number | null
+  potencia: number | null
+  cosPhi: number | null
+  intensitat: number | null
+  seccio: number | null
+  longitud: number | null
+  moment: number | null
+  caigudaParcial: number | null
+  caigudaTotal: number | null
+  conductor: string | null
+  tensio: string | null
+  /** sin tubo protector (sistema) */
+  senseTub: string | null
+  /** tubo Ø mm encastrado */
+  tubEncastrat: number | null
+  /** tubo Ø mm sin encastrar */
+  tubSenseEncastrar: number | null
+  /** conductor enterrado, profundidad en m */
+  enterratProfunditat: number | null
+  aillament: number | null
+  neutre: number | null
+  proteccio: number | null
+}
 
-/**
- * @typedef {object} Elec3Document
- * @property {string} obra
- * @property {string} data
- * @property {number | null} totalKw
- * @property {LgaContext | null} lga
- * @property {string | null} [num] campo «NÚM.» de la cabecera del impreso
- * @property {string | null} [ip] observación IP de la hoja 1
- * @property {Elec3Row[]} files
- * @property {number} [circuitsBeyondModel] Solo lo trae el documento de una vivienda: los
- *   circuitos que no caben en las doce filas del modelo y no se han podido escribir.
- * @property {AdministrativeBlock} [administrative] Solo lo trae el documento de una vivienda:
- *   la hoja 2 administrativa del modelo.
- * @property {Elec3Parameters} [parameters] Solo lo trae un documento armado con líneas ya
- *   dimensionadas: la tensión, la conductividad, el cos φ y el factor de sistema con los que
- *   el motor calculó la caída de la línea del proyecto. La planilla los escribe en su bloque
- *   de parámetros.
- * @property {{ icpA: number | null, surge: { present: boolean, label: string | null } }} [elec2] Solo lo
- *   trae el documento de una vivienda: los dos datos que el ELEC-2 imprime y el ELEC-3 no pide.
- */
+export type LgaContext = {
+  potencia: number | null
+  seccio: number | null
+  proteccio: number | null
+  neutre: number | null
+  terra: number | null
+  tub: number | null
+  caiguda: number | null
+}
+
+export interface Elec3Document {
+  obra: string
+  data: string
+  totalKw: number | null
+  lga: LgaContext | null
+  /** campo «NÚM.» de la cabecera del impreso */
+  num?: string | null
+  /** observación IP de la hoja 1 */
+  ip?: string | null
+  files: Elec3Row[]
+  /**
+   * Solo lo trae el documento de una vivienda: los circuitos que no caben en
+   * las doce filas del modelo y no se han podido escribir.
+   */
+  circuitsBeyondModel?: number
+  /** Solo lo trae el documento de una vivienda: la hoja 2 administrativa del modelo. */
+  administrative?: AdministrativeBlock
+  /**
+   * Solo lo trae un documento armado con líneas ya dimensionadas: la tensión,
+   * la conductividad, el cos φ y el factor de sistema con los que el motor
+   * calculó la caída de la línea del proyecto. La planilla los escribe en su
+   * bloque de parámetros.
+   */
+  parameters?: Elec3Parameters
+  /** Solo lo trae el documento de una vivienda: los dos datos que el ELEC-2 imprime y el ELEC-3 no pide. */
+  elec2?: { icpA: number | null; surge: { present: boolean; label: string | null } }
+}
 
 /**
  * La derivación individual de una vivienda, ya dimensionada por el motor.
- * @typedef {object} DwellingDerivationInput
- * @property {string} [label]
- * @property {number} [powerW]
- * @property {{ powerW?: number, powerPerPointW?: number, points?: number, fs?: number | null, fu?: number | null }} [powerTerms] términos de la potencia para la planilla
- * @property {number} [simultaneitat] carga simultánea de la derivación, en %
- * @property {number} [cosPhi]
- * @property {number} [lengthM]
- * @property {'air' | 'buried'} [installation]
- * @property {number} [tubeDiameter]
- * @property {string} [method] sistema de instalación declarado para la DI
- * @property {number} [caigudaTotal] caída de la DI más la de la LGA
- * @property {ExportedLineResult} [result]
  */
+export interface DwellingDerivationInput {
+  label?: string
+  powerW?: number
+  /** términos de la potencia para la planilla */
+  powerTerms?: PowerTerms
+  /** carga simultánea de la derivación, en % */
+  simultaneitat?: number
+  cosPhi?: number
+  lengthM?: number
+  installation?: 'air' | 'buried'
+  tubeDiameter?: number
+  /** sistema de instalación declarado para la DI */
+  method?: string
+  /** caída de la DI más la de la LGA */
+  caigudaTotal?: number
+  result?: ExportedLineResult
+}
 
 /**
  * Un circuito de la ITC-BT-25 de esa vivienda, ya dimensionado por el motor.
- * @typedef {object} DwellingCircuitInput
- * @property {string} id
- * @property {string} label
- * @property {number} [powerW]
- * @property {{ powerW?: number, powerPerPointW?: number, points?: number, fs?: number | null, fu?: number | null }} [powerTerms] términos de la potencia para la planilla
- * @property {number} [simultaneitat] carga simultánea del circuito, en %
- * @property {number} [lengthM]
- * @property {number} [breakerA]
- * @property {number | null} [section]
- * @property {number} [momentKwM]
- * @property {number | null} [dropPercent]
- * @property {number} [caigudaTotal] caída del circuito más la de la DI
- * @property {string} [cableType]
- * @property {number | null} [neutralSection]
- * @property {number | null} [protectiveSection]
- * @property {'air' | 'buried'} [installation]
- * @property {number} [tubeDiameter]
  */
+export interface DwellingCircuitInput {
+  id: string
+  label: string
+  powerW?: number
+  /** términos de la potencia para la planilla */
+  powerTerms?: PowerTerms
+  /** carga simultánea del circuito, en % */
+  simultaneitat?: number
+  lengthM?: number
+  breakerA?: number
+  section?: number | null
+  momentKwM?: number
+  dropPercent?: number | null
+  /** caída del circuito más la de la DI */
+  caigudaTotal?: number
+  cableType?: string
+  neutralSection?: number | null
+  protectiveSection?: number | null
+  installation?: 'air' | 'buried'
+  tubeDiameter?: number
+}
 
 /**
  * Hoja 1 de una vivienda: su derivación individual y sus circuitos, tal como los
  * dejó el dimensionado. El adaptador entrega los valores ya calculados.
- * @typedef {object} DwellingDocumentInput
- * @property {string} [obra]
- * @property {string} [data]
- * @property {number | null} [totalKw]
- * @property {LgaContext | null} [lga]
- * @property {DwellingDerivationInput} derivation
- * @property {DwellingCircuitInput[]} circuits
- * @property {number} [aillament] aislamiento de la instalación en kΩ, igual para todas las filas
- * @property {InstallationType} [installationType] tipo de canalización elegido para la vivienda
- * @property {number} [buriedDepthM] profundidad del enterramiento en metros
- * @property {number} [circuitsBeyondModel]
- * @property {AdministrativeInput} [administrative] Hoja 2: los datos administrativos, que la
- *   app declara y no calcula.
- * @property {number | null} [icpA] Calibre del ICP de la vivienda (ELEC-2, nota 1 del modelo).
- * @property {boolean} [hasSurge] La vivienda lleva protector contra sobretensiones.
- * @property {'tipo1' | 'tipo2' | 'tipo3'} [surgeType] Tipo declarado del protector.
  */
+export interface DwellingDocumentInput {
+  obra?: string
+  data?: string
+  totalKw?: number | null
+  lga?: LgaContext | null
+  derivation: DwellingDerivationInput
+  circuits: DwellingCircuitInput[]
+  /** aislamiento de la instalación en kΩ, igual para todas las filas */
+  aillament?: number
+  /** tipo de canalización elegido para la vivienda */
+  installationType?: InstallationType
+  /** profundidad del enterramiento en metros */
+  buriedDepthM?: number
+  circuitsBeyondModel?: number
+  /** Hoja 2: los datos administrativos, que la app declara y no calcula. */
+  administrative?: AdministrativeInput
+  /** Calibre del ICP de la vivienda (ELEC-2, nota 1 del modelo). */
+  icpA?: number | null
+  /** La vivienda lleva protector contra sobretensiones. */
+  hasSurge?: boolean
+  /** Tipo declarado del protector. */
+  surgeType?: 'tipo1' | 'tipo2' | 'tipo3'
+}
 
-/**
- * El emplazamiento de la instalación, tal como lo escribe el titular.
- * @typedef {object} AdministrativeEmplazamientoInput
- * @property {string} [calle]
- * @property {string} [numero]
- * @property {string} [piso]
- * @property {string} [puerta]
- * @property {string} [localidad]
- * @property {string} [codigoPostal]
- */
+/** El emplazamiento de la instalación, tal como lo escribe el titular. */
+export interface AdministrativeEmplazamientoInput {
+  calle?: string
+  numero?: string
+  piso?: string
+  puerta?: string
+  localidad?: string
+  codigoPostal?: string
+}
 
-/**
- * Una fila de interruptor diferencial de la hoja 2, ya elegida por el instalador.
- * @typedef {object} AdministrativeDifferentialInput
- * @property {string} [circuito]
- * @property {string} [nombre]
- * @property {number | null} [inA]
- * @property {number | null} [sensibilidadMa]
- */
+/** Una fila de interruptor diferencial de la hoja 2, ya elegida por el instalador. */
+export interface AdministrativeDifferentialInput {
+  circuito?: string
+  nombre?: string
+  inA?: number | null
+  sensibilidadMa?: number | null
+}
 
 /**
  * Hoja 2 del modelo: los datos administrativos y las tres filas de diferencial.
  * El modelo no calcula nada de esto; llega ya declarado o queda pendiente.
- * @typedef {object} AdministrativeInput
- * @property {string} [titular]
- * @property {string} [uso]
- * @property {AdministrativeEmplazamientoInput} [emplazamiento]
- * @property {'nueva' | 'ampliacion' | 'reforma'} [instalacion]
- * @property {string} [distribuidora]
- * @property {number | null} [resistenciaTierraOhm]
- * @property {number | null} [superficieLocalM2]
- * @property {number | null} [seccionDi]
- * @property {number | null} [potenciaMaximaAdmisibleKw]
- * @property {number | null} [tensionV]
- * @property {number | null} [potenciaInstalarKw]
- * @property {number | null} [igaA]
- * @property {AdministrativeDifferentialInput[]} [diferenciales]
  */
+export interface AdministrativeInput {
+  titular?: string
+  uso?: string
+  emplazamiento?: AdministrativeEmplazamientoInput
+  instalacion?: 'nueva' | 'ampliacion' | 'reforma'
+  distribuidora?: string
+  resistenciaTierraOhm?: number | null
+  superficieLocalM2?: number | null
+  seccionDi?: number | null
+  potenciaMaximaAdmisibleKw?: number | null
+  tensionV?: number | null
+  potenciaInstalarKw?: number | null
+  igaA?: number | null
+  diferenciales?: AdministrativeDifferentialInput[]
+}
 
 /**
  * El emplazamiento ya dispuesto para la hoja: un texto recortado o pendiente.
- * @typedef {object} AdministrativeEmplazamiento
- * @property {string | null} calle
- * @property {string | null} numero
- * @property {string | null} piso
- * @property {string | null} puerta
- * @property {string | null} localidad
- * @property {string | null} codigoPostal
  */
+export interface AdministrativeEmplazamiento {
+  calle: string | null
+  numero: string | null
+  piso: string | null
+  puerta: string | null
+  localidad: string | null
+  codigoPostal: string | null
+}
 
-/**
- * @typedef {object} AdministrativeDifferential
- * @property {string | null} circuito
- * @property {string | null} nombre
- * @property {number | null} inA
- * @property {number | null} sensibilidadMa
- */
+export interface AdministrativeDifferential {
+  circuito: string | null
+  nombre: string | null
+  inA: number | null
+  sensibilidadMa: number | null
+}
 
 /**
  * La hoja 2 del documento. Siempre está presente: lo que la app no declara queda a
  * `null` (pendiente), nunca a cadena vacía ni a un valor supuesto.
- * @typedef {object} AdministrativeBlock
- * @property {string | null} titular
- * @property {string | null} uso
- * @property {AdministrativeEmplazamiento} emplazamiento
- * @property {string | null} instalacion Etiqueta del impreso, `null` si el tipo declarado no
- *   es uno de los tres aceptados.
- * @property {string | null} distribuidora
- * @property {number | null} resistenciaTierraOhm
- * @property {number | null} superficieLocalM2
- * @property {number | null} seccionDi
- * @property {number | null} potenciaMaximaAdmisibleKw
- * @property {number | null} tensionV
- * @property {number | null} potenciaInstalarKw
- * @property {number | null} igaA
- * @property {AdministrativeDifferential[]} diferenciales Hasta tres filas, las del impreso.
  */
+export interface AdministrativeBlock {
+  titular: string | null
+  uso: string | null
+  emplazamiento: AdministrativeEmplazamiento
+  /** Etiqueta del impreso, `null` si el tipo declarado no es uno de los tres aceptados. */
+  instalacion: string | null
+  distribuidora: string | null
+  resistenciaTierraOhm: number | null
+  superficieLocalM2: number | null
+  seccionDi: number | null
+  potenciaMaximaAdmisibleKw: number | null
+  tensionV: number | null
+  potenciaInstalarKw: number | null
+  igaA: number | null
+  /** Hasta tres filas, las del impreso. */
+  diferenciales: AdministrativeDifferential[]
+}
 
-/** @typedef {{ ok: true, document: Elec3Document } | { ok: false, error: string }} ParseResult */
+export type ParseResult = { ok: true; document: Elec3Document } | { ok: false; error: string }
 
 /**
  * Los parámetros con los que el motor calculó la caída de tensión: los cuatro
  * valores que la planilla escribe en su bloque y que sus fórmulas referencian.
- *
- * @typedef {object} Elec3Parameters
- * @property {number | null} tensioV tensión de la línea, en V
- * @property {number | null} gamma conductividad, en m/(Ω·mm²)
- * @property {number | null} cosPhi
- * @property {number | null} k factor de sistema de la caída: 2 en monofásica
- *   (ida y vuelta) y √3 en trifásica
  */
+export interface Elec3Parameters {
+  /** tensión de la línea, en V */
+  tensioV: number | null
+  /** conductividad, en m/(Ω·mm²) */
+  gamma: number | null
+  cosPhi: number | null
+  /** factor de sistema de la caída: 2 en monofásica (ida y vuelta) y √3 en trifásica */
+  k: number | null
+}
 
 /**
  * El factor de sistema con el que el motor pasa de la intensidad a la caída: los
- * `currentDropFactor` de `lib/line-sizing.mjs`. La aplicación no guarda el
+ * `currentDropFactor` de `lib/line-sizing.ts`. La aplicación no guarda el
  * sistema de la línea en su resultado, pero sí la tensión que ese sistema fija,
  * así que la vuelta por `NOMINAL_VOLTAGE` es exacta.
- *
- * @type {Record<'three-phase' | 'single-phase', number>}
  */
-const SYSTEM_DROP_FACTOR = { 'three-phase': Math.sqrt(3), 'single-phase': 2 }
+const SYSTEM_DROP_FACTOR: Record<LineSystem, number> = { 'three-phase': Math.sqrt(3), 'single-phase': 2 }
 
 /**
  * El sistema de la red que fija esa tensión nominal.
- * @param {number} voltageV
- * @returns {'three-phase' | 'single-phase' | null}
  */
-function systemForVoltage(voltageV) {
-  const found = Object.keys(NOMINAL_VOLTAGE).find(system => NOMINAL_VOLTAGE[system] === voltageV)
-  return /** @type {'three-phase' | 'single-phase' | undefined} */ (found) ?? null
+function systemForVoltage(voltageV: number): LineSystem | null {
+  const found = (Object.keys(NOMINAL_VOLTAGE) as LineSystem[])
+    .find(system => NOMINAL_VOLTAGE[system] === voltageV)
+  return found ?? null
 }
 
 /**
  * Los parámetros de la caída de una línea ya dimensionada, leídos del resultado
  * del motor: nunca de un literal. Lo que el resultado no trae queda a `null` y
  * la planilla escribe el valor en lugar de una fórmula.
- *
- * @param {{ result?: Record<string, any> | null, cosPhi?: unknown }} line
- * @returns {Elec3Parameters}
  */
-function dropParameters({ result, cosPhi }) {
+function dropParameters({ result, cosPhi }: { result?: ExportedLineResult | null; cosPhi?: unknown }): Elec3Parameters {
   const voltageV = num(result?.voltageV)
   const system = voltageV == null ? null : systemForVoltage(voltageV)
   return {
@@ -271,7 +345,7 @@ function dropParameters({ result, cosPhi }) {
   }
 }
 
-const KIND_LABELS = {
+const KIND_LABELS: Record<string, string> = {
   dwelling: 'VIVIENDA',
   local: 'LOCAL',
   'common-services': 'SERVICIOS GENERALES',
@@ -281,12 +355,12 @@ const KIND_LABELS = {
 }
 
 /** Un número exportado, o `null` si la exportación no lo trae (versión antigua). */
-function num(value) {
+function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 /** El tipo de cable y su tensión nominal, que el motor exporta en un solo texto. */
-function splitCable(cableType) {
+function splitCable(cableType: unknown): { conductor: string | null; tensio: string | null } {
   if (typeof cableType !== 'string' || cableType.trim() === '') return { conductor: null, tensio: null }
   const [conductor, ...rest] = cableType.trim().split(' ')
   return { conductor, tensio: rest.length > 0 ? rest.join(' ') : null }
@@ -295,13 +369,25 @@ function splitCable(cableType) {
 /**
  * Cuatro columnas del impreso, una sola opción elegida por vivienda. El tubo
  * toma el diámetro ya resuelto de la línea; la profundidad la declara el usuario.
- *
- * @typedef {'sinTubo' | 'tuboEncastrado' | 'tuboSinEncastrar' | 'enterrado'} InstallationType
- *
- * @param {{ installationType?: InstallationType, tubeDiameter?: number, buriedDepthM?: number, senseTubSystem?: string } | undefined} inputs
  */
-function canalizacion(inputs) {
-  const empty = { senseTub: null, tubEncastrat: null, tubSenseEncastrar: null, enterratProfunditat: null }
+export type InstallationType = 'sinTubo' | 'tuboEncastrado' | 'tuboSinEncastrar' | 'enterrado'
+
+type Canalizacion = {
+  senseTub: string | null
+  tubEncastrat: number | null
+  tubSenseEncastrar: number | null
+  enterratProfunditat: number | null
+}
+
+type CanalizacionInput = {
+  installationType?: InstallationType
+  tubeDiameter?: number | null
+  buriedDepthM?: number | null
+  senseTubSystem?: string
+}
+
+function canalizacion(inputs?: CanalizacionInput): Canalizacion {
+  const empty: Canalizacion = { senseTub: null, tubEncastrat: null, tubSenseEncastrar: null, enterratProfunditat: null }
   if (inputs == null) return empty
 
   switch (inputs.installationType) {
@@ -320,7 +406,9 @@ function canalizacion(inputs) {
   }
 }
 
-function buildRow(inputs, result, nom, tipus, id) {
+type BuiltRow = Elec3Row & { powerTerms: PowerTerms | null }
+
+function buildRow(inputs: ExportedLine | undefined, result: ExportedLineResult | undefined, nom: string, tipus: string, id: string): BuiltRow {
   // Los resultados guardados antes de `documentable` no lo traen: en ese caso
   // se usan sus campos directos, como siempre.
   const doc = result?.documentable ?? result
@@ -355,13 +443,12 @@ function buildRow(inputs, result, nom, tipus, id) {
  * @param {CalculatorExport} data
  * @returns {Elec3Document}
  */
-export function buildDocument(data) {
+export function buildDocument(data: CalculatorExport): Elec3Document {
   const derivations = data.project?.derivations ?? []
-  /** @type {Elec3Row[]} */
-  const files = []
+  const files: Elec3Row[] = []
   // La exportación general no tiene el selector por vivienda: conserva lo que
   // ya sabía de cada línea (enterrado o tubo empotrado).
-  const canalizacionOf = inputs => inputs?.installation === 'buried'
+  const canalizacionOf = (inputs?: ExportedLine): InstallationType => inputs?.installation === 'buried'
     ? 'enterrado'
     : num(inputs?.tubeDiameter) != null ? 'tuboEncastrado' : 'sinTubo'
 
@@ -397,11 +484,12 @@ export function buildDocument(data) {
     : null
 
   const totalW = data.calculations?.total ?? data.project?.summary?.loadTotal
+  const total = num(totalW)
 
   return {
     obra: data.projectInfo?.workAddress?.trim() || data.projectInfo?.companyName?.trim() || '',
     data: data.exportedAt ? new Date(data.exportedAt).toLocaleDateString('es-ES') : '',
-    totalKw: num(totalW) == null ? null : num(totalW) / 1000,
+    totalKw: total == null ? null : total / 1000,
     lga: context,
     num: null,
     ip: null,
@@ -417,50 +505,49 @@ const MODEL_CIRCUIT_ROWS = 12
 const MODEL_DIFFERENTIAL_ROWS = 3
 
 /** Etiquetas del impreso para el tipo de instalación; cualquier otro token queda pendiente. */
-const INSTALLATION_TYPE_LABELS = new Map([
+const INSTALLATION_TYPE_LABELS = new Map<unknown, string>([
   ['nueva', 'Nueva'],
   ['ampliacion', 'Ampliación'],
   ['reforma', 'Reforma'],
 ])
 
 /** El protector contra sobretensiones se imprime con el tipo de la ITC-BT-23, no con su código. */
-const SURGE_TYPE_LABELS = new Map([
+const SURGE_TYPE_LABELS = new Map<unknown, string>([
   ['tipo1', 'Tipo 1'],
   ['tipo2', 'Tipo 2'],
   ['tipo3', 'Tipo 3'],
 ])
 
 /** Campos del emplazamiento, en el orden del impreso. */
-const EMPLAZAMIENTO_FIELDS = ['calle', 'numero', 'piso', 'puerta', 'localidad', 'codigoPostal']
+const EMPLAZAMIENTO_FIELDS: Array<keyof AdministrativeEmplazamiento> = ['calle', 'numero', 'piso', 'puerta', 'localidad', 'codigoPostal']
 
 /** Un texto declarado por el usuario, recortado; vacío o ausente queda pendiente. */
-function text(value) {
+function text(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
   return trimmed === '' ? null : trimmed
 }
 
 /** La entrada declarada, o un objeto vacío cuando falta o no es un objeto. */
-function record(value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : {}
+function record(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {}
 }
 
 /**
  * La hoja 2 del documento a partir de los datos declarados. No calcula: los números
  * llegan ya resueltos y lo que falta se queda pendiente.
- *
- * @param {unknown} value
- * @returns {AdministrativeBlock}
  */
-function readAdministrative(value) {
+function readAdministrative(value: unknown): AdministrativeBlock {
   const source = record(value)
   const emplazamiento = record(source.emplazamiento)
-  const diferenciales = Array.isArray(source.diferenciales) ? source.diferenciales : []
+  const diferenciales: unknown[] = Array.isArray(source.diferenciales) ? source.diferenciales as unknown[] : []
 
   return {
     titular: text(source.titular),
     uso: text(source.uso),
-    emplazamiento: Object.fromEntries(EMPLAZAMIENTO_FIELDS.map(field => [field, text(emplazamiento[field])])),
+    emplazamiento: Object.fromEntries(EMPLAZAMIENTO_FIELDS.map(field => [field, text(emplazamiento[field])])) as unknown as AdministrativeEmplazamiento,
     instalacion: INSTALLATION_TYPE_LABELS.get(source.instalacion) ?? null,
     distribuidora: text(source.distribuidora),
     resistenciaTierraOhm: num(source.resistenciaTierraOhm),
@@ -490,14 +577,12 @@ function readAdministrative(value) {
  * con su sección, su caída y su momento ya resueltos. La caída total es solo la
  * suma de la parcial con la de la línea de aguas arriba (LGA → DI → circuito),
  * y cos φ se imprime 1 en todas las filas. Lo que el proyecto no puede rellenar
+ * que el proyecto no puede rellenar
  * (`PENDING_CELLS`) se queda a `null`.
- *
- * @param {DwellingDocumentInput} input
- * @returns {Elec3Document}
  */
-export function buildDwellingDocument(input) {
-  const derivation = input?.derivation ?? {}
-  const circuits = input?.circuits ?? []
+export function buildDwellingDocument(input?: Partial<DwellingDocumentInput>): Elec3Document {
+  const derivation: DwellingDerivationInput = input?.derivation ?? {}
+  const circuits: DwellingCircuitInput[] = input?.circuits ?? []
   const diDoc = derivation.result?.documentable ?? derivation.result
   const diDrop = num(diDoc?.dropPercent)
   // Sin línea general no hay tramo aguas arriba que sumar: el total de la
@@ -505,8 +590,7 @@ export function buildDwellingDocument(input) {
   const lgaDrop = num(input?.lga?.caiguda) ?? 0
   const aillament = num(input?.aillament)
 
-  /** @type {Elec3Row[]} */
-  const files = [
+  const files: Elec3Row[] = [
     buildRow(
       {
         powerW: derivation.powerW,
@@ -589,14 +673,10 @@ export function buildDwellingDocument(input) {
   }
 }
 
-/**
- * @param {string} text
- * @returns {ParseResult}
- */
-export function readCalculatorExport(text) {
+export function readCalculatorExport(text: string): ParseResult {
   if (typeof text !== 'string' || text.trim() === '') return { ok: false, error: 'El archivo está vacío.' }
 
-  let parsed
+  let parsed: unknown
   try {
     parsed = JSON.parse(text)
   } catch {
@@ -607,7 +687,7 @@ export function readCalculatorExport(text) {
     return { ok: false, error: 'Este archivo no es una exportación de la calculadora.' }
   }
 
-  const data = /** @type {CalculatorExport} */ (parsed)
+  const data = parsed as CalculatorExport
   if (typeof data.lines !== 'object' || data.lines === null || typeof data.lines.di !== 'object' || data.lines.di === null) {
     return { ok: false, error: 'Este archivo no es una exportación de la calculadora: falta el bloque de líneas.' }
   }
@@ -622,9 +702,8 @@ export function readCalculatorExport(text) {
 
 /**
  * Columnas de la memoria, en el orden del modelo legal.
- * @type {Array<{ key: keyof Elec3Row, header: string, width: number, numeric: boolean }>}
  */
-export const ELEC3_COLUMNS = [
+export const ELEC3_COLUMNS: Array<{ key: keyof Elec3Row; width: number; numeric: boolean }> = [
   { key: 'nom', width: 200, numeric: false },
   { key: 'simultaneitat', width: 130, numeric: true },
   { key: 'potencia', width: 110, numeric: true },
@@ -651,7 +730,7 @@ export const ELEC3_COLUMNS = [
  * las columnas sueltas con `rowSpan` en la segunda fila. La clave del grupo
  * reside en el diccionario de idiomas (`lib/elec3-i18n.ts`).
  */
-export const ELEC3_HEADER_GROUPS = [
+export const ELEC3_HEADER_GROUPS: Array<{ key: string; keys: Array<keyof Elec3Row> }> = [
   { key: 'nom', keys: ['nom'] },
   { key: 'simultaneitat', keys: ['simultaneitat'] },
   { key: 'potencia', keys: ['potencia'] },
@@ -670,9 +749,8 @@ export const ELEC3_HEADER_GROUPS = [
 
 /**
  * Celdas que la exportación puede dejar vacías, con el motivo, para el pie.
- * @type {Array<{ key: keyof Elec3Row, label: string }>}
  */
-export const PENDING_CELLS = [
+export const PENDING_CELLS: Array<{ key: keyof Elec3Row; label: string }> = [
   { key: 'simultaneitat', label: 'carga simultánea' },
   { key: 'caigudaTotal', label: 'caída total' },
   { key: 'aillament', label: 'aislamiento de la instalación' },

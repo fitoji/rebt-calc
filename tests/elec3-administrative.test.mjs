@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { buildDwellingDocument } from '../lib/elec3.mjs'
+import { buildDwellingDocument } from '../lib/elec3.ts'
 
 /** Hoja 2 of the model `G146NSIN-157-00`: the administrative data the caller already owns. */
 const administrativeInput = {

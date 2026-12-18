@@ -26,7 +26,7 @@ import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential
 import { C4_PAIRS, C12_BASE_IDS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.ts'
 import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, pointLimitWarnings, roomLabels, suggestedLengthFor, totalPoints } from '../lib/housing-points.ts'
 import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.ts'
-import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
+import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.ts'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { INTERIOR_CONDUCTORS, type InteriorConductor } from '../lib/interior-conductors.ts'
 import { igaForDerivation } from '../lib/housing-supply.ts'

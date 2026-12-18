@@ -9,7 +9,7 @@ import {
   ELECTRIFICATION_TRIGGERS,
   electrificationGradeWarning,
   requiredGradeFor,
-} from '../lib/electrification-grade.mjs'
+} from '../lib/electrification-grade.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -202,18 +202,18 @@ test('S7: the warning reports the point overflow and still quotes the article', 
 
 // Del §3, tabla 1: los máximos no viven en este módulo, salen de MAX_POINTS.
 test('S7: the maximums come from the table-1 source, never from this module', () => {
-  const source = read('lib/electrification-grade.mjs')
+  const source = read('lib/electrification-grade.ts')
   assert.match(source, /MAX_POINTS/)
   assert.match(source, /from '\.\/housing-points\.ts'/)
 })
 
 test('both consumers read the rule from this module instead of reimplementing it', () => {
   const calculator = read('components/load-calculator.tsx')
-  assert.match(calculator, /from '\.\.\/lib\/electrification-grade\.mjs'/)
+  assert.match(calculator, /from '\.\.\/lib\/electrification-grade\.ts'/)
   assert.match(calculator, /electrificationGradeWarning\(/)
   assert.match(calculator, /BASIC_MAX_SURFACE_M2/)
 
   const panel = read('components/interior-panel.tsx')
-  assert.match(panel, /from '\.\.\/lib\/electrification-grade\.mjs'/)
+  assert.match(panel, /from '\.\.\/lib\/electrification-grade\.ts'/)
   assert.match(panel, /electrificationGradeWarning\(/)
 })

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { sizeLine } from '../lib/line-sizing.mjs'
-import { buildDocument, buildDwellingDocument } from '../lib/elec3.mjs'
+import { sizeLine } from '../lib/line-sizing.ts'
+import { buildDocument, buildDwellingDocument } from '../lib/elec3.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { housingCircuitSizing, housingCircuitsFor } from '../lib/housing-circuits.ts'
 

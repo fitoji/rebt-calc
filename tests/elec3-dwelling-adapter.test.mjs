@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
-import { buildDwellingDocument, PENDING_CELLS } from '../lib/elec3.mjs'
+import { buildDwellingDocument, PENDING_CELLS } from '../lib/elec3.ts'
 import { housingCircuitsFor } from '../lib/housing-circuits.ts'
 
 /**

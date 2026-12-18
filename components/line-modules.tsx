@@ -23,7 +23,7 @@ import {
   TUBES_CONTACT_AIR,
   TUBES_CONTACT_BURIED,
 } from '@/lib/cable-tables.ts'
-import { PROTECTION_SERIES, lineSectionWarning, sizeLine } from '@/lib/line-sizing.mjs'
+import { PROTECTION_SERIES, lineSectionWarning, sizeLine } from '@/lib/line-sizing.ts'
 import { lineInputFromState, gammaFor, recommendedGammaFor, CONDUCTIVITY_CHOICES, insulationFor, nominalVoltageFor } from '@/lib/line-state.ts'
 import { formatPower, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { lgaNeutralSection, protectiveSection } from '@/lib/conductor-sections.ts'

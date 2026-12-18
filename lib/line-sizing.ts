@@ -6,9 +6,11 @@
  * cables polares, neutro y protección". Neither depends on the system, so the
  * floor follows the line role and the conductor material.
  */
+import type { LineRole, LineSystem } from './line-state.ts'
 import { issue } from './project-warnings.ts'
+import type { ProjectIssue } from './project-warnings.ts'
 
-const MINIMUM_SECTION = {
+const MINIMUM_SECTION: Record<LineInput['role'], { copper: number; aluminium: number }> = {
   lga: { copper: 10, aluminium: 16 },
   di: { copper: 6, aluminium: 6 },
   // Interior circuits have no instruction-wide minimum; 1,5 mm² is the smallest
@@ -16,7 +18,7 @@ const MINIMUM_SECTION = {
   interior: { copper: 1.5, aluminium: 1.5 },
 }
 
-function minimumSectionFor(input) {
+function minimumSectionFor(input: LineInput): number {
   const byMaterial = MINIMUM_SECTION[input.role]
   if (!byMaterial) throw new RangeError(`Unknown line role: ${input.role}`)
   return byMaterial[input.material === 'aluminium' ? 'aluminium' : 'copper']
@@ -68,9 +70,9 @@ export const PROTECTION_SERIES = [
  * section outside the published range) the ITC-BT-19 tables apply: buried
  * lines from table D, everything else from table A.
  */
-function baseCurrent(section, input) {
+function baseCurrent(section: number, input: LineInput): number | null {
   const fromGuide = guideAdmissibleCurrent({
-    role: input.role,
+    role: input.role as 'lga' | 'di',
     system: input.system,
     insulation: input.variant.insulation,
     installation: input.installation,
@@ -98,19 +100,26 @@ function baseCurrent(section, input) {
  * installation: circuits in air use Table E (times Table F for several layers),
  * tubes in contact use Table G or I, and buried cables use Table H.
  */
-export function reductionFor(input) {
-  const grouping = input.grouping ?? {}
+export function reductionFor(input: LineReductionInput): number {
+  const grouping: LineGroupingSelection = input.grouping ?? {}
   if (grouping.kind === 'tubes-air') return tubesContactAirFactor(grouping.tubes ?? 1, grouping.layers ?? 1)
   if (grouping.kind === 'tubes-buried') return tubesContactBuriedFactor(grouping.tubes ?? 2, grouping.layers ?? 1)
   if (grouping.kind === 'buried-cables') return buriedSpacingFactor(grouping.cables ?? 1, grouping.spacing ?? 0)
   return groupingReduction({
-    layout: grouping.layout ?? input.layout ?? 'embedded',
+    layout: (grouping.layout ?? input.layout ?? 'embedded') as LineGroupingLayout,
     circuits: grouping.circuits ?? input.circuits ?? 1,
     layers: grouping.layers ?? input.layers ?? 1,
   })
 }
 
-const SYSTEMS = {
+type SystemFactors = {
+  voltageFactor: number
+  currentFactor: number
+  dropFactor: number
+  currentDropFactor: number
+}
+
+const SYSTEMS: Record<string, SystemFactors | undefined> = {
   'three-phase': { voltageFactor: 1, currentFactor: Math.sqrt(3), dropFactor: 1, currentDropFactor: Math.sqrt(3) },
   'single-phase': { voltageFactor: 2, currentFactor: 1, dropFactor: 2, currentDropFactor: 2 },
 }
@@ -120,7 +129,7 @@ const SYSTEMS = {
  * publishes one in the guides transcribed here, so the DI returns null instead
  * of guessing a value.
  */
-function minimumTubeFor(role, section) {
+function minimumTubeFor(role: LineInput['role'], section: number | null): number | null {
   if (role !== 'lga' || section == null) return null
   return LGA_TUBE_DIAMETER.get(section) ?? null
 }
@@ -132,41 +141,137 @@ function minimumTubeFor(role, section) {
  * the 450/750 V ES07Z1-K of Guía-BT-15 tabla C; underground it is the
  * multiconductor RZ1-K of tabla E, which is the one the instruction asks for.
  */
-function cableTypeFor(role, installation) {
+function cableTypeFor(role: LineInput['role'], installation: 'air' | 'buried'): string {
   if (role === 'lga') return 'RZ1-K 0,6/1 kV'
   return installation === 'buried' ? 'RZ1-K 0,6/1 kV' : 'ES07Z1-K 450/750 V'
 }
 
-/**
- * @typedef {object} LineInput
- * @property {'lga' | 'di' | 'interior'} role which instruction governs the minimum section
- * @property {'three-phase' | 'single-phase'} system
- * @property {number} powerW active power at the origin of the line
- * @property {number} voltageV line-to-line voltage (three-phase) or line-to-neutral (single-phase)
- * @property {number} cosPhi
- * @property {number} lengthM
- * @property {number} maxDropPercent
- * @property {number} gamma conductivity, m/(ohm*mm2)
- * @property {{ method: string, loadedConductors: 2 | 3, insulation: 'PVC' | 'XLPE' }} variant
- * @property {'air' | 'buried'} [installation] defaults to air
- * @property {'copper' | 'aluminium'} [material] only used for buried installations
- * @property {number} [circuits] circuits sharing the same conduit, default 1
- * @property {number} [layers] vertical layers, default 1
- * @property {string} [layout] Table E disposition, default embedded
- * @property {object} [grouping] explicit grouping selection (tubes or buried spacing)
- * @property {number | null} [protectionA] rated current of the chosen breaker, when already known
- * @property {number | null} [tubeDiameter] outer tube diameter the user adopted, when known
- * @property {number | null} [housingIgaA] IGA of the housing power step, for a dwelling derivation
- * @property {number | null} [sectionOverride] phase section fixed by the user. When it
- *   is present the engine keeps every criterion visible over that section instead of
- *   replacing it with the smallest compliant one, so a larger cable can be adopted and
- *   a smaller one is reported as non-compliant rather than silently ignored.
- */
+export type LineGroupingLayout = NonNullable<NonNullable<Parameters<typeof groupingReduction>[0]>['layout']>
 
-/**
- * @param {LineInput} input
- */
-export function sizeLine(input) {
+export type LineGroupingSelection =
+  | { kind: 'tubes-air'; tubes?: number; layers?: number }
+  | { kind: 'tubes-buried'; tubes?: number; layers?: number }
+  | { kind: 'buried-cables'; cables?: number; spacing?: number }
+  | { kind?: undefined; layout?: LineGroupingLayout | 'tubes-air'; circuits?: number; layers?: number }
+
+export type LineInput = {
+  /** which instruction governs the minimum section */
+  role: LineRole | 'interior'
+  system: LineSystem
+  /** active power at the origin of the line */
+  powerW: number
+  /** line-to-line voltage (three-phase) or line-to-neutral (single-phase) */
+  voltageV: number
+  cosPhi: number
+  lengthM: number
+  maxDropPercent: number
+  /** conductivity, m/(ohm*mm2) */
+  gamma: number
+  variant: { method: string; loadedConductors: 2 | 3; insulation: 'PVC' | 'XLPE' }
+  /** defaults to air */
+  installation?: 'air' | 'buried'
+  /** only used for buried installations */
+  material?: 'copper' | 'aluminium'
+  /** circuits sharing the same conduit, default 1 */
+  circuits?: number
+  /** vertical layers, default 1 */
+  layers?: number
+  /** Table E disposition, default embedded */
+  layout?: LineGroupingLayout | 'tubes-air'
+  /** explicit grouping selection (tubes or buried spacing) */
+  grouping?: LineGroupingSelection
+  /** rated current of the chosen breaker, when already known */
+  protectionA?: number | null
+  /** outer tube diameter the user adopted, when known */
+  tubeDiameter?: number | null
+  /** IGA of the housing power step, for a dwelling derivation */
+  housingIgaA?: number | null
+  /**
+   * phase section fixed by the user. When it is present the engine keeps every
+   * criterion visible over that section instead of replacing it with the
+   * smallest compliant one, so a larger cable can be adopted and a smaller one
+   * is reported as non-compliant rather than silently ignored.
+   */
+  sectionOverride?: number | null
+  elementId?: string
+}
+
+export type LineReductionInput = Pick<LineInput, 'grouping' | 'layout' | 'circuits' | 'layers'>
+
+export interface LineSizingCandidate {
+  section: number
+  tableCurrent: number
+  correctedCurrent: number
+  dropPercent: number
+  dropPercentIn: number | null
+  meetsMinimum: boolean
+  meetsDrop: boolean
+  meetsDropIn: boolean
+  meetsCurrent: boolean
+}
+
+export interface LineSizingCompliance {
+  minimum: boolean
+  current: boolean
+  drop: boolean
+}
+
+export type OverrideInvalidReason = 'minimum' | 'current' | 'drop' | 'protection' | null
+
+export interface LineSizingDocumentable {
+  effectiveSection: number | null
+  finalSection: number | null
+  protection: number | null
+  ratedCurrent: number
+  cableType: string
+  momentKwM: number
+  minimumTube: number | null
+  neutralSection: number | null
+  protectiveSection: number | null
+  tableCurrent: number | null
+  correctedCurrent: number | null
+  dropPercent: number | null
+  dropPercentIn: number | null
+}
+
+export interface LineSizingResult {
+  sectionByDrop: number
+  /** Tensión con la que se dimensionó: la del sistema, nunca una inventada. */
+  voltageV: number
+  ratedCurrent: number
+  groupingFactor: number
+  circuits: number
+  minimumSection: number
+  minimumTube: number | null
+  cableType: string
+  neutralSection: number | null
+  protectiveSection: number | null
+  momentKwM: number
+  gamma: number
+  housingIga: number | null
+  maxAdmissiblePowerW: number | null
+  candidates: LineSizingCandidate[]
+  protection: number | null
+  suggestedProtection: { rating: number; admissible: number } | null
+  autoSection: number | null
+  sectionOverride: number | null
+  overrideCompliance: LineSizingCompliance | null
+  overrideInvalidReason: OverrideInvalidReason
+  effectiveSection: number | null
+  finalSection: number | null
+  documentable: LineSizingDocumentable
+  maxDropPercent: number
+  tableCurrent: number | null
+  correctedCurrent: number | null
+  dropPercent: number | null
+  dropPercentIn: number | null
+  dropVoltLimit: number
+  ok: boolean
+  problems: string[]
+  issues: ProjectIssue[]
+}
+
+export function sizeLine(input: LineInput): LineSizingResult {
   const system = SYSTEMS[input.system]
   if (!system) throw new RangeError(`Unknown system: ${input.system}`)
 
@@ -193,25 +298,27 @@ export function sizeLine(input) {
    */
   const fixedProtection = input.protectionA != null && input.protectionA > 0 ? input.protectionA : null
 
-  const candidates = []
+  const candidates: LineSizingCandidate[] = []
   const minimumSection = minimumSectionFor(input)
   // Una entrada imposible no produce candidatos: sin sección no hay número
   // plausible que el técnico pueda copiar.
   for (const section of validation.blocks ? [] : SECTIONS) {
     const tableCurrent = baseCurrent(section, input)
     if (tableCurrent == null) continue
-    const candidate = {
+    const correctedCurrent = tableCurrent * reduction
+    const dropPercent = dropPercentAt(section, input, system)
+    const candidateDropPercentIn = fixedProtection == null ? null : dropPercentForCurrent(section, fixedProtection, input, system)
+    candidates.push({
       section,
       tableCurrent,
-      correctedCurrent: tableCurrent * reduction,
-      dropPercent: dropPercentAt(section, input, system),
-      dropPercentIn: fixedProtection == null ? null : dropPercentForCurrent(section, fixedProtection, input, system),
-    }
-    candidate.meetsMinimum = candidate.section >= minimumSection
-    candidate.meetsDrop = candidate.section >= sectionByDrop
-    candidate.meetsDropIn = fixedProtection == null || (candidate.dropPercentIn != null && candidate.dropPercentIn <= maxDrop)
-    candidate.meetsCurrent = candidate.correctedCurrent >= ratedCurrent
-    candidates.push(candidate)
+      correctedCurrent,
+      dropPercent,
+      dropPercentIn: candidateDropPercentIn,
+      meetsMinimum: section >= minimumSection,
+      meetsDrop: section >= sectionByDrop,
+      meetsDropIn: fixedProtection == null || (candidateDropPercentIn != null && candidateDropPercentIn <= maxDrop),
+      meetsCurrent: correctedCurrent >= ratedCurrent,
+    })
   }
 
   const feasible = candidates.filter(candidate =>
@@ -224,15 +331,15 @@ export function sizeLine(input) {
    * contiene, esa sección no puede certificarse. Si ninguna lo logra, se
    * conserva la primera factible para no perder el cálculo ni su aviso.
    */
-  const protectionRatingFor = candidate => fixedProtection != null
+  const protectionRatingFor = (candidate: LineSizingCandidate): number | null => fixedProtection != null
     ? (fixedProtection <= candidate.correctedCurrent ? fixedProtection : null)
     : chooseProtection(ratedCurrent, candidate.correctedCurrent)?.rating ?? null
 
-  const automatic = feasible.find(candidate => protectionRatingFor(candidate) != null) ?? feasible[0] ?? null
+  const automatic: LineSizingCandidate | null = feasible.find(candidate => protectionRatingFor(candidate) != null) ?? feasible[0] ?? null
   const overrideSection = input.sectionOverride != null && input.sectionOverride > 0
     ? input.sectionOverride
     : null
-  const overrideCandidate = overrideSection == null
+  const overrideCandidate: LineSizingCandidate | null = overrideSection == null
     ? null
     : candidates.find(candidate => candidate.section === overrideSection) ?? null
   /**
@@ -241,7 +348,7 @@ export function sizeLine(input) {
    * de solo pintar la fila en rojo. Un override que cumple los tres se propaga;
    * uno que falla se queda en pantalla pero no se imprime.
    */
-  const overrideCompliance = overrideCandidate == null ? null : {
+  const overrideCompliance: LineSizingCompliance | null = overrideCandidate == null ? null : {
     minimum: overrideCandidate.meetsMinimum,
     current: overrideCandidate.meetsCurrent,
     drop: overrideCandidate.meetsDrop && overrideCandidate.meetsDropIn,
@@ -249,7 +356,7 @@ export function sizeLine(input) {
   const overrideMeetsProtection = overrideCandidate == null
     || fixedProtection == null
     || overrideCandidate.correctedCurrent >= fixedProtection
-  const overrideInvalidReason = overrideCompliance == null
+  const overrideInvalidReason: OverrideInvalidReason = overrideCompliance == null
     ? null
     : !overrideCompliance.minimum ? 'minimum'
       : !overrideCompliance.current ? 'current'
@@ -262,14 +369,14 @@ export function sizeLine(input) {
    * solo si cumple; si no, la automática. Nunca certifica un cable por debajo
    * de la recomendación.
    */
-  const effectiveSection = chosen == null
+  const effectiveSection: number | null = chosen == null
     ? null
     : overrideInvalidReason == null
       ? chosen.section
       : (automatic?.section ?? null)
   const suggestedProtection = chooseProtection(ratedCurrent, chosen?.correctedCurrent ?? null)
   const protection = input.protectionA ?? suggestedProtection?.rating ?? null
-  const dropPercentIn = chosen == null || protection == null
+  const dropPercentIn: number | null = chosen == null || protection == null
     ? null
     : dropPercentForCurrent(chosen.section, protection, input, system)
   const momentKwM = (Math.max(input.powerW, 0) / 1000) * length
@@ -295,7 +402,7 @@ export function sizeLine(input) {
   const documentProtection = fixedProtection != null
     ? fixedProtection
     : documentCandidate == null ? null : chooseProtection(ratedCurrent, documentCandidate.correctedCurrent)?.rating ?? null
-  const documentable = {
+  const documentable: LineSizingDocumentable = {
     effectiveSection,
     finalSection: effectiveSection,
     protection: documentProtection,
@@ -315,9 +422,9 @@ export function sizeLine(input) {
   const housingIga = input.housingIgaA ?? null
   const maxAdmissiblePower = maxAdmissiblePowerW(housingIga)
 
-  const problems = []
-  const issues = []
-  const warn = (code, message) => {
+  const problems: string[] = []
+  const issues: ProjectIssue[] = []
+  const warn = (code: string, message: string): void => {
     problems.push(message)
     issues.push(issue({
       code,
@@ -383,7 +490,7 @@ export function sizeLine(input) {
     warn('TUBE-BELOW-MINIMUM', `El tubo de ${format(tubeDiameter)} mm es menor que los ${format(minimumTube)} mm que la tabla 1 de la ITC-BT-14 pide para ${format(chosen.section)} mm².`)
   }
   if (maxAdmissiblePower != null && input.powerW > maxAdmissiblePower) {
-    warn('POWER-ABOVE-IGA', `La potencia prevista (${format(input.powerW)} W) supera la potencia máxima admisible del IGA de ${format(housingIga)} A (${format(maxAdmissiblePower)} W).`)
+    warn('POWER-ABOVE-IGA', `La potencia prevista (${format(input.powerW)} W) supera la potencia máxima admisible del IGA de ${format(housingIga!)} A (${format(maxAdmissiblePower)} W).`)
   }
 
   return {
@@ -428,18 +535,15 @@ export function sizeLine(input) {
  * Motivo por el que una sección fijada a mano no cumple, con las cifras que
  * explican el fallo. Devuelve `null` cuando la sección fijada cumple o no hay
  * sección fijada.
- *
- * @param {ReturnType<typeof sizeLine>} result
- * @returns {string | null}
  */
-export function lineSectionWarning(result) {
+export function lineSectionWarning(result: LineSizingResult): string | null {
   const reason = result?.overrideInvalidReason
   if (reason == null) return null
   if (reason === 'minimum') {
     return `No cumple la sección mínima de ${format(result.minimumSection)} mm² de la instrucción.`
   }
   if (reason === 'current') {
-    return `No cumple la corriente admisible: Iz ${format(result.correctedCurrent)} A es inferior a Ib ${format(result.ratedCurrent)} A.`
+    return `No cumple la corriente admisible: Iz ${format(result.correctedCurrent!)} A es inferior a Ib ${format(result.ratedCurrent)} A.`
   }
   if (reason === 'drop') {
     return result.autoSection == null
@@ -447,12 +551,12 @@ export function lineSectionWarning(result) {
       : `No cumple la caída máxima del ${format(result.maxDropPercent)} %: la recomendada es ${format(result.autoSection)} mm².`
   }
   if (reason === 'protection') {
-    return `La sección fijada no admite la protección de ${format(result.protection)} A: Iz ${format(result.correctedCurrent)} A queda por debajo de In.`
+    return `La sección fijada no admite la protección de ${format(result.protection!)} A: Iz ${format(result.correctedCurrent!)} A queda por debajo de In.`
   }
   return 'La sección fijada no tiene intensidad admisible publicada para esta instalación.'
 }
 
-function dropPercentAt(section, input, system) {
+function dropPercentAt(section: number, input: LineInput, system: SystemFactors): number {
   if (section <= 0) return 0
   const dropVolts = (system.dropFactor * Math.max(input.powerW, 0) * Math.max(input.lengthM, 0))
     / (Math.max(input.gamma, 0.01) * section * Math.max(input.voltageV, 1))
@@ -464,22 +568,22 @@ function dropPercentAt(section, input, system) {
  * system factor into U; with a current the factor is √3 or 2 and multiplies the
  * current, which is what the training material writes as `M = 230 · In · L`.
  *
- * @returns {number | null} null when there is no current to apply
+ * Returns `null` when there is no current to apply.
  */
-function dropPercentForCurrent(section, current, input, system) {
+function dropPercentForCurrent(section: number, current: number | null, input: LineInput, system: SystemFactors): number | null {
   if (section <= 0 || current == null || !Number.isFinite(current)) return null
   const dropVolts = (system.currentDropFactor * current * Math.max(input.cosPhi, 0.01) * Math.max(input.lengthM, 0))
     / (Math.max(input.gamma, 0.01) * section)
   return (dropVolts / Math.max(input.voltageV, 1)) * 100
 }
 
-function chooseProtection(ratedCurrent, admissible) {
+function chooseProtection(ratedCurrent: number, admissible: number | null): { rating: number; admissible: number } | null {
   if (admissible == null) return null
   const rating = PROTECTION_SERIES.find(value => value >= ratedCurrent && value <= admissible)
   if (rating == null) return null
   return { rating, admissible }
 }
 
-function format(value) {
+function format(value: number): string {
   return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(value)
 }

@@ -7,7 +7,7 @@ import { buildUnifilarScene, unifilarIssueCounts } from '../lib/unifilar.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const diagram = readFileSync(path.join(root, 'components/unifilar-diagram.tsx'), 'utf8')
-const sizing = readFileSync(path.join(root, 'lib/line-sizing.mjs'), 'utf8')
+const sizing = readFileSync(path.join(root, 'lib/line-sizing.ts'), 'utf8')
 
 const lga = {
   powerW: 70_000,

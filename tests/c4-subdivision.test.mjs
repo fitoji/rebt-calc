@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { c4BranchPoints, c4Branches, housingCircuitLength, housingCircuitsFor } from '../lib/housing-circuits.ts'
 import { circuitsForDifferentials, evaluateInterior } from '../lib/interior-installation.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
-import { buildDwellingDocument } from '../lib/elec3.mjs'
+import { buildDwellingDocument } from '../lib/elec3.ts'
 import { differentialsFor as unifilarDifferentials } from '../lib/unifilar.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

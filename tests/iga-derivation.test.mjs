@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { igaForDerivation } from '../lib/housing-supply.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { differentialDevicesFor, differentialsFor } from '../lib/unifilar.mjs'
-import { sizeLine } from '../lib/line-sizing.mjs'
+import { sizeLine } from '../lib/line-sizing.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

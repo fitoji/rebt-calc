@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { lineInputFromState, nominalVoltageFor } from '../lib/line-state.ts'
-import { sizeLine } from '../lib/line-sizing.mjs'
+import { sizeLine } from '../lib/line-sizing.ts'
 import { INSTALLATION_SCENARIOS } from '../lib/installation-config.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

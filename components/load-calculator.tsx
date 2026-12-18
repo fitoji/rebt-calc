@@ -28,7 +28,7 @@ import { defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/in
 import { CIRCUIT_USE_LABELS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
 import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split } from '../lib/housing-circuits.ts'
 import { igaForDerivation } from '../lib/housing-supply.ts'
-import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
+import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.ts'
 import { POINT_CIRCUITS, ROOM_NAME_MAX_LENGTH, applyPointOverrides, roomLabels, totalPoints } from '../lib/housing-points.ts'
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.ts'
 import { explainDwelling } from '../lib/dwelling-explanation.mjs'
@@ -58,7 +58,7 @@ import { LGA_INSULATION, defaultLineState } from '../lib/line-state.ts'
 import { BoeLink, BOE_ITC_BT_52, BOE_REBT, GUIA_BT_52, SourceNote } from '@/components/source-note'
 import { Elec3PreviewDialog } from '@/components/elec3-preview'
 import { Elec2PreviewDialog } from '@/components/elec2-preview'
-import { buildDwellingDocument } from '../lib/elec3.mjs'
+import { buildDwellingDocument } from '../lib/elec3.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { DEFAULT_INTERIOR_CONDUCTOR, type InteriorConductor } from '../lib/interior-conductors.ts'
 import { UnifilarPanel } from '@/components/unifilar-panel'
@@ -216,7 +216,7 @@ const exampleGarages = (): GarageRow[] => [
   { id: createRowId(), name: 'Garaje 1', ventilation: 'Forzada', area: 240, plazas: 12 },
   { id: createRowId(), name: 'Garaje 2', ventilation: 'Natural', area: 0, plazas: 0 },
 ]
-const fmt = (value: number, digits = 0) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value)
+const fmt = (value: number | null, digits = 0) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value ?? 0)
 const fmtDec = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(value)
 /**
  * Potencias de vivienda: los escalones fijos de la tabla A de la ITC-BT-25

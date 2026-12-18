@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { explainLineCalculation } from '../lib/calculation-explanations.ts'
-import { sizeLine } from '../lib/line-sizing.mjs'
+import { sizeLine } from '../lib/line-sizing.ts'
 
 const lgaInput = overrides => ({
   role: 'lga',

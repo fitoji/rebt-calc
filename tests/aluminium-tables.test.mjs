@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { sizeLine } from '../lib/line-sizing.mjs'
+import { sizeLine } from '../lib/line-sizing.ts'
 import { admissibleCurrent } from '../lib/cable-tables.ts'
 import { guideAdmissibleCurrent } from '../lib/guide-tables.ts'
 
