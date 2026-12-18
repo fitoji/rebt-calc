@@ -89,7 +89,7 @@ plan por omisión del listado.
 | T1 · Preflight de doble canario: `lib/pdf-theme.mjs` (runner `node --test`) y `lib/app-version.mjs` (loader de `next.config.mjs:3`) a `.ts`; actualizar `components/load-calculator.tsx:41`, `tests/design-tokens.test.mjs:59,62`, `next.config.mjs:3` y `tests/site-footer-version.test.mjs` (importador de `app-version`, faltaba); precondición verificada (TS 7.0.2 acepta `allowImportingTsExtensions`; Node 22.19.0 corre `.ts`); el preflight corre en Node ≥ 22.18 explícito; activar `allowImportingTsExtensions` y `verbatimModuleSyntax`, assertar Node ≥ 22.18 resuelto, y dejar escrito el contrato de sintaxis borrable; gate typecheck + test + build | S4, S7, S1 | inline | ed27808 |
 | T2 · Capa L0 (a): `theme`, `explanation-mode`, `power-units`, `irve-forecast`, `load-previews`, `interior-conductors`, `release-version` | S2, S5, S6, S9 | inline | 480dd34 |
 | T3 · Capa L0 (b): `help-sections`, `help-shots`, `line-input-validation`, `project-warnings`, `administrative`, `tab-visibility`, `elec3-i18n`, `elec3-pdf` (tipos mínimos; el estrechamiento va en T10) | S2, S5, S6, S9 | inline | 1cd5d05 |
-| T4 · Capa L0 (c) · sólo datos: `normative-tables` (`export const`; preserva la aserción «no exported function» de `tests/normative-tables.test.mjs:44-45`) | S2, S5, S9 | inline | — |
+| T4 · Capa L0 (c) · sólo datos: `normative-tables` (`export const`; preserva la aserción «no exported function» de `tests/normative-tables.test.mjs:44-45`) | S2, S5, S9 | inline | 1fe9661 |
 | T5 · Capa L1 (a): `cable-tables`, `calculation-settings`, `conductor-sections`, `documentation-format`, `guide-tables`, `housing-supply`, `line-state`, `meter-center`, `service-loads`, `simultaneity` | S2, S5, S6, S9 | inline | — |
 | T6 · Capa L1 (b): `export-formats`, `housing-circuits`, `housing-points`, `inspection`, `installation-config`, `interior-installation`, `normative-help`, `project-documentation`, `tab-order` | S2, S5, S6, S9 | inline | — |
 | T7 · Capa L2: `calculation-explanations`, `differentials`, `elec2-sheet`, `elec3`, `electrification-grade`, `line-sizing` | S2, S5, S6, S9 | inline | — |
@@ -226,3 +226,7 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   `Elec3Locale` y `Elec3Text` inferidos del diccionario. Gate verde en Node 24.16 y 22.19:
   typecheck, 1161/1161 tests, `next build`. Conteo S9: `lib/` queda en 34 `.mjs` y 18 `.ts`.
   Siguiente: T4 (normative-tables).
+- L14 · T4 ejecutada el 2026-12-18 (`1fe9661`): `normative-tables` a `.ts` sin funciones (la
+  aserción «no exported function» sigue verde). 39 archivos, 53 líneas por lado; importadores en
+  lib (19), components, app, tests y docs actualizados. Gate verde: typecheck, 1161/1161 tests,
+  `next build`. Conteo S9: `lib/` queda en 33 `.mjs` y 19 `.ts`. Siguiente: T5 (L1 a).
