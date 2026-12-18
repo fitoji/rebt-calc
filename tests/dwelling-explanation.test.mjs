@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { explainDwelling, resolveInteriorInputs } from '../lib/dwelling-explanation.mjs'
+import { explainDwelling, resolveInteriorInputs } from '../lib/dwelling-explanation.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')

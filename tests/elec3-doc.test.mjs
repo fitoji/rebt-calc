@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { readDocContent } from 'doc-codec'
 
 import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
-import { buildElec3Doc, elec3DocFileName } from '../lib/elec3-doc.mjs'
+import { buildElec3Doc, elec3DocFileName } from '../lib/elec3-doc.ts'
 
 /** Un documento mínimo: la DI, un circuito y la hoja 2 declarada. */
 function documentFor(overrides = {}) {
@@ -121,7 +121,7 @@ test('el botón «Descargar .doc» vive en el diálogo junto al PDF', () => {
   const preview = readFileSync(new URL('../components/elec3-preview.tsx', import.meta.url), 'utf8')
 
   assert.match(preview, /Descargar \.doc/, 'el botón se rotula en el diálogo')
-  assert.match(preview, /await import\('@\/lib\/elec3-doc\.mjs'\)/, 'el escritor se carga al pulsar')
+  assert.match(preview, /await import\('@\/lib\/elec3-doc\.ts'\)/, 'el escritor se carga al pulsar')
   assert.match(preview, /application\/msword/, 'el Blob declara el tipo de Word')
   assert.match(preview, /link\.download = elec3DocFileName\(label\)/, 'el archivo toma el nombre de la vivienda')
 })

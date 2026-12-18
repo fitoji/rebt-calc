@@ -13,46 +13,83 @@
 
 import { resolveAdministrative } from './administrative.ts'
 import { HOUSING_CIRCUIT_VOLTAGE, c4BranchPoints, circuitPowerW, housingCircuitForecastW, housingCircuitLength, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC4Split, withC12Base } from './housing-circuits.ts'
+import type { HousingCircuit } from './housing-circuits.ts'
 import { interiorConductorCableType } from './interior-conductors.ts'
+import type { InteriorConductor } from './interior-conductors.ts'
 import { protectiveSection } from './conductor-sections.ts'
 import { applyPointOverrides, totalPoints } from './housing-points.ts'
 import { getSimultaneityCoefficient } from './simultaneity.ts'
 import { defaultCircuitsFor, evaluateInterior } from './interior-installation.ts'
+import type { InteriorInputs, InteriorState } from './interior-installation.ts'
 import { differentialLabel, normalizeDifferentials } from './differentials.ts'
 import { igaForDerivation } from './housing-supply.ts'
-
-/**
- * @typedef {import('./elec3.ts').DwellingDocumentInput} DwellingDocumentInput
- * @typedef {import('./elec3.ts').AdministrativeInput} AdministrativeInput
- * @typedef {import('./elec3.ts').LgaContext} LgaContext
- */
+import type { AdministrativeInput, DwellingCircuitInput, DwellingDocumentInput, ExportedLineResult, LgaContext } from './elec3.ts'
 
 /** Tipos de instalación que el impreso reconoce; cualquier otro token queda pendiente. */
 const INSTALLATION_TYPES = new Set(['nueva', 'ampliacion', 'reforma'])
 
 /** Un número ya calculado por la app, o `null` si no lo hay. */
-function num(value) {
+function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 /** Un vatio en kilovatios, como lo imprime la hoja. */
-function kw(watts) {
+function kw(watts: unknown): number | null {
   const value = num(watts)
   return value == null ? null : value / 1000
+}
+
+/** La derivación individual tal como la deja el motor de líneas. */
+interface LiveDerivation {
+  powerW?: number
+  label?: string
+  method?: string
+  cosPhi?: number
+  lengthM?: number
+  installation?: 'air' | 'buried'
+  tubeDiameter?: number
+  result?: ExportedLineResult
+  protectionA?: number | null
+  housingIgaA?: number | null
+}
+
+/** La LGA ya calculada por `calculateProject`. */
+interface LiveLga {
+  powerW?: number
+  tubeDiameter?: number
+  result?: ExportedLineResult
+}
+
+/** El interior declarado por la vivienda, con lo que el motor propaga sin tipar. */
+interface SourceInterior extends Partial<InteriorInputs> {
+  c12Base?: unknown
+  c4Mode?: number
+  c4Pair?: string | null
+  differentials?: unknown
+}
+
+/** Los datos con los que se arma la entrada documental de una vivienda. */
+export interface DwellingDocumentSource {
+  derivation?: LiveDerivation | null
+  interior?: SourceInterior | null
+  circuits?: HousingCircuit[]
+  projectInfo?: Partial<Record<string, string>> | null
+  lga?: LiveLga | null
+  hasIrve?: boolean
+  date?: string
+  conductorType?: InteriorConductor
+  disabledCircuits?: string[]
 }
 
 /**
  * El contexto del edificio que la hoja imprime junto a la vivienda. Sale de la
  * LGA ya calculada por `calculateProject`, con las mismas columnas que usa
  * `buildDocument` para una exportación.
- *
- * @param {{ powerW?: number, tubeDiameter?: number, result?: Record<string, unknown> } | null | undefined} lga
- * @returns {LgaContext | null}
  */
-function lgaContext(lga) {
+function lgaContext(lga: LiveLga | null | undefined): LgaContext | null {
   if (lga == null) return null
-  const raw = /** @type {Record<string, unknown>} */ (lga.result ?? {})
-  const result = /** @type {Record<string, unknown>} */ (raw.documentable ?? raw)
+  const raw: ExportedLineResult = lga.result ?? {}
+  const result: ExportedLineResult = raw.documentable ?? raw
   return {
     potencia: kw(lga.powerW),
     seccio: num(result.effectiveSection ?? result.finalSection),
@@ -74,12 +111,8 @@ function lgaContext(lga) {
  * (ITC-BT-25 §3 y tabla 1), con los factores no publicados en 1. El factor de
  * simultaneidad se escribe en su columna del modelo como fs · fu · 100. El
  * momento es la aritmética de unidades del motor: kW · m.
- *
- * @param {import('./housing-circuits.ts').HousingCircuit} circuit
- * @param {{ lengths?: Record<string, number>, circuitPowerOverride?: Record<string, number>, sectionOverride?: Record<string, number> }} interior
- * @param {Record<string, number>} points puntos instalados por circuito
  */
-function circuitInput(circuit, interior, points) {
+function circuitInput(circuit: HousingCircuit, interior: SourceInterior, points: Record<string, number>): DwellingCircuitInput {
   const lengthM = housingCircuitLength(interior?.lengths, circuit)
   const sizing = housingCircuitSizing(circuit, lengthM, interior?.sectionOverride?.[circuit.id] ?? null)
   const documentable = sizing.documentable ?? sizing
@@ -113,30 +146,18 @@ function circuitInput(circuit, interior, points) {
     protectiveSection: documentable.effectiveSection == null ? undefined : protectiveSection(documentable.effectiveSection),
     // Los circuitos de vivienda de la ITC-BT-25 van bajo tubo: la tabla 1 fija el
     // diámetro, y la canalización de la hoja se escribe con ese dato.
-    installation: /** @type {'air'} */ ('air'),
+    installation: 'air',
     tubeDiameter: num(circuit.tube) ?? undefined,
   }
 }
 
 /**
  * La entrada de `buildDwellingDocument` para una vivienda, desde el estado vivo.
- *
- * @param {{
- *   derivation?: object,
- *   interior?: { lengths?: Record<string, number>, circuitPowerOverride?: Record<string, number> } | null,
- *   circuits?: import('./housing-circuits.ts').HousingCircuit[],
- *   projectInfo?: Partial<Record<string, string>> | null,
- *   lga?: object | null,
- *   hasIrve?: boolean,
- *   date?: string,
- *   conductorType?: import('./interior-conductors.ts').InteriorConductor,
- * }} [source]
- * @returns {DwellingDocumentInput}
  */
-export function dwellingDocumentInput({ derivation, interior, circuits, projectInfo, lga, hasIrve = false, date, conductorType, disabledCircuits = [] } = {}) {
-  const line = /** @type {Record<string, any>} */ (derivation ?? {})
-  const info = /** @type {Record<string, string | undefined>} */ (projectInfo ?? {})
-  const housing = interior ?? {}
+export function dwellingDocumentInput({ derivation, interior, circuits, projectInfo, lga, hasIrve = false, date, conductorType, disabledCircuits = [] }: DwellingDocumentSource = {}): DwellingDocumentInput {
+  const line: LiveDerivation = derivation ?? {}
+  const info = projectInfo ?? {}
+  const housing: SourceInterior = interior ?? {}
   const powerW = num(line.powerW)
   const { c4Mode, c4Pair } = resolveC4Split(housing)
   // Los circuitos de la vivienda los resuelve la app; sin ellos se resuelven acá
@@ -147,12 +168,12 @@ export function dwellingDocumentInput({ derivation, interior, circuits, projectI
     Array.isArray(circuits) ? circuits : housingCircuitsFor(powerW ?? 0, { hasIrve, c4Mode, c4Pair, disabledCircuits }),
     housing.c12Base,
   )
-  const result = /** @type {Record<string, unknown>} */ (line.result ?? {})
-  const documentable = /** @type {Record<string, unknown>} */ (result.documentable ?? result)
+  const result: ExportedLineResult = line.result ?? {}
+  const documentable: ExportedLineResult = result.documentable ?? result
   // Las protecciones que la vivienda exige: mismo cálculo que muestra su cuadro.
   // C4 suma circuitos físicos pero no diferenciales (nota 8 de la tabla 1).
   const evaluation = evaluateInterior(
-    { igaA: igaForDerivation(line), powerW: powerW ?? 0, ...housing, circuits: Math.max(0, defaultCircuitsFor(powerW ?? 0) + (c4Mode - 1) - disabledCircuits.length), c4Mode },
+    { igaA: igaForDerivation(line), powerW: powerW ?? 0, ...housing, circuits: Math.max(0, defaultCircuitsFor(powerW ?? 0) + (c4Mode - 1) - disabledCircuits.length), c4Mode } as InteriorState,
   )
   // Los diferenciales declarados son la fuente de verdad del impreso. No se
   // infiere el calibre: sólo se imprime si quedó declarado por dispositivo.
@@ -179,8 +200,7 @@ export function dwellingDocumentInput({ derivation, interior, circuits, projectI
   // duplica la potencia prevista de la vivienda.
   const points = { ...pointTotals, ...c4BranchPoints(pointTotals.C4 ?? 0, c4Mode, c4Pair) }
 
-  /** @type {AdministrativeInput} */
-  const administrative = {
+  const administrative: AdministrativeInput = {
     titular: resolved.titular ?? undefined,
     uso: resolved.uso ?? undefined,
     emplazamiento: {
@@ -191,7 +211,7 @@ export function dwellingDocumentInput({ derivation, interior, circuits, projectI
       localidad: resolved.emplazamiento.localidad ?? undefined,
       codigoPostal: resolved.emplazamiento.codigoPostal ?? undefined,
     },
-    ...(INSTALLATION_TYPES.has(resolved.instalacion ?? '') ? { instalacion: /** @type {'nueva' | 'ampliacion' | 'reforma'} */ (resolved.instalacion) } : {}),
+    ...(INSTALLATION_TYPES.has(resolved.instalacion ?? '') ? { instalacion: resolved.instalacion as 'nueva' | 'ampliacion' | 'reforma' } : {}),
     distribuidora: resolved.distribuidora ?? undefined,
     resistenciaTierraOhm: resolved.resistenciaTierraOhm,
     superficieLocalM2: resolved.superficieLocalM2,

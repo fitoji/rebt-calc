@@ -18,8 +18,8 @@ import {
   totalPoints,
 } from '../lib/housing-points.ts'
 import { housingCircuitForecastW, housingCircuitIb, housingCircuitsFor } from '../lib/housing-circuits.ts'
-import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
-import { explainDwelling } from '../lib/dwelling-explanation.mjs'
+import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
+import { explainDwelling } from '../lib/dwelling-explanation.ts'
 import { resolveInterior } from '../lib/interior-installation.ts'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 

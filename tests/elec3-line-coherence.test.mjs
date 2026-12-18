@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { sizeLine } from '../lib/line-sizing.ts'
 import { buildDocument, buildDwellingDocument } from '../lib/elec3.ts'
-import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
+import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { housingCircuitSizing, housingCircuitsFor } from '../lib/housing-circuits.ts'
 
 const close = (actual, expected, label) =>

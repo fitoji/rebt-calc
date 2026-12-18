@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { igaForDerivation } from '../lib/housing-supply.ts'
-import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
+import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { differentialDevicesFor, differentialsFor } from '../lib/unifilar.mjs'
 import { sizeLine } from '../lib/line-sizing.ts'
 
@@ -92,7 +92,7 @@ test('S7: ELEC-3, PDF, resumen y unifilar leen el calibre por el helper único',
 })
 
 test('S7: las explicaciones de la vivienda evalúan con el IGA efectivo', () => {
-  const explanation = read('lib/dwelling-explanation.mjs')
+  const explanation = read('lib/dwelling-explanation.ts')
   assert.equal((explanation.match(/igaA: igaForDerivation\(dwelling\)/g) ?? []).length, 2, 'explainDwelling usa el IGA efectivo en sus dos explicaciones')
   assert.match(read('components/interior-panel.tsx'), /igaA: igaForDerivation\(dwelling\)/, 'la card de Cuadros evalúa con el IGA efectivo')
   assert.match(read('components/interior-administrative-card.tsx'), /igaA: igaForDerivation\(dwelling\)/, 'la card administrativa evalúa con el mismo valor')

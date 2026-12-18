@@ -12,22 +12,66 @@
  */
 
 import { explainHousingPoints, explainInterior } from './calculation-explanations.ts'
+import type { ExplanationDocument } from './calculation-explanations.ts'
 import { normalizeDifferentials } from './differentials.ts'
 import { housingCircuitsFor, housingGradeFor, resolveC4Split } from './housing-circuits.ts'
 import { applyPointOverrides, totalPoints } from './housing-points.ts'
 import { defaultCircuitsFor, evaluateInterior, resolveInterior } from './interior-installation.ts'
+import type { DifferentialType, InstallationType, InteriorInputs, InteriorRoom, SurgeType } from './interior-installation.ts'
 import { igaForDerivation } from './housing-supply.ts'
+import type { InteriorConductor } from './interior-conductors.ts'
+import type { PowerUnit } from './power-units.ts'
+
+type DwellingInterior = Partial<InteriorInputs> & {
+  rooms?: Array<InteriorRoom & { id?: string }>
+  differentials?: unknown
+}
+
+/** Vivienda de la que salen las dos explicaciones didácticas. */
+export interface DwellingExplanationInput {
+  powerW: number
+  housingIgaA?: number | null
+  protectionA?: number | null
+  housingAreaM2?: number
+  interior?: DwellingInterior | null
+}
+
+type ResolvedInterior = Omit<InteriorInputs, 'rooms'> & {
+  rooms?: Array<InteriorRoom & { id?: string }>
+  differentials?: unknown
+}
+
+/** El interior de una vivienda, normalizado. */
+export interface NormalizedInteriorInputs {
+  contractedPowerW: number
+  circuits: number
+  hasSurge: boolean
+  lengths: Record<string, number>
+  rooms: Array<InteriorRoom & { id: string }>
+  hasHeating: boolean
+  hasCooling: boolean
+  hasDryer: boolean
+  pointsOverride: Record<string, number>
+  circuitPowerOverride: Record<string, number>
+  sectionOverride: Record<string, number>
+  insulationKohm: number | undefined
+  installationType: InstallationType | undefined
+  buriedDepthM: number | undefined
+  surgeType: SurgeType | undefined
+  hasDifferential: boolean
+  differentialType: DifferentialType | undefined
+  c4Mode: number
+  c4Pair: string
+  disabledCircuits: string[]
+  differentials: unknown
+}
 
 /**
  * El interior de una vivienda, normalizado. Misma forma que
- * `InteriorInputsState` del panel; el tipo fuerte se queda allí porque este
- * módulo es JS puro.
- *
- * @param {{ powerW: number, interior?: object | null }} dwelling
- * @returns {object}
+ * `InteriorInputsState` del panel; el tipo fuerte se queda allí.
  */
-export function resolveInteriorInputs(dwelling) {
-  const resolved = resolveInterior(dwelling.powerW, dwelling.interior)
+export function resolveInteriorInputs(dwelling: DwellingExplanationInput): NormalizedInteriorInputs {
+  const resolved = resolveInterior(dwelling.powerW, dwelling.interior) as ResolvedInterior
   return {
     contractedPowerW: resolved.contractedPowerW ?? 0,
     circuits: resolved.circuits ?? 0,
@@ -53,14 +97,20 @@ export function resolveInteriorInputs(dwelling) {
   }
 }
 
+/** Opciones de las explicaciones didácticas. */
+export interface ExplainDwellingOptions {
+  hasIrve?: boolean
+  powerUnit?: PowerUnit
+  conductorType?: InteriorConductor | null
+}
+
 /**
  * Estado derivado de una vivienda y sus dos explicaciones didácticas.
- *
- * @param {{ powerW: number, housingIgaA?: number | null, protectionA?: number | null, housingAreaM2?: number, interior?: object | null }} dwelling
- * @param {{ hasIrve?: boolean, powerUnit?: 'W' | 'kW', conductorType?: string | null }} [options]
- * @returns {{ interior: { title: string, steps: object[] }, points: { title: string, steps: object[] } }}
  */
-export function explainDwelling(dwelling, { hasIrve = false, powerUnit = 'W', conductorType = null } = {}) {
+export function explainDwelling(
+  dwelling: DwellingExplanationInput,
+  { hasIrve = false, powerUnit = 'W', conductorType = null }: ExplainDwellingOptions = {},
+): { interior: ExplanationDocument; points: ExplanationDocument } {
   const inputs = resolveInteriorInputs(dwelling)
   const { c4Mode, c4Pair } = resolveC4Split(inputs)
   const grade = housingGradeFor(dwelling.powerW)
@@ -81,7 +131,7 @@ export function explainDwelling(dwelling, { hasIrve = false, powerUnit = 'W', co
   const rooms = inputs.rooms ?? []
   // Declarar puntos en C8, C9 o C10 implica que la vivienda prevé esa carga:
   // misma regla que la columna Puntos de la card.
-  const foreseen = (circuitId, stored) => {
+  const foreseen = (circuitId: string, stored: boolean): boolean => {
     const declared = inputs.pointsOverride?.[circuitId]
     return declared == null ? stored : declared > 0
   }

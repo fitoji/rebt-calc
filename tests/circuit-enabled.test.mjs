@@ -56,6 +56,6 @@ test('ELEC-2, ELEC-3 y el informe filtran con la misma lista', () => {
   assert.equal((calc.match(/disabledCircuits: dwelling\.interior\?\.disabledCircuits \?\? \[\]/g) ?? []).length, 2, 'documento e informe')
   const unifilar = read('lib/unifilar.mjs')
   assert.match(unifilar, /disabledCircuits: interior\.disabledCircuits \?\? \[\]/, 'el esquema unifilar usa la misma lista')
-  const explanation = read('lib/dwelling-explanation.mjs')
+  const explanation = read('lib/dwelling-explanation.ts')
   assert.match(explanation, /disabledCircuits/, 'y la explicación también')
 })

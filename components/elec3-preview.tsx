@@ -135,7 +135,7 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
     if (document == null) return
     setBusyDoc(true)
     try {
-      const { buildElec3Doc, elec3DocFileName } = await import('@/lib/elec3-doc.mjs')
+      const { buildElec3Doc, elec3DocFileName } = await import('@/lib/elec3-doc.ts')
       // Copia sobre un `ArrayBuffer` propio: es lo que exige `BlobPart` y evita
       // depender del buffer que devuelve el escritor.
       const blob = new Blob([new Uint8Array(buildElec3Doc({ document, text, dwellingLabel: label }))], { type: 'application/msword' })

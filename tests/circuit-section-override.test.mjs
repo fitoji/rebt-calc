@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { housingCircuitSizing, housingCircuitsFor, sectionOverrideWarning } from '../lib/housing-circuits.ts'
-import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
+import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { buildDwellingDocument } from '../lib/elec3.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

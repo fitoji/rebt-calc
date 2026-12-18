@@ -10,7 +10,7 @@ import { CalculationSteps, type ExplanationStep } from '@/components/calculation
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
 import { ProtectionSelect } from '@/components/line-modules'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
-import { explainDwelling, resolveInteriorInputs as resolveInteriorInputsBase } from '../lib/dwelling-explanation.mjs'
+import { explainDwelling, resolveInteriorInputs as resolveInteriorInputsBase } from '../lib/dwelling-explanation.ts'
 import { TableButton } from '@/components/table-button'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'

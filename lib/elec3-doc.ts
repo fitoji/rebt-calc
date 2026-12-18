@@ -13,8 +13,65 @@
  * binario (OLE/CFB + MS-DOC); no es un `.docx` renombrado ni un PDF.
  */
 import { writeDocContent } from 'doc-codec'
+import type { WritableDocContent } from 'doc-codec'
 
 import { ELEC3_COLUMNS, ELEC3_HEADER_GROUPS, PENDING_CELLS } from './elec3.ts'
+import type { Elec3Row } from './elec3.ts'
+import type { Elec3Text } from './elec3-i18n.ts'
+
+type Elec3DocRow = Record<string, string | number | null | undefined>
+
+interface Elec3DocDifferential {
+  circuito?: string | null
+  nombre?: string | null
+  inA?: number | null
+  sensibilidadMa?: number | null
+}
+
+interface Elec3DocEmplazamiento {
+  calle?: string | null
+  numero?: string | null
+  piso?: string | null
+  puerta?: string | null
+  localidad?: string | null
+  codigoPostal?: string | null
+}
+
+interface Elec3DocAdministrative {
+  titular?: string | null
+  uso?: string | null
+  emplazamiento?: Elec3DocEmplazamiento | null
+  instalacion?: string | null
+  distribuidora?: string | null
+  resistenciaTierraOhm?: number | null
+  superficieLocalM2?: number | null
+  seccionDi?: number | null
+  potenciaMaximaAdmisibleKw?: number | null
+  tensionV?: number | null
+  potenciaInstalarKw?: number | null
+  igaA?: number | null
+  diferenciales?: Elec3DocDifferential[]
+}
+
+interface Elec3DocDocument {
+  obra?: string | null
+  data?: string | null
+  totalKw?: number | null
+  num?: string | null
+  ip?: string | null
+  files: Elec3DocRow[]
+  circuitsBeyondModel?: number
+  administrative?: Elec3DocAdministrative | null
+}
+
+interface Elec3DocInput {
+  document: Elec3DocDocument | null
+  text: Elec3Text
+  dwellingLabel?: string | null
+}
+
+type TextGroupKey = keyof Elec3Text['groups']
+type TextColumnKey = keyof Elec3Text['columns']
 
 /** A4 horizontal y márgenes medidos sobre `public/MemoriaTecnicaELEC3.doc`. */
 const PAGE_SIZE = { widthPt: 841.9, heightPt: 595.3 }
@@ -37,7 +94,7 @@ const MODEL_DIFFERENTIAL_ROWS = 3
  * final se reparte hasta llenar el ancho útil; la columna TRAM es la más ancha,
  * como en el impreso.
  */
-const COLUMN_WEIGHTS = {
+const COLUMN_WEIGHTS: Partial<Record<keyof Elec3Row, number>> = {
   nom: 3.2,
   simultaneitat: 1.5,
   potencia: 1.4,
@@ -64,32 +121,28 @@ const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
 /**
  * El texto de una celda: el número con el formato del proyecto, el texto tal
  * cual, o un guion cuando no hay dato. Nunca se inventa un cero.
- * @param {string | number | null | undefined} value
  */
-function cellText(value) {
+function cellText(value: unknown): string {
   if (value === null || value === undefined) return '—'
   if (typeof value === 'number') return Number.isFinite(value) ? number.format(value) : '—'
   const trimmed = String(value).trim()
   return trimmed === '' ? '—' : trimmed
 }
 
-/** @param {string} text @param {Record<string, unknown>} [options] */
-function run(text, options = {}) {
+function run(text: string, options: Record<string, unknown> = {}): Record<string, unknown> {
   return { text, ...options }
 }
 
-/** @param {Array<Record<string, unknown>>} runs @param {Record<string, unknown>} [options] */
-function paragraph(runs, options = {}) {
+function paragraph(runs: Array<Record<string, unknown>>, options: Record<string, unknown> = {}): Record<string, unknown> {
   return { kind: 'paragraph', runs, ...options }
 }
 
-/** @param {Array<Record<string, unknown>>} blocks @param {Record<string, unknown>} [extra] */
-function cell(blocks, extra = {}) {
+function cell(blocks: Array<Record<string, unknown>>, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return { blocks, borders: CELL_BORDERS, ...extra }
 }
 
 /** Un ancho por columna, proporcional a su peso y al ancho útil. */
-function columnWidths() {
+function columnWidths(): Array<{ widthPt: number }> {
   const total = ELEC3_COLUMNS.reduce((sum, column) => sum + (COLUMN_WEIGHTS[column.key] ?? 1), 0)
   return ELEC3_COLUMNS.map(column => ({ widthPt: Math.round(((COLUMN_WEIGHTS[column.key] ?? 1) / total) * CONTENT_WIDTH * 10) / 10 }))
 }
@@ -99,22 +152,21 @@ function columnWidths() {
  * agrupan más de una columna usan `colSpan`. El escritor del formato no
  * escribe fusiones verticales, así que cada columna suelta recibe su rótulo en
  * la primera fila y una celda vacía en la segunda.
- * @param {any} text
  */
-function headerRows(text) {
+function headerRows(text: Elec3Text): Array<Record<string, unknown>> {
   // Cada fila cubre las 19 columnas de la rejilla: los grupos que abarcan más
   // de una columna llevan su ancla con `colSpan` y las celdas cubiertas vacías.
   const groups = ELEC3_HEADER_GROUPS.flatMap(group => (
     group.keys.length > 1
       ? [
-          cell([paragraph([run(text.groups[group.key], { bold: true, sizePt: 6.5 })])], { colSpan: group.keys.length }),
+          cell([paragraph([run(text.groups[group.key as TextGroupKey], { bold: true, sizePt: 6.5 })])], { colSpan: group.keys.length }),
           ...Array.from({ length: group.keys.length - 1 }, () => cell([])),
         ]
-      : [cell([paragraph([run(text.groups[group.key], { bold: true, sizePt: 6.5 })])])]
+      : [cell([paragraph([run(text.groups[group.key as TextGroupKey], { bold: true, sizePt: 6.5 })])])]
   ))
   const subheaders = ELEC3_HEADER_GROUPS.flatMap(group => (
     group.keys.length > 1
-      ? group.keys.map(key => cell([paragraph([run(text.columns[key], { bold: true, sizePt: 6 })])]))
+      ? group.keys.map(key => cell([paragraph([run(text.columns[key as TextColumnKey], { bold: true, sizePt: 6 })])]))
       : [cell([])]
   ))
   return [
@@ -126,10 +178,8 @@ function headerRows(text) {
 /**
  * La tabla de la hoja 1: una fila por derivación o circuito, con las 19 celdas
  * del modelo en su orden.
- * @param {{ files: Array<Record<string, unknown>> }} document
- * @param {any} text
  */
-function sheet1Table(document, text) {
+function sheet1Table(document: Elec3DocDocument, text: Elec3Text): Record<string, unknown> {
   const rows = document.files.map(row => ({
     cells: ELEC3_COLUMNS.map(column => cell([
       paragraph([run(cellText(row[column.key]), { sizePt: 7, ...(column.key === 'nom' ? { bold: true } : {}) })]),
@@ -144,12 +194,9 @@ function sheet1Table(document, text) {
 
 /**
  * La hoja 1 completa del impreso: cabecera, tabla, observaciones y pie.
- * @param {Record<string, any>} document
- * @param {any} text
- * @param {string | null} label
  */
-function sheet1(document, text, label) {
-  const blocks = [
+function sheet1(document: Elec3DocDocument, text: Elec3Text, label: string | null): Array<Record<string, unknown>> {
+  const blocks: Array<Record<string, unknown>> = [
     paragraph([run(text.modelTitle, { sizePt: 10, bold: true })], { spacingAfterPt: 2 }),
     paragraph([run(`${text.heading}${label ? ` · ${label}` : ''}`, { sizePt: 15, bold: true })], { spacingAfterPt: 6 }),
   ]
@@ -198,14 +245,10 @@ function sheet1(document, text, label) {
  * fuente de esa hoja: la consumen este `.doc`, el `.xlsx` y, por su orden, la
  * vista del diálogo. Lo que la app no declara viaja como `null` y se imprime
  * con guion.
- *
- * @param {Record<string, any> | null | undefined} administrative
- * @param {any} text
- * @returns {Array<[string, unknown]>}
  */
-export function sheet2Rows(administrative, text) {
+export function sheet2Rows(administrative: Elec3DocAdministrative | null | undefined, text: Elec3Text): Array<[string, unknown]> {
   const fields = text.sheet2.fields
-  const emplazamiento = administrative?.emplazamiento ?? {}
+  const emplazamiento: Elec3DocEmplazamiento = administrative?.emplazamiento ?? {}
 
   return [
     [fields.titular, administrative?.titular],
@@ -231,9 +274,8 @@ export function sheet2Rows(administrative, text) {
 /**
  * Las tres filas de interruptor diferencial del impreso, en su orden. Las que la
  * app no declara llegan a `null`: la hoja las imprime pendientes, no las omite.
- * @param {Record<string, any> | null | undefined} administrative
  */
-export function sheet2DifferentialRows(administrative) {
+export function sheet2DifferentialRows(administrative: Elec3DocAdministrative | null | undefined): Array<Elec3DocDifferential | null> {
   return Array.from(
     { length: MODEL_DIFFERENTIAL_ROWS },
     (_, index) => administrative?.diferenciales?.[index] ?? null,
@@ -243,10 +285,8 @@ export function sheet2DifferentialRows(administrative) {
 /**
  * La hoja 2: los datos administrativos y las tres filas de diferencial, en el
  * orden del impreso. Lo que la app no declara sale con guion.
- * @param {Record<string, any> | null | undefined} administrative
- * @param {any} text
  */
-function sheet2(administrative, text) {
+function sheet2(administrative: Elec3DocAdministrative | null | undefined, text: Elec3Text): Array<Record<string, unknown>> {
   const sheet = text.sheet2
   const differentials = sheet2DifferentialRows(administrative)
 
@@ -287,11 +327,8 @@ function sheet2(administrative, text) {
 /**
  * Los bytes del `.doc` de una vivienda: la hoja 1, un salto de página y la hoja
  * 2, dentro de una sola sección A4 horizontal como el impreso.
- *
- * @param {{ document: Record<string, any>, text: Record<string, any>, dwellingLabel?: string | null }} input
- * @returns {Uint8Array}
  */
-export function buildElec3Doc({ document, text, dwellingLabel }) {
+export function buildElec3Doc({ document, text, dwellingLabel }: Elec3DocInput): Uint8Array {
   if (document == null) throw new Error('La memoria necesita el documento de la vivienda.')
 
   const rawLabel = typeof dwellingLabel === 'string' ? dwellingLabel.trim() : ''
@@ -309,15 +346,14 @@ export function buildElec3Doc({ document, text, dwellingLabel }) {
         ...sheet2(document.administrative, text),
       ],
     }],
-  })
+  } as unknown as WritableDocContent)
 }
 
 /**
  * El nombre del archivo descargado. Sin vivienda se queda en «ELEC-3.doc»; con
  * vivienda, la nombra como el PDF de la misma memoria.
- * @param {string | null | undefined} label
  */
-export function elec3DocFileName(label) {
+export function elec3DocFileName(label: string | null | undefined): string {
   const trimmed = typeof label === 'string' ? label.trim() : ''
   return trimmed === '' ? 'ELEC-3.doc' : `ELEC-3 ${trimmed}.doc`
 }
