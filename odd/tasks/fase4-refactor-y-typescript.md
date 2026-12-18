@@ -16,8 +16,11 @@ al siguiente, y se commitea como unidad revisable de ~400 líneas con tests y do
 
 S2. `lib/` pasa de 51 `.mjs` a TypeScript estricto por capas topológicas, no por listado manual:
 L0 (18 hojas sin imports internos) → L1 (19) → L2 (6) → L3 (6) → L4 (2), sobre 79 aristas de
-import internas. Una capa sólo se migra cuando la anterior está completa, así cada especificador
-de import se reescribe exactamente una vez. La migración es de tipos y sintaxis, no de
+import internas. Regla de renombrado dirigido: al migrar un módulo a `.ts`, su slice actualiza todos
+los especificadores que lo apuntan (incluidos los importadores `.mjs` todavía sin migrar) y nada
+más; así cada especificador se reescribe una vez, en el slice de su destino, sin depender del orden.
+El orden por capas existe por tipos: un consumidor `.ts` en modo estricto necesita exportaciones ya
+tipadas por sus dependencias. La migración es de tipos y sintaxis, no de
 comportamiento: las reglas y salidas numéricas no cambian. «Almacenamiento, exportación y
 documentos» no es una capa final: `elec3-pdf` y `elec3-i18n` son hojas L0, `export-formats` y
 `tab-order` son L1, `elec2-sheet` y `elec3` son L2, `elec3-doc`, `elec3-dwelling` y `unifilar` son
@@ -39,11 +42,14 @@ imports y re-exports de tipo, y `allowImportingTsExtensions: true` (seguro porqu
 activo) para los especificadores `.ts`. La versión de Node resuelta en CI se asserta, no se
 supone: `node-version: 22` resuelve al último 22.x y el type stripping sin flag existe desde 22.18.
 `checkJs` está hoy desactivado: los `.mjs` no se verifican, así que cada `.ts` migrado debe pasar el
-typecheck estricto real.
+typecheck estricto real. El preflight corre en Node ≥ 22.18 explícito, no en el Node local (v24):
+las notas de release de 22.18.0 marcan el type stripping como experimental y sujeto a cambios, así
+que es un riesgo registrado, no una garantía. Precondición de T1: comprobar que TypeScript 7.0.2
+acepta `allowImportingTsExtensions` con `moduleResolution: bundler` y `allowJs` antes de renombrar.
 
 S5. Ninguna migración rompe sin justificar. Los tests fuente-sensibles se actualizan al mover
-código o al cambiar una ruta de import: 58 archivos leen `components/load-calculator.tsx` como
-texto, 19 archivos hacen `read('lib/*.mjs')` sobre 17 módulos distintos, y 78 archivos importan
+código o al cambiar una ruta de import: 58 archivos mencionan `components/load-calculator.tsx` y 41
+lo leen como texto con `read(...)`; 19 archivos hacen `read('lib/*.mjs')` sobre 17 módulos distintos, y 78 archivos importan
 `../lib/*.mjs` con 176 especificadores. Al mover un bloque hay que re-anclar sus aserciones
 positivas **y** sus negativas: existen 46 `doesNotMatch(calc, …)` en 21 archivos, y una negativa
 que queda apuntando a un archivo que ya no contiene el código pasa siempre —cobertura muerta que
@@ -76,7 +82,7 @@ plan por omisión del listado.
 
 | Tarea | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 · Preflight de doble canario: `lib/pdf-theme.mjs` (runner `node --test`) y `lib/app-version.mjs` (loader de `next.config.mjs:3`) a `.ts`; actualizar `components/load-calculator.tsx:41`, `tests/design-tokens.test.mjs:59,62` y `next.config.mjs:3`; activar `allowImportingTsExtensions`, assertar Node ≥ 22.18 resuelto, y dejar escrito el contrato de sintaxis borrable; gate typecheck + test + build | S4, S7, S1 | inline | — |
+| T1 · Preflight de doble canario: `lib/pdf-theme.mjs` (runner `node --test`) y `lib/app-version.mjs` (loader de `next.config.mjs:3`) a `.ts`; actualizar `components/load-calculator.tsx:41`, `tests/design-tokens.test.mjs:59,62`, `next.config.mjs:3` y `tests/site-footer-version.test.mjs` (importador de `app-version`, faltaba); precondición: TS 7.0.2 acepta `allowImportingTsExtensions` con `moduleResolution: bundler`; el preflight corre en Node ≥ 22.18 explícito; activar `allowImportingTsExtensions`, assertar Node ≥ 22.18 resuelto, y dejar escrito el contrato de sintaxis borrable; gate typecheck + test + build | S4, S7, S1 | inline | — |
 | T2 · Capa L0 (a): `theme`, `explanation-mode`, `power-units`, `irve-forecast`, `load-previews`, `interior-conductors`, `release-version` | S2, S5, S6, S9 | inline | — |
 | T3 · Capa L0 (b): `help-sections`, `help-shots`, `line-input-validation`, `project-warnings`, `administrative`, `tab-visibility`, `elec3-i18n`, `elec3-pdf` (tipos mínimos; el estrechamiento va en T10) | S2, S5, S6, S9 | inline | — |
 | T4 · Capa L0 (c) · sólo datos: `normative-tables` (`export const`; preserva la aserción «no exported function» de `tests/normative-tables.test.mjs:44-45`) | S2, S5, S9 | inline | — |
@@ -87,7 +93,7 @@ plan por omisión del listado.
 | T9 · Capa L4: `calculator-storage`, `elec3-xlsx` | S2, S5, S6, S9 | inline | — |
 | T10 · Estrechar los tipos laxos de `elec3-doc` (`doc-codec`, formas `Record<string, unknown>`), `elec3-pdf` (`jspdf`) y `elec3-xlsx` (`xlsx`), sin renombrar ni mover | S6, S2 | inline | — |
 | T11 · Extraer los constructores de filas (`load-calculator.tsx:932-973`: `housingCircuitReportRows`, `housingRoomReportRows`, `housingPointReportRows`) a `lib/load-report-rows.ts` con tests propios; re-anclar `housing-circuit-power:207-210`, `housing-points:103-105`, `housing-room-names:204`, `interior-circuits:99-100`, `meter-center:190`, `dwelling-explanation:45-46` | S3, S5, S8 | inline | — |
-| T12 · Extraer `buildReport` + Markdown/Texto + PDF (`:975-1368`) a módulos TS en `lib/` con tests propios; el componente conserva diálogos y descarga; re-anclar las positivas **y** las negativas de `tests/design-tokens.test.mjs` (`:63` `doesNotMatch(calc, /set(?:Fill\|Text\|Draw)Color\(\d/)` y `:64` `match(calc, /PDF_COLORS\./)` dejan de tener sentido sobre `calc`); si se reescribe una llamada al motor, diferencial de fixtures | S3, S5, S8 | inline | — |
+| T12 · Extraer `buildReport` + Markdown/Texto + PDF (`:975-1368`) a módulos TS en `lib/` con tests propios; precondición: medir el cierre real de `buildReport` y del bloque PDF antes de extraer (`:1368-1370` no está verificado); el componente conserva diálogos y descarga; re-anclar las positivas **y** las negativas de `tests/design-tokens.test.mjs` (`:63` `doesNotMatch(calc, /set(?:Fill\|Text\|Draw)Color\(\d/)` y `:64` `match(calc, /PDF_COLORS\./)` dejan de tener sentido sobre `calc`); si se reescribe una llamada al motor, diferencial de fixtures | S3, S5, S8 | inline | — |
 | T13 · Extraer la composición de la previsión (`useMemo` `:495-512`), `housingPowerItems`, `fmt`/`fmtDec` y los fixtures de ejemplo a `lib/load-forecast.ts` / `lib/number-format.ts` con tests propios; actualizar `service-loads:53-56`, `load-previews:190-194`, `irve-forecast:45-52`, `power-units:52-60` | S3, S5, S8 | inline | — |
 | T14 · Partir `load-calculator.tsx`: diálogo de parámetros, diálogo de datos del proyecto y bloque de descargas a subcomponentes; persistencia y clasificación de documentación (`:1398-1445`) a hooks/módulos con tests; `pnpm e2e` | S3, S7, S8 | inline | — |
 
@@ -177,3 +183,11 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   estrategia de entrega y runner. `app-version` sale de la antigua T2 y entra en T1 como segundo
   canario; la antigua T7 (23 módulos) se parte en T5–T8 por capa.
 - L8 · Estado: plan actualizado y sin ejecutar. Próximo paso: crear la rama y arrancar T1.
+- L9 · Revisión del 2026-12-18 (verificada contra el repo y las notas de Node 22.18.0): (1) S2
+  justificaba «cada especificador se reescribe una vez» por el orden de capas; corregido a renombrado
+  dirigido por el destino, y el orden por capas queda justificado por tipos. (2) S5: 58 archivos
+  mencionan `load-calculator.tsx`, 41 lo leen con `read(...)`. (3) T1 suma
+  `tests/site-footer-version.test.mjs`, importador de `app-version` que faltaba. (4) S4: type
+  stripping de Node 22.18 declarado experimental; preflight en Node ≥ 22.18 explícito. Precondiciones
+  añadidas, no verificadas aún: TS 7.0.2 con `allowImportingTsExtensions` (T1) y cierre real de
+  `buildReport`/PDF, `:1368-1370` sin verificar (T12).
