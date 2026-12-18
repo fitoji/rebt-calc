@@ -6,7 +6,7 @@ import { Download, FileDown, Sheet, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ELEC3_COLUMNS, ELEC3_HEADER_GROUPS, PENDING_CELLS } from '@/lib/elec3.mjs'
 import { DEFAULT_ELEC3_LOCALE, ELEC3_TEXT } from '@/lib/elec3-i18n.mjs'
 import { buildElec3Pdf } from '@/lib/elec3-pdf.mjs'
@@ -192,11 +192,6 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
               <DialogTitle id="elec3-title" className="text-xl font-bold text-ink">{text.title}</DialogTitle>
               {label && <span className="rounded-control bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-ink">{label}</span>}
             </div>
-            <DialogDescription id="elec3-description" className="mt-1 max-w-[80ch] text-sm text-ink-faint">
-              {label
-                ? text.dialogDescription.replace('{dwelling}', label)
-                : text.dialogDescriptionNoDwelling}
-            </DialogDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyDoc} onClick={downloadDoc}>
