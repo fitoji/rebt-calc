@@ -1,0 +1,33 @@
+/**
+ * Tipos de conductor de los circuitos interiores, ITC-BT-26.
+ *
+ * El instalador declara uno de los tres cables de la tabla en el tab Cuadros.
+ * La elección se imprime en la columna «Tipo de conductor» del ELEC-3;
+ * H07V-K es la opción por defecto. No es un dato que calcule el motor.
+ */
+
+export type InteriorConductor = 'H07V-U' | 'H07V-R' | 'H07V-K'
+
+export const INTERIOR_CONDUCTORS: InteriorConductor[] = ['H07V-U', 'H07V-R', 'H07V-K']
+
+export const DEFAULT_INTERIOR_CONDUCTOR: InteriorConductor = 'H07V-K'
+
+/**
+ * Tensión nominal de aislamiento de cada tipo. La designación H07 declara
+ * 450/750 V para los tres cables de la tabla ITC-BT-26.
+ */
+export const INTERIOR_CONDUCTOR_VOLTAGE: Record<InteriorConductor, string> = {
+  'H07V-U': '450/750 V',
+  'H07V-R': '450/750 V',
+  'H07V-K': '450/750 V',
+}
+
+/** Designación y tensión en un solo texto, como lo espera la hoja del ELEC-3. */
+export function interiorConductorCableType(type: InteriorConductor): string {
+  const voltage = INTERIOR_CONDUCTOR_VOLTAGE[type]
+  return voltage == null ? type : `${type} ${voltage}`
+}
+
+export function isInteriorConductor(value: unknown): value is InteriorConductor {
+  return INTERIOR_CONDUCTORS.includes(value as InteriorConductor)
+}

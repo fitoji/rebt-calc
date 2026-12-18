@@ -25,7 +25,7 @@ import {
 } from '@/lib/cable-tables.mjs'
 import { PROTECTION_SERIES, lineSectionWarning, sizeLine } from '@/lib/line-sizing.mjs'
 import { lineInputFromState, gammaFor, recommendedGammaFor, CONDUCTIVITY_CHOICES, insulationFor, nominalVoltageFor } from '@/lib/line-state.mjs'
-import { formatPower, powerFieldValue, storePower } from '../lib/power-units.mjs'
+import { formatPower, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { lgaNeutralSection, protectiveSection } from '@/lib/conductor-sections.mjs'
 import { GUIDE_TABLES } from '@/lib/guide-tables.mjs'
 import { explainLineCalculation } from '@/lib/calculation-explanations.mjs'

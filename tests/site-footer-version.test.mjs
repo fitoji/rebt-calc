@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAppVersion } from '../lib/app-version.ts'
-import { nextVersion } from '../lib/release-version.mjs'
+import { nextVersion } from '../lib/release-version.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')

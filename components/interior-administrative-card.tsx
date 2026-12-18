@@ -12,7 +12,7 @@ import { resolveInteriorInputs, stepLabel } from '@/components/interior-panel'
 import { defaultCircuitsFor, evaluateInterior } from '../lib/interior-installation.mjs'
 import { housingGradeFor } from '../lib/housing-circuits.mjs'
 import { igaForDerivation } from '../lib/housing-supply.mjs'
-import { formatPower } from '../lib/power-units.mjs'
+import { formatPower } from '../lib/power-units.ts'
 
 /**
  * Los datos administrativos de una instalación, en su propia card de la pestaña

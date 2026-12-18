@@ -9,7 +9,7 @@ import {
   type UnifilarDerivation,
   type UnifilarLine,
 } from '@/components/unifilar-diagram'
-import { formatPower } from '../lib/power-units.mjs'
+import { formatPower } from '../lib/power-units.ts'
 
 /**
  * Pestaña del esquema unifilar.

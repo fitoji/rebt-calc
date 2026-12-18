@@ -7,7 +7,7 @@ import { loadCalculatorInputs, loadDocumentationSnapshot } from '@/lib/calculato
 import { classifyDocumentation } from '@/lib/project-documentation.mjs'
 import { classifyInspection } from '@/lib/inspection.mjs'
 import { NORMATIVE_REGISTRY } from '@/lib/normative-tables.mjs'
-import { formatPower, isPowerUnit } from '@/lib/power-units.mjs'
+import { formatPower, isPowerUnit } from '@/lib/power-units.ts'
 import { formatGroupComparison, formatGroupLimit, formatGroupValue } from '@/lib/documentation-format.mjs'
 import { BOE_REBT } from '@/components/source-note'
 import { SiteFooter } from '@/components/site-footer'

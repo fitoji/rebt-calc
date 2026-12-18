@@ -10,7 +10,7 @@ import {
   sumGaragePowers,
   sumLightingPowers,
   sumLocalPowers,
-} from '../lib/load-previews.mjs'
+} from '../lib/load-previews.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
@@ -187,7 +187,7 @@ test('garage parking spaces are informative and never change P4', () => {
 })
 
 test('the calculator renders row previews through the shared helpers', () => {
-  assert.match(calc, /from '\.\.\/lib\/load-previews\.mjs'/, 'calculator imports the preview helpers')
+  assert.match(calc, /from '\.\.\/lib\/load-previews\.ts'/, 'calculator imports the preview helpers')
   assert.match(calc, /powerValue\(previewLocalPower\(row, settings\)\)/, 'local rows render the shared preview')
   assert.match(calc, /powerValue\(previewGaragePower\(row, settings\)\)/, 'garage rows render the shared preview')
   assert.match(calc, /aria-label=\{`Plazas · \$\{row\.name\}`\}/, 'garage rows record the parking count')

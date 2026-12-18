@@ -20,21 +20,23 @@ export const IRVE_OPTIONS = {
   allWithSpl: 2,
   /** Mínimo reglamentario: el 10 % de las plazas construidas. */
   legalMinimum: 3,
+} as const
+
+export interface IrveForecastState {
+  /** Plazas construidas declaradas. */
+  parking?: number
+  /** Escenario elegido (ver `IRVE_OPTIONS`). */
+  option?: number
 }
 
 /** Un recuento de plazas: entero no negativo, o cero si el dato no sirve. */
-function spaces(value) {
+function spaces(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return 0
   return Math.floor(value)
 }
 
-/**
- * Plazas que la previsión de recarga considera.
- *
- * @param {{ parking?: number, option?: number }} state plazas construidas y escenario elegido
- * @returns {number} plazas consideradas, siempre un entero no negativo
- */
-export function irveForecastSpots({ parking, option } = {}) {
+/** Plazas que la previsión de recarga considera: siempre un entero no negativo. */
+export function irveForecastSpots({ parking, option }: IrveForecastState = {}): number {
   const declared = spaces(parking)
   if (option !== IRVE_OPTIONS.legalMinimum) return declared
   if (declared === 0) return 0

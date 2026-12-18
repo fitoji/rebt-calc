@@ -342,7 +342,7 @@ Reglas:
 | Archivo | Responsabilidad |
 |---------|-----------------|
 | `simultaneity.mjs` | Tabla 1 de la ITC-BT-10 y coeficiente para `n > 21` |
-| `load-previews.mjs` | Potencia por fila de locales, garajes y alumbrado |
+| `load-previews.ts` | Potencia por fila de locales, garajes y alumbrado |
 | `service-loads.mjs` | P2: ascensores, motor mayor, otras cargas y alumbrado |
 | `line-sizing.mjs` | Dimensionado de LGA/DI: `Ib`, sección por caída, protección, momento y caída con `In` |
 | `housing-supply.mjs` | Escalones de potencia de vivienda: IGA y potencia máxima admisible |

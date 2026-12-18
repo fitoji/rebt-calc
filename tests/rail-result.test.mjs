@@ -54,7 +54,7 @@ test('la tarjeta del rail sólo pinta cifras ya calculadas', () => {
   for (const helper of ['computeLine', 'sizeLine', 'evaluateInterior', 'resolveInterior', 'calculateProject']) {
     assert.doesNotMatch(source, new RegExp(`\\b${helper}\\b`), `the card does not re-run ${helper}`)
   }
-  assert.match(source, /from '\.\.\/lib\/power-units\.mjs'/, 'power is formatted with the project helper')
+  assert.match(source, /from '\.\.\/lib\/power-units\.ts'/, 'power is formatted with the project helper')
   // Los conductores y sus colores se pintan con la pieza que ya existe en el
   // panel: la tarjeta no vuelve a declarar colores de cable.
   assert.match(source, /import \{ ConductorList, type ResultElement, type TableKey \} from '\.\/line-modules'/,

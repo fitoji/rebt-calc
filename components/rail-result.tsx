@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { INSTALLATION_SCENARIOS, type InstallationType } from '../lib/installation-config.mjs'
-import { formatPower, formatPowerValue } from '../lib/power-units.mjs'
+import { formatPower, formatPowerValue } from '../lib/power-units.ts'
 import { ConductorList, type ResultElement, type TableKey } from './line-modules'
 import { TableButton } from './table-button'
 

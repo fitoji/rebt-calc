@@ -7,7 +7,7 @@ import {
   explanationModeLabel,
   nextExplanationMode,
   resolveExplanationMode,
-} from '../lib/explanation-mode.mjs'
+} from '../lib/explanation-mode.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')

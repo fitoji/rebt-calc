@@ -8,35 +8,27 @@
 
 export const THEME_STORAGE_KEY = 'electrocalc-theme'
 
-/** @typedef {'light' | 'dark'} Theme */
+export type Theme = 'light' | 'dark'
 
-/** @param {unknown} value @returns {value is Theme} */
-export function isTheme(value) {
+export function isTheme(value: unknown): value is Theme {
   return value === 'light' || value === 'dark'
 }
 
-/** @param {Theme} theme @returns {Theme} */
-export function nextTheme(theme) {
+export function nextTheme(theme: Theme): Theme {
   return theme === 'dark' ? 'light' : 'dark'
 }
 
 /**
  * Theme to apply on boot. Anything unreadable falls back to light, which is the
  * app's original look.
- *
- * @param {string | null | undefined} stored
- * @returns {Theme}
  */
-export function resolveInitialTheme(stored) {
+export function resolveInitialTheme(stored: string | null | undefined): Theme {
   return isTheme(stored) ? stored : 'light'
 }
 
 /**
  * Label for the toggle, describing the action, not the current state.
- *
- * @param {Theme} theme
- * @returns {string}
  */
-export function toggleLabel(theme) {
+export function toggleLabel(theme: Theme): string {
   return theme === 'dark' ? 'Cambiar a modo día' : 'Cambiar a modo noche'
 }

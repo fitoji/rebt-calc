@@ -46,7 +46,7 @@ después de los riesgos críticos.
 
 | Qué | Referencia | Nota |
 | --- | --- | --- |
-| Refactor incremental de `load-calculator.tsx` | §9 | ~1936 líneas que concentran estado, cálculo P1–P5 en un `useMemo`, almacenamiento, interfaz y documentos. La Fase 1 ya movió una regla a `lib/irve-forecast.mjs`: ese es el patrón |
+| Refactor incremental de `load-calculator.tsx` | §9 | ~1936 líneas que concentran estado, cálculo P1–P5 en un `useMemo`, almacenamiento, interfaz y documentos. La Fase 1 ya movió una regla a `lib/irve-forecast.ts`: ese es el patrón |
 | Migración de `.mjs` a TypeScript estricto | §9 | Empezar por conductores, sistemas, unidades, protecciones y resultados |
 | Playwright E2E y regresión visual | §10 | Hoy hay pruebas que verifican el código con expresiones regulares; no demuestran que la interfaz funcione |
 | Property-based testing | §10 | Propiedades como «aumentar la longitud no reduce la sección por caída» |

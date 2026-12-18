@@ -13,7 +13,7 @@ import {
   NetworkSource,
   RCD,
 } from '@/components/unifilar-symbols'
-import { formatPower } from '../lib/power-units.mjs'
+import { formatPower } from '../lib/power-units.ts'
 import {
   UNIFILAR_LAYOUT as L,
   UNIFILAR_ZOOM,

@@ -14,7 +14,7 @@
  *   node scripts/release-tag.mjs --apply    # taggea y empuja
  */
 import { execFileSync } from 'node:child_process'
-import { nextVersion } from '../lib/release-version.mjs'
+import { nextVersion } from '../lib/release-version.ts'
 
 /** @param {string[]} args */
 function git(args) {

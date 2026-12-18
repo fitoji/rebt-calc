@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { displayPower, formatPower, isPowerUnit, powerDigits, storePower } from '../lib/power-units.mjs'
+import { displayPower, formatPower, isPowerUnit, powerDigits, storePower } from '../lib/power-units.ts'
 
 test('the unit of record is always the watt', () => {
   assert.equal(storePower(5.75, 'kW'), 5750, 'a value typed in kW becomes watts')

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path, { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { DEFAULT_INTERIOR_CONDUCTOR, INTERIOR_CONDUCTORS } from '../lib/interior-conductors.mjs'
+import { DEFAULT_INTERIOR_CONDUCTOR, INTERIOR_CONDUCTORS } from '../lib/interior-conductors.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { buildDwellingDocument } from '../lib/elec3.mjs'
 import { housingCircuitsFor } from '../lib/housing-circuits.mjs'

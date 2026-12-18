@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isTheme, nextTheme, resolveInitialTheme, THEME_STORAGE_KEY, toggleLabel } from '../lib/theme.mjs'
+import { isTheme, nextTheme, resolveInitialTheme, THEME_STORAGE_KEY, toggleLabel } from '../lib/theme.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
