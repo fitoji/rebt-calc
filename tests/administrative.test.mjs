@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { resolveAdministrative } from '../lib/administrative.mjs'
+import { resolveAdministrative } from '../lib/administrative.ts'
 
 /**
  * S5: un dato de la instalación se declara en el proyecto y la vivienda lo hereda;

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { TAB_ORDER, computeVisibleTabs } from '../lib/tab-visibility.mjs'
+import { TAB_ORDER, computeVisibleTabs } from '../lib/tab-visibility.ts'
 
 // La hoja 2 del ELEC-3 pide datos administrativos del proyecto: la empresa
 // instaladora (una sola para todo el edificio, S7) y el titular, el

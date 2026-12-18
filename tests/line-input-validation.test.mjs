@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { validateLineInput } from '../lib/line-input-validation.mjs'
+import { validateLineInput } from '../lib/line-input-validation.ts'
 import { sizeLine } from '../lib/line-sizing.mjs'
 
 const valid = {

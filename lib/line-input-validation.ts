@@ -15,8 +15,16 @@
  *   sentido (una longitud de 0 no cae tensión; un cos φ de 0 no existe).
  */
 
+interface NumericField {
+  field: string
+  label: string
+  min: number
+  minOpen: boolean
+  max: number
+}
+
 /** Campos numéricos y su rango físico admisible, con el nombre que se lee. */
-const NUMERIC_FIELDS = [
+const NUMERIC_FIELDS: NumericField[] = [
   { field: 'powerW', label: 'la potencia', min: 0, minOpen: true, max: Infinity },
   { field: 'voltageV', label: 'la tensión', min: 0, minOpen: true, max: Infinity },
   { field: 'cosPhi', label: 'el cos φ', min: 0, minOpen: true, max: 1 },
@@ -25,28 +33,30 @@ const NUMERIC_FIELDS = [
   { field: 'gamma', label: 'la conductividad', min: 0, minOpen: true, max: Infinity },
 ]
 
-const LOADED_CONDUCTORS = [2, 3]
-const INSULATIONS = ['PVC', 'XLPE']
+const LOADED_CONDUCTORS: readonly number[] = [2, 3]
+const INSULATIONS: readonly string[] = ['PVC', 'XLPE']
 
-/**
- * @typedef {object} LineInputIssue
- * @property {string} field campo que impide dimensionar
- * @property {'INPUT-PENDING' | 'INPUT-INVALID'} code
- * @property {string} message motivo, en el idioma de la interfaz
- */
+export type LineInputIssueCode = 'INPUT-PENDING' | 'INPUT-INVALID'
 
-/**
- * Revisa las entradas de `sizeLine` sin corregirlas.
- *
- * @param {Record<string, unknown>} input
- * @returns {{ issues: LineInputIssue[], pending: string[], blocks: boolean }}
- */
-export function validateLineInput(input) {
+export interface LineInputIssue {
+  /** Campo que impide dimensionar. */
+  field: string
+  code: LineInputIssueCode
+  /** Motivo, en el idioma de la interfaz. */
+  message: string
+}
+
+export interface LineInputReport {
+  issues: LineInputIssue[]
+  pending: string[]
+  blocks: boolean
+}
+
+/** Revisa las entradas de `sizeLine` sin corregirlas. */
+export function validateLineInput(input: Record<string, unknown> | null | undefined): LineInputReport {
   const source = input ?? {}
-  /** @type {LineInputIssue[]} */
-  const issues = []
-  /** @type {string[]} */
-  const pending = []
+  const issues: LineInputIssue[] = []
+  const pending: string[] = []
 
   for (const { field, label, min, minOpen, max } of NUMERIC_FIELDS) {
     const value = source[field]
@@ -101,20 +111,20 @@ export function validateLineInput(input) {
   }
 
   const variant = typeof source.variant === 'object' && source.variant !== null
-    ? /** @type {Record<string, unknown>} */ (source.variant)
+    ? (source.variant as Record<string, unknown>)
     : null
   if (variant == null) {
     issues.push({ field: 'variant', code: 'INPUT-PENDING', message: 'Falta el método de instalación de la línea.' })
     pending.push('variant')
   } else {
-    if (!LOADED_CONDUCTORS.includes(variant.loadedConductors)) {
+    if (!LOADED_CONDUCTORS.includes(variant.loadedConductors as number)) {
       issues.push({
         field: 'loadedConductors',
         code: 'INPUT-INVALID',
         message: 'Los conductores cargados solo pueden ser 2 o 3.',
       })
     }
-    if (!INSULATIONS.includes(variant.insulation)) {
+    if (!INSULATIONS.includes(variant.insulation as string)) {
       issues.push({
         field: 'insulation',
         code: 'INPUT-INVALID',

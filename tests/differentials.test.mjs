@@ -89,7 +89,7 @@ test('la hoja 2 del ELEC-3 declara tipo y circuitos sin inventar el calibre', ()
     circuits: housingCircuitsFor(5750),
   }))
   assert.equal(declaredDocument.administrative.diferenciales[0].inA, 40, 'el valor declarado llega al impreso')
-  const i18n = read('lib/elec3-i18n.mjs')
+  const i18n = read('lib/elec3-i18n.ts')
   assert.match(i18n, /declara el tipo, los circuitos y la sensibilidad/, 'el caption ya no dice que sólo declara sensibilidad')
 })
 

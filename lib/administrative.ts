@@ -12,19 +12,15 @@
  * otra vivienda. Este módulo no decide nada normativo y no importa el motor.
  */
 
-/** @param {unknown} value */
-function isRecord(value) {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /**
  * Un dato administrativo guardado como texto declarado: se recorta y el vacío
  * cuenta como no declarado. Nunca se propaga la cadena vacía.
- *
- * @param {unknown} value
- * @returns {string | null}
  */
-function declaredText(value) {
+function declaredText(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const text = value.trim()
   return text === '' ? null : text
@@ -42,11 +38,8 @@ const DECIMAL_COMMA = /^([+-]?\d+),(\d+)$/
  * El texto ambiguo queda pendiente y nunca se adivina: con los dos separadores a
  * la vez (`1.234,5`, `12,5.5`) o con el separador repetido (`12,5,5`), la celda
  * se pinta pendiente. El vacío, lo que no es un número y lo no finito también.
- *
- * @param {unknown} value
- * @returns {number | null}
  */
-function declaredNumber(value) {
+function declaredNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   const text = declaredText(value)
   if (text === null) return null
@@ -61,10 +54,8 @@ function declaredNumber(value) {
  * El `uso` que declara el tipo de derivación (S6). Es una etiqueta del impreso, no
  * un dato normativo: `custom` y lo que no esté en el mapa quedan pendientes en vez
  * de inventarse.
- *
- * @type {Record<string, string>}
  */
-const USE_BY_KIND = {
+const USE_BY_KIND: Record<string, string> = {
   dwelling: 'Vivienda',
   local: 'Comercial',
   garage: 'Garaje',
@@ -75,12 +66,8 @@ const USE_BY_KIND = {
 /**
  * El `uso` de la instalación: el texto que declara el proyecto gana y, si no lo
  * hay, sale del tipo de derivación.
- *
- * @param {Record<string, unknown>} project
- * @param {Record<string, unknown>} derivation
- * @returns {string | null}
  */
-function resolvedUse(project, derivation) {
+function resolvedUse(project: Record<string, unknown>, derivation: unknown): string | null {
   const declared = declaredText(project.uso)
   if (declared !== null) return declared
   const kind = isRecord(derivation) ? derivation.kind : undefined
@@ -91,38 +78,47 @@ function resolvedUse(project, derivation) {
 /**
  * El bloque `administrative` de una derivación. Sin bloque no hay nada declarado
  * por la instalación y todo se hereda del proyecto.
- *
- * @param {unknown} derivation
- * @returns {Record<string, unknown>}
  */
-function installationData(derivation) {
+function installationData(derivation: unknown): Record<string, unknown> {
   if (!isRecord(derivation) || !isRecord(derivation.administrative)) return {}
   return derivation.administrative
 }
 
-/**
- * @typedef {object} ResolvedAdministrative
- * @property {string | null} titular
- * @property {string | null} uso
- * @property {{ calle: string | null, numero: string | null, piso: string | null, puerta: string | null, localidad: string | null, codigoPostal: string | null }} emplazamiento
- * @property {string | null} instalacion
- * @property {string | null} distribuidora
- * @property {number | null} resistenciaTierraOhm
- * @property {number | null} superficieLocalM2
- * @property {{ nombre: string | null, nif: string | null, direccion: string | null, telefono: string | null, email: string | null, carnet: string | null }} instalador
- */
+export interface ResolvedAdministrative {
+  titular: string | null
+  uso: string | null
+  emplazamiento: {
+    calle: string | null
+    numero: string | null
+    piso: string | null
+    puerta: string | null
+    localidad: string | null
+    codigoPostal: string | null
+  }
+  instalacion: string | null
+  distribuidora: string | null
+  resistenciaTierraOhm: number | null
+  superficieLocalM2: number | null
+  instalador: {
+    nombre: string | null
+    nif: string | null
+    direccion: string | null
+    telefono: string | null
+    email: string | null
+    carnet: string | null
+  }
+}
 
 /**
  * Resuelve la vista administrativa de una instalación mezclando los dos niveles:
  * el punto de emplazamiento toma calle, localidad y código postal del edificio, y
  * número, piso y puerta sólo de la vivienda, que no los hereda de nadie.
  *
- * @param {unknown} projectInfo datos del proyecto tal como los devuelve `readProjectInfo`
- * @param {unknown} derivation la derivación del snapshot, con su bloque `administrative`
- * @returns {ResolvedAdministrative}
+ * projectInfo: datos del proyecto tal como los devuelve `readProjectInfo`.
+ * derivation: la derivación del snapshot, con su bloque `administrative`.
  */
-export function resolveAdministrative(projectInfo, derivation) {
-  const project = isRecord(projectInfo) ? projectInfo : {}
+export function resolveAdministrative(projectInfo: unknown, derivation: unknown): ResolvedAdministrative {
+  const project: Record<string, unknown> = isRecord(projectInfo) ? projectInfo : {}
   const installation = installationData(derivation)
 
   return {

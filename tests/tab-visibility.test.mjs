@@ -3,13 +3,13 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab, TAB_ORDER } from '../lib/tab-visibility.mjs'
+import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab, TAB_ORDER } from '../lib/tab-visibility.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
-const lib = read('lib/tab-visibility.mjs')
+const lib = read('lib/tab-visibility.ts')
 
 // Regla pedida: "al comenzar de 0, quiero que solo se vea prevision de cargas tab".
 // Los datos administrativos del proyecto no dependen de ningún cálculo, así que su
@@ -83,7 +83,7 @@ test('resolveActiveTab conserva una pestaña visible y cae a cargas si queda ocu
 
 // Pines de cableado: un refactor no puede perder la feature sin romper este test.
 test('la calculadora deriva las pestañas visibles y resuelve la activa', () => {
-  assert.match(calc, /from '\.\.\/lib\/tab-visibility\.mjs'/)
+  assert.match(calc, /from '\.\.\/lib\/tab-visibility\.ts'/)
   assert.match(calc, /computeVisibleTabs\(\{/)
   assert.match(calc, /cuadrosHasEdits\(derivations\)/)
   assert.match(calc, /resolveActiveTab\(activeTab, visibleTabs\)/)

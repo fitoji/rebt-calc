@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { ELEC3_TEXT } from '../lib/elec3-i18n.mjs'
-import { buildElec3Pdf } from '../lib/elec3-pdf.mjs'
+import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
+import { buildElec3Pdf } from '../lib/elec3-pdf.ts'
 
 /** Un documento mínimo: una fila de DI y una hoja 2 declarada. */
 function documentFor(overrides = {}) {

@@ -63,10 +63,10 @@ import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { DEFAULT_INTERIOR_CONDUCTOR, type InteriorConductor } from '../lib/interior-conductors.ts'
 import { UnifilarPanel } from '@/components/unifilar-panel'
 import { RailResult, type RailDwellingSummary, type RailLineSummary, type RailSelectedDerivation } from '@/components/rail-result'
-import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.mjs'
+import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.ts'
 import { classifyDocumentation, documentKindLabel } from '../lib/project-documentation.mjs'
 import { formatGroupComparison } from '../lib/documentation-format.mjs'
-import { collectProjectIssues } from '../lib/project-warnings.mjs'
+import { collectProjectIssues } from '../lib/project-warnings.ts'
 import { normalizeTabOrder, orderVisibleTabs, TAB_ORDER_STORAGE_KEY } from '../lib/tab-order.mjs'
 import { useTabReorder } from '@/components/use-tab-reorder'
 import { cn } from '@/lib/utils'
@@ -585,7 +585,7 @@ export function LoadCalculator() {
 
   // Los datos administrativos son de cada instalación y viajan en su derivación,
   // que ya se guarda en el snapshot v6: la card sólo devuelve el texto escrito y
-  // `lib/administrative.mjs` resuelve la herencia al imprimir la hoja 2.
+  // `lib/administrative.ts` resuelve la herencia al imprimir la hoja 2.
   const updateDerivationAdministrative = (id: string, patch: Partial<InteriorAdministrative>) => {
     setLineTouched(true)
     setDerivations(current => current.map(derivation => derivation.id === id

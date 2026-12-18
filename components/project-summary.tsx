@@ -7,7 +7,7 @@ import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTri
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import type { ProjectIssue } from '../lib/project-warnings.mjs'
+import type { ProjectIssue } from '../lib/project-warnings.ts'
 
 /*
  * Vista de conjunto del proyecto. No calcula: recibe los mismos valores que ya

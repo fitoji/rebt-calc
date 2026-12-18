@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 import { readDocContent } from 'doc-codec'
 
-import { ELEC3_TEXT } from '../lib/elec3-i18n.mjs'
+import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
 import { buildElec3Doc, elec3DocFileName } from '../lib/elec3-doc.mjs'
 
 /** Un documento mínimo: la DI, un circuito y la hoja 2 declarada. */

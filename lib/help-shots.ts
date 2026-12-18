@@ -5,10 +5,13 @@
  * Intrinsic pixel size of each help screenshot, captured at 2x.
  */
 
-/** @typedef {{ src: string, width: number, height: number }} HelpShot */
+export interface HelpShot {
+  src: string
+  width: number
+  height: number
+}
 
-/** @type {Record<string, HelpShot>} */
-export const HELP_SHOTS = {
+export const HELP_SHOTS: Record<string, HelpShot> = {
   masthead: { src: '/ayuda/masthead.png', width: 2880, height: 170 },
   viviendas: { src: '/ayuda/viviendas.png', width: 1664, height: 2018 },
   servicios: { src: '/ayuda/servicios.png', width: 1664, height: 2152 },

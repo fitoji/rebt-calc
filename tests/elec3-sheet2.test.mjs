@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { buildDwellingDocument } from '../lib/elec3.mjs'
-import { ELEC3_TEXT } from '../lib/elec3-i18n.mjs'
+import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
 
 /**
  * Hoja 2 administrativa tal como la pinta el diálogo. La arma el modelo real, así que

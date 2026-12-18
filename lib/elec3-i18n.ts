@@ -7,8 +7,10 @@
  * Las claves son estables; el contenido de cada celda no se traduce, solo su rótulo.
  */
 
-export const ELEC3_LOCALES = ['es', 'ca']
-export const DEFAULT_ELEC3_LOCALE = 'es'
+export const ELEC3_LOCALES = ['es', 'ca'] as const
+export const DEFAULT_ELEC3_LOCALE: Elec3Locale = 'es'
+
+export type Elec3Locale = (typeof ELEC3_LOCALES)[number]
 
 const rowLabels = [
   'Derivación individual (A — B)',
@@ -223,3 +225,5 @@ export const ELEC3_TEXT = {
     },
   },
 }
+
+export type Elec3Text = (typeof ELEC3_TEXT)['es']

@@ -23,17 +23,22 @@
 // tests/tab-visibility.test.mjs pina ambos literales para que no deriven.
 // Resumen abre la barra: visión del proyecto sin recorrer cada módulo.
 // Datos administrativos cierra la barra: va después de los tabs de cálculo.
-export const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
+export const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos'] as const
 
-/**
- * @param {{ homes?: number, hasDerivations?: boolean, cuadrosStarted?: boolean }} project
- *   homes: total de viviendas (suma de unidades de cada fila de la previsión).
- *   hasDerivations: true tras «Generar desde previsión» (hay derivaciones).
- *   cuadrosStarted: true tras la primera edición en Cuadros (ver cuadrosHasEdits).
- * @returns {string[]} pestañas visibles, subconjunto de TAB_ORDER en orden.
- */
-export function computeVisibleTabs({ homes = 0, hasDerivations = false, cuadrosStarted = false } = {}) {
-  const visible = {
+export type TabId = (typeof TAB_ORDER)[number]
+
+export interface TabProjectState {
+  /** Total de viviendas (suma de unidades de cada fila de la previsión). */
+  homes?: number
+  /** true tras «Generar desde previsión» (hay derivaciones). */
+  hasDerivations?: boolean
+  /** true tras la primera edición en Cuadros (ver cuadrosHasEdits). */
+  cuadrosStarted?: boolean
+}
+
+/** Pestañas visibles, subconjunto de TAB_ORDER en orden. */
+export function computeVisibleTabs({ homes = 0, hasDerivations = false, cuadrosStarted = false }: TabProjectState = {}): TabId[] {
+  const visible: Record<TabId, boolean> = {
     // Prototipo: el resumen está siempre disponible, como los datos del proyecto.
     resumen: true,
     cargas: true,
@@ -53,7 +58,7 @@ export function computeVisibleTabs({ homes = 0, hasDerivations = false, cuadrosS
  * (updateDerivationInterior) o alguna de no-vivienda tiene circuitos cargados
  * (updateDerivationCircuits). Seleccionar una vivienda o suministro no edita.
  */
-export function cuadrosHasEdits(derivations) {
+export function cuadrosHasEdits(derivations: unknown): boolean {
   if (!Array.isArray(derivations)) return false
   return derivations.some(derivation => derivation != null && (
     Boolean(derivation.interior)
@@ -66,6 +71,6 @@ export function cuadrosHasEdits(derivations) {
  * Cuadros), la vista cae a Previsión de cargas; el indicador y el acento de
  * color se calculan por pestaña activa y necesitan un trigger renderizado.
  */
-export function resolveActiveTab(activeTab, visibleTabs) {
+export function resolveActiveTab(activeTab: string, visibleTabs: unknown): string {
   return Array.isArray(visibleTabs) && visibleTabs.includes(activeTab) ? activeTab : 'cargas'
 }

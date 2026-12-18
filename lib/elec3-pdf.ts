@@ -2,30 +2,85 @@
  * La memoria ELEC-3 en PDF, a partir del mismo documento que pinta la vista.
  *
  * No rearma datos: recibe el documento ya construido (`lib/elec3.mjs`) y el
- * diccionario de rótulos (`lib/elec3-i18n.mjs`), y sólo lo dispone en A4
+ * diccionario de rótulos (`lib/elec3-i18n.ts`), y sólo lo dispone en A4
  * horizontal. Lo que la app no calcula se imprime con un guion, igual que en
  * pantalla: la memoria nunca estima una celda.
  */
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import type { Elec3Text } from './elec3-i18n.ts'
 
-const INK = [17, 17, 17]
-const BAND = [8, 47, 73]
-const FAINT = [110, 110, 110]
-const LINE = [200, 200, 200]
+type PdfRgb = [number, number, number]
+
+const INK: PdfRgb = [17, 17, 17]
+const BAND: PdfRgb = [8, 47, 73]
+const FAINT: PdfRgb = [110, 110, 110]
+const LINE: PdfRgb = [200, 200, 200]
+
+type Elec3PdfRow = Record<string, string | number | null | undefined>
+
+interface Elec3PdfDifferential {
+  circuito?: string | null
+  nombre?: string | null
+  inA?: number | null
+  sensibilidadMa?: number | null
+}
+
+interface Elec3PdfAdministrative {
+  titular?: string | null
+  uso?: string | null
+  emplazamiento?: {
+    calle?: string | null
+    numero?: string | null
+    piso?: string | null
+    puerta?: string | null
+    localidad?: string | null
+    codigoPostal?: string | null
+  } | null
+  instalacion?: string | null
+  distribuidora?: string | null
+  resistenciaTierraOhm?: number | null
+  superficieLocalM2?: number | null
+  seccionDi?: number | null
+  potenciaMaximaAdmisibleKw?: number | null
+  tensionV?: number | null
+  potenciaInstalarKw?: number | null
+  igaA?: number | null
+  diferenciales?: Elec3PdfDifferential[]
+}
+
+interface Elec3PdfDocument {
+  obra?: string | null
+  data?: string | null
+  totalKw?: number | null
+  num?: string | null
+  ip?: string | null
+  files: Elec3PdfRow[]
+  circuitsBeyondModel?: number
+  administrative?: Elec3PdfAdministrative | null
+}
+
+export interface Elec3PdfInput {
+  document: Elec3PdfDocument
+  text: Elec3Text
+  dwellingLabel?: string | null
+}
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
 
-function cell(value) {
+/** jspdf-autotable cuelga la última tabla del documento; sus tipos no la declaran. */
+type JsPdfWithLastAutoTable = jsPDF & { lastAutoTable?: { finalY?: number } }
+
+function lastTableBottom(doc: jsPDF): number {
+  return (doc as JsPdfWithLastAutoTable).lastAutoTable?.finalY ?? 60
+}
+
+function cell(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
   return typeof value === 'number' ? number.format(value) : String(value)
 }
 
-/**
- * @param {{ document: object, text: object, dwellingLabel?: string | null }} input
- * @returns {import('jspdf').jsPDF}
- */
-export function buildElec3Pdf({ document, text, dwellingLabel }) {
+export function buildElec3Pdf({ document, text, dwellingLabel }: Elec3PdfInput): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
@@ -49,7 +104,7 @@ export function buildElec3Pdf({ document, text, dwellingLabel }) {
   doc.text(`Potencia total: ${document.totalKw == null ? '—' : `${cell(document.totalKw)} kW`}`, 110, 26)
 
   const columns = text.columns
-  const head = [['TRAM', ...Object.keys(columns).filter(key => key !== 'nom').map(key => columns[key])]]
+  const head = [['TRAM', ...Object.keys(columns).filter(key => key !== 'nom').map(key => columns[key as keyof typeof columns])]]
   const keys = Object.keys(columns).filter(key => key !== 'nom')
   const body = document.files.map(row => [
     String(row.nom ?? '—'),
@@ -67,11 +122,12 @@ export function buildElec3Pdf({ document, text, dwellingLabel }) {
     margin: { left: 12, right: 12 },
   })
 
-  let y = doc.lastAutoTable?.finalY ?? 60
-  if (document.circuitsBeyondModel > 0) {
+  let y = lastTableBottom(doc)
+  const beyondModel = document.circuitsBeyondModel ?? 0
+  if (beyondModel > 0) {
     doc.setFontSize(7)
     doc.setTextColor(...FAINT)
-    doc.text(`${document.circuitsBeyondModel} circuitos no caben en las doce filas del modelo.`, 12, y + 4)
+    doc.text(`${beyondModel} circuitos no caben en las doce filas del modelo.`, 12, y + 4)
     y += 8
   }
   if (document.ip != null) {
@@ -129,7 +185,7 @@ export function buildElec3Pdf({ document, text, dwellingLabel }) {
     const differential = administrative.diferenciales ?? []
     if (differential.length > 0) {
       autoTable(doc, {
-        startY: (doc.lastAutoTable?.finalY ?? 60) + 6,
+        startY: lastTableBottom(doc) + 6,
         head: [[
           text.sheet2.differential.circuito,
           text.sheet2.differential.nombre,
@@ -146,7 +202,7 @@ export function buildElec3Pdf({ document, text, dwellingLabel }) {
 
     doc.setFontSize(7)
     doc.setTextColor(...FAINT)
-    doc.text(text.sheet2.differentialCaption, 12, (doc.lastAutoTable?.finalY ?? 60) + 8, { maxWidth: width - 24 })
+    doc.text(text.sheet2.differentialCaption, 12, lastTableBottom(doc) + 8, { maxWidth: width - 24 })
   }
 
   return doc

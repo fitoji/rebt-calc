@@ -5,7 +5,18 @@
  * sticky index from the same list, so the index and the document cannot drift
  * apart. `group` is what the index prints above a run of links.
  */
-export const HELP_SECTIONS = [
+export interface HelpSection {
+  id: string
+  title: string
+  group: string
+}
+
+export interface HelpGroup {
+  title: string
+  sections: HelpSection[]
+}
+
+export const HELP_SECTIONS: HelpSection[] = [
   { id: 'que-es', title: 'Qué calcula la app', group: 'Empezar' },
   { id: 'empezar', title: 'Empezar en cinco pasos', group: 'Empezar' },
   { id: 'prevision', title: 'La previsión del edificio', group: 'Previsión de cargas' },
@@ -31,9 +42,9 @@ export const HELP_SECTIONS = [
 ]
 
 /** Section ids, grouped, in document order. */
-export const HELP_GROUPS = HELP_SECTIONS.reduce((groups, section) => {
+export const HELP_GROUPS: HelpGroup[] = HELP_SECTIONS.reduce<HelpGroup[]>((groups, section) => {
   const last = groups.at(-1)
   if (last && last.title === section.group) last.sections.push(section)
   else groups.push({ title: section.group, sections: [section] })
   return groups
-}, /** @type {{ title: string, sections: typeof HELP_SECTIONS }[]} */ ([]))
+}, [])

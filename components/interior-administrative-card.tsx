@@ -123,7 +123,7 @@ type AdministrativeFieldSpec = {
 /**
  * Los seis datos que la hoja 2 imprime distinto en cada instalación. La superficie
  * y la tierra se escriben como texto porque el usuario español escribe `84,6`: la
- * conversión de la coma decimal vive en `lib/administrative.mjs`, no en la card.
+ * conversión de la coma decimal vive en `lib/administrative.ts`, no en la card.
  *
  * Es la única definición del formulario (S8): la card de Cuadros ya no lo monta.
  */

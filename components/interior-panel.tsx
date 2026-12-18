@@ -35,7 +35,7 @@ import { igaForDerivation } from '../lib/housing-supply.mjs'
  * Los datos administrativos de una instalación (S5): número, piso, puerta,
  * superficie del local, resistencia de tierra y el titular cuando difiere del
  * proyecto. Viajan como texto declarado en `derivation.administrative`, dentro del
- * snapshot. El vacío significa «no declarado» y `lib/administrative.mjs` resuelve
+ * snapshot. El vacío significa «no declarado» y `lib/administrative.ts` resuelve
  * la herencia al imprimir la hoja 2: la card nunca copia ni convierte.
  */
 export type InteriorAdministrative = {

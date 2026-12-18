@@ -10,18 +10,35 @@
  * que el código de regla —no el texto— decide cuáles avisos se repiten.
  */
 
-/**
- * @typedef {object} ProjectIssue
- * @property {string} code código estable de la regla, no del texto
- * @property {'error' | 'warning' | 'info'} severity
- * @property {string} message
- * @property {string} source referencia normativa o módulo
- * @property {string} targetTab pestaña donde se resuelve
- * @property {string} [subject] elemento afectado, cuando aplica
- */
+export type ProjectIssueSeverity = 'error' | 'warning' | 'info'
+
+export interface ProjectIssue {
+  /** Código estable de la regla, no del texto. */
+  code: string
+  severity: ProjectIssueSeverity
+  message: string
+  /** Referencia normativa o módulo. */
+  source: string
+  /** Pestaña donde se resuelve. */
+  targetTab: string
+  /** Elemento afectado, cuando aplica. */
+  subject?: string
+  /** Elemento del proyecto que lo causó; el unifilar lo usa para marcar el nodo. */
+  elementId?: string
+}
+
+export interface ProjectIssueInput {
+  code: string
+  message: string
+  source: string
+  targetTab?: string
+  severity?: ProjectIssueSeverity
+  subject?: string
+  elementId?: string
+}
 
 /** Construye un aviso con los valores por defecto del sistema. */
-export function issue({ code, message, source, targetTab = 'cargas', severity = 'warning', subject, elementId }) {
+export function issue({ code, message, source, targetTab = 'cargas', severity = 'warning', subject, elementId }: ProjectIssueInput): ProjectIssue {
   return {
     code,
     severity,
@@ -36,35 +53,37 @@ export function issue({ code, message, source, targetTab = 'cargas', severity = 
 }
 
 /** Avisos estructurados válidos: con código y mensaje, que no esté vacío. */
-function items(value) {
-  return Array.isArray(value)
-    ? value.filter(item => item != null && typeof item === 'object'
-      && typeof item.code === 'string' && item.code.length > 0
-      && typeof item.message === 'string' && item.message.trim().length > 0)
-    : []
+function isIssue(item: unknown): item is ProjectIssue {
+  if (item == null || typeof item !== 'object') return false
+  const candidate = item as Partial<ProjectIssue>
+  return typeof candidate.code === 'string' && candidate.code.length > 0
+    && typeof candidate.message === 'string' && candidate.message.trim().length > 0
+}
+
+function items(value: unknown): ProjectIssue[] {
+  return Array.isArray(value) ? value.filter(isIssue) : []
+}
+
+export interface ProjectIssueSources {
+  projectIssues?: ProjectIssue[]
+  housingIssues?: ProjectIssue[]
+  meterIssues?: ProjectIssue[]
+  lineIssues?: ProjectIssue[]
 }
 
 /**
  * Une los avisos estructurados de los módulos. El código de regla —no el texto—
  * decide qué avisos son el mismo: así dos cifras distintas del mismo problema
  * no cuentan dos veces.
- *
- * @param {{
- *   projectIssues?: ProjectIssue[],
- *   housingIssues?: ProjectIssue[],
- *   meterIssues?: ProjectIssue[],
- *   lineIssues?: ProjectIssue[],
- * }} [sources]
- * @returns {ProjectIssue[]}
  */
 export function collectProjectIssues({
   projectIssues = [],
   housingIssues = [],
   meterIssues = [],
   lineIssues = [],
-} = {}) {
-  const seen = new Set()
-  const collected = []
+}: ProjectIssueSources = {}): ProjectIssue[] {
+  const seen = new Set<string>()
+  const collected: ProjectIssue[] = []
 
   for (const candidate of [...items(projectIssues), ...items(housingIssues), ...items(meterIssues), ...items(lineIssues)]) {
     const key = `${candidate.code}|${candidate.subject ?? ''}`

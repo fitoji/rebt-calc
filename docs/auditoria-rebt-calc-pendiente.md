@@ -35,7 +35,7 @@ después de los riesgos críticos.
 
 | Qué | Referencia | Nota |
 | --- | --- | --- |
-| Centro de validación del proyecto | §5 | `lib/project-warnings.mjs` ya emite avisos con código, gravedad, origen y destino: la base existe. Los cinco estados (cumple / no cumple / requiere revisión / no verificado / no aplicable) y el enlace al campo son lo que falta |
+| Centro de validación del proyecto | §5 | `lib/project-warnings.ts` ya emite avisos con código, gravedad, origen y destino: la base existe. Los cinco estados (cumple / no cumple / requiere revisión / no verificado / no aplicable) y el enlace al campo son lo que falta |
 | Gestor multiproyecto | §6.1 | IndexedDB, versiones, duplicación, plantillas. Toca la capa de persistencia entera |
 | Editor de instalaciones jerárquico | §6.2 | Árbol CGP → LGA → centralización → DI → cuadro; hoy el proyecto es plano |
 | Unifilar interactivo | §7 | Sobre el generador existente; la clave es que siga conectado al modelo de cálculo, no un editor aparte |

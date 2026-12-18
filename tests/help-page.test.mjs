@@ -3,8 +3,8 @@ import test from 'node:test'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { HELP_GROUPS, HELP_SECTIONS } from '../lib/help-sections.mjs'
-import { HELP_SHOTS } from '../lib/help-shots.mjs'
+import { HELP_GROUPS, HELP_SECTIONS } from '../lib/help-sections.ts'
+import { HELP_SHOTS } from '../lib/help-shots.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')

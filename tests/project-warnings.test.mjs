@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { collectProjectIssues, issue } from '../lib/project-warnings.mjs'
+import { collectProjectIssues, issue } from '../lib/project-warnings.ts'
 
 test('reúne los avisos de todos los módulos en orden', () => {
   const project = issue({ code: 'A', message: 'Sin derivaciones.', source: 'ITC-BT-15' })

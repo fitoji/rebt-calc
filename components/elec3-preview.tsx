@@ -8,8 +8,8 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ELEC3_COLUMNS, ELEC3_HEADER_GROUPS, PENDING_CELLS } from '@/lib/elec3.mjs'
-import { DEFAULT_ELEC3_LOCALE, ELEC3_TEXT } from '@/lib/elec3-i18n.mjs'
-import { buildElec3Pdf } from '@/lib/elec3-pdf.mjs'
+import { DEFAULT_ELEC3_LOCALE, ELEC3_TEXT } from '@/lib/elec3-i18n.ts'
+import { buildElec3Pdf } from '@/lib/elec3-pdf.ts'
 
 type Elec3Locale = keyof typeof ELEC3_TEXT
 

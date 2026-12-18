@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { resolveAdministrative } from '../lib/administrative.mjs'
+import { resolveAdministrative } from '../lib/administrative.ts'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -56,7 +56,7 @@ test('superficie y tierra son campos de texto: la coma decimal sobrevive', () =>
   assert.match(installationFields, /id=\{`interior-admin-\$\{field\.key\}`\} type="text"/, 'every field is a text input')
   assert.doesNotMatch(installationFields, /type="number"/, 'no numeric input would drop the comma a Spanish user writes')
   assert.match(installationFields, /onChange=\{event => onChange\(field\.key, event\.target\.value\)\}/, 'the declared text is stored as typed')
-  assert.doesNotMatch(installationFields, /Number\(|parseFloat|parseInt/, 'the card never parses: lib/administrative.mjs converts at the edge')
+  assert.doesNotMatch(installationFields, /Number\(|parseFloat|parseInt/, 'the card never parses: lib/administrative.ts converts at the edge')
   assert.match(installationFields, /value=\{administrative\[field\.key\] \?\? ''\}/, 'each field shows its own declared value')
 })
 

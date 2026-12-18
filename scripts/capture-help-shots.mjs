@@ -18,7 +18,7 @@
  *
  * Output:
  *   <out>/<id>.png     cropped PNG at 2x of the element's CSS box
- *   lib/help-shots.mjs regenerated manifest with the real pixel dimensions
+ *   lib/help-shots.ts regenerated manifest with the real pixel dimensions
  *
  * This is a development tool. It is not part of the build, the tests or CI: the
  * committed PNGs are the build input and the manifest is what the page imports.
@@ -147,7 +147,7 @@ const flag = name => {
 
 const baseUrl = (flag('base-url') ?? 'http://localhost:3000').replace(/\/$/, '')
 const outDir = path.resolve(root, flag('out') ?? 'public/ayuda')
-const manifestPath = path.join(root, 'lib/help-shots.mjs')
+const manifestPath = path.join(root, 'lib/help-shots.ts')
 const only = flag('only')?.split(',').map(value => value.trim()).filter(Boolean) ?? null
 
 function findChrome() {
@@ -313,10 +313,13 @@ function writeManifest(shots) {
  * Intrinsic pixel size of each help screenshot, captured at ${DEVICE_SCALE}x.
  */
 
-/** @typedef {{ src: string, width: number, height: number }} HelpShot */
+export interface HelpShot {
+  src: string
+  width: number
+  height: number
+}
 
-/** @type {Record<string, HelpShot>} */
-export const HELP_SHOTS = {
+export const HELP_SHOTS: Record<string, HelpShot> = {
 ${entries}
 }
 `
@@ -383,7 +386,7 @@ async function main() {
       return { id: shot.id, width: Number(match[1]), height: Number(match[2]) }
     })
     writeManifest(merged)
-    console.log(`\n${results.length} shot(s) written to ${path.relative(root, outDir)}/ and lib/help-shots.mjs refreshed.`)
+    console.log(`\n${results.length} shot(s) written to ${path.relative(root, outDir)}/ and lib/help-shots.ts refreshed.`)
   } finally {
     chromeProcess.kill('SIGKILL')
     rmSync(profile, { recursive: true, force: true })
