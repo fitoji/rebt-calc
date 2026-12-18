@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CIRCUIT_USES, CIRCUIT_USE_LABELS, INTERIOR_DROP_LIMITS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
 import { formatPower, powerFieldValue, storePower } from '../lib/power-units.ts'
-import { explainInteriorCircuits } from '../lib/calculation-explanations.mjs'
+import { explainInteriorCircuits } from '../lib/calculation-explanations.ts'
 
 export type CircuitRow = { id: string; description: string; use: 'alumbrado' | 'otros'; powerW: number; lengthM: number }
 

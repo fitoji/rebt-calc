@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { ELEC2_CIRCUIT_X, buildElec2Sheet } from '../lib/elec2-sheet.mjs'
+import { ELEC2_CIRCUIT_X, buildElec2Sheet } from '../lib/elec2-sheet.ts'
 
 /** Un documento ELEC-3 mínimo: la DI y los circuitos, con lo que el ELEC-2 imprime. */
 function documentFor(overrides = {}) {

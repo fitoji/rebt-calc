@@ -1,6 +1,6 @@
 'use client'
 
-import { ELEC2_CIRCUIT_CONDUCTORS, ELEC2_CIRCUIT_X, ELEC2_LABEL_Y, ELEC2_TRUNK_X, buildElec2Sheet } from '@/lib/elec2-sheet.mjs'
+import { ELEC2_CIRCUIT_CONDUCTORS, ELEC2_CIRCUIT_X, ELEC2_LABEL_Y, ELEC2_TRUNK_X, buildElec2Sheet } from '@/lib/elec2-sheet.ts'
 import { CONTACT_OFFSET, Elec2Surge, Elec2Switch } from '@/components/elec2-symbols'
 
 const FONT = 'Helvetica, Arial, Liberation Sans, sans-serif'

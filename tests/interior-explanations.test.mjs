@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { explainInterior, explainInteriorCircuits } from '../lib/calculation-explanations.mjs'
+import { explainInterior, explainInteriorCircuits } from '../lib/calculation-explanations.ts'
 import { sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
-import { normalizeDifferentials } from '../lib/differentials.mjs'
+import { normalizeDifferentials } from '../lib/differentials.ts'
 import { housingCircuitsFor } from '../lib/housing-circuits.ts'
 import { evaluateInterior } from '../lib/interior-installation.ts'
 

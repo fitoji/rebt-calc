@@ -7,18 +7,228 @@
  * calculation.
  */
 
-const MIN_STEP_TEXT = {
+import type { CalculationSettings } from './calculation-settings.ts'
+import type { HousingCircuit } from './housing-circuits.ts'
+import type { DifferentialDevice } from './differentials.ts'
+import type { InteriorConductor } from './interior-conductors.ts'
+import type { InstallationType as ConduitInstallationType, InteriorEvaluation, InteriorState, SurgeType } from './interior-installation.ts'
+import type { InstallationType as LinkInstallationType } from './installation-config.ts'
+import type { MeterCenter, MeterCenterEvaluation } from './meter-center.ts'
+import type { LineRole, LineSystem } from './line-state.ts'
+import type { PowerUnit } from './power-units.ts'
+import type { LineState } from '../components/line-modules.tsx'
+
+type ExplanationRow = {
+  label?: string
+  value?: string
+  section?: number
+  tableCurrent?: number
+  correctedCurrent?: number
+  dropPercent?: number
+  dropPercentIn?: number | null
+  status?: 'chosen' | 'discarded'
+  reason?: string
+}
+
+export type ExplanationStep = {
+  id: string
+  title: string
+  kind: 'table' | 'formula' | 'selection' | 'text' | 'list'
+  rows?: ExplanationRow[]
+  formula?: string
+  substitution?: string
+  result?: string
+  note?: string
+  criterion?: string
+  text?: string
+  items?: string[]
+}
+
+export interface ExplanationDocument {
+  title: string
+  steps: ExplanationStep[]
+}
+
+export interface LineExplanation {
+  title: string
+  line: LineRole
+  system: LineSystem
+  steps: ExplanationStep[]
+}
+
+interface CircuitSizingResult {
+  finalSection?: number | null
+  section?: number | null
+  protection?: number | null
+  dropPercent?: number | null
+  ratedCurrent?: number | null
+  correctedCurrent?: number | null
+  sectionByDrop?: number | null
+  minimumSection?: number | null
+}
+
+interface LineSizingCandidate {
+  section: number
+  tableCurrent: number
+  correctedCurrent: number
+  dropPercent: number
+  dropPercentIn: number | null
+  meetsMinimum?: boolean
+  meetsDrop?: boolean
+  meetsDropIn?: boolean
+  meetsCurrent?: boolean
+}
+
+interface LineSizingResult {
+  sectionByDrop: number
+  voltageV: number
+  ratedCurrent: number
+  groupingFactor: number
+  minimumSection: number
+  minimumTube: number | null
+  cableType: string | null
+  neutralSection: number | null
+  protectiveSection: number | null
+  momentKwM: number
+  housingIga: number | null
+  maxAdmissiblePowerW: number | null
+  candidates?: LineSizingCandidate[]
+  protection: number | null
+  suggestedProtection: { rating: number; admissible: number } | null
+  autoSection: number | null
+  sectionOverride: number | null
+  effectiveSection: number | null
+  finalSection: number | null
+  tableCurrent: number | null
+  correctedCurrent: number | null
+  dropPercent: number | null
+  dropPercentIn: number | null
+  dropVoltLimit: number
+  problems: string[]
+}
+
+interface LoadHousingRow {
+  level: string
+  power: number
+  homes: number
+  area?: number
+}
+
+interface LoadForecastState {
+  housing?: LoadHousingRow[]
+  locals?: Array<{ name: string }>
+  garages?: Array<{ name: string }>
+  elevators?: unknown[]
+  motors?: unknown[]
+  otherLoads?: unknown[]
+  lighting?: unknown[]
+  parking?: number
+  irveOption?: number
+}
+
+interface LoadForecastResult {
+  homes: number
+  housingPower: number
+  average: number
+  cs: number
+  p1: number
+  p2: number
+  p3: number
+  p4: number
+  p5: number
+  total: number
+  plazas: number
+  lightingPower: number
+  motorIncrement: number
+  elevatorPower: number
+  motorPower: number
+  largestMotorPower: number
+  otherPower: number
+  localPowers?: number[]
+  garagePowers?: number[]
+  irveCs: number
+}
+
+interface ExplainInteriorMeta {
+  grade?: string
+  circuits?: HousingCircuit[]
+  differentialDevices?: DifferentialDevice[]
+  powerUnit?: PowerUnit
+  conductorType?: InteriorConductor | null
+}
+
+interface HousingPointsTotals {
+  totals: Record<string, number>
+  requiredCircuits: Record<string, number>
+  totalPoints: number
+}
+
+interface HousingPointRoom {
+  type: string
+  area: number
+  length: number
+  nombre?: unknown
+}
+
+interface HousingPointFlags {
+  hasHeating?: boolean
+  hasCooling?: boolean
+  hasDryer?: boolean
+  hasIrve?: boolean
+}
+
+interface InstalledPointsSummary {
+  totals?: Record<string, number> | null
+  requiredCircuits?: Record<string, number> | null
+  overridden?: string[] | null
+}
+
+interface HousingPointsArea {
+  dwellingArea: number
+  roomsArea: number
+}
+
+interface HousingPointsOptions {
+  installed?: InstalledPointsSummary | null
+  area?: HousingPointsArea | null
+}
+
+interface InteriorBoardSupply {
+  label: string
+  system: 'single-phase' | 'three-phase'
+  powerW: number
+}
+
+interface InteriorBoardSummary {
+  totalPowerW: number
+  ib: number
+  switchA: number | null
+  supplyIb: number
+  supplySwitchA: number | null
+  supplyMaxPowerW: number | null
+  sensitivityMa: number
+  problems?: string[]
+}
+
+interface InteriorBoardCircuit {
+  description: string
+  use: string
+  powerW: number
+  lengthM: number
+}
+
+const MIN_STEP_TEXT: Record<LineRole, string> = {
   lga: 'ITC-BT-14 §3: «La sección mínima será de 10 mm2 en cobre o 16 mm2 en aluminio». El mínimo depende del tipo de línea y del material del conductor, no de si el suministro es monofásico o trifásico.',
   di: 'ITC-BT-15 §3: «La sección mínima será de 6 mm2 para los cables polares, neutro y protección y de 1,5 mm2 para el hilo de mando». El mínimo es el mismo en suministros monofásicos y trifásicos.',
 }
 
-const fmt = (value, digits = 2) =>
+const fmt = (value: number, digits = 2): string =>
   new Intl.NumberFormat('es-ES', {
     maximumFractionDigits: digits,
     minimumFractionDigits: digits,
   }).format(value)
 
-const unit = (value, suffix, digits = 2) =>
+const unit = (value: number | null | undefined, suffix: string, digits = 2): string =>
   value == null ? '—' : `${fmt(value, digits)} ${suffix}`
 
 import { lgaNeutralSection, protectiveSection } from './conductor-sections.ts'
@@ -31,20 +241,20 @@ import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, roomLabels } from './
 import { housingCircuitSizing } from './housing-circuits.ts'
 import { HOUSING_CIRCUIT_POWER_LIMITS, NORMATIVE_REGISTRY } from './normative-tables.ts'
 
-const MINIMUM_DOC = {
+const MINIMUM_DOC: Record<LineRole, string> = {
   lga: 'ITC-BT-14 §3',
   di: 'ITC-BT-15 §3',
 }
 
 /** Rótulo del protector de sobretensiones, ITC-BT-23 (los mismos valores del ELEC-3). */
-const SURGE_LABEL = {
+const SURGE_LABEL: Record<SurgeType, string> = {
   tipo1: 'de Tipo 1 · descargas atmosféricas',
   tipo2: 'de Tipo 2 · sobretensiones por maniobras',
   tipo3: 'de Tipo 3 · protección en el punto de utilización',
 }
 
 /** Canalización declarada de la vivienda; los valores son los del panel de Cuadros. */
-const CONDUIT_LABEL = {
+const CONDUIT_LABEL: Record<ConduitInstallationType, string> = {
   sinTubo: 'Sin tubo protector (sistema)',
   tuboEncastrado: 'Bajo tubo · encastrado',
   tuboSinEncastrar: 'Bajo tubo · sin encastrar',
@@ -55,9 +265,13 @@ const CONDUIT_LABEL = {
  * Sección adoptada de un resultado de `sizeLine`. El subconjunto histórico
  * `{ section }` de los cuadros de locales sigue aceptándose.
  */
-const sectionOf = result => result.finalSection ?? result.section ?? null
+const sectionOf = (result: CircuitSizingResult): number | null => result.finalSection ?? result.section ?? null
 
-function inputsStep(state, result, { threePhase, line, powerUnit }) {
+function inputsStep(
+  state: LineState,
+  result: LineSizingResult,
+  { threePhase, line, powerUnit }: { threePhase: boolean; line: LineRole; powerUnit: PowerUnit },
+): ExplanationStep {
   const insulation = insulationFor(state, line)
   const gamma = gammaFor(state, line)
   const recommendedGamma = recommendedGammaFor(state, line)
@@ -88,7 +302,7 @@ function inputsStep(state, result, { threePhase, line, powerUnit }) {
   }
 }
 
-function currentStep(state, result, { threePhase }) {
+function currentStep(state: LineState, result: LineSizingResult, { threePhase }: { threePhase: boolean }): ExplanationStep {
   const formula = threePhase
     ? 'I_b = P / (√3 · U · cos φ)'
     : 'I_b = P / (U · cos φ)'
@@ -107,7 +321,7 @@ function currentStep(state, result, { threePhase }) {
   }
 }
 
-function momentStep(state, result) {
+function momentStep(state: LineState, result: LineSizingResult): ExplanationStep {
   return {
     id: 'moment',
     title: 'Momento eléctrico',
@@ -119,7 +333,7 @@ function momentStep(state, result) {
   }
 }
 
-function dropStep(state, result, { threePhase, line }) {
+function dropStep(state: LineState, result: LineSizingResult, { threePhase, line }: { threePhase: boolean; line: LineRole }): ExplanationStep {
   const gamma = gammaFor(state, line)
   const formula = threePhase
     ? 'S = (P · L) / (γ · U · ΔU)'
@@ -140,7 +354,7 @@ function dropStep(state, result, { threePhase, line }) {
   }
 }
 
-function thermalStep(result) {
+function thermalStep(result: LineSizingResult): ExplanationStep {
   return {
     id: 'thermal',
     title: 'Intensidad admisible corregida',
@@ -152,7 +366,7 @@ function thermalStep(result) {
   }
 }
 
-function reasonFor(candidate, result, state, line) {
+function reasonFor(candidate: LineSizingCandidate, result: LineSizingResult, state: LineState, line: LineRole): string {
   if (!candidate.meetsMinimum) {
     return `Por debajo del mínimo normativo (${fmt(result.minimumSection, 0)} mm², ${MINIMUM_DOC[line] ?? 'ITC-BT'}).`
   }
@@ -160,7 +374,7 @@ function reasonFor(candidate, result, state, line) {
     return `La caída (${fmt(candidate.dropPercent, 2)} %) supera el máximo (${fmt(state.maxDropPercent, 2)} %).`
   }
   if (candidate.meetsDropIn === false) {
-    return `La caída con In (${fmt(candidate.dropPercentIn, 2)} %) supera el máximo (${fmt(state.maxDropPercent, 2)} %).`
+    return `La caída con In (${fmt(candidate.dropPercentIn!, 2)} %) supera el máximo (${fmt(state.maxDropPercent, 2)} %).`
   }
   if (!candidate.meetsCurrent) {
     return `La intensidad corregida (${fmt(candidate.correctedCurrent, 0)} A) no alcanza Ib (${fmt(result.ratedCurrent, 2)} A).`
@@ -171,12 +385,12 @@ function reasonFor(candidate, result, state, line) {
   return 'Cumple los tres criterios: mínimo, caída y corriente.'
 }
 
-function selectionStep(state, result, line) {
+function selectionStep(state: LineState, result: LineSizingResult, line: LineRole): ExplanationStep {
   const finalSection = result.finalSection
   const candidates = result.candidates ?? []
   const rows = candidates
     .filter(candidate => finalSection == null || candidate.section <= finalSection)
-    .map(candidate => ({
+    .map((candidate): ExplanationRow => ({
       section: candidate.section,
       tableCurrent: candidate.tableCurrent,
       correctedCurrent: candidate.correctedCurrent,
@@ -207,7 +421,7 @@ function selectionStep(state, result, line) {
   }
 }
 
-function protectionStep(result) {
+function protectionStep(result: LineSizingResult): ExplanationStep {
   return {
     id: 'protection',
     title: 'Protección',
@@ -228,7 +442,7 @@ function protectionStep(result) {
   }
 }
 
-function minimumStep(result, line) {
+function minimumStep(result: LineSizingResult, line: LineRole): ExplanationStep {
   return {
     id: 'minimum',
     title: 'Sección mínima normativa',
@@ -237,9 +451,9 @@ function minimumStep(result, line) {
   }
 }
 
-function conductorsStep(state, result, line) {
+function conductorsStep(state: LineState, result: LineSizingResult, line: LineRole): ExplanationStep {
   const phase = result.finalSection
-  const section = value => (value == null ? '—' : `${fmt(value, 0)} mm² Cu`)
+  const section = (value: number | null | undefined): string => (value == null ? '—' : `${fmt(value, 0)} mm² Cu`)
   const neutral = result.neutralSection ?? (phase == null ? null : (line === 'lga' ? lgaNeutralSection(phase) : phase))
   const protective = result.protectiveSection ?? (phase == null ? null : protectiveSection(phase))
   const tube = state.tubeDiameter == null || state.tubeDiameter <= 0
@@ -266,7 +480,7 @@ function conductorsStep(state, result, line) {
   }
 }
 
-function protectionDropStep(state, result, { threePhase, line }) {
+function protectionDropStep(state: LineState, result: LineSizingResult, { threePhase, line }: { threePhase: boolean; line: LineRole }): ExplanationStep {
   const gamma = gammaFor(state, line)
   const factor = threePhase ? '√3' : '2'
   const fixed = (state.protectionA ?? 0) > 0
@@ -285,19 +499,19 @@ function protectionDropStep(state, result, { threePhase, line }) {
   }
 }
 
-function housingSupplyStep(result) {
+function housingSupplyStep(result: LineSizingResult): ExplanationStep {
   return {
     id: 'housing-iga',
     title: 'Potencia máxima admisible de la vivienda',
     kind: 'formula',
     formula: 'P_máx = U · I_GA',
-    substitution: `I_GA = ${fmt(result.housingIga, 0)} A; U = 230 V`,
+    substitution: `I_GA = ${fmt(result.housingIga!, 0)} A; U = 230 V`,
     result: unit(result.maxAdmissiblePowerW, 'W', 0),
     note: 'ITC-BT-25 tabla A: la potencia prevista de la vivienda fija el calibre del IGA (5 750 W→25 A, 7 360→32, 9 200→40, 11 500→50, 14 490→63), salvo que la derivación declare otro calibre: el declarado manda y la app avisa si no coincide con el escalón. El IGA no es el ICP: marca el límite de diseño de la instalación, no la potencia contratada. Si la potencia prevista lo supera, la tarjeta lo avisa.',
   }
 }
 
-function referenceStep(line) {
+function referenceStep(line: LineRole): ExplanationStep {
   const text = line === 'di'
     ? 'ITC-BT-15 §3: caída máxima del 0,5 % con contadores concentrados en más de un lugar, del 1 % con contadores totalmente concentrados y del 1,5 % en suministros de un único usuario sin línea general; sección mínima de 6 mm² en cobre y 1,5 mm² para el hilo de mando. La intensidad admisible se lee en las tablas C (ES07Z1-K), D (RZ1-K unipolar) y E (multiconductor, el que la instrucción pide en enterrado) de la propia ITC-BT-15; si la combinación no está publicada, en la ITC-BT-19.'
     : 'ITC-BT-14 §3: caída máxima del 0,5 % con contadores totalmente centralizados y del 1 % con centralizaciones parciales; sección mínima de 10 mm² en cobre (16 mm² en aluminio). La LGA se dimensiona con cable unipolar RZ1-K o DZ1-K (XLPE, 0,6/1 kV) porque la instrucción no admite otro aislamiento, y su intensidad admisible se lee en la tabla A (cobre) o B (aluminio) de la propia ITC-BT-14, cuyas filas enterradas ya incluyen el factor 0,8 de la ITC-BT-07; si la combinación no está publicada, en la ITC-BT-19.'
@@ -310,7 +524,7 @@ function referenceStep(line) {
   }
 }
 
-function warningsStep(result) {
+function warningsStep(result: LineSizingResult): ExplanationStep {
   return {
     id: 'warnings',
     title: 'Advertencias',
@@ -319,12 +533,15 @@ function warningsStep(result) {
   }
 }
 
-/**
- * @param {object} state line inputs (LineState)
- * @param {object} result output of sizeLine
- * @param {{ system?: 'three-phase' | 'single-phase', line?: 'lga' | 'di', powerUnit?: 'W' | 'kW' }} [options]
- */
-export function explainLineCalculation(state, result, { system = 'three-phase', line = 'lga', powerUnit = 'W' } = {}) {
+export function explainLineCalculation(
+  state: LineState,
+  result: LineSizingResult,
+  { system = 'three-phase', line = 'lga', powerUnit = 'W' }: {
+    system?: LineSystem
+    line?: LineRole
+    powerUnit?: PowerUnit
+  } = {},
+): LineExplanation {
   const threePhase = system === 'three-phase'
   const steps = [
     inputsStep(state, result, { threePhase, line, powerUnit }),
@@ -351,7 +568,7 @@ export function explainLineCalculation(state, result, { system = 'three-phase', 
   }
 }
 
-function housingStep(state, result, unit) {
+function housingStep(state: LoadForecastState, result: LoadForecastResult, unit: PowerUnit): ExplanationStep {
   const rows = (state.housing ?? []).map((row, index) => ({
     label: `Vivienda ${index + 1} · ${row.level}${row.area ? ` · ${fmt(row.area, 0)} m²/viv.` : ''}`,
     value: `${formatPower(row.power, unit)} × ${fmt(row.homes, 0)} = ${formatPower(row.power * Math.max(0, row.homes), unit)}`,
@@ -365,7 +582,7 @@ function housingStep(state, result, unit) {
   return { id: 'housing', title: 'Viviendas consideradas', kind: 'table', rows }
 }
 
-function loadP1Step(result, unit) {
+function loadP1Step(result: LoadForecastResult, unit: PowerUnit): ExplanationStep {
   return {
     id: 'p1',
     title: 'P1 · Viviendas',
@@ -377,7 +594,7 @@ function loadP1Step(result, unit) {
   }
 }
 
-function loadP2Step(result, settings, unit) {
+function loadP2Step(result: LoadForecastResult, settings: CalculationSettings, unit: PowerUnit): ExplanationStep {
   const elevatorContribution = result.elevatorPower * settings.elevatorCoefficient
 
   return {
@@ -391,7 +608,7 @@ function loadP2Step(result, settings, unit) {
   }
 }
 
-function loadRowsStep(id, title, rows, powers, unit) {
+function loadRowsStep(id: string, title: string, rows: Array<{ name: string }>, powers: number[], unit: PowerUnit): ExplanationStep {
   return {
     id,
     title,
@@ -403,7 +620,7 @@ function loadRowsStep(id, title, rows, powers, unit) {
   }
 }
 
-function loadSumStep(id, title, formula, powers, resultValue, note, unit) {
+function loadSumStep(id: string, title: string, formula: string, powers: number[], resultValue: number, note: string, unit: PowerUnit): ExplanationStep {
   return {
     id,
     title,
@@ -417,7 +634,7 @@ function loadSumStep(id, title, formula, powers, resultValue, note, unit) {
   }
 }
 
-function loadP5Step(state, result, settings, unit) {
+function loadP5Step(state: LoadForecastState, result: LoadForecastResult, settings: CalculationSettings, unit: PowerUnit): ExplanationStep {
   const option = state.irveOption
   const formula = option === 2 ? 'P5 = plazas · P_cargador · 0,3' : 'P5 = plazas · P_cargador'
   const note = option === 3
@@ -435,7 +652,7 @@ function loadP5Step(state, result, settings, unit) {
   }
 }
 
-function loadTotalStep(result, unit) {
+function loadTotalStep(result: LoadForecastResult, unit: PowerUnit): ExplanationStep {
   return {
     id: 'total',
     title: 'Potencia total prevista',
@@ -447,7 +664,7 @@ function loadTotalStep(result, unit) {
   }
 }
 
-function loadReferenceStep() {
+function loadReferenceStep(): ExplanationStep {
   return {
     id: 'reference',
     title: 'Referencia normativa',
@@ -456,12 +673,7 @@ function loadReferenceStep() {
   }
 }
 
-/**
- * @param {object} state load-forecast inputs
- * @param {object} result output of the load memo
- * @param {object} settings calculation settings
- */
-export function explainLoadForecast(state, result, settings) {
+export function explainLoadForecast(state: LoadForecastState, result: LoadForecastResult, settings: CalculationSettings): ExplanationDocument {
   const unit = settings.powerUnit ?? 'W'
 
   return {
@@ -482,7 +694,7 @@ export function explainLoadForecast(state, result, settings) {
 }
 
 
-const SCENARIO_NAMES = {
+const SCENARIO_NAMES: Record<LinkInstallationType, string> = {
   centralized: 'Contadores totalmente centralizados',
   partial: 'Contadores en más de un lugar',
   'single-user': 'Único usuario sin LGA',
@@ -493,12 +705,8 @@ const SCENARIO_NAMES = {
  *
  * Like the line explanations, it never recalculates: the numbers come from the
  * centre the user chose and from `evaluateMeterCenter`.
- *
- * @param {import('./meter-center.ts').MeterCenter} center
- * @param {ReturnType<typeof import('./meter-center.ts').evaluateMeterCenter>} evaluation
- * @returns {{ title: string, steps: Array<{ id: string, title: string, kind: 'table' | 'text' | 'list', rows?: Array<{ label: string, value: string }>, note?: string, text?: string, items?: string[] }> }}
  */
-export function explainMeterCenter(center, evaluation) {
+export function explainMeterCenter(center: MeterCenter, evaluation: MeterCenterEvaluation): ExplanationDocument {
   const limits = limitsForInstallation(evaluation.installationType)
   const assemblyName = ASSEMBLY_LABELS[center.assembly] ?? center.assembly
   const cabinetName = center.assembly === 'armario' ? CABINET_LABELS[center.cabinet] : null
@@ -562,12 +770,8 @@ export function explainMeterCenter(center, evaluation) {
 
 /**
  * Didactic walkthrough of the dwelling interior installation (DGMP).
- *
- * @param {{ igaA: number | null, powerW: number, contractedPowerW: number, circuits: number, hasSurge: boolean }} state
- * @param {{ maxPowerW: number | null, icpCurrentA: number | null, icpRatingA: number | null, differentials: number, sensitivityMa: number, problems: string[], requirements: string[] }} evaluation
- * @param {{ grade?: string, circuits?: import('./housing-circuits.ts').HousingCircuit[], differentialDevices?: import('./differentials.mjs').DifferentialDevice[], powerUnit?: 'W' | 'kW', conductorType?: import('./interior-conductors.ts').InteriorConductor | null }} [meta]
  */
-export function explainInterior(state, evaluation, meta = {}) {
+export function explainInterior(state: InteriorState, evaluation: InteriorEvaluation, meta: ExplainInteriorMeta = {}): ExplanationDocument {
   const powerUnit = meta.powerUnit ?? 'W'
   const iga = evaluation.igaA == null ? '—' : `${evaluation.igaA} A`
   const c4Branches = (meta.circuits ?? []).filter(circuit => circuit.baseId === 'C4')
@@ -583,7 +787,7 @@ export function explainInterior(state, evaluation, meta = {}) {
         : 'válida'
     return [{
       label: `${circuit.id} · ${circuit.name}`,
-      value: `${fmt(sizing.section, 1)} mm² · recomendada ${fmt(sizing.recommendedSection, 1)} mm² · ${reason}`,
+      value: `${fmt(sizing.section as number, 1)} mm² · recomendada ${fmt(sizing.recommendedSection as number, 1)} mm² · ${reason}`,
     }]
   })
 
@@ -629,14 +833,14 @@ export function explainInterior(state, evaluation, meta = {}) {
         id: 'interior-differential',
         title: 'Diferenciales exigidos',
         kind: 'text',
-        text: `${evaluation.differentials} interruptor${evaluation.differentials === 1 ? '' : 'es'} diferencial${evaluation.differentials === 1 ? '' : 'es'} de ${evaluation.sensitivityMa} mA, con intensidad asignada igual o superior a la del IGA: uno por cada cinco circuitos instalados (ITC-BT-25 §2.1).${state.c4Mode > 1 ? ' La subdivisión de C4 no añade diferencial: la nota (8) de la tabla 1 la exceptúa.' : ''}`,
+        text: `${evaluation.differentials} interruptor${evaluation.differentials === 1 ? '' : 'es'} diferencial${evaluation.differentials === 1 ? '' : 'es'} de ${evaluation.sensitivityMa} mA, con intensidad asignada igual o superior a la del IGA: uno por cada cinco circuitos instalados (ITC-BT-25 §2.1).${state.c4Mode! > 1 ? ' La subdivisión de C4 no añade diferencial: la nota (8) de la tabla 1 la exceptúa.' : ''}`,
       },
       {
         id: 'interior-surge',
         title: 'Protección contra sobretensiones',
         kind: 'text',
         text: state.hasSurge
-          ? `Se declara protección contra sobretensiones ${SURGE_LABEL[state.surgeType] ?? 'sin tipo definido'}. La ITC-BT-25 §2.1 la exige cuando la ITC-BT-23 la determina; el tipo describe qué sobretensión atenúa —descargas atmosféricas (Tipo 1), maniobras (Tipo 2) o el punto de utilización (Tipo 3)—. El protector no cambia el IGA, el ICP ni la sección de los circuitos: se imprime en la hoja 1 del ELEC-3 junto a los demás datos de la instalación.`
+          ? `Se declara protección contra sobretensiones ${SURGE_LABEL[state.surgeType as SurgeType] ?? 'sin tipo definido'}. La ITC-BT-25 §2.1 la exige cuando la ITC-BT-23 la determina; el tipo describe qué sobretensión atenúa —descargas atmosféricas (Tipo 1), maniobras (Tipo 2) o el punto de utilización (Tipo 3)—. El protector no cambia el IGA, el ICP ni la sección de los circuitos: se imprime en la hoja 1 del ELEC-3 junto a los demás datos de la instalación.`
           : 'No se declara protección contra sobretensiones. La ITC-BT-25 §2.1 la exige cuando la ITC-BT-23 lo determina; si el proyecto la omite, el ELEC-3 se imprime sin protector y el cálculo del cuadro no cambia.',
       },
       {
@@ -644,7 +848,7 @@ export function explainInterior(state, evaluation, meta = {}) {
         title: 'Datos declarados de la instalación',
         kind: 'table',
         rows: [
-          { label: 'Canalización', value: CONDUIT_LABEL[state.installationType] ?? 'Sin declarar' },
+          { label: 'Canalización', value: CONDUIT_LABEL[state.installationType as ConduitInstallationType] ?? 'Sin declarar' },
           ...(state.installationType === 'enterrado'
             ? [{ label: 'Profundidad de enterramiento', value: state.buriedDepthM == null ? 'Sin declarar' : `${fmt(state.buriedDepthM, 2)} m` }]
             : []),
@@ -660,10 +864,10 @@ export function explainInterior(state, evaluation, meta = {}) {
         kind: 'table',
         rows: c4Branches.map(circuit => ({
           label: circuit.id,
-          value: `${circuit.name} · ${circuit.breakerA} A · ${fmt(circuit.section, 1)} mm²`,
+          value: `${circuit.name} · ${circuit.breakerA} A · ${fmt(circuit.section as number, 1)} mm²`,
         })),
         note: 'ITC-BT-25 tabla 1, nota (8): cada aparato puede tener su circuito independiente con interruptor automático de 16 A. La subdivisión no añade diferencial ni cambia el grado de electrificación; los puntos de C4 se reparten entre las ramas, no se duplican.',
-      }] : []),
+      }] as ExplanationStep[] : []),
       ...(differentialDevices.length > 0 ? [{
         id: 'interior-differential-devices',
         title: 'Diferenciales declarados',
@@ -673,7 +877,7 @@ export function explainInterior(state, evaluation, meta = {}) {
           value: `${device.sensitivityMa} mA${device.rdcDd ? ' · RDC-DD' : ''} · ${device.circuits.join(', ') || 'sin circuitos'}`,
         })),
         note: 'El mínimo es uno por cada cinco circuitos instalados; C4 no suma. La letra AC/A/F/B describe la forma de onda que detecta, no la sensibilidad: los circuitos de la vivienda van a 30 mA. Los 300 mA sólo se admiten aguas arriba, tipo S y sin circuitos propios; C13 exige tipo B o tipo A con RDC-DD (IEC 62955).',
-      }] : []),
+      }] as ExplanationStep[] : []),
       {
         id: 'interior-section-criteria',
         title: 'Sección de cada circuito',
@@ -686,7 +890,7 @@ export function explainInterior(state, evaluation, meta = {}) {
         kind: 'table',
         rows: sectionOverrides,
         note: 'La opción «Calculada» del selector es siempre la recomendada. Una sección menor que la recomendada no se imprime en el ELEC-3: la memoria usa la recomendada para no emitir un cable subdimensionado.',
-      }] : []),
+      }] as ExplanationStep[] : []),
       {
         id: 'interior-checks',
         title: 'Comprobaciones',
@@ -705,13 +909,13 @@ export function explainInterior(state, evaluation, meta = {}) {
 
 /**
  * Didactic walkthrough of the dwelling rooms and their minimum points.
- *
- * @param {Array<{ type: string, area: number, length: number }>} rooms
- * @param {{ totals: Record<string, number>, requiredCircuits: Record<string, number>, totalPoints: number }} points
- * @param {{ hasHeating?: boolean, hasCooling?: boolean, hasDryer?: boolean, hasIrve?: boolean }} flags
- * @param {{ installed?: object | null, area?: { dwellingArea: number, roomsArea: number } | null }} [options]
  */
-export function explainHousingPoints(rooms, points, flags = {}, { installed = null, area = null } = {}) {
+export function explainHousingPoints(
+  rooms: HousingPointRoom[],
+  points: HousingPointsTotals,
+  flags: HousingPointFlags = {},
+  { installed = null, area = null }: HousingPointsOptions = {},
+): ExplanationDocument {
   const labels = roomLabels(rooms)
   const roomRows = rooms.map((room, index) => ({
     label: labels[index],
@@ -758,13 +962,13 @@ export function explainHousingPoints(rooms, points, flags = {}, { installed = nu
           value: `${declared?.[circuit] ?? 0} puntos · mínimo de la tabla 2: ${points.totals[circuit]}`,
         })),
         note: 'La tabla 2 fija el mínimo por estancia; el proyecto declara cuántos puntos instala de verdad. El número declarado decide cuántos circuitos necesita cada C1–C5 (tabla 1, máximo de puntos por circuito) y es el que previsa la carga. Un número menor que el mínimo no es un error del cálculo: es una decisión de proyecto que la tabla de arriba permite.',
-      }] : []),
+      }] as ExplanationStep[] : []),
       ...(area != null && area.dwellingArea > 0 && area.roomsArea > area.dwellingArea + 0.001 ? [{
         id: 'points-surface',
         title: 'Superficie de las estancias',
         kind: 'text',
         text: `La suma de estancias (${fmt(area.roomsArea, 1)} m²) supera la superficie declarada de la vivienda (${fmt(area.dwellingArea, 1)} m²) en ${fmt(area.roomsArea - area.dwellingArea, 1)} m². La tabla 2 cuenta puntos por estancia: si una estancia no existe o está mal medida, sus puntos inflan el mínimo y el número de circuitos. La ITC-BT-25 §2.3.2 usa además la superficie para exigir electrificación elevada por encima de 160 m², así que el dato conviene corregirlo antes de firmar.`,
-      }] : []),
+      }] as ExplanationStep[] : []),
       {
         id: 'points-rules',
         title: 'Criterios aplicados',
@@ -782,13 +986,14 @@ export function explainHousingPoints(rooms, points, flags = {}, { installed = nu
 
 /**
  * Didactic walkthrough of a non-dwelling interior board.
- *
- * @param {{ label: string, system: string, powerW: number }} supply
- * @param {{ totalPowerW: number, ib: number, switchA: number | null, supplyIb: number, supplySwitchA: number | null, supplyMaxPowerW: number | null, sensitivityMa: number }} board
- * @param {Array<{ description: string, use: string, powerW: number, lengthM: number }>} circuits
- * @param {(circuit: object) => object} size resultado de `sizeLine` (o el subconjunto histórico `{ section, protection, dropPercent }`)
  */
-export function explainInteriorCircuits(supply, board, circuits, size, { powerUnit = 'W' } = {}) {
+export function explainInteriorCircuits(
+  supply: InteriorBoardSupply,
+  board: InteriorBoardSummary,
+  circuits: InteriorBoardCircuit[],
+  size: (circuit: InteriorBoardCircuit) => CircuitSizingResult,
+  { powerUnit = 'W' }: { powerUnit?: PowerUnit } = {},
+): ExplanationDocument {
   const factor = supply.system === 'three-phase' ? '√3' : '1'
   return {
     title: 'Cuadro interior del suministro',
@@ -855,7 +1060,7 @@ export function explainInteriorCircuits(supply, board, circuits, size, { powerUn
           ]
         }),
         note: 'Cada circuito se dimensiona con el mismo motor que la LGA y la DI: sección por caída, sección mínima de la ITC-BT-19 y la intensidad admisible de la tabla corregida por agrupamiento. Adoptar la sección es cumplir las tres a la vez.',
-      }]),
+      }] as ExplanationStep[]),
       ...(circuits.length === 0 ? [] : [{
         id: 'board-governing',
         title: 'Qué decide la sección',
@@ -876,13 +1081,13 @@ export function explainInteriorCircuits(supply, board, circuits, size, { powerUn
           return { label: circuit.description || 'Circuito', value: governing }
         }),
         note: 'El criterio se deduce comparando la sección adoptada con la que piden la caída y el mínimo: si la adoptada es mayor que las dos, la que manda es la intensidad admisible. Es una lectura del resultado, no un segundo cálculo.',
-      }]),
+      }] as ExplanationStep[]),
       ...(board.problems?.length ? [{
         id: 'board-problems',
         title: 'Avisos del cuadro',
         kind: 'list',
         items: board.problems,
-      }] : []),
+      }] as ExplanationStep[] : []),
       {
         id: 'board-rules',
         title: 'Criterios aplicados',

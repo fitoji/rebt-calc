@@ -30,7 +30,7 @@ import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, housing
 import { igaForDerivation } from '../lib/housing-supply.ts'
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.mjs'
 import { POINT_CIRCUITS, ROOM_NAME_MAX_LENGTH, applyPointOverrides, roomLabels, totalPoints } from '../lib/housing-points.ts'
-import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.mjs'
+import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.ts'
 import { explainDwelling } from '../lib/dwelling-explanation.mjs'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { SiteFooter } from '@/components/site-footer'

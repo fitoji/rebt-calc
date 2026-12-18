@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { COPPER_CONDUCTIVITY } from '../lib/normative-tables.ts'
 import { lineInputFromState } from '../lib/line-state.ts'
 import { sizeLine } from '../lib/line-sizing.mjs'
-import { explainLineCalculation } from '../lib/calculation-explanations.mjs'
+import { explainLineCalculation } from '../lib/calculation-explanations.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 

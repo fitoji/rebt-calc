@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { DIFFERENTIAL_TRIP_TIMES, DIFFERENTIAL_TYPE_INFO, differentialTripChartData } from '../lib/differentials.mjs'
+import { DIFFERENTIAL_TRIP_TIMES, DIFFERENTIAL_TYPE_INFO, differentialTripChartData } from '../lib/differentials.ts'
 
 const chartConfig = {
   general: { label: 'General · máximo permitido', color: 'var(--brand-mark)' },

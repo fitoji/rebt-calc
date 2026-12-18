@@ -7,31 +7,39 @@ import { DIFFERENTIAL_SENSITIVITY_MA } from './interior-installation.ts'
  * sensibilidad. La sensibilidad de los circuitos de la vivienda es 30 mA; 300 mA
  * sólo se admite en un diferencial selectivo de cabecera, con todos los
  * circuitos protegidos aguas abajo a 30 mA.
- *
- * @typedef {{
- *   id: string,
- *   type: 'AC' | 'A' | 'F' | 'B' | null,
- *   inA: number | null,
- *   sensitivityMa: number,
- *   selective: boolean,
- *   rdcDd: boolean,
- *   circuits: string[]
- * }} DifferentialDevice
  */
+export interface DifferentialDevice {
+  id: string
+  type: DifferentialType | null
+  inA: number | null
+  sensitivityMa: number
+  selective: boolean
+  rdcDd: boolean
+  circuits: string[]
+}
+
+export type DifferentialType = 'AC' | 'A' | 'F' | 'B'
 
 /** Formas de onda publicadas para los interruptores diferenciales. */
-export const DIFFERENTIAL_TYPES = ['AC', 'A', 'F', 'B']
+export const DIFFERENTIAL_TYPES: DifferentialType[] = ['AC', 'A', 'F', 'B']
 
 /** Common rated-current choices for differential devices, separate from the ICP series. */
-export const DIFFERENTIAL_RATED_CURRENTS_A = Object.freeze([6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125])
+export const DIFFERENTIAL_RATED_CURRENTS_A: readonly number[] = Object.freeze([6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125])
+
+export interface DifferentialTypeInfo {
+  detecta: string
+  cargas: string
+  cc: string
+  norma: string
+  hastaKhz?: number
+  waveform: 'sine' | 'pulsating' | 'mixed' | 'dc' | 'delay' | null
+}
 
 /**
  * Características de cada tipo de diferencial, con la norma que las define.
  * `S` no es una forma de onda sino el retardo de selectividad de la Guía BT-26.
- *
- * @type {Record<string, { detecta: string, cargas: string, cc: string, norma: string, hastaKhz?: number, waveform: 'sine' | 'pulsating' | 'mixed' | 'dc' | 'delay' | null }>}
  */
-export const DIFFERENTIAL_TYPE_INFO = Object.freeze({
+export const DIFFERENTIAL_TYPE_INFO: Readonly<Record<string, DifferentialTypeInfo>> = Object.freeze({
   AC: {
     detecta: 'Corriente alterna sinusoidal de 50/60 Hz',
     cargas: 'Iluminación incandescente, calefacción y hornos sin control electrónico',
@@ -70,11 +78,25 @@ export const DIFFERENTIAL_TYPE_INFO = Object.freeze({
   },
 })
 
+export interface DifferentialTripTime {
+  multiple: number
+  ms: number
+}
+
+export interface DifferentialTripTimes {
+  general: DifferentialTripTime[]
+  selective: {
+    min: DifferentialTripTime[]
+    max: DifferentialTripTime[]
+  }
+  source: string
+}
+
 /**
  * Tiempos máximos de ensayo de la curva corriente/tiempo, en ms, a 1×, 2× y 5× IΔn.
  * La curva real del fabricante puede ser más rápida; estos son límites normativos.
  */
-export const DIFFERENTIAL_TRIP_TIMES = Object.freeze({
+export const DIFFERENTIAL_TRIP_TIMES: Readonly<DifferentialTripTimes> = Object.freeze({
   general: [
     { multiple: 1, ms: 300 },
     { multiple: 2, ms: 150 },
@@ -95,13 +117,19 @@ export const DIFFERENTIAL_TRIP_TIMES = Object.freeze({
   source: 'UNE-EN 61008-1 / IEC 62423 · límites de ensayo; la curva del fabricante puede ser más rápida',
 })
 
+export interface DifferentialTripChartPoint {
+  multiple: number
+  general: number
+  sMin: number
+  sMax: number
+  sBand: number
+}
+
 /**
  * Filas de la gráfica corriente/tiempo: el máximo del tipo general y la banda
  * mínima/máxima del tipo S en cada múltiplo de IΔn. `sBand` es el área sombreada.
- *
- * @returns {Array<{ multiple: number, general: number, sMin: number, sMax: number, sBand: number }>}
  */
-export function differentialTripChartData() {
+export function differentialTripChartData(): DifferentialTripChartPoint[] {
   return DIFFERENTIAL_TRIP_TIMES.general.map((row, index) => ({
     multiple: row.multiple,
     general: row.ms,
@@ -112,7 +140,7 @@ export function differentialTripChartData() {
 }
 
 /** Etiquetas descriptivas de cada forma de onda, compartidas por panel e impresos. */
-export const DIFFERENTIAL_TYPE_LABELS = Object.freeze({
+export const DIFFERENTIAL_TYPE_LABELS: Readonly<Record<DifferentialType, string>> = Object.freeze({
   AC: 'AC · corriente alterna sinusoidal',
   A: 'A · alterna y pulsante',
   F: 'F · frecuencia variable',
@@ -120,7 +148,7 @@ export const DIFFERENTIAL_TYPE_LABELS = Object.freeze({
 })
 
 /** Nombre breve del dispositivo para el impreso; no inventa denominación comercial. */
-export function differentialLabel(device) {
+export function differentialLabel(device: DifferentialDevice): string {
   const base = device.type == null ? 'Tipo sin declarar' : `Tipo ${device.type}`
   const extras = [device.rdcDd ? 'RDC-DD' : null, device.selective ? 'selectivo' : null].filter(Boolean)
   return extras.length > 0 ? `${base} · ${extras.join(' · ')}` : base
@@ -129,26 +157,35 @@ export function differentialLabel(device) {
 /** Sensibilidad reservada al diferencial selectivo de cabecera. */
 export const UPSTREAM_SENSITIVITY_MA = 300
 
-const isRecord = value => value != null && typeof value === 'object' && !Array.isArray(value)
-const waveType = value => DIFFERENTIAL_TYPES.includes(value) ? value : null
+const isRecord = (value: unknown): value is Record<string, unknown> => value != null && typeof value === 'object' && !Array.isArray(value)
+const waveType = (value: unknown): DifferentialType | null =>
+  DIFFERENTIAL_TYPES.includes(value as DifferentialType) ? (value as DifferentialType) : null
 
-/**
- * @param {unknown} value
- * @param {string | null} [fallbackType]
- * @returns {DifferentialDevice}
- */
-function deviceFrom(value, fallbackType = null) {
-  const source = isRecord(value) ? value : {}
+function deviceFrom(value: unknown, fallbackType: DifferentialType | null = null): DifferentialDevice {
+  const source: Record<string, unknown> = isRecord(value) ? value : {}
   const selective = source.selective === true
   return {
     id: typeof source.id === 'string' && source.id.trim() ? source.id : '',
     type: waveType(source.type) ?? fallbackType,
-    inA: DIFFERENTIAL_RATED_CURRENTS_A.includes(source.inA) ? source.inA : null,
+    inA: typeof source.inA === 'number' && DIFFERENTIAL_RATED_CURRENTS_A.includes(source.inA) ? source.inA : null,
     sensitivityMa: selective && source.sensitivityMa === UPSTREAM_SENSITIVITY_MA ? UPSTREAM_SENSITIVITY_MA : DIFFERENTIAL_SENSITIVITY_MA,
     selective,
     rdcDd: source.rdcDd === true,
-    circuits: Array.isArray(source.circuits) ? source.circuits.filter(circuit => typeof circuit === 'string') : [],
+    circuits: Array.isArray(source.circuits) ? (source.circuits as unknown[]).filter((circuit): circuit is string => typeof circuit === 'string') : [],
   }
+}
+
+export interface NormalizeDifferentialsInput {
+  differentials?: unknown
+  differentialType?: string | null
+  circuitIds?: string[]
+  minimum?: number
+}
+
+export interface NormalizeDifferentialsResult {
+  devices: DifferentialDevice[]
+  minimum: number
+  warnings: string[]
 }
 
 /**
@@ -159,26 +196,18 @@ function deviceFrom(value, fallbackType = null) {
  * datos se saneamos sin inventar tipos: un tipo ausente queda pendiente.
  * El mínimo reglamentario se respeta siempre, y C13 recibe un diferencial
  * dedicado con una advertencia hasta que se declare tipo B o A + RDC-DD.
- *
- * @param {{
- *   differentials?: unknown,
- *   differentialType?: string | null,
- *   circuitIds?: string[],
- *   minimum?: number
- * }} [input]
- * @returns {{ devices: DifferentialDevice[], minimum: number, warnings: string[] }}
  */
-export function normalizeDifferentials({ differentials, differentialType, circuitIds = [], minimum = 1 } = {}) {
+export function normalizeDifferentials({ differentials, differentialType, circuitIds = [], minimum = 1 }: NormalizeDifferentialsInput = {}): NormalizeDifferentialsResult {
   const ids = Array.isArray(circuitIds) ? circuitIds.filter(id => typeof id === 'string') : []
   const required = Math.max(1, Math.round(minimum))
-  const declared = Array.isArray(differentials) ? differentials : null
-  const warnings = []
+  const declared: unknown[] | null = Array.isArray(differentials) ? differentials : null
+  const warnings: string[] = []
 
-  let devices = declared
+  let devices: DifferentialDevice[] = declared
     ? declared.map((entry, index) => deviceFrom(entry, index === 0 ? waveType(differentialType) : null))
     : [deviceFrom({ id: 'D1', circuits: ids }, waveType(differentialType))]
 
-  const used = new Set()
+  const used = new Set<string>()
   devices = devices.map((device, index) => {
     let id = device.id || `D${index + 1}`
     while (used.has(id)) id = `${id}-${index + 1}`
@@ -212,13 +241,13 @@ export function normalizeDifferentials({ differentials, differentialType, circui
   }
   if (recovered.length > 0) {
     const downstream = devices.find(device => device.sensitivityMa === DIFFERENTIAL_SENSITIVITY_MA)
-    devices = devices.map(device => device.id === downstream.id
+    devices = devices.map(device => device.id === downstream!.id
       ? { ...device, circuits: [...device.circuits, ...recovered.filter(id => !device.circuits.includes(id))] }
       : device)
     warnings.push('El diferencial de cabecera (300 mA, tipo S) no admite circuitos propios: se trasladan a un diferencial de 30 mA.')
   }
 
-  const seen = new Set()
+  const seen = new Set<string>()
   devices = devices.map(device => ({
     ...device,
     circuits: device.circuits.filter(id => {
@@ -249,7 +278,7 @@ export function normalizeDifferentials({ differentials, differentialType, circui
 }
 
 /** Asigna un circuito a un diferencial, quitándolo de cualquier otro. */
-export function assignCircuit(devices, deviceId, circuitId) {
+export function assignCircuit(devices: DifferentialDevice[], deviceId: string, circuitId: string): DifferentialDevice[] {
   return devices.map(device => ({
     ...device,
     circuits: device.id === deviceId
@@ -263,7 +292,7 @@ export function assignCircuit(devices, deviceId, circuitId) {
  * never protects circuits directly, C13 needs a device of its own, and a
  * circuit already assigned moves with `assignCircuit` instead of duplicating.
  */
-export function canAssignCircuit(device, circuitId) {
+export function canAssignCircuit(device: DifferentialDevice | null | undefined, circuitId: string): boolean {
   if (device == null || typeof circuitId !== 'string') return false
   if (device.sensitivityMa > DIFFERENTIAL_SENSITIVITY_MA) return false
   if (device.circuits.includes(circuitId)) return false
@@ -272,12 +301,12 @@ export function canAssignCircuit(device, circuitId) {
 }
 
 /** Quita un circuito de todos los diferenciales, devolviéndolo al pool de sin asignar. */
-export function removeCircuit(devices, circuitId) {
+export function removeCircuit(devices: DifferentialDevice[], circuitId: string): DifferentialDevice[] {
   return devices.map(device => ({ ...device, circuits: device.circuits.filter(id => id !== circuitId) }))
 }
 
 /** Añade un diferencial con el siguiente identificador libre. */
-export function addDifferential(devices, type = null) {
+export function addDifferential(devices: DifferentialDevice[], type: DifferentialType | null = null): DifferentialDevice[] {
   const used = new Set(devices.map(device => device.id))
   let number = devices.length + 1
   while (used.has(`D${number}`)) number += 1
@@ -285,6 +314,6 @@ export function addDifferential(devices, type = null) {
 }
 
 /** Elimina un diferencial; sus circuitos vuelven a quedar sin asignar. */
-export function removeDifferential(devices, deviceId) {
+export function removeDifferential(devices: DifferentialDevice[], deviceId: string): DifferentialDevice[] {
   return devices.filter(device => device.id !== deviceId)
 }

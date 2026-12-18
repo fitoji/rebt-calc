@@ -16,7 +16,7 @@ import {
   resolveInterior,
 } from '../lib/interior-installation.ts'
 import { ICP_RATINGS, NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
-import { explainInterior } from '../lib/calculation-explanations.mjs'
+import { explainInterior } from '../lib/calculation-explanations.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -220,7 +220,7 @@ test('every place that reads the ICP shows the calibre of the series', () => {
   const calc = read('components/load-calculator.tsx')
   const panel = read('components/interior-panel.tsx')
   const help = read('components/help-doc.tsx')
-  const explanations = read('lib/calculation-explanations.mjs')
+  const explanations = read('lib/calculation-explanations.ts')
 
   assert.match(panel, /evaluation\.icpRatingA/, 'the DGMP card reads the calibre')
   assert.match(panel, /fuera de la serie normalizada/, 'the card flags a current outside the series')

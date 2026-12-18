@@ -11,7 +11,7 @@ import {
   roomName,
   totalPoints,
 } from '../lib/housing-points.ts'
-import { explainHousingPoints } from '../lib/calculation-explanations.mjs'
+import { explainHousingPoints } from '../lib/calculation-explanations.ts'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

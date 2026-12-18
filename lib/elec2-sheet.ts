@@ -18,7 +18,7 @@
 import { DIFFERENTIAL_SENSITIVITY_MA } from './interior-installation.ts'
 
 /** Coordenadas x de las doce columnas de circuito de la plantilla, en orden. */
-export const ELEC2_CIRCUIT_X = [224.0, 334.7, 445.5, 556.2, 666.9, 777.6, 888.4, 999.1, 1109.8, 1220.5, 1331.3, 1442.0]
+export const ELEC2_CIRCUIT_X: number[] = [224.0, 334.7, 445.5, 556.2, 666.9, 777.6, 888.4, 999.1, 1109.8, 1220.5, 1331.3, 1442.0]
 
 /** Housing circuit line: phase and neutral. PE has its own line on the sheet. */
 export const ELEC2_CIRCUIT_CONDUCTORS = 2
@@ -32,8 +32,84 @@ export const ELEC2_LABEL_Y = { power: 128, receiver: 387, section: 692 }
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
 
 /** Un número con el formato del impreso, o `null` si la hoja no lo tiene. */
-function fmt(value) {
+function fmt(value: unknown): string | null {
   return typeof value === 'number' && Number.isFinite(value) ? number.format(value) : null
+}
+
+export interface Elec3RowLike {
+  nom?: string | null
+  potencia?: number | null
+  seccio?: number | null
+  proteccio?: number | null
+  intensitat?: number | null
+  conductor?: string | null
+  tubEncastrat?: number | null
+  tubSenseEncastrar?: number | null
+}
+
+export interface Elec3DifferentialLike {
+  circuito?: string | null
+  inA?: number | null
+  sensibilidadMa?: number | null
+}
+
+export interface Elec3EmplazamientoLike {
+  calle?: string | null
+  numero?: string | null
+  piso?: string | null
+  puerta?: string | null
+}
+
+export interface Elec3AdministrativeLike {
+  diferenciales?: Elec3DifferentialLike[]
+  emplazamiento?: Elec3EmplazamientoLike | null
+  igaA?: number | null
+  tensionV?: number | null
+}
+
+export interface Elec3Elec2Like {
+  icpA?: number | null
+  surge?: { present?: boolean; label?: string | null } | null
+}
+
+/** Subconjunto estructural del documento ELEC-3 que la hoja ELEC-2 imprime. */
+export interface Elec2SourceDocument {
+  obra?: string | null
+  files?: Elec3RowLike[]
+  administrative?: Elec3AdministrativeLike | null
+  elec2?: Elec3Elec2Like | null
+}
+
+export interface Elec2SheetCircuit {
+  x: number
+  potenciaKw: number | null
+  code: string | null
+  name: string | null
+  seccion: string | null
+  piaA: number | null
+}
+
+export interface Elec2SheetDifferential {
+  x: number
+  label: string | null
+  columns: number[]
+}
+
+export interface Elec2Sheet {
+  di: {
+    potenciaKw: number | null
+    seccion: number | null
+    intensidadA: number | null
+    cable: string | null
+    seccionTexto: string | null
+  }
+  circuits: Elec2SheetCircuit[]
+  igaA: number | null
+  icpA: number | null
+  surge: { present: boolean; label: string | null }
+  header: { emplazamiento: string | null; tensionV: number | null; seccionDi: string | null }
+  differentials: Elec2SheetDifferential[]
+  upstreamDifferentials: Array<{ label: string | null }>
 }
 
 /**
@@ -41,7 +117,7 @@ function fmt(value) {
  * y neutro) por su sección, más la del conductor de protección, con la T final.
  * `2x2,5+2,5T`.
  */
-function sectionText(row) {
+function sectionText(row: Elec3RowLike | undefined): string | null {
   const fase = fmt(row?.seccio)
   const diameter = fmt(row?.tubEncastrat ?? row?.tubSenseEncastrar)
   if (fase == null && diameter == null) return null
@@ -53,10 +129,8 @@ function sectionText(row) {
 /**
  * El rótulo de un diferencial: calibre y sensibilidad. El calibre queda pendiente
  * cuando la app no elige la denominación comercial.
- *
- * @param {{ inA?: number | null, sensibilidadMa?: number | null }} differential
  */
-function differentialLabel(differential) {
+function differentialLabel(differential: { inA?: number | null, sensibilidadMa?: number | null } | null | undefined): string | null {
   const sensitivity = fmt(differential?.sensibilidadMa)
   const rating = fmt(differential?.inA)
   if (rating == null && sensitivity == null) return null
@@ -65,31 +139,18 @@ function differentialLabel(differential) {
 
 /**
  * Arma la hoja ELEC-2 desde el documento ELEC-3 de una vivienda.
- *
- * @param {import('./elec3.mjs').Elec3Document | null} document
- * @returns {{
- *   di: { potenciaKw: number | null, seccion: number | null, intensidadA: number | null, cable: string | null, seccionTexto: string | null },
- *   circuits: Array<{ x: number, potenciaKw: number | null, code: string | null, name: string | null, seccion: string | null, piaA: number | null }>,
- *   igaA: number | null,
- *   icpA: number | null,
- *   surge: { present: boolean, label: string | null },
- *   header: { emplazamiento: string | null, tensionV: number | null, seccionDi: string | null },
- *   differentials: Array<{ x: number, label: string | null, columns: number[] }>,
- *   upstreamDifferentials: Array<{ label: string | null }>,
- * } | null}
  */
-export function buildElec2Sheet(document) {
+export function buildElec2Sheet(document: Elec2SourceDocument | null): Elec2Sheet | null {
   if (document == null || !Array.isArray(document.files) || document.files.length === 0) return null
 
   const [diRow, ...circuitRows] = document.files
   const declared = document.administrative?.diferenciales ?? []
-  /** @param {typeof declared[number]} device */
-  const isUpstream = device => (device.sensibilidadMa ?? 0) > DIFFERENTIAL_SENSITIVITY_MA
+  const isUpstream = (device: Elec3DifferentialLike): boolean => (device.sensibilidadMa ?? 0) > DIFFERENTIAL_SENSITIVITY_MA
   const downstream = declared.filter(device => !isUpstream(device))
   const upstreamDifferentials = declared
     .filter(isUpstream)
     .map(device => ({ label: differentialLabel(device) }))
-  const groupByCode = new Map()
+  const groupByCode = new Map<string, number>()
   for (const [index, device] of downstream.entries()) {
     for (const code of device.circuito?.split(',').map(code => code.trim()) ?? []) {
       if (!groupByCode.has(code)) groupByCode.set(code, index)
@@ -103,20 +164,20 @@ export function buildElec2Sheet(document) {
     return { row, code, name: rest.join(' · ') || null, group: groupByCode.get(code) ?? downstream.length }
   }).sort((a, b) => a.group - b.group)
 
-  const circuits = ELEC2_CIRCUIT_X.map((x, index) => {
-    const entry = ordered[index]
+  const circuits: Elec2SheetCircuit[] = ELEC2_CIRCUIT_X.map((x, index) => {
+    const entry: (typeof ordered)[number] | undefined = ordered[index]
     const row = entry?.row
     return {
       x,
       potenciaKw: row?.potencia ?? null,
-      code: row?.nom == null ? null : entry.code,
+      code: row?.nom == null ? null : entry!.code,
       name: entry?.name ?? null,
       seccion: sectionText(row),
       piaA: row?.intensitat ?? null,
     }
   })
 
-  const differentials = downstream.map((device, index) => {
+  const differentials: Elec2SheetDifferential[] = downstream.map((device, index) => {
     const columns = circuits.filter(circuit => circuit.code != null && groupByCode.get(circuit.code) === index).map(circuit => circuit.x)
     return {
       x: columns.length === 0 ? ELEC2_TRUNK_X : (columns[0] + columns[columns.length - 1]) / 2,

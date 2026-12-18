@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { explainHousingPoints, explainLoadForecast } from '../lib/calculation-explanations.mjs'
+import { explainHousingPoints, explainLoadForecast } from '../lib/calculation-explanations.ts'
 import { getSimultaneityCoefficient } from '../lib/simultaneity.ts'
 
 const settings = {

@@ -28,7 +28,7 @@ import { lineInputFromState, gammaFor, recommendedGammaFor, CONDUCTIVITY_CHOICES
 import { formatPower, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { lgaNeutralSection, protectiveSection } from '@/lib/conductor-sections.ts'
 import { GUIDE_TABLES } from '@/lib/guide-tables.ts'
-import { explainLineCalculation } from '@/lib/calculation-explanations.mjs'
+import { explainLineCalculation } from '@/lib/calculation-explanations.ts'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { LineSectionSelect } from '@/components/line-section-select'
 import { LineDropSelect } from '@/components/line-drop-select'

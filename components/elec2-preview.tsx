@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Elec2Sheet } from '@/components/elec2-sheet'
-import { buildElec2Sheet } from '@/lib/elec2-sheet.mjs'
+import { buildElec2Sheet } from '@/lib/elec2-sheet.ts'
 import { cn } from '@/lib/utils'
 
 /**
