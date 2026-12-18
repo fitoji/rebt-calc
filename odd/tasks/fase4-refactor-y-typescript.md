@@ -5,8 +5,8 @@ Feature: avanzar los dos frentes de escalabilidad de la Fase 4 de la auditoría 
 TypeScript estricto por capas topológicas, sin cambiar ninguna regla ni número.
 
 Rama: `fase4-refactor-typescript` (creada desde `main` en `9137828`) · Entrega: `ask-on-risk` (por defecto) ·
-Verificación por slice: `pnpm typecheck` · `pnpm test` (`node --test "tests/*.test.mjs"`, 112
-archivos / 1148 `test()`) · `pnpm build`; `pnpm e2e` en los cortes que tocan la UI.
+Verificación por slice: `pnpm typecheck` · `pnpm test` (`node --test "tests/*.test.mjs"`, 113
+archivos / 1161 tests) · `pnpm build`; `pnpm e2e` en los cortes que tocan la UI.
 
 ## Specs
 
@@ -86,7 +86,7 @@ plan por omisión del listado.
 
 | Tarea | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 · Preflight de doble canario: `lib/pdf-theme.mjs` (runner `node --test`) y `lib/app-version.mjs` (loader de `next.config.mjs:3`) a `.ts`; actualizar `components/load-calculator.tsx:41`, `tests/design-tokens.test.mjs:59,62`, `next.config.mjs:3` y `tests/site-footer-version.test.mjs` (importador de `app-version`, faltaba); precondición verificada (TS 7.0.2 acepta `allowImportingTsExtensions`; Node 22.19.0 corre `.ts`); el preflight corre en Node ≥ 22.18 explícito; activar `allowImportingTsExtensions` y `verbatimModuleSyntax`, assertar Node ≥ 22.18 resuelto, y dejar escrito el contrato de sintaxis borrable; gate typecheck + test + build | S4, S7, S1 | inline | — |
+| T1 · Preflight de doble canario: `lib/pdf-theme.mjs` (runner `node --test`) y `lib/app-version.mjs` (loader de `next.config.mjs:3`) a `.ts`; actualizar `components/load-calculator.tsx:41`, `tests/design-tokens.test.mjs:59,62`, `next.config.mjs:3` y `tests/site-footer-version.test.mjs` (importador de `app-version`, faltaba); precondición verificada (TS 7.0.2 acepta `allowImportingTsExtensions`; Node 22.19.0 corre `.ts`); el preflight corre en Node ≥ 22.18 explícito; activar `allowImportingTsExtensions` y `verbatimModuleSyntax`, assertar Node ≥ 22.18 resuelto, y dejar escrito el contrato de sintaxis borrable; gate typecheck + test + build | S4, S7, S1 | inline | ed27808 |
 | T2 · Capa L0 (a): `theme`, `explanation-mode`, `power-units`, `irve-forecast`, `load-previews`, `interior-conductors`, `release-version` | S2, S5, S6, S9 | inline | — |
 | T3 · Capa L0 (b): `help-sections`, `help-shots`, `line-input-validation`, `project-warnings`, `administrative`, `tab-visibility`, `elec3-i18n`, `elec3-pdf` (tipos mínimos; el estrechamiento va en T10) | S2, S5, S6, S9 | inline | — |
 | T4 · Capa L0 (c) · sólo datos: `normative-tables` (`export const`; preserva la aserción «no exported function» de `tests/normative-tables.test.mjs:44-45`) | S2, S5, S9 | inline | — |
@@ -205,3 +205,11 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   `verbatimModuleSyntax` para que el typechecker exija `import type`. Scratch eliminado. Siguiente
   paso: implementación de T1 (renombrar `pdf-theme` y `app-version`, actualizar importadores y
   `tsconfig`).
+- L11 · T1 ejecutada el 2026-12-18 (`ed27808`): `pdf-theme` y `app-version` pasaron a `.ts` con
+  tipos explícitos; importadores actualizados (`load-calculator.tsx:41`, `next.config.mjs:3`,
+  `tests/design-tokens.test.mjs:59`, `tests/site-footer-version.test.mjs:6`) y docs (`README.md`,
+  `PRODUCT.md`). `tsconfig`: `allowImportingTsExtensions` + `verbatimModuleSyntax`. `package.json`:
+  `"type": "module"` (elimina el warning MODULE_TYPELESS_PACKAGE_JSON y el reparse de cada `.ts`) y
+  `engines.node >= 22.18.0`; `tests/node-version.test.mjs` lo asserta. Gate verde en Node 24.16 y
+  22.19: typecheck, 1161/1161 tests, `next build` («Running next.config.mjs took 41ms»). Siguiente:
+  T2 (capa L0a).
