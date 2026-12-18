@@ -394,8 +394,8 @@ test('el ELEC-3, la explicación y la fila del informe cuentan C6 y C7 con el gr
   const c6 = document.circuits.find(circuit => circuit.id === 'C6')
   const c7 = document.circuits.find(circuit => circuit.id === 'C7')
   assert.ok(c6 != null && c7 != null, 'la hoja de la elevada imprime C6 y C7')
-  assert.equal(c6.powerW, 200 * 5, 'C6 prevé sus cinco puntos con la potencia por toma de C1')
-  assert.equal(c7.powerW, 3450 * 2, 'C7 prevé sus dos puntos con la potencia por toma de C2')
+  assert.equal(c6.powerW, 200 * 5 * 0.75 * 0.5, 'C6 prevé sus cinco puntos con P/toma de C1 y sus factores')
+  assert.equal(c7.powerW, 3450 * 2 * 0.2 * 0.25, 'C7 prevé sus dos puntos con P/toma de C2 y sus factores')
   assert.equal(document.circuits.find(circuit => circuit.id === 'C6').simultaneitat, 0.75 * 0.5 * 100, 'C6 hereda los factores de C1')
 
   const basicDocument = dwellingDocumentInput({ derivation: dwellingWith(5750, interior), interior: { ...interior, contractedPowerW: 5750, circuits: 5 } })

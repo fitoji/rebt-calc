@@ -109,8 +109,8 @@ function engineDocument({ system = 'single-phase', insulation = 'PVC' } = {}) {
   const diResult = sizeLine(diInput)
 
   const circuits = [
-    { id: 'C1', label: 'C1 · Iluminación', powerW: 1150, breakerA: 10, tableSection: 1.5, lengthM: 12, tube: 16 },
-    { id: 'C2', label: 'C2 · Tomas de uso general', powerW: 3450, breakerA: 16, tableSection: 2.5, lengthM: 10, tube: 20 },
+    { id: 'C1', label: 'C1 · Iluminación', powerW: 750, powerTerms: { powerPerPointW: 200, points: 10, fs: 0.75, fu: 0.5 }, breakerA: 10, tableSection: 1.5, lengthM: 12, tube: 16 },
+    { id: 'C2', label: 'C2 · Tomas de uso general', powerW: 3450, powerTerms: { powerPerPointW: 3450, points: 20, fs: 0.2, fu: 0.25 }, breakerA: 16, tableSection: 2.5, lengthM: 10, tube: 20 },
   ].map(circuit => {
     const { documentable } = housingCircuitSizing(
       { id: circuit.id, breakerA: circuit.breakerA, section: circuit.tableSection },
@@ -120,6 +120,7 @@ function engineDocument({ system = 'single-phase', insulation = 'PVC' } = {}) {
       id: circuit.id,
       label: circuit.label,
       powerW: circuit.powerW,
+      powerTerms: circuit.powerTerms,
       simultaneitat: 100,
       lengthM: circuit.lengthM,
       breakerA: circuit.breakerA,
@@ -143,6 +144,7 @@ function engineDocument({ system = 'single-phase', insulation = 'PVC' } = {}) {
     derivation: {
       label: 'Derivación individual',
       powerW: 5750,
+      powerTerms: { powerW: 5750 },
       simultaneitat: 100,
       cosPhi: diInput.cosPhi,
       lengthM: 20,
@@ -391,6 +393,43 @@ test('el momento eléctrico de cada fila es una fórmula: potencia × longitud',
   })
 })
 
+test('la potencia de cada fila es una fórmula: P/toma × puntos × fs × fu / 1000', () => {
+  const document = engineDocument()
+  const { workbook } = readWorkbook(document)
+  const sheet = workbook.Sheets['ELEC-3']
+
+  const expected = ['5750/1000', '200*10*0.75*0.5/1000', '3450*20*0.2*0.25/1000']
+  document.files.forEach((row, index) => {
+    const line = 4 + index
+    const cell = cellAt(sheet, line, columnIndex('potencia'))
+    assert.equal(cell.f, expected[index], `la fila ${line} lleva la fórmula de su potencia`)
+    assert.ok(same(cell.v, row.potencia), 'el valor cacheado es el que imprime el documento')
+    assert.ok(same(recompute(sheet, cell.f), row.potencia), 'evaluar la fórmula reproduce el número impreso')
+  })
+})
+
+test('sin fs ni fu publicados la fórmula de potencia los omite', () => {
+  const document = buildDwellingDocument({
+    derivation: { powerW: 5750 },
+    circuits: [{
+      id: 'C8',
+      label: 'C8 · Calefacción eléctrica',
+      powerW: 3000,
+      powerTerms: { powerPerPointW: 1500, points: 2, fs: null, fu: null },
+      simultaneitat: 100,
+      lengthM: 10,
+      momentKwM: 30,
+    }],
+  })
+  const { workbook } = readWorkbook(document)
+  const sheet = workbook.Sheets['ELEC-3']
+  const cell = cellAt(sheet, 5, columnIndex('potencia'))
+
+  assert.equal(cell.f, '1500*2/1000')
+  assert.ok(same(cell.v, 3), 'el valor cacheado es el que imprime el documento')
+  assert.ok(same(recompute(sheet, cell.f), 3), 'evaluar la fórmula reproduce el número impreso')
+})
+
 test('la caída total de cada circuito es una fórmula: su parcial más la de la DI', () => {
   const document = dwellingDocument()
   const { workbook } = readWorkbook(document)
@@ -513,15 +552,16 @@ test('solo son fórmula las celdas aritméticas; el resto es valor', () => {
   const formulas = formulasOf(workbook)
 
   const expected = document.files.length /* momento */
+    + document.files.length /* potencia */
     + document.files.length /* caída parcial */
     + (document.files.length - 1) /* caída total de cada circuito */
     + 1 /* potencia máxima de la hoja 2 */
-  assert.equal(formulas.length, expected, 'un momento y una caída parcial por fila, un total por circuito y la potencia máxima')
+  assert.equal(formulas.length, expected, 'un momento y una potencia por fila, una caída parcial por fila, un total por circuito y la potencia máxima')
 
   // Consulta de tabla o decisión normativa: nunca una fórmula, aunque el número
   // se pueda recalcular. `intensitat` imprime el PIA de la tabla 1, no la Ib.
   const valueOnly = [
-    'simultaneitat', 'potencia', 'cosPhi', 'intensitat', 'seccio', 'longitud',
+    'simultaneitat', 'cosPhi', 'intensitat', 'seccio', 'longitud',
     'conductor', 'tensio', 'senseTub', 'tubEncastrat', 'tubSenseEncastrar',
     'enterratProfunditat', 'aillament', 'neutre', 'proteccio',
   ]

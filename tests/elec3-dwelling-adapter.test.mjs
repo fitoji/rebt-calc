@@ -117,23 +117,35 @@ test('la fila de la DI toma la sección, la caída y el momento que ya calculó 
   assert.equal(row.tubEncastrat, 40)
   assert.equal(row.neutre, 16)
   assert.equal(row.proteccio, 16)
+  assert.deepEqual(row.powerTerms, { powerW: 9200 }, 'la potencia de la DI declara sus términos para la planilla')
 })
 
 test('la fila de un circuito usa la tabla 1 y la caída del motor de vivienda', () => {
   const [c1, c2] = documentFor().files.slice(1)
 
-  assert.equal(c1.potencia, 2, 'los 10 puntos de C1 por los 200 W que la tabla 1 declara por toma')
+  assert.equal(c1.potencia, 0.75, 'C1 prevista: 10 · 200 W · 0,75 · 0,5')
   assert.equal(c1.intensitat, 10, 'la intensidad es el PIA de la tabla')
   assert.equal(c1.seccio, 1.5)
   assert.equal(c1.longitud, 12)
-  close(c1.moment, 24, 'el momento es kW · m de la potencia instalada')
+  close(c1.moment, 0.75 * 12, 'el momento es kW · m de la potencia prevista')
   close(c1.caigudaParcial, (2 * 10 * 12 * 100) / (48 * 1.5 * 230), 'la caída del motor de vivienda')
   assert.equal(c1.tubEncastrat, 16)
 
-  assert.equal(c2.potencia, 69, 'los 20 puntos de C2 por los 3 450 W por toma')
+  assert.equal(c2.potencia, 3.45, 'C2 prevista: 20 · 3 450 W · 0,2 · 0,25')
   assert.equal(c2.intensitat, 16)
   assert.equal(c2.seccio, 2.5)
-  close(c2.moment, 69 * 18, 'el momento es kW · m')
+  close(c2.moment, 3.45 * 18, 'el momento es kW · m de la potencia prevista')
+  assert.deepEqual(c1.powerTerms, { powerPerPointW: 200, points: 10, fs: 0.75, fu: 0.5 }, 'C1 declara los términos de su potencia')
+  assert.deepEqual(c2.powerTerms, { powerPerPointW: 3450, points: 20, fs: 0.2, fu: 0.25 }, 'C2 también')
+})
+
+test('C2 con 25 m y 20 puntos imprime la potencia prevista, no los 69 kW instalados', () => {
+  const c2 = documentFor({ interior: { ...interior, lengths: { ...interior.lengths, C2: 25 } } }).files[2]
+
+  assert.equal(c2.id, 'C2')
+  assert.equal(c2.potencia, 3.45)
+  assert.equal(c2.simultaneitat, 5)
+  close(c2.moment, 3.45 * 25)
 })
 
 test('sin puntos declarados la potencia del circuito queda pendiente, no se supone', () => {
