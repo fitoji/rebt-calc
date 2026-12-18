@@ -1,3 +1,5 @@
+import { formatPower, formatPowerValue } from './power-units.ts'
+
 /**
  * Human-readable exports of the load forecast.
  *
@@ -6,43 +8,47 @@
  * rendering separate from the React component makes it testable without a DOM.
  */
 
-/**
- * @typedef {{ label: string, value: string }} ReportField
- * @typedef {{ code: string, label: string, value: number }} ReportTotal
- * @typedef {{ title: string, columns: string[], rows: (string | number)[][] }} ReportTable
- * @typedef {{
- *   title: string,
- *   subtitle: string,
- *   generatedAt: Date | string,
- *   project: ReportField[],
- *   totals: ReportTotal[],
- *   sections: ReportTable[],
- *   lines: ReportTable[],
- *   powerUnit?: 'W' | 'kW',
- * }} Report
- */
+export interface ReportField {
+  label: string
+  value: string
+}
+
+export interface ReportTotal {
+  code: string
+  label: string
+  value: number
+}
+
+export interface ReportTable {
+  title: string
+  columns: string[]
+  rows: Array<Array<string | number>>
+}
+
+export interface Report {
+  title: string
+  subtitle: string
+  generatedAt: Date | string
+  project: ReportField[]
+  totals: ReportTotal[]
+  sections: ReportTable[]
+  lines: ReportTable[]
+  powerUnit?: 'W' | 'kW'
+}
 
 const FOOTER = 'Documento generado por Electro-cálculos · Valores editables según proyecto.'
 
-/** @param {Date | string} value */
-function formatDate(value) {
+function formatDate(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value)
 
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('es-ES')
 }
 
-/** @param {string | number} value */
-function cell(value) {
+function cell(value: string | number): string {
   return String(value ?? '').replace(/\|/g, '\\|')
 }
 
-import { formatPower, formatPowerValue } from './power-units.ts'
-
-/**
- * @param {Report} report
- * @returns {string}
- */
-export function buildMarkdownReport(report) {
+export function buildMarkdownReport(report: Report): string {
   const out = [
     `# ${report.title}`,
     '',
@@ -76,11 +82,7 @@ export function buildMarkdownReport(report) {
   return out.join('\n')
 }
 
-/**
- * @param {Report} report
- * @returns {string}
- */
-export function buildPlainTextReport(report) {
+export function buildPlainTextReport(report: Report): string {
   const out = [
     report.title.toUpperCase(),
     report.subtitle,

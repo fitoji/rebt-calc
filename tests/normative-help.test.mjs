@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { commercialLoadHelp, dwellingSimultaneityHelp, garageLoadHelp, housingPowerHelp, industryConcentrationLoadHelp, interiorVoltageDropHelp, motorLoadCriteriaHelp } from '../lib/normative-help.mjs'
+import { commercialLoadHelp, dwellingSimultaneityHelp, garageLoadHelp, housingPowerHelp, industryConcentrationLoadHelp, interiorVoltageDropHelp, motorLoadCriteriaHelp } from '../lib/normative-help.ts'
 
 test('housing power help is generated from registered voltage steps and source', () => {
   assert.equal(housingPowerHelp(), '230 V; Básica: 5.750 W (25 A), 7.360 W (32 A); Elevada: 9.200 W (40 A), 11.500 W (50 A), 14.490 W (63 A) (ITC-BT-10 §2.2; ITC-BT-25 §§2.1, 3).')

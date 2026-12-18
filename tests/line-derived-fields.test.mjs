@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { lineInputFromState, nominalVoltageFor } from '../lib/line-state.ts'
 import { sizeLine } from '../lib/line-sizing.mjs'
-import { INSTALLATION_SCENARIOS } from '../lib/installation-config.mjs'
+import { INSTALLATION_SCENARIOS } from '../lib/installation-config.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

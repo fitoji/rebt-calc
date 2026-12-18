@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { buildDwellingDocument, PENDING_CELLS } from '../lib/elec3.mjs'
-import { housingCircuitsFor } from '../lib/housing-circuits.mjs'
+import { housingCircuitsFor } from '../lib/housing-circuits.ts'
 
 /**
  * La DI de una vivienda de 9 200 W tal como la deja el motor de líneas, con los

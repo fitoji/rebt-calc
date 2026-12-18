@@ -152,8 +152,8 @@ function powerLabelsOf(keys) {
 test('S6: el autoguardado lleva el bloque de documentación', () => {
   assert.match(autosaveInputs, /\bdocumentation\b/, 'sin el bloque en las entradas, un proyecto importado se pierde en el siguiente autoguardado')
   assert.match(calc, /useState<Documentation>\(/, 'el cálculo guarda el bloque como estado propio')
-  assert.match(calc, /import \{[^}]*\bDEFAULT_DOCUMENTATION\b[^}]*\} from '\.\.\/lib\/project-documentation\.mjs'/, 'los valores por defecto vienen del módulo, no se copian a mano')
-  assert.match(calc, /import \{[^}]*\bnormalizeDocumentation\b[^}]*\} from '\.\.\/lib\/project-documentation\.mjs'/, 'la normalización viene del módulo')
+  assert.match(calc, /import \{[^}]*\bDEFAULT_DOCUMENTATION\b[^}]*\} from '\.\.\/lib\/project-documentation\.ts'/, 'los valores por defecto vienen del módulo, no se copian a mano')
+  assert.match(calc, /import \{[^}]*\bnormalizeDocumentation\b[^}]*\} from '\.\.\/lib\/project-documentation\.ts'/, 'la normalización viene del módulo')
 })
 
 test('S6: restaurar y limpiar mueven el bloque con el resto del proyecto', () => {

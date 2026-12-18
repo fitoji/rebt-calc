@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.mjs'
+import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.ts'
 
 const report = {
   title: 'Informe de previsión de cargas',

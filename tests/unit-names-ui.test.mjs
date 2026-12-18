@@ -11,7 +11,7 @@ const calculator = readFileSync(new URL('components/load-calculator.tsx', root),
 const occurrences = pattern => (calculator.match(new RegExp(pattern, 'g')) ?? []).length
 
 test('el campo de nombre es el mismo que el de las estancias', () => {
-  assert.match(calculator, /import \{ ROOM_NAME_MAX_LENGTH \} from '@\/lib\/housing-points\.mjs'|ROOM_NAME_MAX_LENGTH[^\n]*from '\.\.\/lib\/housing-points\.mjs'/)
+  assert.match(calculator, /import \{ ROOM_NAME_MAX_LENGTH \} from '@\/lib\/housing-points\.ts'|ROOM_NAME_MAX_LENGTH[^\n]*from '\.\.\/lib\/housing-points\.ts'/)
   assert.ok(occurrences('placeholder="Nombre \\(opcional\\)"') >= 2, 'local y vivienda comparten el placeholder de estancia')
   assert.ok(occurrences('maxLength=\\{ROOM_NAME_MAX_LENGTH\\}') >= 2, 'local y vivienda comparten el tope de 40')
 })

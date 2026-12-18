@@ -4,7 +4,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 
 import { cn } from 'cn'
-import { HOUSING_CIRCUIT_SECTIONS } from '../lib/housing-circuits.mjs'
+import { HOUSING_CIRCUIT_SECTIONS } from '../lib/housing-circuits.ts'
 
 const fmt = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
 

@@ -8,21 +8,26 @@ import { NORMATIVE_REGISTRY } from './normative-tables.ts'
  * stops a project default from becoming a regulatory mistake.
  */
 
-/**
- * @typedef {'centralized' | 'partial' | 'single-user'} InstallationType
- * @typedef {{ id: InstallationType, label: string, lga: number | null, di: number }} InstallationScenario
- */
+export type InstallationType = 'centralized' | 'partial' | 'single-user'
 
-/** @type {InstallationScenario[]} */
-export const INSTALLATION_SCENARIOS = NORMATIVE_REGISTRY['voltage-drop.enlace'].values.scenarios
+export interface InstallationScenario {
+  id: InstallationType
+  label: string
+  lga: number | null
+  di: number
+}
+
+export interface ScenarioLimits {
+  lga: number | null
+  di: number
+}
+
+export const INSTALLATION_SCENARIOS: InstallationScenario[] = NORMATIVE_REGISTRY['voltage-drop.enlace'].values.scenarios as InstallationScenario[]
 
 /**
  * Limits for one scenario. `lga` is null when the installation has no LGA.
- *
- * @param {InstallationType} type
- * @returns {{ lga: number | null, di: number }}
  */
-export function limitsForInstallation(type) {
+export function limitsForInstallation(type: InstallationType): ScenarioLimits {
   const scenario = INSTALLATION_SCENARIOS.find(entry => entry.id === type)
   if (!scenario) throw new RangeError(`Unknown installation type: ${type}`)
 
@@ -31,11 +36,7 @@ export function limitsForInstallation(type) {
 
 /**
  * Whether a configured drop differs from the scenario limit.
- *
- * @param {number | null} limit
- * @param {number} configured
- * @returns {boolean}
  */
-export function mismatchesLimit(limit, configured) {
+export function mismatchesLimit(limit: number | null, configured: number): boolean {
   return limit != null && Math.abs(limit - configured) > 0.001
 }

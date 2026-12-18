@@ -6,7 +6,7 @@ import { Info } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { SwitchField } from '@/components/ui/switch-field'
 import { powerFieldValue, storePower } from '../lib/power-units.ts'
-import type { Documentation } from '../lib/project-documentation.mjs'
+import type { Documentation } from '../lib/project-documentation.ts'
 
 /** Cambio parcial del bloque: el panel no conoce el almacenamiento ni el cálculo. */
 export type DocumentationPatch = Partial<Documentation>

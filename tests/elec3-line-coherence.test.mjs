@@ -4,7 +4,7 @@ import test from 'node:test'
 import { sizeLine } from '../lib/line-sizing.mjs'
 import { buildDocument, buildDwellingDocument } from '../lib/elec3.mjs'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
-import { housingCircuitSizing, housingCircuitsFor } from '../lib/housing-circuits.mjs'
+import { housingCircuitSizing, housingCircuitsFor } from '../lib/housing-circuits.ts'
 
 const close = (actual, expected, label) =>
   assert.ok(actual != null && expected != null && Math.abs(actual - expected) < 0.001,

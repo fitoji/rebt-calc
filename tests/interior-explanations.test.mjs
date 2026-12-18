@@ -4,8 +4,8 @@ import test from 'node:test'
 import { explainInterior, explainInteriorCircuits } from '../lib/calculation-explanations.mjs'
 import { sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
 import { normalizeDifferentials } from '../lib/differentials.mjs'
-import { housingCircuitsFor } from '../lib/housing-circuits.mjs'
-import { evaluateInterior } from '../lib/interior-installation.mjs'
+import { housingCircuitsFor } from '../lib/housing-circuits.ts'
+import { evaluateInterior } from '../lib/interior-installation.ts'
 
 const state = {
   igaA: 25,

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
-const { pointLimitWarnings, MAX_POINTS } = await import('../lib/housing-points.mjs')
+const { pointLimitWarnings, MAX_POINTS } = await import('../lib/housing-points.ts')
 
 // Tabla 1 de la ITC-BT-25: C3 admite 2 tomas, C4 3 y C5 6. El tope no se
 // reescribe en el módulo: sale de MAX_POINTS, que ya lo lee de la tabla.
@@ -38,7 +38,7 @@ test('en el límite exacto no hay alerta, y los circuitos sin tope tampoco', () 
 
 test('la alerta vive en la fila del circuito y usa los totales efectivos', () => {
   const panel = read('components/interior-panel.tsx')
-  assert.match(panel, /import \{[^}]*pointLimitWarnings[^}]*\} from '\.\.\/lib\/housing-points\.mjs'/)
+  assert.match(panel, /import \{[^}]*pointLimitWarnings[^}]*\} from '\.\.\/lib\/housing-points\.ts'/)
   assert.match(panel, /const limitWarnings = pointLimitWarnings\(effectivePoints\.totals\)/)
   assert.match(panel, /circuitLimitWarnings\.map\(warning => \(/)
   assert.match(panel, /circuitLimitWarnings\.map\(warning => \([\s\S]{0,300}role="alert"/, 'la alerta se anuncia como las demás')

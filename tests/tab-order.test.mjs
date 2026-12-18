@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { applyVisibleOrder, normalizeTabOrder, orderVisibleTabs, TAB_ORDER_STORAGE_KEY } from '../lib/tab-order.mjs'
+import { applyVisibleOrder, normalizeTabOrder, orderVisibleTabs, TAB_ORDER_STORAGE_KEY } from '../lib/tab-order.ts'
 import { TAB_ORDER } from '../lib/tab-visibility.ts'
 
 test('un orden guardado válido se conserva', () => {

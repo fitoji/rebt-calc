@@ -6,18 +6,14 @@ export const TAB_ORDER_STORAGE_KEY = 'electrocalc-tab-order'
 /**
  * Valida un orden guardado: descarta desconocidos y repetidos, y agrega al final
  * las pestañas que falten. Un cambio en TAB_ORDER nunca rompe el storage viejo.
- *
- * @param {unknown} saved
- * @param {readonly string[]} [validTabs]
- * @returns {string[]}
  */
-export function normalizeTabOrder(saved, validTabs = TAB_ORDER) {
+export function normalizeTabOrder(saved: unknown, validTabs: readonly string[] = TAB_ORDER): string[] {
   const valid = new Set(validTabs)
-  const seen = new Set()
-  const normalized = []
+  const seen = new Set<string>()
+  const normalized: string[] = []
 
   for (const tab of Array.isArray(saved) ? saved : []) {
-    if (!valid.has(tab) || seen.has(tab)) continue
+    if (typeof tab !== 'string' || !valid.has(tab) || seen.has(tab)) continue
     normalized.push(tab)
     seen.add(tab)
   }
@@ -33,25 +29,17 @@ export function normalizeTabOrder(saved, validTabs = TAB_ORDER) {
 /**
  * Ordena las pestañas visibles según el orden completo elegido. Las ocultas no
  * se pintan, pero conservan su lugar relativo para cuando vuelvan a aparecer.
- *
- * @param {readonly string[]} visibleTabs
- * @param {readonly string[]} order
- * @returns {string[]}
  */
-export function orderVisibleTabs(visibleTabs, order) {
-  const rank = new Map(order.map((tab, index) => [tab, index]))
+export function orderVisibleTabs(visibleTabs: readonly string[], order: readonly string[]): string[] {
+  const rank = new Map<string, number>(order.map((tab, index): [string, number] => [tab, index]))
   return [...visibleTabs].sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity))
 }
 
 /**
  * Traslada el nuevo orden de las visibles al orden completo, sin mover las
  * pestañas que hoy están ocultas.
- *
- * @param {readonly string[]} fullOrder
- * @param {readonly string[]} nextVisible
- * @returns {string[]}
  */
-export function applyVisibleOrder(fullOrder, nextVisible) {
+export function applyVisibleOrder(fullOrder: readonly string[], nextVisible: readonly string[]): string[] {
   const slots = fullOrder
     .map((tab, index) => ({ tab, index }))
     .filter(entry => nextVisible.includes(entry.tab))

@@ -14,7 +14,7 @@ import {
   icpCurrentFor,
   icpRatingFor,
   resolveInterior,
-} from '../lib/interior-installation.mjs'
+} from '../lib/interior-installation.ts'
 import { ICP_RATINGS, NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
 import { explainInterior } from '../lib/calculation-explanations.mjs'
 
@@ -145,7 +145,7 @@ test('evaluateInterior keeps the old current next to the new calibre', () => {
   assert.equal(withoutPower.icpRatingA, null, 'and no calibre')
 })
 
-test('the series lives only in the normative registry', () => {  const engine = read('lib/interior-installation.mjs')
+test('the series lives only in the normative registry', () => {  const engine = read('lib/interior-installation.ts')
   assert.doesNotMatch(engine, /7\.5, 10, 16/, 'the engine reads the series, it does not rewrite it')
 })
 

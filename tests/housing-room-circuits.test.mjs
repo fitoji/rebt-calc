@@ -14,7 +14,7 @@ const {
   declaredPointsWarnings,
   roomEffectivePoints,
   totalPoints,
-} = await import('../lib/housing-points.mjs')
+} = await import('../lib/housing-points.ts')
 
 // ITC-BT-25 §2.3.1: C5 alimenta las tomas de los cuartos de baño; C2 es de uso
 // general. Un baño no puede declarar C2 aunque la card se lo ofreciera antes.

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { housingCircuitSizing, housingCircuitsFor, sectionOverrideWarning } from '../lib/housing-circuits.mjs'
+import { housingCircuitSizing, housingCircuitsFor, sectionOverrideWarning } from '../lib/housing-circuits.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { buildDwellingDocument } from '../lib/elec3.mjs'
 

@@ -3,8 +3,8 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MAX_POINTS, POINT_CIRCUITS, applyPointOverrides, totalPoints } from '../lib/housing-points.mjs'
-import { resolveInterior } from '../lib/interior-installation.mjs'
+import { MAX_POINTS, POINT_CIRCUITS, applyPointOverrides, totalPoints } from '../lib/housing-points.ts'
+import { resolveInterior } from '../lib/interior-installation.ts'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

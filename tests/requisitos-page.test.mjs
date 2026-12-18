@@ -183,7 +183,7 @@ test('S7: lib/requirements.mjs se eliminó con el checklist', () => {
 })
 
 test('la página clasifica la inspección inicial de la ITC-BT-05 §4.1 con la previsión ya guardada', () => {
-  assert.ok(imports.includes('@/lib/inspection.mjs'), 'la inspección sale del clasificador, no del texto de la página')
+  assert.ok(imports.includes('@/lib/inspection.ts'), 'la inspección sale del clasificador, no del texto de la página')
   assert.ok(page.includes('classifyInspection'), 'la página llama al clasificador de inspección')
   assert.ok(page.includes('ITC-BT-05 §4.1'), 'la sección nombra la instrucción que la escribe')
   assert.ok(page.includes('Será objeto de inspección inicial'), 'el veredicto de inspección usa las palabras de la instrucción')

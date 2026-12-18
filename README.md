@@ -226,7 +226,7 @@ Caída de tensión máxima admisible, según el supuesto de enlace:
 | Contadores concentrados en más de un lugar | 1 % | 0,5 % |
 | Único usuario sin LGA | no existe | 1,5 % |
 
-El supuesto se elige una vez por proyecto («Supuesto de enlace» en los módulos LGA y DI) y fija **los dos límites a la vez** (`lib/installation-config.mjs`); el valor se guarda con el proyecto. Si después editás el porcentaje a mano, el módulo avisa de que no coincide con el límite del supuesto, y en el caso de único usuario indica que no hay línea general. El módulo no inventa un supuesto: sin elección, arranca en contadores totalmente centralizados.
+El supuesto se elige una vez por proyecto («Supuesto de enlace» en los módulos LGA y DI) y fija **los dos límites a la vez** (`lib/installation-config.ts`); el valor se guarda con el proyecto. Si después editás el porcentaje a mano, el módulo avisa de que no coincide con el límite del supuesto, y en el caso de único usuario indica que no hay línea general. El módulo no inventa un supuesto: sin elección, arranca en contadores totalmente centralizados.
 
 ---
 
@@ -241,7 +241,7 @@ Un solo botón, **Descargar datos**, abre un diálogo con cuatro salidas. Las cu
 | **Markdown** | `.md` | Informe con tablas, para pegar en un issue o en un README |
 | **Texto simple** | `.txt` | El mismo informe sin marcado, para notas de obra |
 
-Markdown y texto se generan en `lib/export-formats.mjs` a partir de una estructura normalizada (proyecto, totales, secciones y líneas), no desde el JSX.
+Markdown y texto se generan en `lib/export-formats.ts` a partir de una estructura normalizada (proyecto, totales, secciones y líneas), no desde el JSX.
 
 ### El ELEC-3 de cada vivienda
 
@@ -347,13 +347,13 @@ Reglas:
 | `line-sizing.mjs` | Dimensionado de LGA/DI: `Ib`, sección por caída, protección, momento y caída con `In` |
 | `housing-supply.ts` | Escalones de potencia de vivienda: IGA y potencia máxima admisible |
 | `meter-center.ts` | Centralización de contadores: selecciones de la ITC-BT-16 y sus verificaciones |
-| `interior-installation.mjs` | DGMP de la vivienda: IGA, ICP y diferenciales de la ITC-BT-25 |
+| `interior-installation.ts` | DGMP de la vivienda: IGA, ICP y diferenciales de la ITC-BT-25 |
 | `interior-circuits.mjs` | Cuadro interior de locales y servicios generales: circuitos libres de la ITC-BT-19 |
-| `project-documentation.mjs` | Clasificación ITC-BT-04 §3 y §4: ¿proyecto o memoria técnica de diseño? |
-| `housing-circuits.mjs` | Circuitos de la vivienda por grado, tabla 1 de la ITC-BT-25 |
-| `housing-points.mjs` | Puntos de utilización mínimos por estancia, tabla 2 de la ITC-BT-25 |
+| `project-documentation.ts` | Clasificación ITC-BT-04 §3 y §4: ¿proyecto o memoria técnica de diseño? |
+| `housing-circuits.ts` | Circuitos de la vivienda por grado, tabla 1 de la ITC-BT-25 |
+| `housing-points.ts` | Puntos de utilización mínimos por estancia, tabla 2 de la ITC-BT-25 |
 | `cable-tables.ts` | Intensidades admisibles y factores de corrección |
-| `export-formats.mjs` | Informe en Markdown y texto simple |
+| `export-formats.ts` | Informe en Markdown y texto simple |
 | `pdf-theme.ts` | Paleta del PDF (equivalente a los tokens de color) |
 | `unifilar.mjs` | Categorías, rótulos, diferenciales y geometría del esquema unifilar |
 | `calculator-storage.mjs` | Persistencia versionada con validación por fila |

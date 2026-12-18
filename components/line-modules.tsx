@@ -33,7 +33,7 @@ import { CalculationSteps, type ExplanationStep } from '@/components/calculation
 import { LineSectionSelect } from '@/components/line-section-select'
 import { LineDropSelect } from '@/components/line-drop-select'
 import { LineConductivitySelect } from '@/components/line-conductivity-select'
-import { INSTALLATION_SCENARIOS, limitsForInstallation, mismatchesLimit, type InstallationType } from '@/lib/installation-config.mjs'
+import { INSTALLATION_SCENARIOS, limitsForInstallation, mismatchesLimit, type InstallationType } from '@/lib/installation-config.ts'
 
 export type InstallationMethod = (typeof METHODS)[number]
 export type Insulation = 'PVC' | 'XLPE'

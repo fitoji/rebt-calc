@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
-const { applyPointOverrides, totalPoints, MAX_POINTS } = await import('../lib/housing-points.mjs')
+const { applyPointOverrides, totalPoints, MAX_POINTS } = await import('../lib/housing-points.ts')
 
 // Tabla 1 de la ITC-BT-25: C1 admite 30 puntos de luz y C2 20 tomas. El exceso
 // se cuenta en C6 y C7, sus ampliaciones naturales (§2.3.2).

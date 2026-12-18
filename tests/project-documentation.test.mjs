@@ -11,7 +11,7 @@ import {
   classifyDocumentation,
   documentKindLabel,
   normalizeDocumentation,
-} from '../lib/project-documentation.mjs'
+} from '../lib/project-documentation.ts'
 import {
   CALCULATOR_INPUTS_STORAGE_KEY,
   CALCULATOR_SNAPSHOT_VERSION,

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
-const { housingCircuitsFor } = await import('../lib/housing-circuits.mjs')
+const { housingCircuitsFor } = await import('../lib/housing-circuits.ts')
 
 // Un circuito desactivado deja de existir para la vivienda: no se dibuja, no
 // cuenta para diferenciales y no llega a los documentos.
@@ -30,7 +30,7 @@ test('los circuitos desactivados salen de la lista de la vivienda', () => {
 
 test('el estado de la vivienda guarda qué circuitos están desactivados', () => {
   const panel = read('components/interior-panel.tsx')
-  const installation = read('lib/interior-installation.mjs')
+  const installation = read('lib/interior-installation.ts')
   assert.match(panel, /disabledCircuits\?: string\[\]/, 'el tipo de la vivienda lo admite')
   assert.match(panel, /disabledCircuits: string\[\]/, 'el estado del panel lo admite')
   assert.match(installation, /disabledCircuits: \[\]/, 'y el estado por defecto lo inicializa')

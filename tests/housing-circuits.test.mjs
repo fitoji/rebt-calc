@@ -15,7 +15,7 @@ import {
   housingCircuitsFor,
   housingGradeFor,
   sectionForDrop,
-} from '../lib/housing-circuits.mjs'
+} from '../lib/housing-circuits.ts'
 import { HOUSING_CIRCUITS, HOUSING_CIRCUIT_SOURCE, HOUSING_DERIVED_CIRCUITS } from '../lib/normative-tables.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

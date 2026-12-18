@@ -3,8 +3,8 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { c4BranchPoints, c4Branches, housingCircuitLength, housingCircuitsFor } from '../lib/housing-circuits.mjs'
-import { circuitsForDifferentials, evaluateInterior } from '../lib/interior-installation.mjs'
+import { c4BranchPoints, c4Branches, housingCircuitLength, housingCircuitsFor } from '../lib/housing-circuits.ts'
+import { circuitsForDifferentials, evaluateInterior } from '../lib/interior-installation.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { buildDwellingDocument } from '../lib/elec3.mjs'
 import { differentialsFor as unifilarDifferentials } from '../lib/unifilar.mjs'
@@ -106,7 +106,7 @@ test('las ramas derivan puntos y potencia de C4 sin duplicar la previsión', () 
   assert.match(panel, /setLength\(circuit\.id/, 'la longitud se guarda por rama')
   const calc = read('components/load-calculator.tsx')
   assert.match(calc, /resolveC4Split\(dwelling\.interior\)/, 'el informe usa el mismo modo persistido')
-  const lib = read('lib/housing-circuits.mjs')
+  const lib = read('lib/housing-circuits.ts')
   assert.ok(lib.includes('/^C4\\.\\d+$/'), 'las ramas heredan la potencia por toma de C4')
 })
 

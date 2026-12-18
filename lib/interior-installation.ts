@@ -32,13 +32,81 @@ export const DEFAULT_CIRCUITS = NORMATIVE_REGISTRY['housing.interior-defaults'].
 /** Voltage the housing power steps are published at. */
 export const HOUSING_VOLTAGE = NORMATIVE_REGISTRY['housing.power'].values.voltageV
 
+export type InstallationType = 'sinTubo' | 'tuboEncastrado' | 'tuboSinEncastrar' | 'enterrado'
+export type SurgeType = 'tipo1' | 'tipo2' | 'tipo3'
+export type DifferentialType = 'AC' | 'A' | 'F' | 'B'
+
+export interface InteriorRoom {
+  type: string
+  area: number
+  length: number
+}
+
+/** Circuit id → points the project installs */
+export type PointsOverride = Record<string, number>
+/** Circuit id → W per point declared by the project */
+export type CircuitPowerOverride = Record<string, number>
+
+export interface InteriorInputs {
+  contractedPowerW: number
+  circuits: number
+  hasSurge: boolean
+  lengths?: Record<string, number>
+  rooms?: InteriorRoom[]
+  hasHeating?: boolean
+  hasCooling?: boolean
+  hasDryer?: boolean
+  pointsOverride?: PointsOverride
+  circuitPowerOverride?: CircuitPowerOverride
+  sectionOverride?: Record<string, number>
+  insulationKohm?: number
+  installationType?: InstallationType
+  buriedDepthM?: number
+  surgeType?: SurgeType
+  hasDifferential?: boolean
+  differentialType?: DifferentialType
+  disabledCircuits?: string[]
+}
+
+export interface InteriorState {
+  igaA: number | null
+  powerW: number
+  contractedPowerW: number
+  circuits: number
+  hasSurge: boolean
+  lengths?: Record<string, number>
+  rooms?: InteriorRoom[]
+  hasHeating?: boolean
+  hasCooling?: boolean
+  hasDryer?: boolean
+  pointsOverride?: PointsOverride
+  circuitPowerOverride?: CircuitPowerOverride
+  sectionOverride?: Record<string, number>
+  insulationKohm?: number
+  installationType?: InstallationType
+  buriedDepthM?: number
+  surgeType?: SurgeType
+  hasDifferential?: boolean
+  differentialType?: DifferentialType
+  c4Mode?: number
+}
+
+export interface InteriorEvaluation {
+  igaA: number | null
+  maxPowerW: number | null
+  contractedPowerW: number
+  icpCurrentA: number | null
+  icpRatingA: number | null
+  differentials: number
+  sensitivityMa: number
+  problems: string[]
+  requirements: string[]
+}
+
 /**
  * Default circuit count for a dwelling, from the grade of its power step.
- *
- * @param {number} powerW
- * @returns {number}
  */
-export function defaultCircuitsFor(powerW) {
+export function defaultCircuitsFor(powerW: number): number {
   const step = HOUSING_POWER_STEPS.find(([, watts]) => Number(watts) === powerW)
   return step?.[0] === 'Elevada' ? DEFAULT_CIRCUITS.elevated : DEFAULT_CIRCUITS.basic
 }
@@ -49,13 +117,9 @@ export function defaultCircuitsFor(powerW) {
  * project without it keeps using the minimum of the rooms. The power per point
  * of the circuits table 1 leaves open is another optional map: a project
  * without it declares no power for those circuits.
- *
- * @param {number} powerW
- * @param {Partial<InteriorInputs> | null | undefined} interior
- * @returns {InteriorInputs}
  */
-export function resolveInterior(powerW, interior) {
-  const merged = {
+export function resolveInterior(powerW: number, interior: Partial<InteriorInputs> | null | undefined): InteriorInputs {
+  const merged: InteriorInputs = {
     ...DEFAULT_INTERIOR,
     circuits: defaultCircuitsFor(powerW),
     ...(interior ?? {}),
@@ -70,11 +134,8 @@ export function resolveInterior(powerW, interior) {
 
 /**
  * Differential protections the installation needs.
- *
- * @param {number} circuits
- * @returns {number}
  */
-export function differentialsFor(circuits) {
+export function differentialsFor(circuits: number): number {
   return Math.max(1, Math.ceil(Math.max(0, Math.round(circuits)) / CIRCUITS_PER_DIFFERENTIAL))
 }
 
@@ -87,7 +148,7 @@ export function differentialsFor(circuits) {
  * so the exception is applied here, at the count boundary, never inside
  * `differentialsFor`.
  */
-export function circuitsForDifferentials(circuits, c4Mode = 1) {
+export function circuitsForDifferentials(circuits: number | null | undefined, c4Mode: number = 1): number {
   const total = Math.max(0, Math.round(circuits ?? 0))
   const extra = c4Mode === 3 ? 2 : c4Mode === 2 ? 1 : 0
   return Math.max(0, total - extra)
@@ -97,12 +158,8 @@ export function circuitsForDifferentials(circuits, c4Mode = 1) {
  * Current the contracted power implies. This is the calculation, not the
  * device: the ICP the distributor seals is a rating of the normalized series,
  * which `icpRatingFor` derives from this current.
- *
- * @param {number} contractedPowerW
- * @param {{ voltageV?: number, cosPhi?: number }} [options]
- * @returns {number | null}
  */
-export function icpCurrentFor(contractedPowerW, { voltageV = HOUSING_VOLTAGE, cosPhi = 1 } = {}) {
+export function icpCurrentFor(contractedPowerW: number, { voltageV = HOUSING_VOLTAGE, cosPhi = 1 }: { voltageV?: number, cosPhi?: number } = {}): number | null {
   if (!Number.isFinite(contractedPowerW) || contractedPowerW <= 0) return null
   const denominator = voltageV * cosPhi
   return denominator > 0 ? contractedPowerW / denominator : null
@@ -114,43 +171,24 @@ export function icpCurrentFor(contractedPowerW, { voltageV = HOUSING_VOLTAGE, co
  * ICP would not carry the contracted power. The 1e-9 tolerance keeps the top
  * step inside the series: 14 490 W / 230 V is not exactly 63 in binary floating
  * point, and a strict comparison would leave it without a calibre.
- *
- * @param {number} currentA
- * @returns {number | null} the rating, or null without a current or above the last rating
  */
-export function icpRatingFor(currentA) {
-  if (!Number.isFinite(currentA) || currentA <= 0) return null
+export function icpRatingFor(currentA: number | null | undefined): number | null {
+  if (currentA == null || !Number.isFinite(currentA) || currentA <= 0) return null
   return ICP_RATINGS.find(rating => rating + 1e-9 >= currentA) ?? null
 }
 
-/**
- * @typedef {{ type: string, area: number, length: number }} InteriorRoom
- * @typedef {Record<string, number>} PointsOverride circuit id → points the project installs
- * @typedef {Record<string, number>} CircuitPowerOverride circuit id → W per point declared by the project
- * @typedef {{ contractedPowerW: number, circuits: number, hasSurge: boolean, lengths?: Record<string, number>, rooms?: InteriorRoom[], hasHeating?: boolean, hasCooling?: boolean, hasDryer?: boolean, pointsOverride?: PointsOverride, circuitPowerOverride?: CircuitPowerOverride, sectionOverride?: Record<string, number>, insulationKohm?: number, installationType?: InstallationType, buriedDepthM?: number, surgeType?: SurgeType, hasDifferential?: boolean, differentialType?: DifferentialType, disabledCircuits?: string[] }} InteriorInputs
- * @typedef {{ igaA: number | null, powerW: number, contractedPowerW: number, circuits: number, hasSurge: boolean, lengths?: Record<string, number>, rooms?: InteriorRoom[], hasHeating?: boolean, hasCooling?: boolean, hasDryer?: boolean, pointsOverride?: PointsOverride, circuitPowerOverride?: CircuitPowerOverride, sectionOverride?: Record<string, number>, insulationKohm?: number, installationType?: InstallationType, buriedDepthM?: number, surgeType?: SurgeType, hasDifferential?: boolean, differentialType?: DifferentialType, c4Mode?: number }} InteriorState
- * @typedef {'sinTubo' | 'tuboEncastrado' | 'tuboSinEncastrar' | 'enterrado'} InstallationType
- * @typedef {'tipo1' | 'tipo2' | 'tipo3'} SurgeType
- * @typedef {'AC' | 'A' | 'F' | 'B'} DifferentialType
- */
-
-/** @type {InteriorInputs} */
-export const DEFAULT_INTERIOR = { contractedPowerW: 0, circuits: 0, hasSurge: false, lengths: {}, rooms: [], hasHeating: false, hasCooling: false, hasDryer: false, disabledCircuits: [] }
+export const DEFAULT_INTERIOR: InteriorInputs = { contractedPowerW: 0, circuits: 0, hasSurge: false, lengths: {}, rooms: [], hasHeating: false, hasCooling: false, hasDryer: false, disabledCircuits: [] }
 
 /**
  * Requirements and checks for one dwelling.
- *
- * @param {InteriorState} state
- * @param {{ voltageV?: number, cosPhi?: number }} [options]
- * @returns {{ igaA: number | null, maxPowerW: number | null, contractedPowerW: number, icpCurrentA: number | null, icpRatingA: number | null, differentials: number, sensitivityMa: number, problems: string[], requirements: string[] }}
  */
-export function evaluateInterior(state, { voltageV = HOUSING_VOLTAGE, cosPhi = 1 } = {}) {
+export function evaluateInterior(state: InteriorState, { voltageV = HOUSING_VOLTAGE, cosPhi = 1 }: { voltageV?: number, cosPhi?: number } = {}): InteriorEvaluation {
   const igaA = state.igaA ?? null
   const maxPowerW = igaA == null ? null : igaA * voltageV
   const contractedPowerW = Math.max(0, state.contractedPowerW ?? 0)
   const circuits = Math.max(0, Math.round(state.circuits ?? 0))
   const differentials = differentialsFor(circuitsForDifferentials(circuits, state.c4Mode))
-  const problems = []
+  const problems: string[] = []
   const icpCurrentA = icpCurrentFor(contractedPowerW, { voltageV, cosPhi })
 
   if (igaA == null) {

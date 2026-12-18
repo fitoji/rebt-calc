@@ -35,24 +35,35 @@ import { NORMATIVE_REGISTRY } from './normative-tables.ts'
 /**
  * Documentation-only data declared inside the load forecast. These values are
  * not loads of the building: they only select the ITC-BT-04 criteria.
- *
- * @typedef {object} Documentation
- * @property {number} outdoorLightingW alumbrado exterior (ITC-BT-09)
- * @property {number} poolsW piscinas y fuentes (ITC-BT-31)
- * @property {boolean} publicConcurrence local de pública concurrencia
- * @property {boolean} fireRisk local con riesgo de incendio o explosión (excepto aparcamientos)
- * @property {boolean} fireRiskParking aparcamiento o estacionamiento con riesgo de incendio o explosión de clase I. La ITC-BT-04 §3.1 l excluye a los aparcamientos de su grupo, así que este dato no entra en el veredicto de proyecto; lo lee la ITC-BT-05 §4.1 c, que sí los inspecciona desde 25 plazas y los exime por debajo
- * @property {boolean} operatingRooms quirófanos y salas de intervención
- * @property {boolean} dampLocales locales húmedos, polvorientos o con riesgo de corrosión
- * @property {boolean} wetLocales locales mojados
- * @property {boolean} temporary instalación de carácter temporal
- * @property {boolean} liftingMachines líneas BT con apoyos comunes con AT, tensiones especiales, rótulos luminosos y cercas eléctricas; los ascensores y las máquinas de elevación y transporte se deducen de P2 (grupo j) y no se preguntan
- * @property {boolean} irveOutdoor recarga de vehículo eléctrico en el exterior
- * @property {boolean} irveMode4 estaciones de recarga en modo de carga 4
  */
+export interface Documentation {
+  /** alumbrado exterior (ITC-BT-09) */
+  outdoorLightingW: number
+  /** piscinas y fuentes (ITC-BT-31) */
+  poolsW: number
+  /** local de pública concurrencia */
+  publicConcurrence: boolean
+  /** local con riesgo de incendio o explosión (excepto aparcamientos) */
+  fireRisk: boolean
+  /** aparcamiento o estacionamiento con riesgo de incendio o explosión de clase I. La ITC-BT-04 §3.1 l excluye a los aparcamientos de su grupo, así que este dato no entra en el veredicto de proyecto; lo lee la ITC-BT-05 §4.1 c, que sí los inspecciona desde 25 plazas y los exime por debajo */
+  fireRiskParking: boolean
+  /** quirófanos y salas de intervención */
+  operatingRooms: boolean
+  /** locales húmedos, polvorientos o con riesgo de corrosión */
+  dampLocales: boolean
+  /** locales mojados */
+  wetLocales: boolean
+  /** instalación de carácter temporal */
+  temporary: boolean
+  /** líneas BT con apoyos comunes con AT, tensiones especiales, rótulos luminosos y cercas eléctricas; los ascensores y las máquinas de elevación y transporte se deducen de P2 (grupo j) y no se preguntan */
+  liftingMachines: boolean
+  /** recarga de vehículo eléctrico en el exterior */
+  irveOutdoor: boolean
+  /** estaciones de recarga en modo de carga 4 */
+  irveMode4: boolean
+}
 
-/** @type {Documentation} */
-export const DEFAULT_DOCUMENTATION = {
+export const DEFAULT_DOCUMENTATION: Documentation = {
   outdoorLightingW: 0,
   poolsW: 0,
   publicConcurrence: false,
@@ -68,10 +79,12 @@ export const DEFAULT_DOCUMENTATION = {
 }
 
 /** Documentation powers: numbers of watts. */
-const POWER_KEYS = ['outdoorLightingW', 'poolsW']
+type PowerKey = 'outdoorLightingW' | 'poolsW'
+const POWER_KEYS: PowerKey[] = ['outdoorLightingW', 'poolsW']
 
 /** Documentation flags: booleans. */
-const FLAG_KEYS = [
+type FlagKey = Exclude<keyof Documentation, PowerKey>
+const FLAG_KEYS: FlagKey[] = [
   'publicConcurrence',
   'fireRisk',
   'fireRiskParking',
@@ -87,39 +100,66 @@ const FLAG_KEYS = [
 /** Watts or a short Spanish criterion, as the verdict table shows it. */
 const CLASSIFICATION_RULES = NORMATIVE_REGISTRY['documentation.classification'].values.groups
 
-/**
- * @typedef {object} DocumentationGroup
- * @property {string} id
- * @property {string} title
- * @property {boolean} applies
- * @property {number | string} value watts or a short Spanish criterion
- * @property {number | string} limit watts or a short Spanish criterion
- * @property {boolean} requiresProject
- * @property {string} source
- */
+export interface DocumentationGroup {
+  id: string
+  title: string
+  applies: boolean
+  /** watts or a short Spanish criterion */
+  value: number | string
+  /** watts or a short Spanish criterion */
+  limit: number | string
+  requiresProject: boolean
+  source: string
+}
 
-/**
- * @typedef {object} DocumentationClassification
- * @property {'proyecto' | 'memoria-tecnica'} verdict
- * @property {DocumentationGroup[]} groups
- * @property {string[]} decidingGroups
- * @property {string} source
- */
+export type DocumentationVerdict = 'proyecto' | 'memoria-tecnica'
+export type LocalType = 'Comercial/oficina' | 'Industria'
+
+export interface GarageInput {
+  name?: string
+  ventilation?: 'Forzada' | 'Natural'
+  plazas?: number
+  area?: number
+}
+
+export interface DocumentationClassification {
+  verdict: DocumentationVerdict
+  groups: DocumentationGroup[]
+  decidingGroups: string[]
+  source: string
+}
+
+export interface DocumentationClassificationInput {
+  /** forecast power P, in W */
+  totalW?: number
+  /** dwellings in the forecast */
+  homes?: number
+  /** forecast power of each local, in W */
+  localPowers?: number[]
+  /** type of each local */
+  localTypes?: LocalType[]
+  garages?: GarageInput[]
+  /** IRVE parking spaces */
+  parking?: number
+  /** P5 forecast power, in W */
+  irvePowerW?: number
+  /** number of cajas generales de protección */
+  cgpCount?: number
+  /** the forecast declares an elevator or a motor in P2 (group j) */
+  hasLiftingMachines?: boolean
+  documentation?: Documentation | Record<string, unknown>
+}
 
 /**
  * Merges a stored block with the defaults: watts are finite and never negative,
  * flags are booleans, and a missing or malformed value never discards the rest.
- *
- * @param {unknown} value
- * @returns {Documentation}
  */
-export function normalizeDocumentation(value) {
+export function normalizeDocumentation(value: unknown): Documentation {
   const source = typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? /** @type {Record<string, unknown>} */ (value)
+    ? value as Record<string, unknown>
     : {}
 
-  /** @type {Record<string, number | boolean>} */
-  const documentation = { ...DEFAULT_DOCUMENTATION }
+  const documentation: Documentation = { ...DEFAULT_DOCUMENTATION }
   for (const key of POWER_KEYS) {
     const power = source[key]
     documentation[key] = typeof power === 'number' && Number.isFinite(power)
@@ -128,41 +168,38 @@ export function normalizeDocumentation(value) {
   }
   for (const key of FLAG_KEYS) documentation[key] = Boolean(source[key])
 
-  return /** @type {Documentation} */ (documentation)
+  return documentation
 }
 
 /**
  * A finite, non-negative power in watts; anything else is no power at all.
- *
- * @param {unknown} value
- * @returns {number}
  */
-function watts(value) {
+function watts(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
 }
 
-/**
- * @param {unknown} value
- * @returns {unknown[]}
- */
-function list(value) {
-  return Array.isArray(value) ? value : []
+function list<T>(value: unknown): T[] {
+  return Array.isArray(value) ? value as T[] : []
+}
+
+type ClassificationRuleView = {
+  title: string
+  limitW?: number
+  limit?: string
+  limitSpaces?: number
 }
 
 /**
  * Builds one verdict-table row.
- *
- * @param {keyof typeof GROUPS} id
- * @param {{ applies: boolean, value: number | string, requiresProject: boolean }} row
- * @returns {DocumentationGroup}
  */
-function group(id, { applies, value, requiresProject }) {
+function group(id: keyof typeof CLASSIFICATION_RULES, { applies, value, requiresProject }: { applies: boolean, value: number | string, requiresProject: boolean }): DocumentationGroup {
+  const rule: ClassificationRuleView = CLASSIFICATION_RULES[id]
   return {
     id,
-    title: CLASSIFICATION_RULES[id].title,
+    title: rule.title,
     applies,
     value,
-    limit: CLASSIFICATION_RULES[id].limitW ?? CLASSIFICATION_RULES[id].limit ?? CLASSIFICATION_RULES[id].limitSpaces,
+    limit: (rule.limitW ?? rule.limit ?? rule.limitSpaces)!,
     requiresProject: applies && requiresProject,
     source: `${NORMATIVE_REGISTRY['documentation.classification'].source} ${id}`,
   }
@@ -182,19 +219,6 @@ function group(id, { applies, value, requiresProject }) {
  * criteria it cannot (the stored `liftingMachines` flag). A project saved with
  * the flag ticked keeps its verdict, so the manual switch never has to guess
  * whether an elevator exists.
- *
- * @param {object} [project]
- * @param {number} [project.totalW] forecast power P, in W
- * @param {number} [project.homes] dwellings in the forecast
- * @param {number[]} [project.localPowers] forecast power of each local, in W
- * @param {Array<'Comercial/oficina' | 'Industria'>} [project.localTypes] type of each local
- * @param {Array<{ name?: string, ventilation?: 'Forzada' | 'Natural', plazas?: number, area?: number }>} [project.garages]
- * @param {number} [project.parking] IRVE parking spaces
- * @param {number} [project.irvePowerW] P5 forecast power, in W
- * @param {number} [project.cgpCount] number of cajas generales de protección
- * @param {boolean} [project.hasLiftingMachines] the forecast declares an elevator or a motor in P2 (group j)
- * @param {Documentation | Record<string, unknown>} [project.documentation]
- * @returns {DocumentationClassification}
  */
 export function classifyDocumentation({
   totalW = 0,
@@ -207,12 +231,12 @@ export function classifyDocumentation({
   cgpCount = 1,
   hasLiftingMachines = false,
   documentation,
-} = {}) {
+}: DocumentationClassificationInput = {}): DocumentationClassification {
   const declared = normalizeDocumentation(documentation)
   const total = watts(totalW)
-  const powers = list(localPowers).map(watts)
-  const types = list(localTypes)
-  const garageRows = list(garages)
+  const powers = list<number>(localPowers).map(watts)
+  const types = list<LocalType>(localTypes)
+  const garageRows = list<GarageInput>(garages)
   const dwellingCount = typeof homes === 'number' && Number.isFinite(homes) ? homes : 0
   const irvePower = watts(irvePowerW)
 
@@ -329,11 +353,7 @@ export function classifyDocumentation({
  * memoria técnica de diseño—, así que el título se toma del veredicto y nunca
  * se escribe a mano: un PDF que dice «memoria técnica» cuando la instalación
  * exige proyecto es un documento mal titulado.
- *
- * @param {'proyecto' | 'memoria-tecnica'} verdict
- * @returns {'PROYECTO' | 'MEMORIA TÉCNICA'}
  */
-export function documentKindLabel(verdict) {
+export function documentKindLabel(verdict: DocumentationVerdict): 'PROYECTO' | 'MEMORIA TÉCNICA' {
   return verdict === 'proyecto' ? 'PROYECTO' : 'MEMORIA TÉCNICA'
 }
-

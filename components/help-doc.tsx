@@ -8,7 +8,7 @@ import { SiteHeader } from '@/components/site-header'
 import { HELP_GROUPS } from '@/lib/help-sections.ts'
 import { HELP_SHOTS } from '@/lib/help-shots.ts'
 import { ICP_RATINGS } from '@/lib/normative-tables.ts'
-import { commercialLoadHelp, dwellingSimultaneityHelp, garageLoadHelp, housingPowerHelp, industryConcentrationLoadHelp, interiorVoltageDropHelp, motorLoadCriteriaHelp } from '@/lib/normative-help.mjs'
+import { commercialLoadHelp, dwellingSimultaneityHelp, garageLoadHelp, housingPowerHelp, industryConcentrationLoadHelp, interiorVoltageDropHelp, motorLoadCriteriaHelp } from '@/lib/normative-help.ts'
 
 /** Prose styles shared by every section, so the text keeps one rhythm. */
 const PROSE = 'mt-4 space-y-4 text-[15px] leading-7 text-ink-subtle [&_code]:rounded-md [&_code]:bg-surface-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_code]:text-ink [&_strong]:font-semibold [&_strong]:text-ink'

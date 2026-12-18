@@ -10,7 +10,7 @@ import {
   roomLabels,
   roomName,
   totalPoints,
-} from '../lib/housing-points.mjs'
+} from '../lib/housing-points.ts'
 import { explainHousingPoints } from '../lib/calculation-explanations.mjs'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 
@@ -180,7 +180,7 @@ test('el nombre se valida como texto de hasta cuarenta caracteres (S10)', () => 
 test('la celda de tipo lleva el nombre y la etiqueta, sin columna nueva (S10)', () => {
   const panel = read('components/interior-panel.tsx')
 
-  assert.match(panel, /import \{[^}]*roomLabels[^}]*\} from '\.\.\/lib\/housing-points\.mjs'/, 'la card importa la regla compartida de cómo se nombra una estancia')
+  assert.match(panel, /import \{[^}]*roomLabels[^}]*\} from '\.\.\/lib\/housing-points\.ts'/, 'la card importa la regla compartida de cómo se nombra una estancia')
   assert.match(panel, /const labels = roomLabels\(rooms\)/, 'la card arma las etiquetas una sola vez con la regla compartida')
 
   const tableStart = panel.indexOf('aria-label="Estancias de la vivienda"')
@@ -208,7 +208,7 @@ test('la tabla, los avisos y el informe nombran la estancia con la misma etiquet
   assert.match(panel, /aria-label=\{`Eliminar \$\{label\}`\}/, 'eliminar nombra la estancia con su etiqueta')
   assert.match(panel, /\$\{POINT_CIRCUIT_LABELS\[circuit\]\} \(\$\{circuit\}\) · \$\{label\}/, 'cada campo de puntos se anuncia con la etiqueta de su estancia')
 
-  assert.match(report, /import \{[^}]*roomLabels[^}]*\} from '\.\.\/lib\/housing-points\.mjs'/, 'el informe de estancias importa la regla compartida')
+  assert.match(report, /import \{[^}]*roomLabels[^}]*\} from '\.\.\/lib\/housing-points\.ts'/, 'el informe de estancias importa la regla compartida')
   assert.equal(report.includes('const roomLabel = (type: string)'), false, 'el informe no rearma su propia etiqueta por tipo')
   assert.match(report, /const labels = roomLabels\(rooms\)/, 'el informe de estancias usa las etiquetas compartidas')
   assert.match(report, /return rooms\.map\(\(room, index\) => \[\s*dwelling\.label,\s*labels\[index\]/, 'cada fila del informe imprime la etiqueta de su estancia')

@@ -19,7 +19,7 @@ import {
   FLOOR_LABELS,
   LOCATION_LABELS,
 } from '../lib/meter-center.ts'
-import { limitsForInstallation } from '../lib/installation-config.mjs'
+import { limitsForInstallation } from '../lib/installation-config.ts'
 
 export type MeterCenterState = {
   placement: 'individual' | 'concentrated'

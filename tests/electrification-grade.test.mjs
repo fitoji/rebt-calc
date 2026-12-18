@@ -204,7 +204,7 @@ test('S7: the warning reports the point overflow and still quotes the article', 
 test('S7: the maximums come from the table-1 source, never from this module', () => {
   const source = read('lib/electrification-grade.mjs')
   assert.match(source, /MAX_POINTS/)
-  assert.match(source, /from '\.\/housing-points\.mjs'/)
+  assert.match(source, /from '\.\/housing-points\.ts'/)
 })
 
 test('both consumers read the rule from this module instead of reimplementing it', () => {

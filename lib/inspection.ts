@@ -1,4 +1,5 @@
 import { NORMATIVE_REGISTRY } from './normative-tables.ts'
+import type { Documentation } from './project-documentation.ts'
 
 /**
  * Initial inspection of executed installations (ITC-BT-05 §4.1).
@@ -38,28 +39,50 @@ import { NORMATIVE_REGISTRY } from './normative-tables.ts'
 /** The registry entry this module is the only consumer of. */
 const INSPECTION = NORMATIVE_REGISTRY['inspection.initial']
 
+export type InspectionVerdict = 'inspeccion' | 'sin-inspeccion'
+export type InspectionLocalType = 'Comercial/oficina' | 'Industria'
+
+export interface InspectionGroup {
+  id: string
+  title: string
+  applies: boolean
+  value: number | string
+  limit: string
+  requiresInspection: boolean
+  source: string
+}
+
+export interface InspectionClassification {
+  verdict: InspectionVerdict
+  decidingGroups: string[]
+  groups: InspectionGroup[]
+  source: string
+}
+
+export interface InspectionInstallation {
+  totalW?: number
+  localTypes?: InspectionLocalType[]
+  irvePowerW?: number
+  documentation?: Partial<Documentation> | Record<string, unknown>
+  requiresProject?: boolean
+  irveRequiresProject?: boolean
+  parkingSpaces?: number
+}
+
+type InspectionDocumentation = Pick<Documentation, 'outdoorLightingW' | 'poolsW' | 'publicConcurrence' | 'fireRisk' | 'fireRiskParking' | 'operatingRooms' | 'wetLocales'>
+
 /** A non-negative finite number in watts. */
-function watts(value) {
+function watts(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
 }
 
 /** Any iterable value as a plain array. */
-function list(value) {
-  return Array.isArray(value) ? value : []
+function list<T>(value: unknown): T[] {
+  return Array.isArray(value) ? value as T[] : []
 }
 
 /**
  * Classifies an installation under ITC-BT-05 §4.1.
- *
- * @param {object} [installation]
- * @param {number} [installation.totalW] installed power P, in W (forecast total)
- * @param {Array<'Comercial/oficina' | 'Industria'>} [installation.localTypes] type of each local
- * @param {number} [installation.irvePowerW] P5 forecast power, in W
- * @param {import('./project-documentation.mjs').Documentation | Record<string, unknown>} [installation.documentation]
- * @param {boolean} [installation.requiresProject] the ITC-BT-04 verdict already computed
- * @param {boolean} [installation.irveRequiresProject] ITC-BT-04 §3.1 z verdict for the EV charging itself
- * @param {number} [installation.parkingSpaces] plazas del aparcamiento con riesgo de incendio
- * @returns {{ verdict: 'inspeccion' | 'sin-inspeccion', decidingGroups: string[], groups: Array<{ id: string, title: string, applies: boolean, value: number | string, limit: string, requiresInspection: boolean, source: string }>, source: string }}
  */
 export function classifyInspection({
   totalW = 0,
@@ -69,7 +92,7 @@ export function classifyInspection({
   requiresProject = false,
   irveRequiresProject = false,
   parkingSpaces = 0,
-} = {}) {
+}: InspectionInstallation = {}): InspectionClassification {
   const rules = INSPECTION.values.groups
   const declared = {
     outdoorLightingW: 0,
@@ -80,22 +103,23 @@ export function classifyInspection({
     operatingRooms: false,
     wetLocales: false,
     ...(documentation ?? {}),
-  }
+  } as InspectionDocumentation
   const total = watts(totalW)
-  const types = list(localTypes)
+  const types = list<InspectionLocalType>(localTypes)
   const irvePower = watts(irvePowerW)
   const spaces = typeof parkingSpaces === 'number' && Number.isFinite(parkingSpaces) && parkingSpaces > 0
     ? Math.floor(parkingSpaces)
     : 0
 
   /** One verdict-table row of the §4.1 list. */
-  function row(id, { applies, value, requiresInspection }) {
+  function row(id: string, { applies, value, requiresInspection }: { applies: boolean, value: number | string, requiresInspection: boolean }): InspectionGroup {
+    const rule = rules[id as keyof typeof rules]
     return {
       id,
-      title: rules[id].title,
+      title: rule.title,
       applies,
       value,
-      limit: rules[id].limit,
+      limit: rule.limit,
       requiresInspection: applies && requiresInspection,
       source: `${INSPECTION.source} ${id}`,
     }

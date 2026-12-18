@@ -16,11 +16,11 @@ import {
   roomPointBreakdown,
   roomPoints,
   totalPoints,
-} from '../lib/housing-points.mjs'
-import { housingCircuitForecastW, housingCircuitIb, housingCircuitsFor } from '../lib/housing-circuits.mjs'
+} from '../lib/housing-points.ts'
+import { housingCircuitForecastW, housingCircuitIb, housingCircuitsFor } from '../lib/housing-circuits.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { explainDwelling } from '../lib/dwelling-explanation.mjs'
-import { resolveInterior } from '../lib/interior-installation.mjs'
+import { resolveInterior } from '../lib/interior-installation.ts'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -285,10 +285,10 @@ test('con electrificación elevada la estancia declara además C6 y C7 (S1)', ()
 
 test('la tabla de estancias declara los puntos de luz, C2, C3, C4 y C5 (S1, S4)', () => {
   const panel = read('components/interior-panel.tsx')
-  const points = read('lib/housing-points.mjs')
+  const points = read('lib/housing-points.ts')
 
   assert.ok(points.includes('export function declarableCircuits'), 'la regla de qué circuito se ofrece vive en el módulo compartido')
-  assert.match(panel, /import \{[^}]*declarableCircuits[^}]*\} from '\.\.\/lib\/housing-points\.mjs'/, 'la card importa la regla compartida')
+  assert.match(panel, /import \{[^}]*declarableCircuits[^}]*\} from '\.\.\/lib\/housing-points\.ts'/, 'la card importa la regla compartida')
   assert.match(panel, /declarableCircuits\(room\.type, grade\)\.includes\(circuit\)/, 'el campo se dibuja sólo en los circuitos que la estancia ofrece')
   // La etiqueta de la estancia es la compartida (S10): con nombre, el nombre; sin él, el tipo numerado.
   assert.ok(panel.includes('${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${label}'), 'cada campo nombra su circuito y su estancia')
@@ -523,10 +523,10 @@ test('la card de estancias agrupa por estancia los mismos avisos de la fila del 
 
 test('la lista de la card y la fila del circuito muestran el mismo aviso, de una sola fuente (S9)', () => {
   const panel = read('components/interior-panel.tsx')
-  const points = read('lib/housing-points.mjs')
+  const points = read('lib/housing-points.ts')
   const help = read('components/help-doc.tsx')
 
-  assert.match(panel, /import \{[^}]*declaredPointsWarningsByRoom[^}]*\} from '\.\.\/lib\/housing-points\.mjs'/, 'la card importa la vista por estancia del módulo compartido')
+  assert.match(panel, /import \{[^}]*declaredPointsWarningsByRoom[^}]*\} from '\.\.\/lib\/housing-points\.ts'/, 'la card importa la vista por estancia del módulo compartido')
   assert.match(panel, /const roomWarnings = declaredPointsWarningsByRoom\(rooms, pointFlags, grade\)/, 'la card de estancias arma su lista con la misma regla que la fila del circuito')
   assert.match(panel, /const declaredWarnings = declaredPointsWarnings\(rooms, pointFlags, grade\)/, 'la fila del circuito sigue leyendo la misma función')
   assert.equal((panel.match(/declara \$\{/g) ?? []).length, 0, 'la card no reescribe el texto del aviso')

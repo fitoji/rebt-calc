@@ -3,8 +3,8 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { HOUSING_CIRCUIT_TABLE, circuitPowerW, housingCircuitSizing, housingCircuitsFor } from '../lib/housing-circuits.mjs'
-import { resolveInterior } from '../lib/interior-installation.mjs'
+import { HOUSING_CIRCUIT_TABLE, circuitPowerW, housingCircuitSizing, housingCircuitsFor } from '../lib/housing-circuits.ts'
+import { resolveInterior } from '../lib/interior-installation.ts'
 import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

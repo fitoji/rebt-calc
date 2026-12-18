@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
-const { suggestedLengthFor } = await import('../lib/housing-points.mjs')
+const { suggestedLengthFor } = await import('../lib/housing-points.ts')
 
 const rooms = [
   { type: 'salon', area: 24, length: 0 },

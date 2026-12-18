@@ -12,8 +12,8 @@ import {
   housingCircuitsFor,
   resolveC12Base,
   withC12Base,
-} from '../lib/housing-circuits.mjs'
-import { MAX_POINTS } from '../lib/housing-points.mjs'
+} from '../lib/housing-circuits.ts'
+import { MAX_POINTS } from '../lib/housing-points.ts'
 import { HOUSING_CIRCUITS, HOUSING_DERIVED_CIRCUITS } from '../lib/normative-tables.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { buildDwellingDocument } from '../lib/elec3.mjs'
