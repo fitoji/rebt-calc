@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Download, TriangleAlert, X } from 'lucide-react'
+import { Download, PanelBottomClose, RotateCw, TriangleAlert, X } from 'lucide-react'
 import { jsPDF } from 'jspdf'
 import { toast } from 'sonner'
 
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Elec2Sheet } from '@/components/elec2-sheet'
 import { buildElec2Sheet } from '@/lib/elec2-sheet.mjs'
+import { cn } from '@/lib/utils'
 
 /**
  * Vista del modelo ELEC-2: el impreso del esquema unifilar relleno con la vivienda
@@ -18,6 +19,12 @@ import { buildElec2Sheet } from '@/lib/elec2-sheet.mjs'
  * y los valores. Sin documento, sus ramas aparecen punteadas como reserva.
  */
 const ELEC2_MODEL_SRC = '/elec2_esquema_unifilar_v3.svg'
+/** La lámina completa y el alto del diagrama sin el cajetín (empieza en y = 1759,5). */
+const ELEC2_SHEET_ASPECT = '1628 / 2323'
+const ELEC2_DIAGRAM_ASPECT = '1628 / 1759.5'
+/** Ancho de la lámina dentro del marco girado: 1628 / alto visible. */
+const ELEC2_ROTATED_WIDTH = '70.0818%'
+const ELEC2_ROTATED_DIAGRAM_WIDTH = '92.526%'
 
 type Elec2Document = Parameters<typeof buildElec2Sheet>[0]
 
@@ -36,6 +43,8 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
   const [fullSize, setFullSize] = useState(false)
   const [busy, setBusy] = useState(false)
   const [fontScale, setFontScale] = useState(1)
+  const [rotated, setRotated] = useState(false)
+  const [hideCajetin, setHideCajetin] = useState(false)
   const missingSurgeType = sheet != null && sheet.surge.present && sheet.surge.label == null
 
   /**
@@ -117,6 +126,14 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
               <span className="w-10 select-none text-center text-[11px] tabular-nums text-ink-muted" aria-hidden="true">{Math.round(fontScale * 100)}%</span>
               <Button type="button" variant="ghost" className="h-8 rounded-l-none px-2 text-xs font-bold" aria-label="Aumentar el tamaño de las letras" disabled={fontScale >= 1.6} onClick={() => setFontScale(current => Math.round(Math.min(1.6, current + 0.1) * 10) / 10)}>A+</Button>
             </div>
+            <div className="flex shrink-0 items-center rounded-control border border-line">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Rotar el esquema 90 grados" aria-pressed={rotated} title={rotated ? 'Volver a la orientación vertical' : 'Rotar 90°'} onClick={() => setRotated(current => !current)} className={rotated ? 'bg-control-hover text-ink' : undefined}>
+                <RotateCw aria-hidden="true" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ocultar el cajetín del impreso" aria-pressed={hideCajetin} title={hideCajetin ? 'Mostrar el cajetín' : 'Ocultar el cajetín'} onClick={() => setHideCajetin(current => !current)} className={hideCajetin ? 'bg-control-hover text-ink' : undefined}>
+                <PanelBottomClose aria-hidden="true" />
+              </Button>
+            </div>
             <Button type="button" variant="outline" className="h-8 shrink-0 px-3 text-xs font-semibold" onClick={() => setFullSize(current => !current)}>
               {fullSize ? 'Ajustar al ancho' : 'Ver a tamaño real'}
             </Button>
@@ -139,9 +156,31 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
         )}
 
         <figure className="min-h-0 flex-1 overflow-auto overflow-x-hidden">
-          <div className="relative w-full rounded-card bg-paper ring-1 ring-inset ring-line" style={fullSize ? { width: 1628 } : undefined}>
-            <img src={ELEC2_MODEL_SRC} alt="Modelo ELEC-2: esquema unifilar del edificio" className="block h-auto w-full rounded-card" />
-            <Elec2Sheet sheet={sheet} fontScale={fontScale} />
+          <div
+            className={cn('relative mx-auto', rotated && 'overflow-hidden')}
+            style={rotated
+              ? { width: fullSize ? (hideCajetin ? 1759.5 : 2323) : '100%', aspectRatio: hideCajetin ? '1759.5 / 1628' : '2323 / 1628' }
+              : fullSize ? { width: 1628 } : undefined}
+          >
+            <div
+              className={cn(
+                'relative w-full rounded-card bg-paper ring-1 ring-inset ring-line',
+                rotated && 'absolute left-1/2 top-1/2 origin-center',
+                hideCajetin && 'overflow-hidden',
+              )}
+              style={rotated
+                ? {
+                    width: hideCajetin ? ELEC2_ROTATED_DIAGRAM_WIDTH : ELEC2_ROTATED_WIDTH,
+                    aspectRatio: hideCajetin ? ELEC2_DIAGRAM_ASPECT : ELEC2_SHEET_ASPECT,
+                    transform: 'translate(-50%, -50%) rotate(90deg)',
+                  }
+                : hideCajetin ? { aspectRatio: ELEC2_DIAGRAM_ASPECT } : undefined}
+            >
+              <div className="relative w-full" style={{ aspectRatio: ELEC2_SHEET_ASPECT }}>
+                <img src={ELEC2_MODEL_SRC} alt="Modelo ELEC-2: esquema unifilar del edificio" className="block h-full w-full rounded-card" />
+                <Elec2Sheet sheet={sheet} fontScale={fontScale} />
+              </div>
+            </div>
           </div>
         </figure>
       </DialogContent>
