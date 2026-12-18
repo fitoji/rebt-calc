@@ -82,11 +82,13 @@ test('an override replaces the computed minimum of its circuit and nothing else'
   const base = totalPoints(rooms)
   const result = applyPointOverrides(base, { C2: 41 })
 
-  assert.equal(result.totals.C2, 41, 'the edited number is the number of points')
+  assert.equal(result.rawTotals.C2, 41, 'the edited number is the number of points')
+  assert.equal(result.totals.C2, 20, 'C2 keeps the table 1 cap')
+  assert.equal(result.totals.C7, 21, 'the excess is counted in C7')
   assert.deepEqual(
-    POINT_CIRCUITS.filter(circuit => circuit !== 'C2').map(circuit => result.totals[circuit]),
-    POINT_CIRCUITS.filter(circuit => circuit !== 'C2').map(circuit => base.totals[circuit]),
-    'the other circuits keep their computed minimum',
+    POINT_CIRCUITS.filter(circuit => circuit !== 'C2' && circuit !== 'C7').map(circuit => result.totals[circuit]),
+    POINT_CIRCUITS.filter(circuit => circuit !== 'C2' && circuit !== 'C7').map(circuit => base.totals[circuit]),
+    'the other circuits keep their computed minimum; C2 spills into C7',
   )
   assert.deepEqual(result.overridden, ['C2'], 'the result names the circuits the user edited')
   assert.equal(result.totalPoints, base.totalPoints - base.totals.C2 + 41)
@@ -126,8 +128,8 @@ test('the circuits each count needs follow the same rule as totalPoints', () => 
   const result = applyPointOverrides(base, { C1: 0, C2: 41, C3: 0, C4: 6, C5: 4 })
 
   assert.equal(result.requiredCircuits.C1, 0, 'no light points need no C1 circuit')
-  assert.equal(result.requiredCircuits.C2, 3, '41 sockets do not fit in two C2 circuits (20 each)')
-  assert.equal(result.requiredCircuits.C2, Math.ceil(41 / MAX_POINTS.C2), 'the table 1 cap decides the count')
+  assert.equal(result.requiredCircuits.C2, 1, 'C2 keeps one full circuit of 20')
+  assert.equal(result.requiredCircuits.C7, 2, 'the 21 excess sockets need two C7 circuits')
   assert.equal(result.requiredCircuits.C4, 2, 'six points need two C4 circuits (three each)')
   assert.equal(result.requiredCircuits.C5, 1, 'four points still fit in one C5 circuit')
   for (const circuit of POINT_CIRCUITS) {

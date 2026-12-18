@@ -308,7 +308,7 @@ test('la celda Puntos muestra el desglose mínimo + declarado al pasar el mouse 
   assert.ok(panel.includes(' declarados`}') || panel.includes('declarados`'), 'el desglose dice cuántos son declarados')
   assert.match(panel, /group-hover:not-sr-only/, 'el desglose se ve al pasar el mouse')
   assert.match(panel, /group-focus-within:not-sr-only/, 'y también con el foco del teclado dentro de la celda')
-  assert.match(panel, /const pointBreakdown = points\.breakdown/, 'el desglose sale del módulo compartido, no se recalcula en la card')
+  assert.match(panel, /const pointBreakdown = pointBreakdownFor\(circuit\.id\)/, 'el desglose sale de la regla compartida y sigue el reparto C2 → C7')
 })
 
 test('el aviso de declarado por debajo del mínimo se muestra en la fila de su circuito (S3)', () => {

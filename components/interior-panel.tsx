@@ -514,7 +514,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   const gradeWarning = electrificationGradeWarning({
     declaredGrade,
     areaM2: dwellingArea,
-    pointsByCircuit: effectivePoints.totals,
+    pointsByCircuit: effectivePoints.rawTotals,
     hasHeating: pointFlags.hasHeating,
     hasCooling: pointFlags.hasCooling,
     hasDryer: pointFlags.hasDryer,
@@ -539,6 +539,24 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   const c4Points = c4BranchPoints(pointsFor('C4'), c4Mode, c4Pair)
   const minimumFor = (id: string) => points.totals[id as keyof typeof points.totals] ?? 0
   const isOverridden = (id: string) => effectivePoints.overridden.includes(id)
+  // El desglose que se lee al enfocar el campo sigue el mismo reparto C2 → C7
+  // que los puntos de la fila, para que el texto y el número no discrepen.
+  const pointBreakdownFor = (id: string) => {
+    const row = points.breakdown?.[id as keyof typeof points.breakdown] ?? { minimum: 0, declared: 0, total: 0 }
+    const raw = effectivePoints.rawTotals[id as keyof typeof effectivePoints.rawTotals] ?? 0
+    const source = isOverridden(id)
+      ? { minimum: row.minimum, declared: Math.max(0, raw - row.minimum), total: raw }
+      : row
+    const rawTotals = effectivePoints.rawTotals as Record<string, number>
+    const caps = MAX_POINTS as Record<string, number | null>
+    const pairs: Record<string, string> = { C1: 'C6', C2: 'C7' }
+    const baseId = id === 'C6' ? 'C1' : id === 'C7' ? 'C2' : id
+    if (pairs[id] == null && id !== 'C1' && id !== 'C2') return source
+    const excess = Math.max(0, (rawTotals[baseId] ?? 0) - Number(caps[baseId] ?? 0))
+    if (excess <= 0) return source
+    if (id === baseId) return { ...source, declared: Math.max(0, source.declared - excess), total: Math.max(0, source.total - excess) }
+    return { ...source, declared: source.declared + excess, total: source.total + excess }
+  }
   // La card y el informe entran por el mismo módulo: una sola forma de
   // explicar el DGMP y los puntos, que no puede quedar desincronizada.
   const { interior: interiorExplanation, points: pointsExplanation } = explainDwelling(dwelling, {
@@ -774,7 +792,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
                   const ibA = housingCircuitIb(forecastW)
                   // El desglose de S4 sale del mismo módulo que el mínimo: la celda no
                   // vuelve a contar estancias. El aviso de S3 queda en la fila del circuito.
-                  const pointBreakdown = points.breakdown?.[circuit.id] ?? { minimum: 0, declared: 0, total: 0 }
+                  const pointBreakdown = pointBreakdownFor(circuit.id)
                   const circuitPointWarnings = declaredWarnings.filter(warning => warning.circuit === circuit.id)
                   const circuitLimitWarnings = limitWarnings.filter(warning => warning.circuit === circuit.id)
                   return (

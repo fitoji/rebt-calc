@@ -49,8 +49,8 @@ test('S6: syncDerivationPowers refreshes the declared level with the forecast', 
 test('S7: the interior panel passes the declared points of every circuit into the rule', () => {
   const panel = read('components/interior-panel.tsx')
   // Un solo aviso: la previsión ya no tiene checkboxes, sale de los puntos declarados.
-  const calls = panel.match(/pointsByCircuit: effectivePoints\.totals/g) ?? []
-  assert.equal(calls.length, 1, 'the single warning reads the declared points')
+  const calls = panel.match(/pointsByCircuit: effectivePoints\.rawTotals/g) ?? []
+  assert.equal(calls.length, 1, 'the single warning reads the declared points before C2 spills into C7')
   assert.match(panel, /const effectivePoints = applyPointOverrides\(points, inputs\.pointsOverride\)/, 'the declared points still come from applyPointOverrides')
   assert.match(panel, /hasHeating: pointFlags\.hasHeating/, 'the warning sees the prevision derived from C8/C9/C10')
 })
