@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { NORMATIVE_REGISTRY } from '../lib/normative-tables.mjs'
+import { NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
 import { classifyInspection } from '../lib/inspection.mjs'
 
 test('the registry declares the ITC-BT-05 §4.1 inspection groups a to h', () => {

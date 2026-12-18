@@ -187,6 +187,6 @@ test('la página clasifica la inspección inicial de la ITC-BT-05 §4.1 con la p
   assert.ok(page.includes('classifyInspection'), 'la página llama al clasificador de inspección')
   assert.ok(page.includes('ITC-BT-05 §4.1'), 'la sección nombra la instrucción que la escribe')
   assert.ok(page.includes('Será objeto de inspección inicial'), 'el veredicto de inspección usa las palabras de la instrucción')
-  const registrySource = read('lib/normative-tables.mjs')
+  const registrySource = read('lib/normative-tables.ts')
   assert.ok(registrySource.includes("'inspection.initial'"), 'la lista se declara en el registro normativo, una sola vez')
 })

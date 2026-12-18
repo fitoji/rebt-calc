@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MAX_POINTS, ROOM_TYPES, roomPoints, totalPoints } from '../lib/housing-points.mjs'
-import { HOUSING_POINT_RULES, HOUSING_POINTS_SOURCE } from '../lib/normative-tables.mjs'
+import { HOUSING_POINT_RULES, HOUSING_POINTS_SOURCE } from '../lib/normative-tables.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

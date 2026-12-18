@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, X, Table2, SlidersHorizontal, FileText, FileJson, FileCode2, FileType, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
 import { getSimultaneityCoefficient } from '../lib/simultaneity.mjs'
-import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/normative-tables.mjs'
+import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
 import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, saveCalculatorInputs, saveDocumentationSnapshot, setClearedProjectMark } from '../lib/calculator-storage.mjs'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.mjs'
 import { previewGaragePower, previewLightingPower, previewLocalPower, sumGaragePowers, sumLightingPowers, sumLocalPowers } from '../lib/load-previews.ts'
@@ -140,7 +140,7 @@ type LocalRow = { id: string; name: string; customName?: string; type: 'Comercia
 type GarageRow = { id: string; name: string; ventilation: 'Forzada' | 'Natural'; area: number; plazas: number }
 type ElevatorRow = { name: string; ita: 'ITA-1' | 'ITA-2' | 'ITA-3' | 'ITA-4' | 'ITA-5' | 'ITA-6'; power: number; unit: 'W' | 'CV' }
 
-// La tabla ITA y su potencia viven en `lib/normative-tables.mjs`, junto a la
+// La tabla ITA y su potencia viven en `lib/normative-tables.ts`, junto a la
 // fuente que las fija: el panel de tablas la pinta desde ahí.
 type MotorRow = { name: string; power: number; unit: 'W' | 'CV' }
 type OtherLoadRow = { name: string; power: number }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import * as normative from '../lib/normative-tables.mjs'
+import * as normative from '../lib/normative-tables.ts'
 import * as cableTables from '../lib/cable-tables.mjs'
 import * as guideTables from '../lib/guide-tables.mjs'
 import * as simultaneity from '../lib/simultaneity.mjs'
@@ -35,12 +35,12 @@ const TABLES = [
 
 test('the tables file declares every normative table', () => {
   for (const name of TABLES) {
-    assert.ok(normative[name] != null, `normative-tables.mjs is missing ${name}`)
+    assert.ok(normative[name] != null, `normative-tables.ts is missing ${name}`)
   }
 })
 
 test('the tables file holds values only, no derivation', () => {
-  const source = read('lib/normative-tables.mjs')
+  const source = read('lib/normative-tables.ts')
   assert.doesNotMatch(source, /^export function/m, 'a table file with functions cannot be audited by reading it')
   assert.doesNotMatch(source, /^export (?:async )?function/m, 'no function exports')
 })
@@ -63,7 +63,7 @@ test('every module that reads a table imports it from the tables file', () => {
   for (const file of ['cable-tables', 'guide-tables', 'simultaneity', 'service-loads', 'conductor-sections']) {
     assert.match(
       read(`lib/${file}.mjs`),
-      /from '\.\/normative-tables\.mjs'/,
+      /from '\.\/normative-tables\.ts'/,
       `${file} must read its values from the single tables file`,
     )
   }

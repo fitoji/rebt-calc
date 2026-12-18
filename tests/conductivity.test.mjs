@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { COPPER_CONDUCTIVITY } from '../lib/normative-tables.mjs'
+import { COPPER_CONDUCTIVITY } from '../lib/normative-tables.ts'
 import { lineInputFromState } from '../lib/line-state.mjs'
 import { sizeLine } from '../lib/line-sizing.mjs'
 import { explainLineCalculation } from '../lib/calculation-explanations.mjs'
@@ -160,7 +160,7 @@ test('the anexo 2 PDF is tracked next to the other guides', () => {
 
   assert.equal(readFileSync(pdfPath).subarray(0, 5).toString('latin1'), '%PDF-', 'the source document is a real PDF')
 
-  const tables = readFileSync(path.join(root, 'lib/normative-tables.mjs'), 'utf8')
+  const tables = readFileSync(path.join(root, 'lib/normative-tables.ts'), 'utf8')
   assert.match(tables, /guia_bt_anexo_2_sep03R1\.pdf/, 'the data file names the PDF it was transcribed from')
 })
 

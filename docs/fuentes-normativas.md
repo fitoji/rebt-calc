@@ -20,7 +20,7 @@ Lo que vive en el repo es este mapa y, llegado el caso, un subconjunto curado de
   automática: la **edición consolidada del REBT (3 sept 2025)** y el **CTE DB-HE**. Se
   leen en un visor; no se pueden transcribir con un `pdftotext` ingenuo.
 - Las tablas (ITC-BT-14, ITC-BT-18, ITC-BT-25) salen desordenadas al extraer: el valor
-  se confirma en el visor antes de pasarlo a `lib/normative-tables.mjs`.
+  se confirma en el visor antes de pasarlo a `lib/normative-tables.ts`.
 
 ---
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { NORMATIVE_REGISTRY } from '../lib/normative-tables.mjs'
+import { NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
 
 test('T2 normative values live in cited registry entries', () => {
   assert.equal(NORMATIVE_REGISTRY['housing.power'].source, 'ITC-BT-10 §2.2; ITC-BT-25 §§2.1, 3')
@@ -15,7 +15,7 @@ test('T2 normative values live in cited registry entries', () => {
 })
 
 test('registry T2 exports retain the existing public values', async () => {
-  const { HOUSING_POWER_STEPS, ITC_BT_10_COEFFICIENTS } = await import('../lib/normative-tables.mjs')
+  const { HOUSING_POWER_STEPS, ITC_BT_10_COEFFICIENTS } = await import('../lib/normative-tables.ts')
   assert.deepEqual(HOUSING_POWER_STEPS, NORMATIVE_REGISTRY['housing.power'].values.steps)
   assert.deepEqual(ITC_BT_10_COEFFICIENTS, NORMATIVE_REGISTRY['simultaneity.dwellings'].values.coefficients)
 })

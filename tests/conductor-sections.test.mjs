@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { lgaNeutralSection, protectiveSection } from '../lib/conductor-sections.mjs'
-import { SECTIONS } from '../lib/normative-tables.mjs'
+import { SECTIONS } from '../lib/normative-tables.ts'
 
 test('the LGA neutral follows ITC-BT-14 tabla 1', () => {
   const expected = {

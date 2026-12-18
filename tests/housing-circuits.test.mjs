@@ -16,7 +16,7 @@ import {
   housingGradeFor,
   sectionForDrop,
 } from '../lib/housing-circuits.mjs'
-import { HOUSING_CIRCUITS, HOUSING_CIRCUIT_SOURCE, HOUSING_DERIVED_CIRCUITS } from '../lib/normative-tables.mjs'
+import { HOUSING_CIRCUITS, HOUSING_CIRCUIT_SOURCE, HOUSING_DERIVED_CIRCUITS } from '../lib/normative-tables.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

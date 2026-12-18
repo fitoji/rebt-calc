@@ -15,7 +15,7 @@ import {
   icpRatingFor,
   resolveInterior,
 } from '../lib/interior-installation.mjs'
-import { ICP_RATINGS, NORMATIVE_REGISTRY } from '../lib/normative-tables.mjs'
+import { ICP_RATINGS, NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
 import { explainInterior } from '../lib/calculation-explanations.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

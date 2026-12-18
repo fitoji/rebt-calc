@@ -3,7 +3,7 @@ import test from 'node:test'
 import { sizeLine } from '../lib/line-sizing.mjs'
 import { lineInputFromState } from '../lib/line-state.mjs'
 import { buildDerivations, calculateProject, syncDerivationPowers } from '../lib/project-model.mjs'
-import { BT14_NEUTRAL_ROWS, LGA_TUBE_DIAMETER } from '../lib/normative-tables.mjs'
+import { BT14_NEUTRAL_ROWS, LGA_TUBE_DIAMETER } from '../lib/normative-tables.ts'
 
 /** Inputs shared by the cases: copper, tube-in-wall, one circuit. */
 function input(overrides = {}) {

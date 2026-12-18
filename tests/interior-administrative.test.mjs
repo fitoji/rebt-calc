@@ -333,7 +333,7 @@ test('T2 · el panel que abre el botón es «Tablas y referencias», ya montado'
   assert.match(tagOf('InteriorPanel'), /onOpenTables=\{\(\) => openReferenceTable\('T25-A'\)\}/, 'Cuadros lo recibe de la calculadora')
   assert.match(tagOf('InteriorAdministrativeCard'), /onOpenTables=\{\(\) => openReferenceTable\('T25-A'\)\}/, 'la card administrativa también')
   assert.match(calc, /<LineTablesDialog open=\{showLineTables\}/, 'el panel sigue siendo el mismo')
-  assert.match(read('lib/normative-tables.mjs'), /Tabla A · Escalones de potencia prevista/, 'y el registro sigue titulando la tabla A que el botón promete')
+  assert.match(read('lib/normative-tables.ts'), /Tabla A · Escalones de potencia prevista/, 'y el registro sigue titulando la tabla A que el botón promete')
 })
 
 test('la sección se edita con el Select y la recomendada queda marcada', () => {

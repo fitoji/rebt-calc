@@ -9,7 +9,7 @@ import { dwellingDocumentInput } from '../lib/elec3-dwelling.mjs'
 import { buildDwellingDocument } from '../lib/elec3.mjs'
 import { housingCircuitsFor } from '../lib/housing-circuits.mjs'
 import { loadCalculatorInputs, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
-import { GUIDE_TABLES, ITC_BT_26_CONDUCTORS } from '../lib/normative-tables.mjs'
+import { GUIDE_TABLES, ITC_BT_26_CONDUCTORS } from '../lib/normative-tables.ts'
 
 const root = path.resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const readSource = file => readFileSync(path.join(root, file), 'utf8')

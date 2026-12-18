@@ -7,7 +7,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { HELP_GROUPS } from '@/lib/help-sections.ts'
 import { HELP_SHOTS } from '@/lib/help-shots.ts'
-import { ICP_RATINGS } from '@/lib/normative-tables.mjs'
+import { ICP_RATINGS } from '@/lib/normative-tables.ts'
 import { commercialLoadHelp, dwellingSimultaneityHelp, garageLoadHelp, housingPowerHelp, industryConcentrationLoadHelp, interiorVoltageDropHelp, motorLoadCriteriaHelp } from '@/lib/normative-help.mjs'
 
 /** Prose styles shared by every section, so the text keeps one rhythm. */
