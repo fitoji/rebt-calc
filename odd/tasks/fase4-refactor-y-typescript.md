@@ -91,7 +91,7 @@ plan por omisión del listado.
 | T3 · Capa L0 (b): `help-sections`, `help-shots`, `line-input-validation`, `project-warnings`, `administrative`, `tab-visibility`, `elec3-i18n`, `elec3-pdf` (tipos mínimos; el estrechamiento va en T10) | S2, S5, S6, S9 | inline | 1cd5d05 |
 | T4 · Capa L0 (c) · sólo datos: `normative-tables` (`export const`; preserva la aserción «no exported function» de `tests/normative-tables.test.mjs:44-45`) | S2, S5, S9 | inline | 1fe9661 |
 | T5 · Capa L1 (a): `cable-tables`, `calculation-settings`, `conductor-sections`, `documentation-format`, `guide-tables`, `housing-supply`, `line-state`, `meter-center`, `service-loads`, `simultaneity` | S2, S5, S6, S9 | inline | ff3b8d9 |
-| T6 · Capa L1 (b): `export-formats`, `housing-circuits`, `housing-points`, `inspection`, `installation-config`, `interior-installation`, `normative-help`, `project-documentation`, `tab-order` | S2, S5, S6, S9 | inline | — |
+| T6 · Capa L1 (b): `export-formats`, `housing-circuits`, `housing-points`, `inspection`, `installation-config`, `interior-installation`, `normative-help`, `project-documentation`, `tab-order` | S2, S5, S6, S9 | inline | 7798722 |
 | T7 · Capa L2: `calculation-explanations`, `differentials`, `elec2-sheet`, `elec3`, `electrification-grade`, `line-sizing` | S2, S5, S6, S9 | inline | — |
 | T8 · Capa L3: `dwelling-explanation`, `elec3-doc`, `elec3-dwelling`, `interior-circuits`, `project-model`, `unifilar` | S2, S5, S6, S9 | inline | — |
 | T9 · Capa L4: `calculator-storage`, `elec3-xlsx` | S2, S5, S6, S9 | inline | — |
@@ -237,3 +237,8 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   su typedef `tubeDiameter` a `number | null`; `line-state` importa sólo tipos de
   `components/line-modules.tsx`. Gate verde: typecheck, 1161/1161 tests, `next build`. Conteo S9:
   `lib/` queda en 23 `.mjs` y 29 `.ts`. Siguiente: T6 (L1 b).
+- L16 · T6 ejecutada el 2026-12-18 (`7798722`): capa L1 (b) a `.ts` — `export-formats`,
+  `housing-circuits`, `housing-points`, `inspection`, `installation-config`,
+  `interior-installation`, `normative-help`, `project-documentation`, `tab-order`. 61 archivos,
+  +627/−596; `doesNotMatch(calc` sigue en 46. Gate verde: typecheck, 1161/1161 tests, `next build`.
+  Conteo S9: `lib/` queda en 14 `.mjs` y 38 `.ts`. Siguiente: T7 (L2).
