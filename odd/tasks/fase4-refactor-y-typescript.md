@@ -92,7 +92,7 @@ plan por omisión del listado.
 | T4 · Capa L0 (c) · sólo datos: `normative-tables` (`export const`; preserva la aserción «no exported function» de `tests/normative-tables.test.mjs:44-45`) | S2, S5, S9 | inline | 1fe9661 |
 | T5 · Capa L1 (a): `cable-tables`, `calculation-settings`, `conductor-sections`, `documentation-format`, `guide-tables`, `housing-supply`, `line-state`, `meter-center`, `service-loads`, `simultaneity` | S2, S5, S6, S9 | inline | ff3b8d9 |
 | T6 · Capa L1 (b): `export-formats`, `housing-circuits`, `housing-points`, `inspection`, `installation-config`, `interior-installation`, `normative-help`, `project-documentation`, `tab-order` | S2, S5, S6, S9 | inline | 7798722 |
-| T7 · Capa L2: `calculation-explanations`, `differentials`, `elec2-sheet`, `elec3`, `electrification-grade`, `line-sizing` | S2, S5, S6, S9 | inline | — |
+| T7 · Capa L2: `calculation-explanations`, `differentials`, `elec2-sheet`, `elec3`, `electrification-grade`, `line-sizing` | S2, S5, S6, S9 | inline | a867b5f, a39c2d0 |
 | T8 · Capa L3: `dwelling-explanation`, `elec3-doc`, `elec3-dwelling`, `interior-circuits`, `project-model`, `unifilar` | S2, S5, S6, S9 | inline | — |
 | T9 · Capa L4: `calculator-storage`, `elec3-xlsx` | S2, S5, S6, S9 | inline | — |
 | T10 · Estrechar los tipos laxos de `elec3-doc` (`doc-codec`, formas `Record<string, unknown>`), `elec3-pdf` (`jspdf`) y `elec3-xlsx` (`xlsx`), sin renombrar ni mover | S6, S2 | inline | — |
@@ -242,3 +242,10 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   `interior-installation`, `normative-help`, `project-documentation`, `tab-order`. 61 archivos,
   +627/−596; `doesNotMatch(calc` sigue en 46. Gate verde: typecheck, 1161/1161 tests, `next build`.
   Conteo S9: `lib/` queda en 14 `.mjs` y 38 `.ts`. Siguiente: T7 (L2).
+- L17 · T7 ejecutada en dos tandas el 2026-12-18 (`a867b5f` T7a + `a39c2d0` T7b): capa L2 a `.ts` —
+  `calculation-explanations`, `differentials`, `elec2-sheet`, `elec3`, `electrification-grade`,
+  `line-sizing`. Las negativas `doesNotMatch(... /elec3\.mjs/ ...)` de `elec3.test` y
+  `interior-administrative.test` se re-anclaron a `.ts`. `fmt` en `load-calculator` acepta
+  `number | null` con `?? 0` (mismo resultado). `data/memoria_tecnica/src/lib/elec3.ts` repunta su
+  re-export al `.ts`. Gate verde: typecheck, 1161/1161 tests, `next build`. Conteo S9: `lib/` queda
+  en 8 `.mjs` y 44 `.ts`. Siguiente: T8 (L3).
