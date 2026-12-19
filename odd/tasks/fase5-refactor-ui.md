@@ -88,7 +88,7 @@ tipos de retorno explícitos en funciones exportadas de `lib/`.
 | T5 · `line-modules.tsx`: partir primitivos de campo (`:131-412`, `:474-648`), resultados/conductores (`:413-473`: `ConductorList`, `lgaResultElements`, `diResultElements`), paneles `LgaPanel`/`DiPanel` (`:655-861`), y `SimpleTable` (`:862-891`) junto con `LineTablesDialog` (`:892-1064`); `computeLine` y `formatLimit` (`:649-654`) siguen como adaptador fino en el archivo de paneles; cada export consumido fuera (`ProtectionSelect` `:216`, `ConductorList` `:413`, `lgaResultElements` `:443`, `diResultElements` `:454`, `computeLine` `:649`) tiene dueño explícito; actualizar los 7 importadores no-test (`rail-result`, `load-calculator`, `use-project-persistence`, `interior-panel`, `lib/project-model`, `lib/calculation-explanations`, `lib/line-state`) y los 20 tests que mencionan `line-modules`, o dejar `line-modules.tsx` como fachada que re-exporta (recomendado: toca menos tests fuente-sensibles); `pnpm e2e` | S1, S3, S8, S9 | inline | f398774 |
 | T6 · `app/globals.css`: partir a `app/styles/{tokens,base,components,motion,utilities}.css` dejando `globals.css` como entrada con `@import`, `@custom-variant dark` y `@source not`; actualizar los 12 tests que leen `app/globals.css` (8 con `read(...)`, 4 con `readFileSync`; 13 lo mencionan) — los de tokens como `contrast.test.mjs` y `design-tokens.test.mjs` deben leer `tokens.css`; `pnpm build` + `pnpm e2e` | S1, S4, S8 | inline | 31dc8d9 |
 | T7 · (opcional) `app/styles/tokens.css`: deduplicar los tokens repetidos en los 6 bloques de tema sin cambiar ningún valor computado; verificación de estilos computados + e2e | S4, S8 | inline | 31dc8d9 |
-| T8 · `load-calculator.tsx`: extraer los `TabsContent` (`resumen` `:948-982`, `cargas` `:983-1092`, `lga` `:1093-1098`, `di` `:1099-1153`, `interiores` `:1154-1159`, `esquema` `:1160-1168`, `administrativos` `:1169-1174`) a componentes; actualizar tests; `pnpm e2e` | S1, S5, S8, S9 | inline | — |
+| T8 · `load-calculator.tsx`: extraer los `TabsContent` (`resumen` `:948-982`, `cargas` `:983-1092`, `lga` `:1093-1098`, `di` `:1099-1153`, `interiores` `:1154-1159`, `esquema` `:1160-1168`, `administrativos` `:1169-1174`) a componentes; actualizar tests; `pnpm e2e` | S1, S5, S8, S9 | inline | 03a847e |
 | T9 · `load-calculator.tsx`: agrupar los 40 `useState` y los efectos restantes en hooks por dominio conservando el orden exacto de efectos; `pnpm e2e` | S1, S5, S8, S10 | inline | — |
 | T10 · `lib/calculation-explanations.ts`: partir por dominio (línea, previsión, centro de mando, interiores/circuitos, puntos) actualizando los 12 consumidores o re-exportando; tests propios por módulo | S1, S6, S8, S9, S10 | inline | — |
 | T11 · `lib/calculator-storage.ts`: partir validadores, codec/load-save y snapshot documental; formato persistido intacto; evidencia round-trip/diferencial | S1, S7, S8, S10 | inline | — |
@@ -231,3 +231,17 @@ actualizan si el refactor invalida una referencia.
   `line-fields` + `line-panels`. `doesNotMatch` 218 antes y después (`doesNotMatch(calc` 34/34),
   1211/1211 tests. Gate verde: typecheck 0, `next build`, `pnpm e2e` 12/12. Siguiente: T8
   (partir `TabsContent` de `load-calculator.tsx`; T6/T7 ya estaban en `31dc8d9`).
+- L13 · T8 ejecutada el 2026-12-19 (`03a847e`): `components/load-calculator.tsx` baja de 1319 a 1144
+  líneas; los tipos de fila y `CalculationSettings` viven en `components/load-calculator-types.ts`
+  (33) y cada `TabsContent` se monta con su componente: `components/resumen-tab.tsx` (74),
+  `components/cargas-tab.tsx` (256; incluye `SectionTitle`, `Metric`, `DwellingNamesField`,
+  `LabeledInput`, `LightingTable`, `ServiceTable` y `EditableTable`), `components/lga-tab.tsx`
+  (43), `components/di-tab.tsx` (105), `components/interiores-tab.tsx` (42),
+  `components/esquema-tab.tsx` (28) y `components/administrativos-tab.tsx` (32). El estado, los
+  efectos y los diálogos siguen en la calculadora para T9; se quitaron los imports que quedaron sin
+  uso. 25 archivos de test re-anclados (las negativas de alcance de toda la calculadora leen la
+  unión mediante `tests/calculator-source.mjs`; `power-units` cuenta `powerUnit` en las cinco
+  pestañas que lo consumen; `UI_POWER_FILES` y los audits siguen cubriendo las piezas nuevas).
+  `doesNotMatch` 218 antes y después; 1211/1211 tests. Gate verde: typecheck 0, `next build`,
+  `pnpm e2e` 12/12. Siguiente: T9 (agrupar los 40 `useState` y efectos en hooks por dominio,
+  conservando el orden exacto).
