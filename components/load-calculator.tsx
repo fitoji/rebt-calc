@@ -212,7 +212,7 @@ export function LoadCalculator() {
   const [lineTouched, setLineTouched] = useState(false)
   const [lgaState, setLgaState] = useState<LineState>(() => defaultLineState('lga'))
   const [di, setDi] = useState<LineState>(() => defaultLineState('di'))
-  const [derivations, setDerivations] = useState<Derivation[]>([])
+  const [derivationsState, setDerivations] = useState<Derivation[]>([])
   const [selectedDerivationId, setSelectedDerivationId] = useState<string | null>(null)
   const [selectedDwellingId, setSelectedDwellingId] = useState<string | null>(null)
   const [selectedSupplyId, setSelectedSupplyId] = useState<string | null>(null)
@@ -373,6 +373,20 @@ export function LoadCalculator() {
     [lgaState, lgaPowerMode, result.total],
   )
 
+  // Las derivaciones generadas copian la potencia y el sistema de la previsión.
+  // Se refrescan durante el render en vez de en un efecto, así pantalla, guardado
+  // y JSON leen el mismo valor en el mismo render sin un segundo repintado.
+  const derivations = useMemo(
+    // `syncDerivationPowers` conserva los campos propios de cada derivación (sólo
+    // reemplaza potencia y sistema), aunque su firma los tipa como DerivationState.
+    () => syncDerivationPowers(derivationsState, { housing, locals, garages, parking, irveOption }, result) as Derivation[],
+    [derivationsState, housing, locals, garages, parking, irveOption, result],
+  )
+
+  const updateDerivations = (transform: (current: Derivation[]) => Derivation[]) => {
+    setDerivations(current => transform(syncDerivationPowers(current, { housing, locals, garages, parking, irveOption }, result) as Derivation[]))
+  }
+
   // La centralización de contadores manda sobre el supuesto de enlace.
   const suggestedMeters = useMemo(() => suggestMeterCount({
     dwellings: result.homes,
@@ -427,7 +441,7 @@ export function LoadCalculator() {
   const effectiveAdministrativeDwellingId = resolveEffectiveId(selectedAdministrativeDwellingId, interiorDwellings, dwelling => dwelling.id)
   const updateDerivationInterior = (id: string, patch: Partial<{ contractedPowerW: number; circuits: number; hasSurge: boolean; surgeType: 'tipo1' | 'tipo2' | 'tipo3'; lengths: Record<string, number>; rooms: Array<{ id: string; type: string; area: number; length: number }>; hasHeating: boolean; hasCooling: boolean; hasDryer: boolean; c4Mode: 1 | 2 | 3; c4Pair: string; sectionOverride: Record<string, number>; differentials: Array<{ id: string; type: 'AC' | 'A' | 'F' | 'B' | null; sensitivityMa: number; selective: boolean; rdcDd: boolean; circuits: string[] }> }>) => {
     setLineTouched(true)
-    setDerivations(current => current.map(derivation => derivation.id === id
+    updateDerivations(current => current.map(derivation => derivation.id === id
       ? { ...derivation, interior: { ...resolveInterior(derivation.powerW, derivation.interior), ...patch } }
       : derivation))
   }
@@ -437,7 +451,7 @@ export function LoadCalculator() {
   // `lib/administrative.ts` resuelve la herencia al imprimir la hoja 2.
   const updateDerivationAdministrative = (id: string, patch: Partial<InteriorAdministrative>) => {
     setLineTouched(true)
-    setDerivations(current => current.map(derivation => derivation.id === id
+    updateDerivations(current => current.map(derivation => derivation.id === id
       ? { ...derivation, administrative: { ...EMPTY_INTERIOR_ADMINISTRATIVE, ...derivation.administrative, ...patch } }
       : derivation))
   }
@@ -459,7 +473,7 @@ export function LoadCalculator() {
   const effectiveSupplyId = resolveEffectiveId(selectedSupplyId, circuitSupplies, supply => supply.id)
   const updateDerivationCircuits = (id: string, circuits: CircuitRow[]) => {
     setLineTouched(true)
-    setDerivations(current => current.map(derivation => derivation.id === id ? { ...derivation, interiorCircuits: circuits } : derivation))
+    updateDerivations(current => current.map(derivation => derivation.id === id ? { ...derivation, interiorCircuits: circuits } : derivation))
   }
 
   // Los límites de caída dependen del supuesto de enlace. Se aplican cuando el
@@ -586,7 +600,7 @@ export function LoadCalculator() {
   }, [activeTab, storageLoaded, housing, locals, garages, parking, irveOption, result, di])
 
   const updateDerivation = (id: string, patch: Partial<Derivation>) => {
-    setDerivations(current => current.map(derivation => derivation.id === id ? { ...derivation, ...patch } : derivation))
+    updateDerivations(current => current.map(derivation => derivation.id === id ? { ...derivation, ...patch } : derivation))
   }
 
   const { selectedDerivation, selectedState, selectedSystem, selectedDerivationIndex } = resolveDerivationSelection(derivations, di, selectedDerivationId)
@@ -624,9 +638,6 @@ export function LoadCalculator() {
     }
   }, [dwellingDerivations, effectiveDwellingId])
 
-  useEffect(() => {
-    setDerivations(current => syncDerivationPowers(current, { housing, locals, garages, parking, irveOption }, result))
-  }, [housing, locals, garages, parking, irveOption, result])
 
   const clear = () => {
     try { clearProjectData(window.localStorage) } catch { /* In-memory reset still applies when storage is unavailable. */ }
