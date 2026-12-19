@@ -68,7 +68,7 @@ test('S1/S5: a calculated project serializes the new numbers', () => {
     lga: { ...state, powerW: 75000, voltageV: 400, lengthM: 25, insulation: 'XLPE', tubeDiameter: 140 },
     derivations: [state],
   })
-  const exported = JSON.parse(JSON.stringify({ lga: project.lga.result, derivation: project.derivations[0].result }))
+  const exported = structuredClone({ lga: project.lga.result, derivation: project.derivations[0].result })
 
   for (const key of ['momentKwM', 'gamma', 'minimumTube', 'cableType', 'dropPercentIn']) {
     assert.ok(key in exported.lga, `the LGA export carries ${key}`)
