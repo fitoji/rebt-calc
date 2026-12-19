@@ -2,7 +2,7 @@
 
 Calculadora web **open source** para calcular la **previsión de cargas eléctricas** de un edificio en **baja tensión** y dimensionar sus líneas, conforme al **REBT** (Reglamento Electrotécnico de Baja Tensión, España).
 
-Cinco módulos en la misma app:
+Seis módulos en la misma app:
 
 - **Previsión de cargas** — ITC-BT-10, desglose P1–P5 y total del suministro.
 - **LGA** — Línea General de Alimentación, ITC-BT-14, con la centralización de contadores (ITC-BT-16).
@@ -334,16 +334,19 @@ Reglas:
 │       ├── drag-preview.css  # Anillo de destino del drag
 │       └── motion.css        # Movimiento reducido y cruce de tema
 ├── components/
-│   ├── load-calculator.tsx   # Estado, pestañas, previsión de cargas y exports
-│   ├── line-modules.tsx      # Módulos LGA/DI y visor de tablas
+│   ├── load-calculator.tsx   # Modelo (`useLoadCalculatorModel`) y vista de la calculadora
+│   ├── line-modules.tsx      # Barrel de módulos LGA/DI, resultados y visor de tablas
+│   ├── select-options.tsx    # Opciones compartidas de los selects de línea y circuito
+│   ├── differential-trip-chart.tsx # Gráfica de disparo diferencial (recharts bajo demanda)
 │   ├── unifilar-diagram.tsx  # Lámina del esquema unifilar
 │   ├── unifilar-symbols.tsx  # Símbolos UNE-EN 60617, en variables CSS
 │   ├── unifilar-panel.tsx    # Pestaña Esquema: lámina, leyenda y símbolos
 │   └── ui/                   # Primitivas shadcn/ui (Base UI)
 ├── lib/                      # Fórmulas y tablas, sin React
 ├── tests/                    # Suite node:test
-├── data/                     # Hoja original, guías del REBT y modelo ELEC-3
-├── docs/                     # Mapa de fuentes normativas y su estado
+├── e2e/                      # Specs Playwright (rail, ancho, unifilar, pie)
+├── data/                     # Hoja original, guías del REBT, modelo ELEC-3 y subproyectos Vite (`memoria_tecnica`, `esquema-unifiliar`)
+├── docs/                     # Fuentes normativas, plan de refactor de complejidad y nota de tests
 ├── public/                   # Iconos e imágenes
 ├── odd/tasks/                # Notas de diseño y especificaciones de features
 └── mcp-excel-server/         # Utilidad aparte para leer la hoja original (opcional)
@@ -357,11 +360,14 @@ Reglas:
 | `load-previews.ts` | Potencia por fila de locales, garajes y alumbrado |
 | `service-loads.ts` | P2: ascensores, motor mayor, otras cargas y alumbrado |
 | `line-sizing.ts` | Dimensionado de LGA/DI: `Ib`, sección por caída, protección, momento y caída con `In` |
+| `line-compute.ts` | `computeLine`: entrada desde el estado de línea al motor de dimensionado (lo comparten paneles, JSON y PDF) |
+| `line-elements.ts` | Elementos de conductor (fases, neutro, PE y tubo) para LGA y DI, con sus colores |
 | `housing-supply.ts` | Escalones de potencia de vivienda: IGA y potencia máxima admisible |
 | `meter-center.ts` | Centralización de contadores: selecciones de la ITC-BT-16 y sus verificaciones |
 | `interior-installation.ts` | DGMP de la vivienda: IGA, ICP y diferenciales de la ITC-BT-25 |
 | `interior-circuits.ts` | Cuadro interior de locales y servicios generales: circuitos libres de la ITC-BT-19 |
 | `project-documentation.ts` | Clasificación ITC-BT-04 §3 y §4: ¿proyecto o memoria técnica de diseño? |
+| `documentation-criteria.ts` | Los once criterios de documentación de ITC-BT-04 §3 (dos potencias y nueve interruptores) |
 | `housing-circuits.ts` | Circuitos de la vivienda por grado, tabla 1 de la ITC-BT-25 |
 | `housing-points.ts` | Puntos de utilización mínimos por estancia, tabla 2 de la ITC-BT-25 |
 | `cable-tables.ts` | Intensidades admisibles y factores de corrección |
@@ -399,7 +405,9 @@ pnpm test                              # suite completa
 node --test tests/line-sizing.test.mjs # un archivo
 ```
 
-Sin framework: `node:test` + `node:assert/strict`, sin dependencias.
+La suite de `tests/` no usa framework: `node:test` + `node:assert/strict`. Las pruebas de navegador de `e2e/` usan Playwright (`pnpm e2e`).
+
+Varios tests de `tests/` fijan estructura leyendo el código fuente como texto; el diagnóstico y las opciones para reducir ese acoplamiento están en `docs/nota-tests-fuente.md`.
 
 | Archivo | Cubre |
 |---------|-------|
@@ -431,10 +439,24 @@ pnpm dev      # Servidor de desarrollo (hot reload)
 pnpm build    # Build de producción
 pnpm start    # Sirve el build de producción
 pnpm test     # Suite de pruebas de node
+pnpm typecheck # tsc --noEmit
 pnpm e2e      # Playwright (usa el Chrome instalado; en CI, Chromium)
+pnpm doctor   # React Doctor (npx react-doctor@latest); --verbose para el detalle
 ```
 
-> **Ojo con los tipos**: `next.config.mjs` incluye `typescript.ignoreBuildErrors: true`, así que `pnpm build` **no** valida TypeScript. Antes de abrir un PR, ejecuta `pnpm exec tsc --noEmit` (los errores de `mcp-excel-server/` son preexistentes: esa utilidad tiene sus propias dependencias sin instalar).
+> **Ojo con los tipos**: `next.config.mjs` incluye `typescript.ignoreBuildErrors: true`, así que `pnpm build` **no** valida TypeScript. Antes de abrir un PR, ejecuta `pnpm typecheck` (`tsc --noEmit`) (los errores de `mcp-excel-server/` son preexistentes: esa utilidad tiene sus propias dependencias sin instalar).
+
+### Calidad estática · React Doctor
+
+El proyecto usa [React Doctor](https://www.react.doctor/) (`react-doctor` en devDependencies) para detectar problemas de seguridad, rendimiento, accesibilidad, tamaño de bundle y arquitectura en componentes React.
+
+- `pnpm doctor` ejecuta el escáner; con `--verbose` muestra cada regla, archivo y línea.
+- CI: `.github/workflows/react-doctor.yml` publica el score y comenta en cada PR los hallazgos nuevos (modo advisory, no bloquea).
+- `npx react-doctor install` dejó además un hook `pre-commit` que escanea los archivos staged.
+- Último scan del repositorio: **100 / 100, sin issues**. El escáner incluye también `data/` (subproyectos Vite), `design/` y `mcp-excel-server/`.
+- Excepción documentada: `// react-doctor-disable-next-line react-doctor/no-initialize-state` sobre `setStorageLoaded(true)` en `components/load-calculator.tsx`. La restauración lee `localStorage` en un efecto de montaje porque el servidor no tiene `window` y `useSyncExternalStore` cambiaría el orden restauración → autoguardado que protege el modo estricto.
+
+El plan del refactor de complejidad (pasos 0–9) está en `docs/plan-refactor-complejidad-react-doctor.md`.
 
 ### Versión y releases
 
@@ -462,7 +484,7 @@ Este proyecto es **código abierto** y las contribuciones son bienvenidas. Cualq
    ```
 
 3. Implementa el cambio. Si alteras el motor de cálculo, **explica la referencia normativa** en la descripción de la PR.
-4. Ejecuta `pnpm test` y `pnpm exec tsc --noEmit`.
+4. Ejecuta `pnpm test`, `pnpm typecheck` y `pnpm doctor`.
 5. Abre un **Pull Request** describiendo:
    - qué problema resuelve,
    - la referencia normativa (si aplica),
