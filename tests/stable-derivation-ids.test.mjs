@@ -8,7 +8,7 @@ import {
   readProjectExport,
   saveCalculatorInputs,
   validatePersistedCalculatorInputs,
-} from '../lib/calculator-storage.mjs'
+} from '../lib/calculator-storage.ts'
 import {
   buildDerivations,
   calculateProject,

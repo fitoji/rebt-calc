@@ -8,14 +8,14 @@ import {
   clearProjectData,
   loadDocumentationSnapshot,
   saveDocumentationSnapshot,
-} from '../lib/calculator-storage.mjs'
+} from '../lib/calculator-storage.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const page = read('app/requisitos/page.tsx')
 /** El almacenamiento de la calculadora: la instantánea se lee y se escribe ahí. */
-const snapshotSource = read('lib/calculator-storage.mjs')
+const snapshotSource = read('lib/calculator-storage.ts')
 
 /** Los módulos que la página importa, tal cual los declara. */
 const imports = [...page.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(match => match[1])
@@ -83,7 +83,7 @@ test('S7: el checklist genérico de 19 ítems ya no se renderiza', () => {
 
 test('S1: la página lee la instantánea derivada y los datos de documentación', () => {
   assert.ok(
-    imports.includes('@/lib/calculator-storage.mjs'),
+    imports.includes('@/lib/calculator-storage.ts'),
     'la página lee el almacenamiento de la calculadora',
   )
   assert.match(page, /\bloadDocumentationSnapshot\(/, 'la previsión llega como instantánea derivada')

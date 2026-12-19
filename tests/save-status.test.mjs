@@ -7,7 +7,7 @@ import {
   CALCULATOR_INPUTS_STORAGE_KEY,
   saveCalculatorInputs,
   saveDocumentationSnapshot,
-} from '../lib/calculator-storage.mjs'
+} from '../lib/calculator-storage.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 

@@ -30,9 +30,57 @@
  * celda guarda el valor.
  */
 import * as XLSX from 'xlsx'
+import type { Range, WorkBook, WorkSheet } from 'xlsx'
 
 import { ELEC3_COLUMNS, ELEC3_HEADER_GROUPS } from './elec3.ts'
+import type { Elec3Row, PowerTerms } from './elec3.ts'
 import { sheet2DifferentialRows, sheet2Rows } from './elec3-doc.ts'
+import type { Elec3Text } from './elec3-i18n.ts'
+
+/** Una fila del documento, con los términos de potencia que la planilla usa. */
+type XlsxRow = Partial<Record<keyof Elec3Row, unknown>> & { powerTerms?: PowerTerms | null }
+
+/** Los cuatro parámetros de la caída que la hoja escribe en su bloque. */
+type XlsxParameters = Partial<Record<'tensioV' | 'gamma' | 'cosPhi' | 'k', unknown>> | null
+
+/** Una fila de interruptor diferencial de la hoja 2. */
+interface XlsxDifferential {
+  circuito?: string | null
+  nombre?: string | null
+  inA?: number | null
+  sensibilidadMa?: number | null
+}
+
+/** La hoja 2 administrativa que recibe el escritor: lo no declarado falta o es `null`. */
+interface XlsxAdministrative {
+  titular?: string | null
+  uso?: string | null
+  emplazamiento?: {
+    calle?: string | null
+    numero?: string | null
+    piso?: string | null
+    puerta?: string | null
+    localidad?: string | null
+    codigoPostal?: string | null
+  } | null
+  instalacion?: string | null
+  distribuidora?: string | null
+  resistenciaTierraOhm?: number | null
+  superficieLocalM2?: number | null
+  seccionDi?: number | null
+  potenciaMaximaAdmisibleKw?: number | null
+  tensionV?: number | null
+  potenciaInstalarKw?: number | null
+  igaA?: number | null
+  diferenciales?: XlsxDifferential[]
+}
+
+/** Las partes del documento que la planilla lee. */
+type XlsxDocument = {
+  files: XlsxRow[]
+  parameters?: XlsxParameters
+  administrative?: XlsxAdministrative | null
+}
 
 /** El pendiente del impreso: el guion que nunca se escribe como número. */
 const PENDING = '—'
@@ -67,7 +115,7 @@ const HOUSING_VOLTAGE = 230
 const SHEET2_WIDTHS = [420, 320, 130, 150]
 
 /** Ancho de carácter de una columna, desde el ancho en píxeles del modelo. */
-function characterWidth(pixelWidth) {
+function characterWidth(pixelWidth: number): number {
   return Math.round((pixelWidth / 7) * 100) / 100
 }
 
@@ -76,7 +124,7 @@ function characterWidth(pixelWidth) {
  * y hasta dos decimales cuando los tiene. Excel lo pinta con el separador de su
  * configuración regional, igual que el impreso en castellano.
  */
-function numberFormat(value) {
+function numberFormat(value: number): string {
   return Number.isInteger(value) ? '#,##0' : '#,##0.##'
 }
 
@@ -84,9 +132,8 @@ function numberFormat(value) {
  * Una celda con el valor del documento: el número tal cual —numérico, con su
  * formato—, el texto recortado, o el guion cuando no hay dato. Nunca un cero
  * inventado.
- * @param {unknown} value
  */
-function valueCell(value) {
+function valueCell(value: unknown): { t: 's' | 'n', v: string | number, z?: string } {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return { t: 'n', v: value, z: numberFormat(value) }
   }
@@ -96,7 +143,7 @@ function valueCell(value) {
 }
 
 /** Dos números que el impreso pinta iguales: la comparación es a su precisión. */
-function sameNumber(a, b) {
+function sameNumber(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b))
 }
 
@@ -105,27 +152,27 @@ function sameNumber(a, b) {
  * documento, viaja como fórmula con ese valor cacheado; si no, viaja el valor y
  * la fórmula no se escribe.
  *
- * @param {string} formula fórmula de esta hoja, sin el «=»
- * @param {number | null} computed resultado de la aritmética, si sus operandos existen
- * @param {number | null} printed el número que imprime el documento
+ * @param formula fórmula de esta hoja, sin el «=»
+ * @param computed resultado de la aritmética, si sus operandos existen
+ * @param printed el número que imprime el documento
  */
-function arithmeticCell(formula, computed, printed) {
+function arithmeticCell(formula: string, computed: number | null, printed: number | null): { t: 's' | 'n', v: string | number, z?: string, f?: string } {
   if (printed == null || computed == null || !sameNumber(printed, computed)) return valueCell(printed)
   return { t: 'n', v: printed, f: formula, z: numberFormat(printed) }
 }
 
 /** La dirección absoluta de una celda, con la fila 1-based. */
-function address(row, column) {
+function address(row: number, column: number): string {
   return XLSX.utils.encode_cell({ r: row - 1, c: column })
 }
 
 /** La dirección absoluta de una celda del bloque de parámetros. */
-function fixedAddress(row, column) {
+function fixedAddress(row: number, column: number): string {
   return `$${XLSX.utils.encode_col(column)}$${row}`
 }
 
 /** Un número de la fila, si lo trae. */
-function number(value) {
+function number(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
@@ -133,11 +180,8 @@ function number(value) {
  * La potencia prevista de una fila en kW, como fórmula: P/toma · puntos · fs ·
  * fu / 1000 en un circuito, o los vatios de la DI / 1000. Los factores que la
  * tabla 1 no publica se omiten en el texto y valen 1, como en el motor.
- *
- * @param {{ powerW?: number, powerPerPointW?: number, points?: number, fs?: number | null, fu?: number | null } | null | undefined} terms
- * @returns {{ formula: string, computed: number } | null}
  */
-function powerArithmetic(terms) {
+function powerArithmetic(terms: PowerTerms | null | undefined): { formula: string, computed: number } | null {
   if (terms == null || typeof terms !== 'object') return null
   const powerW = number(terms.powerW)
   if (powerW != null) return { formula: `${powerW}/1000`, computed: powerW / 1000 }
@@ -163,13 +207,15 @@ function powerArithmetic(terms) {
  * celda: en la DI es la de cálculo del motor y en los circuitos, el calibre del
  * PIA con el que también calcula su caída.
  *
- * @param {Record<string, any>} row
- * @param {number} line fila 1-based de la hoja
- * @param {{ intensitat: number, longitud: number, seccio: number }} layout
- * @param {Record<string, any> | null | undefined} parameters
- * @param {Record<string, number>} parameterRows
+ * @param line fila 1-based de la hoja
  */
-function partialDrop(row, line, layout, parameters, parameterRows) {
+function partialDrop(
+  row: XlsxRow,
+  line: number,
+  layout: { intensitat: number, longitud: number, seccio: number },
+  parameters: XlsxParameters | undefined,
+  parameterRows: Record<string, number>,
+): { formula: string | null, computed: number | null } {
   const current = number(row.intensitat)
   const lengthM = number(row.longitud)
   const section = number(row.seccio)
@@ -177,7 +223,7 @@ function partialDrop(row, line, layout, parameters, parameterRows) {
   const gamma = number(parameters?.gamma)
   const cosPhi = number(parameters?.cosPhi)
   const k = number(parameters?.k)
-  if ([current, lengthM, section, voltage, gamma, cosPhi, k].some(value => value == null)) {
+  if (current == null || lengthM == null || section == null || voltage == null || gamma == null || cosPhi == null || k == null) {
     return { formula: null, computed: null }
   }
 
@@ -193,17 +239,11 @@ function partialDrop(row, line, layout, parameters, parameterRows) {
  * La hoja 1: el título, las dos filas de cabecera con sus grupos, una fila por
  * línea del documento —en el orden y con los anchos de `ELEC3_COLUMNS`— y el
  * bloque de parámetros de la caída debajo de la tabla.
- *
- * @param {{ files: Array<Record<string, any>>, parameters?: Record<string, any> | null }} document
- * @param {Record<string, any>} text
- * @param {string | null} label
  */
-function linesSheet(document, text, label) {
+function linesSheet(document: XlsxDocument, text: Elec3Text, label: string | null): WorkSheet {
   const width = ELEC3_COLUMNS.length
-  /** @type {Record<string, any>} */
-  const sheet = {}
-  /** @type {Array<{ s: { r: number, c: number }, e: { r: number, c: number } }>} */
-  const merges = []
+  const sheet: WorkSheet = {}
+  const merges: Range[] = []
 
   sheet[address(1, 0)] = { t: 's', v: `${text.modelTitle}${label ? ` · ${label}` : ''}` }
   merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: width - 1 } })
@@ -214,17 +254,17 @@ function linesSheet(document, text, label) {
   let column = 0
   for (const group of ELEC3_HEADER_GROUPS) {
     const spans = group.keys.length
-    sheet[address(2, column)] = { t: 's', v: String(text.groups[group.key]) }
+    sheet[address(2, column)] = { t: 's', v: String(text.groups[group.key as keyof Elec3Text['groups']]) }
     if (spans > 1) {
       merges.push({ s: { r: 1, c: column }, e: { r: 1, c: column + spans - 1 } })
       group.keys.forEach((key, offset) => {
-        sheet[address(3, column + offset)] = { t: 's', v: String(text.columns[key] ?? key) }
+        sheet[address(3, column + offset)] = { t: 's', v: String(text.columns[key as keyof Elec3Text['columns']] ?? key) }
       })
     }
     column += spans
   }
 
-  const indexOf = key => ELEC3_COLUMNS.findIndex(column => column.key === key)
+  const indexOf = (key: string): number => ELEC3_COLUMNS.findIndex(column => column.key === key)
   const potencia = indexOf('potencia')
   const longitud = indexOf('longitud')
   const moment = indexOf('moment')
@@ -244,7 +284,7 @@ function linesSheet(document, text, label) {
     cosPhi: blockRow + 3,
     k: blockRow + 4,
   }
-  const parameters = /** @type {Record<string, any> | null | undefined} */ (document.parameters)
+  const parameters = document.parameters
   const layout = { intensitat, longitud, seccio }
 
   document.files.forEach((row, index) => {
@@ -258,18 +298,21 @@ function linesSheet(document, text, label) {
         }
       }
       if (column.key === 'moment') {
-        const operands = number(row.potencia) == null || number(row.longitud) == null ? null : row.potencia * row.longitud
+        const potenciaRow = number(row.potencia)
+        const longitudRow = number(row.longitud)
+        const operands = potenciaRow == null || longitudRow == null ? null : potenciaRow * longitudRow
         sheet[address(line, position)] = arithmeticCell(`${address(line, potencia)}*${address(line, longitud)}`, operands, number(row.moment))
         return
       }
       if (column.key === 'caigudaParcial') {
         const drop = partialDrop(row, line, layout, parameters, parameterRows)
-        sheet[address(line, position)] = arithmeticCell(drop.formula, drop.computed, number(row.caigudaParcial))
+        sheet[address(line, position)] = arithmeticCell(drop.formula as string, drop.computed, number(row.caigudaParcial))
         return
       }
       if (column.key === 'caigudaTotal' && index > 0) {
         const diDrop = number(document.files[0]?.caigudaParcial)
-        const operands = number(row.caigudaParcial) == null || diDrop == null ? null : row.caigudaParcial + diDrop
+        const caigudaRow = number(row.caigudaParcial)
+        const operands = caigudaRow == null || diDrop == null ? null : caigudaRow + diDrop
         sheet[address(line, position)] = arithmeticCell(`${address(line, parcial)}+${address(diRow, parcial)}`, operands, number(row.caigudaTotal))
         return
       }
@@ -279,7 +322,7 @@ function linesSheet(document, text, label) {
 
   // El bloque de los cuatro parámetros con los que el motor calculó la caída.
   sheet[address(blockRow, 0)] = { t: 's', v: ELEC3_XLSX_PARAMETERS.heading }
-  for (const [key, row] of Object.entries(parameterRows)) {
+  for (const [key, row] of Object.entries(parameterRows) as Array<[keyof typeof parameterRows, number]>) {
     sheet[address(row, 0)] = { t: 's', v: ELEC3_XLSX_PARAMETERS[key] }
     sheet[address(row, 1)] = valueCell(parameters?.[key])
   }
@@ -296,19 +339,15 @@ function linesSheet(document, text, label) {
  * La hoja 2: la cabecera, las filas etiqueta-valor de los datos administrativos y
  * las tres filas de interruptor diferencial, en el orden del impreso. Las filas
  * salen de `sheet2Rows`, la misma fuente que el `.doc`.
- *
- * @param {Record<string, any> | null | undefined} administrative
- * @param {Record<string, any>} text
  */
-function administrativeSheet(administrative, text) {
-  /** @type {Record<string, any>} */
-  const sheet = {}
+function administrativeSheet(administrative: XlsxAdministrative | null | undefined, text: Elec3Text): WorkSheet {
+  const sheet: WorkSheet = {}
 
   sheet[address(1, 0)] = { t: 's', v: String(text.sheet2.heading) }
   sheet[address(2, 0)] = { t: 's', v: String(text.sheet2.formCode) }
 
   const rows = sheet2Rows(administrative, text)
-  const rowOf = label => FIRST_DATA_ROW + rows.findIndex(([candidate]) => candidate === label)
+  const rowOf = (label: string): number => FIRST_DATA_ROW + rows.findIndex(([candidate]) => candidate === label)
   const powerRow = rowOf(text.sheet2.fields.potenciaMax)
   const igaRow = rowOf(text.sheet2.fields.iga)
 
@@ -340,9 +379,10 @@ function administrativeSheet(administrative, text) {
   })
 
   const differentials = sheet2DifferentialRows(administrative)
+  const differentialKeys: Array<keyof XlsxDifferential> = ['circuito', 'nombre', 'inA', 'sensibilidadMa']
   differentials.forEach((row, index) => {
     const line = differentialHeader + 1 + index
-    ;['circuito', 'nombre', 'inA', 'sensibilidadMa'].forEach((key, position) => {
+    differentialKeys.forEach((key, position) => {
       sheet[address(line, position)] = valueCell(row?.[key])
     })
   })
@@ -355,17 +395,18 @@ function administrativeSheet(administrative, text) {
 /**
  * Los bytes del `.xlsx` de una vivienda: la hoja 1 con la tabla de líneas y la
  * hoja 2 con los datos administrativos, las dos del impreso.
- *
- * @param {{ document: Record<string, any>, text: Record<string, any>, dwellingLabel?: string | null }} input
- * @returns {Uint8Array}
  */
-export function buildElec3Xlsx({ document, text, dwellingLabel }) {
+export function buildElec3Xlsx({ document, text, dwellingLabel }: {
+  document: XlsxDocument
+  text: Elec3Text
+  dwellingLabel?: string | null
+}): Uint8Array {
   if (document == null) throw new Error('La planilla necesita el documento de la vivienda.')
 
   const rawLabel = typeof dwellingLabel === 'string' ? dwellingLabel.trim() : ''
   const label = rawLabel === '' ? null : rawLabel
 
-  const workbook = {
+  const workbook: WorkBook = {
     SheetNames: [SHEET_NAMES.lines, SHEET_NAMES.administrative],
     Sheets: {
       [SHEET_NAMES.lines]: linesSheet(document, text, label),
@@ -373,15 +414,14 @@ export function buildElec3Xlsx({ document, text, dwellingLabel }) {
     },
   }
 
-  return new Uint8Array(XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }))
+  return new Uint8Array(XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
 }
 
 /**
  * El nombre del archivo descargado. Sin vivienda se queda en «ELEC-3.xlsx»; con
  * vivienda, la nombra como el `.doc` y el PDF de la misma memoria.
- * @param {string | null | undefined} label
  */
-export function elec3XlsxFileName(label) {
+export function elec3XlsxFileName(label: string | null | undefined): string {
   const trimmed = typeof label === 'string' ? label.trim() : ''
   return trimmed === '' ? 'ELEC-3.xlsx' : `ELEC-3 ${trimmed}.xlsx`
 }

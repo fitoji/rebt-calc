@@ -162,7 +162,7 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
     if (document == null) return
     setBusyXlsx(true)
     try {
-      const { buildElec3Xlsx, elec3XlsxFileName } = await import('@/lib/elec3-xlsx.mjs')
+      const { buildElec3Xlsx, elec3XlsxFileName } = await import('@/lib/elec3-xlsx.ts')
       const blob = new Blob([new Uint8Array(buildElec3Xlsx({ document, text, dwellingLabel: label }))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
       const url = URL.createObjectURL(blob)
       const link = window.document.createElement('a')

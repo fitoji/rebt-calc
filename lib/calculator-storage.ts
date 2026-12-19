@@ -1,10 +1,14 @@
 import { ASSEMBLIES, CABINETS, FLOOR_LOCATIONS, PLACEMENTS, isDefaultMeterCenter } from './meter-center.ts'
+import type { Assembly, Cabinet, FloorLocation, MeterCenter, Placement } from './meter-center.ts'
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation } from './project-documentation.ts'
+import type { Documentation } from './project-documentation.ts'
 import { readCalculationSettings } from './calculation-settings.ts'
 import { HOUSING_POWER_STEPS } from './normative-tables.ts'
 import { isInteriorConductor } from './interior-conductors.ts'
+import type { InteriorConductor } from './interior-conductors.ts'
 import { C4_MODES, C4_PAIRS, C12_BASE_IDS } from './housing-circuits.ts'
 import { DIFFERENTIAL_TYPES } from './differentials.ts'
+import type { DifferentialType } from './differentials.ts'
 import { ROOM_NAME_MAX_LENGTH } from './housing-points.ts'
 import { migrateProjectInputs } from './project-model.ts'
 
@@ -17,18 +21,16 @@ const PROJECT_INFO_STORAGE_KEY = 'electrocalc-project-info'
 /** Marca de «proyecto vaciado a propósito»: distingue Limpiar de una primera visita. */
 export const NEW_PROJECT_STORAGE_KEY = 'electrocalc-new-project'
 
-/** @param {unknown} value */
-function isRecord(value) {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** @param {unknown} value */
-function isFiniteNumber(value) {
+function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
-/** A power or a count that cannot go below zero. @param {unknown} value */
-function nonNegative(value) {
+/** A power or a count that cannot go below zero. */
+function nonNegative(value: unknown): number {
   return isFiniteNumber(value) && value > 0 ? value : 0
 }
 
@@ -36,10 +38,8 @@ function nonNegative(value) {
  * Nombre propio opcional de una unidad: el mismo tope que el nombre de una
  * estancia. Una fila guardada antes de los nombres no lo lleva, y una que los
  * lleva puede dejarlo en blanco sin perder su hueco.
- *
- * @param {unknown} value
  */
-function isOptionalUnitName(value) {
+function isOptionalUnitName(value: unknown): boolean {
   return value === undefined || isRoomName(value)
 }
 
@@ -47,10 +47,8 @@ function isOptionalUnitName(value) {
  * Nombres de las viviendas de una fila agrupada: una lista con un hueco por
  * vivienda. El hueco vacío es una vivienda sin nombre, y la lista puede ser más
  * larga que `homes` mientras el grupo está reducido.
- *
- * @param {unknown} value
  */
-function isOptionalDwellingNames(value) {
+function isOptionalDwellingNames(value: unknown): boolean {
   return value === undefined || (Array.isArray(value) && value.every(isRoomName))
 }
 
@@ -60,13 +58,10 @@ function isOptionalDwellingNames(value) {
  * un nombre roto no puede borrar la previsión de nadie, igual que un id de fila
  * inservible. La importación sí los rechaza, porque ahí el archivo se juzga
  * entero antes de tocar nada.
- *
- * @param {unknown} value
- * @returns {string[] | undefined}
  */
-function readDwellingNames(value) {
+function readDwellingNames(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined
-  return value.map(name => typeof name === 'string' ? name : '')
+  return (value as unknown[]).map(name => typeof name === 'string' ? name : '')
 }
 
 /**
@@ -75,24 +70,20 @@ function readDwellingNames(value) {
  * La importación no pasa por aquí —juzga el archivo tal como llegó y lo rechaza
  * con un mensaje—, pero una instantánea guardada es lo único que hay del
  * proyecto de alguien, y perderla por un nombre no tiene vuelta atrás.
- *
- * @template {object} T
- * @param {T} snapshot
- * @returns {T}
  */
-function sanitizeUnitNames(snapshot) {
+function sanitizeUnitNames<T extends object>(snapshot: T): T {
   if (!isRecord(snapshot)) return snapshot
   const housing = Array.isArray(snapshot.housing)
-    ? snapshot.housing.map(row => isRecord(row) && 'dwellingNames' in row
+    ? (snapshot.housing as unknown[]).map((row: unknown) => isRecord(row) && 'dwellingNames' in row
       ? { ...row, dwellingNames: readDwellingNames(row.dwellingNames) }
       : row)
     : snapshot.housing
   const locals = Array.isArray(snapshot.locals)
-    ? snapshot.locals.map(row => isRecord(row) && 'customName' in row && typeof row.customName !== 'string'
+    ? (snapshot.locals as unknown[]).map((row: unknown) => isRecord(row) && 'customName' in row && typeof row.customName !== 'string'
       ? { ...row, customName: undefined }
       : row)
     : snapshot.locals
-  return { ...snapshot, housing, locals }
+  return { ...snapshot, housing, locals } as T
 }
 
 /**
@@ -101,15 +92,13 @@ function sanitizeUnitNames(snapshot) {
  * recibe uno nuevo en la migración. Rechazarla hacía que la app leyera «no hay
  * proyecto guardado» y el efecto de guardado escribiera el edificio de ejemplo
  * encima del snapshot.
- *
- * @param {unknown} value
  */
-function isHousingRow(value) {
+function isHousingRow(value: unknown): value is HousingRow {
   return isRecord(value)
     && (value.level === 'Básica' || value.level === 'Elevada')
     && isFiniteNumber(value.power)
     && Number.isInteger(value.homes)
-    && value.homes >= 0
+    && (value.homes as number) >= 0
     && isFiniteNumber(value.area)
     && value.area >= 0
 }
@@ -117,16 +106,12 @@ function isHousingRow(value) {
 /**
  * Surface per dwelling is an informative field, so a missing or malformed
  * value never discards the project.
- *
- * @param {{ area?: unknown }} row
- * @returns {number}
  */
-function housingSurface(row) {
+function housingSurface(row: { area?: unknown }): number {
   return isFiniteNumber(row.area) && row.area >= 0 ? row.area : 0
 }
 
-/** @param {unknown} value */
-function isLocalRow(value) {
+function isLocalRow(value: unknown): value is LocalRow {
   return isRecord(value)
     && typeof value.name === 'string'
     && (value.type === 'Comercial/oficina' || value.type === 'Industria')
@@ -134,8 +119,7 @@ function isLocalRow(value) {
     && isFiniteNumber(value.real)
 }
 
-/** @param {unknown} value */
-function isGarageRow(value) {
+function isGarageRow(value: unknown): value is GarageRow {
   return isRecord(value)
     && typeof value.name === 'string'
     && (value.ventilation === 'Forzada' || value.ventilation === 'Natural')
@@ -147,16 +131,12 @@ function isGarageRow(value) {
 /**
  * Parking spaces are an informative count (ITC-BT-10 §5.2 needs them for the
  * EV minimum), so a missing or malformed value never discards the project.
- *
- * @param {{ plazas?: unknown }} row
- * @returns {number}
  */
-function garageParkingSpaces(row) {
+function garageParkingSpaces(row: { plazas?: unknown }): number {
   return isFiniteNumber(row.plazas) && row.plazas >= 0 ? row.plazas : 0
 }
 
-/** @param {unknown} value */
-function isElevatorRow(value) {
+function isElevatorRow(value: unknown): value is ElevatorRow {
   return isRecord(value)
     && typeof value.name === 'string'
     && /^ITA-[1-6]$/.test(String(value.ita))
@@ -164,23 +144,20 @@ function isElevatorRow(value) {
     && (value.unit === 'W' || value.unit === 'CV')
 }
 
-/** @param {unknown} value */
-function isMotorRow(value) {
+function isMotorRow(value: unknown): value is MotorRow {
   return isRecord(value)
     && typeof value.name === 'string'
     && isFiniteNumber(value.power)
     && (value.unit === 'W' || value.unit === 'CV')
 }
 
-/** @param {unknown} value */
-function isOtherLoadRow(value) {
+function isOtherLoadRow(value: unknown): value is OtherLoadRow {
   return isRecord(value)
     && typeof value.name === 'string'
     && isFiniteNumber(value.power)
 }
 
-/** @param {unknown} value */
-function isLightingRow(value) {
+function isLightingRow(value: unknown): value is LightingRow {
   return isRecord(value)
     && ['portal', 'stair', 'known'].includes(String(value.id))
     && (value.lamp === 'Incandescencia' || value.lamp === 'Fluorescencia/LED')
@@ -195,24 +172,22 @@ const LINE_LAYOUTS = ['embedded', 'single-layer-wall', 'single-layer-ceiling', '
 /**
  * The meter centre is optional project data: a malformed block is dropped on
  * load, and an imported file with a malformed one is rejected as a whole.
- *
- * @param {unknown} value
  */
-function isMeterCenter(value) {
+function isMeterCenter(value: unknown): value is Record<string, unknown> {
   if (!isRecord(value)) return false
-  const assembly = ASSEMBLIES.includes(value.assembly)
+  const assembly = ASSEMBLIES.includes(value.assembly as Assembly)
     || value.enclosure === 'local' || value.enclosure === 'armario'
 
-  return PLACEMENTS.includes(value.placement)
-    && (value.meters == null || (Number.isInteger(value.meters) && value.meters >= 0))
+  return PLACEMENTS.includes(value.placement as Placement)
+    && (value.meters == null || (Number.isInteger(value.meters) && (value.meters as number) >= 0))
     && Number.isInteger(value.concentrations)
-    && value.concentrations >= 1
+    && (value.concentrations as number) >= 1
     && assembly
-    && (value.cabinet == null || CABINETS.includes(value.cabinet))
-    && FLOOR_LOCATIONS.includes(value.floor)
+    && (value.cabinet == null || CABINETS.includes(value.cabinet as Cabinet))
+    && FLOOR_LOCATIONS.includes(value.floor as FloorLocation)
     && Number.isInteger(value.buildingFloors)
-    && value.buildingFloors >= 1
-    && [160, 250].includes(value.mainSwitchA)
+    && (value.buildingFloors as number) >= 1
+    && [160, 250].includes(value.mainSwitchA as number)
     && typeof value.hasMando === 'boolean'
     && typeof value.hasTelecom === 'boolean'
     && (value.exterior == null || typeof value.exterior === 'boolean')
@@ -222,38 +197,32 @@ function isMeterCenter(value) {
  * Normalises the centre, including the `enclosure` field saved by the first
  * version of this block, so a project opened mid-change does not lose its room
  * or cabinet choice.
- *
- * @param {Record<string, unknown>} value
- * @returns {import('./meter-center.ts').MeterCenter}
  */
-function readMeterCenter(value) {
-  const { enclosure, ...rest } = /** @type {Record<string, unknown> & { enclosure?: string }} */ (value)
-  const assembly = ASSEMBLIES.includes(value.assembly)
-    ? value.assembly
+function readMeterCenter(value: Record<string, unknown>): MeterCenter {
+  const { enclosure, ...rest } = value as Record<string, unknown> & { enclosure?: string }
+  const assembly = ASSEMBLIES.includes(value.assembly as Assembly)
+    ? value.assembly as Assembly
     : (enclosure === 'armario' ? 'armario' : 'local')
 
-  return /** @type {import('./meter-center.ts').MeterCenter} */ ({
+  return {
     ...rest,
     assembly,
-    cabinet: CABINETS.includes(value.cabinet) ? value.cabinet : 'adosado',
+    cabinet: CABINETS.includes(value.cabinet as Cabinet) ? value.cabinet as Cabinet : 'adosado',
     exterior: value.exterior ?? false,
-  })
+  } as MeterCenter
 }
 
 /**
  * Documentation data (ITC-BT-04 criteria) is optional project data: it travels
  * with the load forecast but never feeds P1–P5, so a malformed block is
  * normalised field by field instead of discarding the project.
- *
- * @param {unknown} value
  */
-function isDefaultDocumentation(value) {
+function isDefaultDocumentation(value: unknown): boolean {
   const documentation = normalizeDocumentation(value)
-  return Object.entries(DEFAULT_DOCUMENTATION).every(([key, defaultValue]) => documentation[key] === defaultValue)
+  return Object.entries(DEFAULT_DOCUMENTATION).every(([key, defaultValue]) => documentation[key as keyof Documentation] === defaultValue)
 }
 
-/** @param {unknown} value */
-function isLineState(value) {
+function isLineState(value: unknown): value is LineState {
   return isRecord(value)
     && isFiniteNumber(value.powerW)
     && isFiniteNumber(value.voltageV)
@@ -271,9 +240,9 @@ function isLineState(value) {
     && (value.installation === 'air' || value.installation === 'buried')
     && LINE_LAYOUTS.includes(String(value.layout))
     && Number.isInteger(value.layers)
-    && value.layers >= 1
+    && (value.layers as number) >= 1
     && Number.isInteger(value.tubes)
-    && value.tubes >= 1
+    && (value.tubes as number) >= 1
     && (value.sectionOverride == null || (isFiniteNumber(value.sectionOverride) && value.sectionOverride >= 0))
     && (value.gammaOverride == null || (isFiniteNumber(value.gammaOverride) && value.gammaOverride >= 0))
     && (value.housingIgaA == null || (isFiniteNumber(value.housingIgaA) && value.housingIgaA > 0))
@@ -283,31 +252,27 @@ function isLineState(value) {
  * One declared differential device: wave type, sensitivity, selectivity and
  * the circuits it protects. Unknown keys are ignored; bad values reject the
  * snapshot instead of silently changing the protection scheme.
- *
- * @param {unknown} value
  */
-function isDifferentialDevice(value) {
+function isDifferentialDevice(value: unknown): boolean {
   return isRecord(value)
     && (value.id == null || typeof value.id === 'string')
-    && (value.type == null || DIFFERENTIAL_TYPES.includes(String(value.type)))
+    && (value.type == null || DIFFERENTIAL_TYPES.includes(String(value.type) as DifferentialType))
     && (value.sensitivityMa == null || [30, 300].includes(Number(value.sensitivityMa)))
     && (value.selective == null || typeof value.selective === 'boolean')
     && (Number(value.sensitivityMa) !== 300 || value.selective === true)
     && (value.rdcDd == null || typeof value.rdcDd === 'boolean')
-    && (value.circuits == null || (Array.isArray(value.circuits) && value.circuits.every(circuit => typeof circuit === 'string')))
+    && (value.circuits == null || (Array.isArray(value.circuits) && value.circuits.every((circuit: unknown) => typeof circuit === 'string')))
 }
 
 /**
  * Interior installation data that travels with a dwelling derivation.
- *
- * @param {unknown} value
  */
-function isInterior(value) {
+function isInterior(value: unknown): boolean {
   return isRecord(value)
     && isFiniteNumber(value.contractedPowerW)
     && value.contractedPowerW >= 0
     && Number.isInteger(value.circuits)
-    && value.circuits >= 0
+    && (value.circuits as number) >= 0
     && typeof value.hasSurge === 'boolean'
     && (value.lengths == null || (isRecord(value.lengths) && Object.values(value.lengths).every(length => isFiniteNumber(length) && length >= 0)))
     && (value.rooms == null || (Array.isArray(value.rooms) && value.rooms.every(isInteriorRoom)))
@@ -322,9 +287,9 @@ function isInterior(value) {
     && (value.surgeType == null || ['tipo1', 'tipo2', 'tipo3'].includes(String(value.surgeType)))
     && (value.hasDifferential == null || typeof value.hasDifferential === 'boolean')
     && (value.differentialType == null || ['AC', 'A', 'F', 'B'].includes(String(value.differentialType)))
-    && (value.c4Mode == null || C4_MODES.includes(value.c4Mode))
+    && (value.c4Mode == null || C4_MODES.includes(value.c4Mode as number))
     && (value.c4Pair == null || C4_PAIRS.some(entry => entry.key === value.c4Pair))
-    && (value.c12Base == null || C12_BASE_IDS.includes(value.c12Base))
+    && (value.c12Base == null || C12_BASE_IDS.includes(value.c12Base as 'C3' | 'C4' | 'C5'))
     && (value.differentials == null || (Array.isArray(value.differentials) && value.differentials.every(isDifferentialDevice)))
     && (value.sectionOverride == null || (isRecord(value.sectionOverride) && Object.values(value.sectionOverride).every(section => isFiniteNumber(section) && section > 0)))
 }
@@ -333,10 +298,8 @@ function isInterior(value) {
  * Power per point the project types for the circuits table 1 leaves open:
  * non-negative finite watts only. An interior without the map is an older
  * project and keeps working.
- *
- * @param {unknown} value
  */
-function isCircuitPowerOverride(value) {
+function isCircuitPowerOverride(value: unknown): boolean {
   return isRecord(value)
     && Object.values(value).every(watts => isFiniteNumber(watts) && watts >= 0)
 }
@@ -344,10 +307,8 @@ function isCircuitPowerOverride(value) {
 /**
  * Points the project installs per circuit: whole, non-negative numbers only.
  * An interior without the map is an older project and keeps working.
- *
- * @param {unknown} value
  */
-function isPointOverride(value) {
+function isPointOverride(value: unknown): boolean {
   return isRecord(value)
     && Object.values(value).every(points => isFiniteNumber(points) && Number.isInteger(points) && points >= 0)
 }
@@ -363,10 +324,8 @@ function isPointOverride(value) {
  * The name is the identity the project gives the room («Baño en suite», S10):
  * text of up to 40 characters, read trimmed, and absent when it is blank, so an
  * older room without it is as valid as one the project named.
- *
- * @param {unknown} value
  */
-function isInteriorRoom(value) {
+function isInteriorRoom(value: unknown): boolean {
   return isRecord(value)
     && typeof value.type === 'string'
     && (value.nombre == null || isRoomName(value.nombre))
@@ -380,22 +339,20 @@ function isInteriorRoom(value) {
     && (value.C7 == null || isDeclaredPoints(value.C7))
 }
 
-/** Points declared by a room: nothing, or a whole, non-negative number. @param {unknown} value */
-function isDeclaredPoints(value) {
+/** Points declared by a room: nothing, or a whole, non-negative number. */
+function isDeclaredPoints(value: unknown): boolean {
   return isFiniteNumber(value) && Number.isInteger(value) && value >= 0
 }
 
-/** Optional name of a room: text of up to 40 characters, read trimmed (S10). @param {unknown} value */
-function isRoomName(value) {
+/** Optional name of a room: text of up to 40 characters, read trimmed (S10). */
+function isRoomName(value: unknown): boolean {
   return typeof value === 'string' && value.trim().length <= ROOM_NAME_MAX_LENGTH
 }
 
 /**
  * One free circuit of a non-dwelling interior board.
- *
- * @param {unknown} value
  */
-function isInteriorCircuit(value) {
+function isInteriorCircuit(value: unknown): boolean {
   return isRecord(value)
     && typeof value.id === 'string'
     && typeof value.description === 'string'
@@ -412,15 +369,15 @@ function isInteriorCircuit(value) {
  * son del edificio: si se guardaran a nivel proyecto cada vivienda heredaría el
  * piso y la superficie de la primera. Todos son texto declarado, igual que
  * `ProjectInfo`; el vacío significa «no declarado» y quien imprime convierte.
- *
- * @typedef {object} Administrative
- * @property {string} numero
- * @property {string} piso
- * @property {string} puerta
- * @property {string} superficieLocalM2
- * @property {string} resistenciaTierraOhm
- * @property {string} titularName
  */
+export interface Administrative {
+  numero: string
+  piso: string
+  puerta: string
+  superficieLocalM2: string
+  resistenciaTierraOhm: string
+  titularName: string
+}
 
 const ADMINISTRATIVE_KEYS = ['numero', 'piso', 'puerta', 'superficieLocalM2', 'resistenciaTierraOhm', 'titularName']
 
@@ -429,10 +386,8 @@ const ADMINISTRATIVE_KEYS = ['numero', 'piso', 'puerta', 'superficieLocalM2', 'r
  * tiene que ser una de las registradas y todos sus valores tienen que ser texto.
  * Un bloque vacío es válido —la instalación no declara nada y lo hereda— pero uno
  * malformado nunca pasa en silencio.
- *
- * @param {unknown} value
  */
-function isAdministrative(value) {
+function isAdministrative(value: unknown): boolean {
   return isRecord(value)
     && Object.keys(value).every(key => ADMINISTRATIVE_KEYS.includes(key))
     && Object.values(value).every(item => typeof item === 'string')
@@ -441,12 +396,8 @@ function isAdministrative(value) {
 /**
  * El primer campo administrativo inválido de una derivación, con el mismo estilo
  * de diagnóstico que el resto del snapshot.
- *
- * @param {unknown} value
- * @param {string} prefix
- * @returns {{ field: string, reason: string } | null}
  */
-function validateAdministrative(value, prefix) {
+function validateAdministrative(value: unknown, prefix: string): { field: string, reason: string } | null {
   if (!isRecord(value)) return { field: prefix, reason: 'expected an object' }
   for (const [key, item] of Object.entries(value)) {
     if (!ADMINISTRATIVE_KEYS.includes(key)) return { field: `${prefix}.${key}`, reason: 'is not a registered administrative field' }
@@ -455,7 +406,7 @@ function validateAdministrative(value, prefix) {
   return null
 }
 
-function isDerivation(value) {
+function isDerivation(value: unknown): value is Derivation {
   return isRecord(value)
     && typeof value.id === 'string'
     && ['dwelling', 'local', 'common-services', 'garage', 'irve', 'custom'].includes(String(value.kind))
@@ -469,38 +420,69 @@ function isDerivation(value) {
     && isLineState(value)
 }
 
-/**
- * @typedef {{ id: string, level: 'Básica' | 'Elevada', power: number, homes: number, area: number, dwellingNames?: string[] }} HousingRow
- * @typedef {{ id: string, name: string, customName?: string, type: 'Comercial/oficina' | 'Industria', area: number, real: number }} LocalRow
- * @typedef {{ id: string, name: string, ventilation: 'Forzada' | 'Natural', area: number, plazas: number }} GarageRow
- * @typedef {{ name: string, ita: 'ITA-1' | 'ITA-2' | 'ITA-3' | 'ITA-4' | 'ITA-5' | 'ITA-6', power: number, unit: 'W' | 'CV' }} ElevatorRow
- * @typedef {{ name: string, power: number, unit: 'W' | 'CV' }} MotorRow
- * @typedef {{ name: string, power: number }} OtherLoadRow
- * @typedef {'centralized' | 'partial' | 'single-user'} InstallationType
- * @typedef {{ id: 'portal' | 'stair' | 'known', area: number, lamp: 'Incandescencia' | 'Fluorescencia/LED', power: number }} LightingRow
- * @typedef {object} LineState
- * @property {number} powerW
- * @property {number} voltageV
- * @property {number} cosPhi
- * @property {number} lengthM
- * @property {number} maxDropPercent
- * @property {string} method
- * @property {'PVC' | 'XLPE'} insulation
- * @property {number} circuits
- * @property {number} protectionA
- * @property {number} neutralSection
- * @property {number} peSection
- * @property {number} controlSection
- * @property {number} tubeDiameter
- * @property {'air' | 'buried'} installation
- * @property {string} layout
- * @property {number} layers
- * @property {number} tubes
- * @property {number} [sectionOverride] phase section fixed by the user (0 = automatic)
- * @typedef {{ id: string, kind: 'dwelling' | 'local' | 'common-services' | 'garage' | 'irve' | 'custom', label: string, sourceKey: string | null, system: 'single-phase' | 'three-phase', administrative?: Administrative } & LineState} Derivation
- * @typedef {{ housing: HousingRow[], locals: LocalRow[], garages: GarageRow[], elevators: ElevatorRow[], motors: MotorRow[], otherLoads: OtherLoadRow[], lighting?: LightingRow[], installationType?: InstallationType, meterCenter?: import('./meter-center.ts').MeterCenter, documentation?: import('./project-documentation.ts').Documentation, parking: number, irveOption: number, interiorConductor?: import('./interior-conductors.ts').InteriorConductor, lga?: LineState | null, lgaPowerMode?: 'auto' | 'manual', di?: LineState | null, derivations?: Derivation[] }} CalculatorInputs
- * @typedef {{ getItem(key: string): string | null, setItem(key: string, value: string): void, removeItem(key: string): void }} StorageLike
- */
+export type HousingRow = { id: string, level: 'Básica' | 'Elevada', power: number, homes: number, area: number, dwellingNames?: string[] }
+export type LocalRow = { id: string, name: string, customName?: string, type: 'Comercial/oficina' | 'Industria', area: number, real: number }
+export type GarageRow = { id: string, name: string, ventilation: 'Forzada' | 'Natural', area: number, plazas: number }
+export type ElevatorRow = { name: string, ita: 'ITA-1' | 'ITA-2' | 'ITA-3' | 'ITA-4' | 'ITA-5' | 'ITA-6', power: number, unit: 'W' | 'CV' }
+export type MotorRow = { name: string, power: number, unit: 'W' | 'CV' }
+export type OtherLoadRow = { name: string, power: number }
+export type InstallationType = 'centralized' | 'partial' | 'single-user'
+export type LightingRow = { id: 'portal' | 'stair' | 'known', area: number, lamp: 'Incandescencia' | 'Fluorescencia/LED', power: number }
+
+export interface LineState {
+  powerW: number
+  voltageV: number
+  cosPhi: number
+  lengthM: number
+  maxDropPercent: number
+  method: string
+  insulation: 'PVC' | 'XLPE'
+  circuits: number
+  protectionA: number
+  neutralSection: number
+  peSection: number
+  controlSection: number
+  tubeDiameter: number
+  installation: 'air' | 'buried'
+  layout: string
+  layers: number
+  tubes: number
+  /** phase section fixed by the user (0 = automatic) */
+  sectionOverride?: number
+  gammaOverride?: number
+  housingIgaA?: number
+}
+
+export type Derivation = {
+  id: string
+  kind: 'dwelling' | 'local' | 'common-services' | 'garage' | 'irve' | 'custom'
+  label: string
+  sourceKey: string | null
+  system: 'single-phase' | 'three-phase'
+  administrative?: Administrative
+} & LineState
+
+export type CalculatorInputs = {
+  housing: HousingRow[]
+  locals: LocalRow[]
+  garages: GarageRow[]
+  elevators: ElevatorRow[]
+  motors: MotorRow[]
+  otherLoads: OtherLoadRow[]
+  lighting?: LightingRow[]
+  installationType?: InstallationType
+  meterCenter?: MeterCenter
+  documentation?: Documentation
+  parking: number
+  irveOption: number
+  interiorConductor?: InteriorConductor
+  lga?: LineState | null
+  lgaPowerMode?: 'auto' | 'manual'
+  di?: LineState | null
+  derivations?: Derivation[]
+}
+
+export type StorageLike = { getItem(key: string): string | null, setItem(key: string, value: string): void, removeItem(key: string): void }
 
 /**
  * Migra un proyecto guardado o importado sin poder perderlo (S3, L8).
@@ -511,11 +493,8 @@ function isDerivation(value) {
  * siendo un proyecto, y todas sus ediciones se conservan; devolver `null` hacía
  * que la app lo leyera como «no hay proyecto guardado» y que el efecto de
  * guardado escribiera el edificio de ejemplo encima del snapshot.
- *
- * @param {CalculatorInputs} inputs
- * @returns {CalculatorInputs}
  */
-function migrateKeepingProject(inputs) {
+function migrateKeepingProject(inputs: CalculatorInputs): CalculatorInputs {
   try {
     return migrateProjectInputs(inputs)
   } catch {
@@ -523,13 +502,12 @@ function migrateKeepingProject(inputs) {
   }
 }
 
-/** @param {StorageLike} storage @returns {CalculatorInputs | null} */
-export function loadCalculatorInputs(storage) {
+export function loadCalculatorInputs(storage: StorageLike): CalculatorInputs | null {
   try {
     const raw = storage.getItem(CALCULATOR_INPUTS_STORAGE_KEY)
     if (!raw) return null
 
-    const snapshot = JSON.parse(raw)
+    const snapshot: unknown = JSON.parse(raw)
     if (!isRecord(snapshot) || snapshot.version !== CALCULATOR_SNAPSHOT_VERSION) return null
     // Los nombres propios son metadato descriptivo: se leen tolerantes para que
     // un nombre roto no borre la previsión de nadie.
@@ -546,9 +524,9 @@ export function loadCalculatorInputs(storage) {
   }
 }
 
-/** Return the first actionable issue in the currently persisted project snapshot. @param {StorageLike} storage */
-export function validatePersistedCalculatorInputs(storage) {
-  let snapshot
+/** Return the first actionable issue in the currently persisted project snapshot. */
+export function validatePersistedCalculatorInputs(storage: StorageLike): { field: string, reason: string } | null {
+  let snapshot: unknown
   try {
     const raw = storage.getItem(CALCULATOR_INPUTS_STORAGE_KEY)
     if (!raw) return null
@@ -567,12 +545,8 @@ export function validatePersistedCalculatorInputs(storage) {
  *
  * Persisted snapshots and imported files use the same strict validation path.
  * Invalid project data is rejected atomically rather than silently normalised.
- *
- * @param {unknown} value
- * @param {{ strict?: boolean }} [options]
- * @returns {CalculatorInputs | null}
  */
-function readInputs(value, { strict = false } = {}) {
+function readInputs(value: unknown, { strict = false }: { strict?: boolean } = {}): CalculatorInputs | null {
   if (
     !isRecord(value)
     || !Array.isArray(value.housing)
@@ -589,7 +563,7 @@ function readInputs(value, { strict = false } = {}) {
     || !value.otherLoads.every(isOtherLoadRow)
     || !isFiniteNumber(value.parking)
     || value.parking < 0
-    || ![1, 2, 3].includes(value.irveOption)
+    || ![1, 2, 3].includes(value.irveOption as number)
   ) return null
 
   if (strict) {
@@ -600,31 +574,31 @@ function readInputs(value, { strict = false } = {}) {
       && (value.derivations == null || (Array.isArray(value.derivations) && value.derivations.every(isDerivation)))
       && (value.lighting == null || (Array.isArray(value.lighting) && value.lighting.every(isLightingRow)))
       && (value.meterCenter == null || isMeterCenter(value.meterCenter))
-      && (value.installationType == null || INSTALLATION_TYPES.includes(value.installationType))
+      && (value.installationType == null || INSTALLATION_TYPES.includes(value.installationType as InstallationType))
     if (!optionalBlocksReadable) return null
   }
 
-  const inputs = {
-    housing: value.housing.map(row => 'dwellingNames' in row
+  const inputs: CalculatorInputs = {
+    housing: (value.housing as HousingRow[]).map(row => 'dwellingNames' in row
       ? { ...row, area: housingSurface(row), dwellingNames: readDwellingNames(row.dwellingNames) }
       : { ...row, area: housingSurface(row) }),
-    locals: value.locals.map(row => 'customName' in row && typeof row.customName !== 'string'
+    locals: (value.locals as LocalRow[]).map(row => 'customName' in row && typeof row.customName !== 'string'
       ? { ...row, customName: undefined }
       : row),
-    garages: value.garages.map(row => ({ ...row, plazas: garageParkingSpaces(row) })),
-    elevators: value.elevators,
-    motors: value.motors,
-    otherLoads: value.otherLoads,
+    garages: (value.garages as GarageRow[]).map(row => ({ ...row, plazas: garageParkingSpaces(row) })),
+    elevators: value.elevators as ElevatorRow[],
+    motors: value.motors as MotorRow[],
+    otherLoads: value.otherLoads as OtherLoadRow[],
     parking: value.parking,
-    irveOption: value.irveOption,
+    irveOption: value.irveOption as number,
   }
   if (isLineState(value.lga)) inputs.lga = value.lga
   if (value.lgaPowerMode === 'auto' || value.lgaPowerMode === 'manual') inputs.lgaPowerMode = value.lgaPowerMode
   if (isLineState(value.di)) inputs.di = value.di
   if (isInteriorConductor(value.interiorConductor)) inputs.interiorConductor = value.interiorConductor
-  if (Array.isArray(value.derivations) && value.derivations.every(isDerivation)) inputs.derivations = value.derivations
-  if (Array.isArray(value.lighting) && value.lighting.every(isLightingRow)) inputs.lighting = value.lighting
-  if (INSTALLATION_TYPES.includes(value.installationType)) inputs.installationType = value.installationType
+  if (Array.isArray(value.derivations) && value.derivations.every(isDerivation)) inputs.derivations = value.derivations as Derivation[]
+  if (Array.isArray(value.lighting) && value.lighting.every(isLightingRow)) inputs.lighting = value.lighting as LightingRow[]
+  if (INSTALLATION_TYPES.includes(value.installationType as InstallationType)) inputs.installationType = value.installationType as InstallationType
   if (isMeterCenter(value.meterCenter)) inputs.meterCenter = readMeterCenter(value.meterCenter)
   if (isRecord(value.documentation)) inputs.documentation = normalizeDocumentation(value.documentation)
   return inputs
@@ -658,47 +632,41 @@ const PROJECT_INFO_KEYS = [
 /**
  * Los datos del proyecto: membrete y hoja 2, todos cadenas. Lo que la hoja imprime
  * por instalación —numero, piso, puerta, superficie y tierra— no está aquí.
- *
- * @typedef {object} ProjectInfo
- * @property {string} companyName
- * @property {string} companyNif NIF de la empresa instaladora · S7
- * @property {string} companyAddress
- * @property {string} workAddress
- * @property {string} phone
- * @property {string} email
- * @property {string} installerNumber Número de instalador autorizado o carné · S7
- * @property {string} logo
- * @property {string} titularName
- * @property {string} uso
- * @property {string} addressCity
- * @property {string} addressPostalCode
- * @property {string} installType
- * @property {string} distributorName
  */
+export interface ProjectInfo {
+  companyName: string
+  companyNif: string
+  companyAddress: string
+  workAddress: string
+  phone: string
+  email: string
+  installerNumber: string
+  logo: string
+  titularName: string
+  uso: string
+  addressCity: string
+  addressPostalCode: string
+  installType: string
+  distributorName: string
+}
 
 /**
  * A malformed field is emptied instead of discarding the project: the letterhead
  * is informative, the calculation data is not.
- *
- * @param {unknown} value
- * @returns {ProjectInfo}
  */
-function readProjectInfo(value) {
+function readProjectInfo(value: unknown): ProjectInfo {
   const source = isRecord(value) ? value : {}
-  /** @type {Record<string, string>} */
-  const info = {}
-  for (const key of PROJECT_INFO_KEYS) info[key] = typeof source[key] === 'string' ? source[key] : ''
-  return /** @type {ProjectInfo} */ (info)
+  const info = {} as Record<keyof ProjectInfo, string>
+  for (const key of PROJECT_INFO_KEYS as Array<keyof ProjectInfo>) info[key] = typeof source[key] === 'string' ? source[key] : ''
+  return info
 }
 
 /**
  * Returns the first actionable validation issue for imported project data.
- * @param {unknown} value
- * @returns {{ field: string, reason: string } | null}
  */
-function validateProjectInputs(value) {
+function validateProjectInputs(value: unknown): { field: string, reason: string } | null {
   if (!isRecord(value)) return { field: 'inputs', reason: 'expected an object' }
-  const rowValidators = {
+  const rowValidators: Record<string, (candidate: unknown) => boolean> = {
     housing: isHousingRow,
     locals: isLocalRow,
     garages: isGarageRow,
@@ -707,9 +675,10 @@ function validateProjectInputs(value) {
     otherLoads: isOtherLoadRow,
   }
   for (const [field, validate] of Object.entries(rowValidators)) {
-    if (!Array.isArray(value[field])) return { field: `inputs.${field}`, reason: 'expected an array' }
-    for (let index = 0; index < value[field].length; index += 1) {
-      const row = value[field][index]
+    const rows = value[field]
+    if (!Array.isArray(rows)) return { field: `inputs.${field}`, reason: 'expected an array' }
+    for (let index = 0; index < rows.length; index += 1) {
+      const row = rows[index]
       const prefix = `inputs.${field}[${index}]`
       if (!isRecord(row)) return { field: prefix, reason: 'expected an object' }
       // El id de la fila no se juzga aquí: si falta o no sirve, la migración le
@@ -719,7 +688,7 @@ function validateProjectInputs(value) {
         if (!isFiniteNumber(row.power) || !HOUSING_POWER_STEPS.some(([, watts]) => watts === row.power)) {
           return { field: `${prefix}.power`, reason: `must match a registered housing power step (${HOUSING_POWER_STEPS.map(([, watts]) => `${watts} W`).join(', ')})` }
         }
-        if (!Number.isInteger(row.homes) || row.homes < 0) return { field: `${prefix}.homes`, reason: 'must be a non-negative integer' }
+        if (!Number.isInteger(row.homes) || (row.homes as number) < 0) return { field: `${prefix}.homes`, reason: 'must be a non-negative integer' }
         if ('dwellingNames' in row && !isOptionalDwellingNames(row.dwellingNames)) {
           return { field: `${prefix}.dwellingNames`, reason: `must be an array with one optional name of up to ${ROOM_NAME_MAX_LENGTH} characters per dwelling` }
         }
@@ -729,33 +698,35 @@ function validateProjectInputs(value) {
         return { field: `${prefix}.customName`, reason: `must be text of up to ${ROOM_NAME_MAX_LENGTH} characters` }
       }
       if (!validate(row)) {
-        const fieldRules = {
+        const fieldRules: Record<string, Record<string, (item: Record<string, unknown>) => boolean>> = {
           locals: { name: item => typeof item.name === 'string', type: item => item.type === 'Comercial/oficina' || item.type === 'Industria', area: item => isFiniteNumber(item.area), real: item => isFiniteNumber(item.real) },
           garages: { name: item => typeof item.name === 'string', ventilation: item => item.ventilation === 'Forzada' || item.ventilation === 'Natural', area: item => isFiniteNumber(item.area), plazas: item => isFiniteNumber(item.plazas) && item.plazas >= 0 },
           elevators: { name: item => typeof item.name === 'string', ita: item => /^ITA-[1-6]$/.test(String(item.ita)), power: item => isFiniteNumber(item.power), unit: item => item.unit === 'W' || item.unit === 'CV' },
           motors: { name: item => typeof item.name === 'string', power: item => isFiniteNumber(item.power), unit: item => item.unit === 'W' || item.unit === 'CV' },
           otherLoads: { name: item => typeof item.name === 'string', power: item => isFiniteNumber(item.power) },
-        }[field]
-        const invalid = Object.entries(fieldRules ?? {}).find(([, rule]) => !rule(row))?.[0]
+        }
+        const rules = fieldRules[field] ?? {}
+        const invalid = Object.entries(rules).find(([, rule]) => !rule(row))?.[0]
         return { field: invalid ? `${prefix}.${invalid}` : prefix, reason: 'does not match the registered project field definition' }
       }
     }
   }
   if (!isFiniteNumber(value.parking) || value.parking < 0) return { field: 'inputs.parking', reason: 'must be a non-negative finite number' }
-  if (![1, 2, 3].includes(value.irveOption)) return { field: 'inputs.irveOption', reason: 'must be one of 1, 2, or 3' }
+  if (![1, 2, 3].includes(value.irveOption as number)) return { field: 'inputs.irveOption', reason: 'must be one of 1, 2, or 3' }
   if (value.interiorConductor != null && !isInteriorConductor(value.interiorConductor)) return { field: 'inputs.interiorConductor', reason: 'must be one of H07V-U, H07V-R, or H07V-K' }
   // El bloque administrativo se comprueba campo por campo: un dato de instalación
   // malformado tiene que nombrarse, no desaparecer detrás de un rechazo genérico.
   if (Array.isArray(value.derivations)) {
-    for (let index = 0; index < value.derivations.length; index += 1) {
-      const derivation = value.derivations[index]
+    const derivations = value.derivations as unknown[]
+    for (let index = 0; index < derivations.length; index += 1) {
+      const derivation = derivations[index]
       if (!isRecord(derivation)) return { field: `inputs.derivations[${index}]`, reason: 'expected an object' }
       if (derivation.administrative == null) continue
       const issue = validateAdministrative(derivation.administrative, `inputs.derivations[${index}].administrative`)
       if (issue) return issue
     }
   }
-  const optionalValidations = [
+  const optionalValidations: Array<[string, (item: unknown) => boolean]> = [
     ['lga', isLineState], ['di', isLineState],
     ['derivations', item => Array.isArray(item) && item.every(isDerivation)],
     ['lighting', item => Array.isArray(item) && item.every(isLightingRow)],
@@ -765,7 +736,7 @@ function validateProjectInputs(value) {
     if (value[field] != null && !validate(value[field])) return { field: `inputs.${field}`, reason: 'does not match the required project data shape' }
   }
   if (value.lgaPowerMode != null && value.lgaPowerMode !== 'auto' && value.lgaPowerMode !== 'manual') return { field: 'inputs.lgaPowerMode', reason: 'must be auto or manual' }
-  if (value.installationType != null && !INSTALLATION_TYPES.includes(value.installationType)) return { field: 'inputs.installationType', reason: 'must be centralized, partial, or single-user' }
+  if (value.installationType != null && !INSTALLATION_TYPES.includes(value.installationType as InstallationType)) return { field: 'inputs.installationType', reason: 'must be centralized, partial, or single-user' }
   return null
 }
 
@@ -780,16 +751,13 @@ function validateProjectInputs(value) {
  *
  * Validation is all-or-nothing: a rejected file returns no project at all, so the
  * caller can never apply half of it.
- *
- * @param {string} text
- * @returns {{ ok: true, project: { inputs: CalculatorInputs, projectInfo: ProjectInfo, settings: Record<string, number | boolean | string> | null } } | { ok: false, error: string }}
  */
-export function readProjectExport(text) {
+export function readProjectExport(text: string): { ok: true, project: { inputs: CalculatorInputs, projectInfo: ProjectInfo, settings: Record<string, number | boolean | string> | null } } | { ok: false, error: string } {
   if (typeof text !== 'string' || text.trim() === '') {
     return { ok: false, error: 'El archivo está vacío.' }
   }
 
-  let payload
+  let payload: unknown
   try {
     payload = JSON.parse(text)
   } catch {
@@ -810,7 +778,7 @@ export function readProjectExport(text) {
   // S7: un archivo exportado antes de este cambio se abre con la misma migración
   // que un snapshot guardado, así que sus derivaciones siguen emparejando. Si la
   // migración falla, el proyecto llega igual sin migrar, nunca vacío.
-  let settings = null
+  let settings: Record<string, number | boolean | string> | null = null
   if (payload.settings !== undefined) {
     const read = readCalculationSettings(payload.settings)
     if (!read.ok) return { ok: false, error: `Campo ${read.field}: ${read.reason}. No se cargó nada.` }
@@ -823,35 +791,41 @@ export function readProjectExport(text) {
  * Los nombres propios se guardan recortados. El hueco vacío se queda vacío —no se
  * borra— para que reducir un grupo y volver a ampliarlo devuelva cada nombre a su
  * vivienda: los nombres no se mudan de hueco.
- *
- * @template {object} T
- * @param {T} inputs
- * @returns {T}
  */
-function normalizeUnitNames(inputs) {
-  const trim = name => typeof name === 'string' ? name.trim() : name
+function normalizeUnitNames<T extends object>(inputs: T): T {
+  const trim = (name: unknown): unknown => typeof name === 'string' ? name.trim() : name
+  const source = inputs as Record<string, unknown>
+  const housing = source.housing
+  const locals = source.locals
   return {
     ...inputs,
-    housing: Array.isArray(inputs.housing)
-      ? inputs.housing.map(row => Array.isArray(row?.dwellingNames)
-        ? { ...row, dwellingNames: row.dwellingNames.map(trim) }
-        : row)
-      : inputs.housing,
-    locals: Array.isArray(inputs.locals)
-      ? inputs.locals.map(row => typeof row?.customName === 'string' ? { ...row, customName: trim(row.customName) } : row)
-      : inputs.locals,
-  }
+    housing: Array.isArray(housing)
+      ? (housing as unknown[]).map((row: unknown) => {
+          const dwellingNames = (row as { dwellingNames?: unknown } | null | undefined)?.dwellingNames
+          return Array.isArray(dwellingNames)
+            ? { ...(row as Record<string, unknown>), dwellingNames: (dwellingNames as unknown[]).map(trim) }
+            : row
+        })
+      : housing,
+    locals: Array.isArray(locals)
+      ? (locals as unknown[]).map((row: unknown) => {
+          const customName = (row as { customName?: unknown } | null | undefined)?.customName
+          return typeof customName === 'string'
+            ? { ...(row as Record<string, unknown>), customName: trim(customName) }
+            : row
+        })
+      : locals,
+  } as T
 }
 
 /**
  * Resultado de un guardado. Nunca es ambiguo: o se guardo, o se explica por que
  * no. Un fallo de almacenamiento no puede parecer un guardado correcto.
- *
- * @typedef {{ ok: true } | { ok: false, reason: 'unavailable' | 'quota', message: string }} SaveResult
  */
+export type SaveResult = { ok: true } | { ok: false, reason: 'unavailable' | 'quota', message: string }
 
 /** Un almacenamiento que rechaza la escritura por cuota, o uno que no existe. */
-function saveFailure(error, storage) {
+function saveFailure(error: unknown, storage: StorageLike | undefined): SaveResult {
   const name = error && typeof error === 'object' && 'name' in error ? String(error.name) : ''
   const code = error && typeof error === 'object' && 'code' in error ? Number(error.code) : 0
   const quota = name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || code === 22 || code === 1014
@@ -862,13 +836,8 @@ function saveFailure(error, storage) {
 
 /**
  * Guarda el proyecto y devuelve su estado real.
- *
- * @param {StorageLike | undefined} storage
- * @param {CalculatorInputs} inputs
- * @returns {SaveResult}
  */
-
-export function saveCalculatorInputs(storage, inputs) {
+export function saveCalculatorInputs(storage: StorageLike | undefined, inputs: CalculatorInputs): SaveResult {
   const hasProjectInputs = inputs.lga != null
     || inputs.di != null
     || (inputs.derivations ?? []).length > 0
@@ -928,27 +897,31 @@ export function saveCalculatorInputs(storage, inputs) {
  */
 export const DOCUMENTATION_SNAPSHOT_STORAGE_KEY = 'electrocalc-documentation-snapshot:v1'
 
-/**
- * @typedef {object} DocumentationSnapshot
- * @property {number} totalW potencia total prevista P, en W
- * @property {number} homes viviendas de la previsión
- * @property {number[]} localPowers previsión de cada local, en W
- * @property {Array<'Comercial/oficina' | 'Industria'>} localTypes tipo de cada local, en paralelo con `localPowers`
- * @property {Array<{ name: string, ventilation: 'Forzada' | 'Natural', plazas: number }>} garages garajes de la previsión
- * @property {number} irvePowerW previsión P5, en W
- * @property {number} cgpCount cajas generales de protección, al menos 1
- * @property {boolean} hasLiftingMachines la previsión declara ascensor o motor en P2: el grupo j se deduce de ahí, sin preguntarlo
- */
+export interface DocumentationSnapshot {
+  /** potencia total prevista P, en W */
+  totalW: number
+  /** viviendas de la previsión */
+  homes: number
+  /** previsión de cada local, en W */
+  localPowers: number[]
+  /** tipo de cada local, en paralelo con `localPowers` */
+  localTypes: Array<'Comercial/oficina' | 'Industria'>
+  /** garajes de la previsión */
+  garages: Array<{ name: string, ventilation: 'Forzada' | 'Natural', plazas: number }>
+  /** previsión P5, en W */
+  irvePowerW: number
+  /** cajas generales de protección, al menos 1 */
+  cgpCount: number
+  /** la previsión declara ascensor o motor en P2: el grupo j se deduce de ahí, sin preguntarlo */
+  hasLiftingMachines: boolean
+}
 
 /**
  * Un garaje de la instantánea conserva lo único que leen los grupos g y h de la
  * ITC-BT-04 §3.1: la ventilación y las plazas. Una fila sin ventilación
  * conocida no puede decidir nada, así que se descarta entera.
- *
- * @param {unknown} value
- * @returns {{ name: string, ventilation: 'Forzada' | 'Natural', plazas: number } | null}
  */
-function readSnapshotGarage(value) {
+function readSnapshotGarage(value: unknown): { name: string, ventilation: 'Forzada' | 'Natural', plazas: number } | null {
   if (!isRecord(value) || (value.ventilation !== 'Forzada' && value.ventilation !== 'Natural')) return null
 
   return {
@@ -961,32 +934,29 @@ function readSnapshotGarage(value) {
 /**
  * Los tipos se normalizan sin cambiar de posición: `classifyDocumentation` los
  * lee en paralelo con `localPowers`, así que descartar uno desplazaría al resto.
- *
- * @param {unknown} value
- * @returns {Array<'Comercial/oficina' | 'Industria'>}
  */
-function readSnapshotTypes(value) {
-  return Array.isArray(value) ? value.map(type => type === 'Industria' ? 'Industria' : 'Comercial/oficina') : []
+function readSnapshotTypes(value: unknown): Array<'Comercial/oficina' | 'Industria'> {
+  return Array.isArray(value)
+    ? (value as unknown[]).map((type: unknown) => type === 'Industria' ? 'Industria' : 'Comercial/oficina')
+    : []
 }
 
-/** @param {unknown} value */
-function readSnapshotPowers(value) {
-  return Array.isArray(value) ? value.map(nonNegative) : []
+function readSnapshotPowers(value: unknown): number[] {
+  return Array.isArray(value) ? (value as unknown[]).map(nonNegative) : []
 }
 
-/** @param {unknown} value */
-function readSnapshotGarages(value) {
-  return Array.isArray(value) ? value.map(readSnapshotGarage).filter(row => row !== null) : []
+function readSnapshotGarages(value: unknown): Array<{ name: string, ventilation: 'Forzada' | 'Natural', plazas: number }> {
+  return Array.isArray(value)
+    ? (value as unknown[]).map(readSnapshotGarage).filter((row): row is { name: string, ventilation: 'Forzada' | 'Natural', plazas: number } => row !== null)
+    : []
 }
 
 /**
  * Una instantánea sin previsión no es un proyecto: la clave se borra para que
  * `/requisitos` distinga un proyecto vaciado con «Limpiar» de uno con números, y
  * pida completar la previsión en lugar de dar un veredicto sobre ceros.
- *
- * @param {DocumentationSnapshot} snapshot
  */
-function isEmptySnapshot(snapshot) {
+function isEmptySnapshot(snapshot: DocumentationSnapshot): boolean {
   return snapshot.totalW <= 0
     && snapshot.homes <= 0
     && snapshot.localPowers.every(power => power <= 0)
@@ -997,11 +967,8 @@ function isEmptySnapshot(snapshot) {
 /**
  * Una instantánea guardada se lee entera o no se lee: el veredicto no se emite
  * sobre datos a medias.
- *
- * @param {unknown} value
- * @returns {DocumentationSnapshot | null}
  */
-function readSnapshot(value) {
+function readSnapshot(value: unknown): DocumentationSnapshot | null {
   if (!isRecord(value) || value.version !== 1) return null
   if (
     !isFiniteNumber(value.totalW)
@@ -1030,12 +997,8 @@ function readSnapshot(value) {
 /**
  * Guarda la instantánea derivada que lee `/requisitos`. Sin previsión, la clave
  * se elimina en lugar de guardar ceros.
- *
- * @param {StorageLike} storage
- * @param {Partial<DocumentationSnapshot>} [snapshot]
- * @returns {SaveResult}
  */
-export function saveDocumentationSnapshot(storage, {
+export function saveDocumentationSnapshot(storage: StorageLike, {
   totalW = 0,
   homes = 0,
   localPowers = [],
@@ -1044,7 +1007,7 @@ export function saveDocumentationSnapshot(storage, {
   irvePowerW = 0,
   cgpCount = 1,
   hasLiftingMachines = false,
-} = {}) {
+}: Partial<DocumentationSnapshot> = {}): SaveResult {
   const next = {
     totalW: nonNegative(totalW),
     homes: nonNegative(homes),
@@ -1069,11 +1032,7 @@ export function saveDocumentationSnapshot(storage, {
   }
 }
 
-/**
- * @param {StorageLike} storage
- * @returns {DocumentationSnapshot | null}
- */
-export function loadDocumentationSnapshot(storage) {
+export function loadDocumentationSnapshot(storage: StorageLike): DocumentationSnapshot | null {
   try {
     const raw = storage.getItem(DOCUMENTATION_SNAPSHOT_STORAGE_KEY)
     if (!raw) return null
@@ -1083,8 +1042,7 @@ export function loadDocumentationSnapshot(storage) {
   }
 }
 
-/** @param {StorageLike} storage */
-export function clearProjectData(storage) {
+export function clearProjectData(storage: StorageLike): void {
   for (const key of [CALCULATOR_INPUTS_STORAGE_KEY, PROJECT_INFO_STORAGE_KEY, DOCUMENTATION_SNAPSHOT_STORAGE_KEY]) {
     try {
       storage.removeItem(key)
@@ -1098,9 +1056,8 @@ export function clearProjectData(storage) {
  * A first visit opens with the example building so the first screen shows real
  * numbers instead of a table of zeros. A deliberate clear must survive a reload,
  * so the marker disqualifies that path; loading the example again retires it.
- * @param {StorageLike} storage
  */
-export function marksClearedProject(storage) {
+export function marksClearedProject(storage: StorageLike): boolean {
   try {
     return storage.getItem(NEW_PROJECT_STORAGE_KEY) === '1'
   } catch {
@@ -1108,11 +1065,7 @@ export function marksClearedProject(storage) {
   }
 }
 
-/**
- * @param {StorageLike} storage
- * @param {boolean} on
- */
-export function setClearedProjectMark(storage, on) {
+export function setClearedProjectMark(storage: StorageLike, on: boolean): void {
   try {
     if (on) storage.setItem(NEW_PROJECT_STORAGE_KEY, '1')
     else storage.removeItem(NEW_PROJECT_STORAGE_KEY)
@@ -1122,10 +1075,9 @@ export function setClearedProjectMark(storage, on) {
 }
 
 /**
- * @param {StorageLike} storage
- * @param {boolean} restored whether a saved project was restored from storage
+ * @param restored whether a saved project was restored from storage
  */
-export function opensWithExample(storage, restored) {
+export function opensWithExample(storage: StorageLike, restored: boolean): boolean {
   if (restored) return false
   return !marksClearedProject(storage)
 }

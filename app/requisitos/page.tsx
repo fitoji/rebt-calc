@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Info, TriangleAlert } from 'lucide-react'
-import { loadCalculatorInputs, loadDocumentationSnapshot } from '@/lib/calculator-storage.mjs'
+import { loadCalculatorInputs, loadDocumentationSnapshot } from '@/lib/calculator-storage.ts'
 import { classifyDocumentation } from '@/lib/project-documentation.ts'
 import { classifyInspection } from '@/lib/inspection.ts'
 import { NORMATIVE_REGISTRY } from '@/lib/normative-tables.ts'

@@ -17,7 +17,7 @@ import { MAX_POINTS } from '../lib/housing-points.ts'
 import { HOUSING_CIRCUITS, HOUSING_DERIVED_CIRCUITS } from '../lib/normative-tables.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { buildDwellingDocument } from '../lib/elec3.ts'
-import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
+import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

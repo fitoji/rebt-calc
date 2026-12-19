@@ -356,7 +356,7 @@ Reglas:
 | `export-formats.ts` | Informe en Markdown y texto simple |
 | `pdf-theme.ts` | Paleta del PDF (equivalente a los tokens de color) |
 | `unifilar.ts` | Categorías, rótulos, diferenciales y geometría del esquema unifilar |
-| `calculator-storage.mjs` | Persistencia versionada con validación por fila |
+| `calculator-storage.ts` | Persistencia versionada con validación por fila |
 
 La regla es una sola: **ninguna fórmula se duplica**. Si una regla aparece en la fila, en el subtotal y en el PDF, vive en `lib/` y los tres la llaman.
 

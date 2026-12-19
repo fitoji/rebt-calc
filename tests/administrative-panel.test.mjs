@@ -21,7 +21,7 @@ const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
 const panel = read('components/administrative-panel.tsx')
-const storage = read('lib/calculator-storage.mjs')
+const storage = read('lib/calculator-storage.ts')
 
 const contentAt = value => calc.indexOf(`<TabsContent value="${value}"`)
 

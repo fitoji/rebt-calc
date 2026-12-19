@@ -6,7 +6,7 @@ import * as XLSX from 'xlsx'
 
 import { ELEC3_COLUMNS, buildDwellingDocument } from '../lib/elec3.ts'
 import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
-import { ELEC3_XLSX_PARAMETERS, buildElec3Xlsx, elec3XlsxFileName } from '../lib/elec3-xlsx.mjs'
+import { ELEC3_XLSX_PARAMETERS, buildElec3Xlsx, elec3XlsxFileName } from '../lib/elec3-xlsx.ts'
 import { housingCircuitSizing } from '../lib/housing-circuits.ts'
 import { defaultLineState, lineInputFromState } from '../lib/line-state.ts'
 import { sizeLine } from '../lib/line-sizing.ts'
@@ -669,7 +669,7 @@ test('el visor ofrece la tercera descarga .xlsx junto a las otras dos', () => {
   const preview = readFileSync(new URL('../components/elec3-preview.tsx', import.meta.url), 'utf8')
 
   assert.match(preview, /Descargar \.xlsx/, 'el botón se rotula en el diálogo')
-  assert.match(preview, /await import\('@\/lib\/elec3-xlsx\.mjs'\)/, 'el escritor se carga al pulsar, como el .doc')
+  assert.match(preview, /await import\('@\/lib\/elec3-xlsx\.ts'\)/, 'el escritor se carga al pulsar, como el .doc')
   assert.match(
     preview,
     /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/,

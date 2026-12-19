@@ -18,7 +18,7 @@ import {
   loadCalculatorInputs,
   readProjectExport,
   saveCalculatorInputs,
-} from '../lib/calculator-storage.mjs'
+} from '../lib/calculator-storage.ts'
 
 /** The verdict table of ITC-BT-04 §3.1, in the order the instruction lists it. */
 const GROUP_IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'z']

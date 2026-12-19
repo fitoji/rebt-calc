@@ -8,7 +8,7 @@ import { DEFAULT_INTERIOR_CONDUCTOR, INTERIOR_CONDUCTORS } from '../lib/interior
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { buildDwellingDocument } from '../lib/elec3.ts'
 import { housingCircuitsFor } from '../lib/housing-circuits.ts'
-import { loadCalculatorInputs, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
+import { loadCalculatorInputs, saveCalculatorInputs } from '../lib/calculator-storage.ts'
 import { GUIDE_TABLES, ITC_BT_26_CONDUCTORS } from '../lib/normative-tables.ts'
 
 const root = path.resolve(dirname(fileURLToPath(import.meta.url)), '..')

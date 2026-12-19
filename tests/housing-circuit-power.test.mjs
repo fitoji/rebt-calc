@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HOUSING_CIRCUIT_TABLE, circuitPowerW, housingCircuitSizing, housingCircuitsFor } from '../lib/housing-circuits.ts'
 import { resolveInterior } from '../lib/interior-installation.ts'
-import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
+import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -211,7 +211,7 @@ test('the report keeps its columns and the sizing keeps the table values', () =>
 })
 
 test('the persisted interior validates the manual power map like the points map', () => {
-  const storage = read('lib/calculator-storage.mjs')
+  const storage = read('lib/calculator-storage.ts')
   assert.match(storage, /value\.circuitPowerOverride == null/, 'an interior without the field stays valid')
   assert.match(storage, /isCircuitPowerOverride\(value\.circuitPowerOverride\)/, 'the map is validated')
   assert.match(storage, /function isCircuitPowerOverride/, 'the validation has a single home')

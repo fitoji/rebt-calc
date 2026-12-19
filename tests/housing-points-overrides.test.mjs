@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MAX_POINTS, POINT_CIRCUITS, applyPointOverrides, totalPoints } from '../lib/housing-points.ts'
 import { resolveInterior } from '../lib/interior-installation.ts'
-import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
+import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -237,7 +237,7 @@ test('the report and the PDF print the installed points, not only the minimum', 
 })
 
 test('the persisted interior accepts the override map and rejects bad values', () => {
-  const storage = read('lib/calculator-storage.mjs')
+  const storage = read('lib/calculator-storage.ts')
   assert.match(storage, /value\.pointsOverride == null/, 'an interior without the field stays valid')
   assert.match(storage, /isPointOverride\(value\.pointsOverride\)/, 'the override map is validated')
   assert.match(storage, /function isPointOverride/, 'the validation has a single home')

@@ -21,7 +21,7 @@ import { housingCircuitForecastW, housingCircuitIb, housingCircuitsFor } from '.
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { explainDwelling } from '../lib/dwelling-explanation.ts'
 import { resolveInterior } from '../lib/interior-installation.ts'
-import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
+import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, readProjectExport, saveCalculatorInputs } from '../lib/calculator-storage.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

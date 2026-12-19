@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAdministrative } from '../lib/administrative.ts'
-import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, saveCalculatorInputs } from '../lib/calculator-storage.mjs'
+import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, saveCalculatorInputs } from '../lib/calculator-storage.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

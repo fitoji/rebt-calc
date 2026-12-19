@@ -10,7 +10,7 @@ import {
   readProjectExport,
   saveCalculatorInputs,
   setClearedProjectMark,
-} from '../lib/calculator-storage.mjs'
+} from '../lib/calculator-storage.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 
 function createMemoryStorage(initialEntries = {}) {
