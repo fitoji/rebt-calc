@@ -23,7 +23,7 @@ test('clear() restores the shared default line states, not a hand-rolled copy', 
   assert.match(calc, /import \{[^}]*\bdefaultLineState\b[^}]*\} from '\.\.\/lib\/line-state\.ts'/, 'calculator imports the defaults instead of inlining them')
   assert.match(calc, /useState<LineState>\((?:\(\) => )?defaultLineState\('lga'\)\)/, 'the initial LGA state is the shared default')
   assert.match(calc, /useState<LineState>\((?:\(\) => )?defaultLineState\('di'\)\)/, 'the initial DI state is the shared default')
-  assert.match(clearBody, /setLga\(defaultLineState\('lga'\)\)/, 'clear restores the LGA default')
+  assert.match(clearBody, /setLga(?:State)?\(defaultLineState\('lga'\)\)/, 'clear restores the LGA default')
   assert.match(clearBody, /setDi\(defaultLineState\('di'\)\)/, 'clear restores the DI default')
 })
 

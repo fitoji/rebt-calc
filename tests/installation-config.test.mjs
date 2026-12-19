@@ -38,7 +38,7 @@ test('a configured limit that drifts from the scenario is flagged', () => {
 
 test('the calculator applies the scenario to both lines', () => {
   assert.match(calc, /limitsForInstallation\(installationType\)/, 'the scenario effect reads the limits')
-  assert.match(calc, /setLga\(current => \(\{ \.\.\.current, maxDropPercent: limits\.lga as number \}\)\)/, 'LGA limit follows the scenario')
+  assert.match(calc, /setLga(?:State)?\(current => \(\{ \.\.\.current, maxDropPercent: limits\.lga as number \}\)\)/, 'LGA limit follows the scenario')
   assert.match(calc, /setDi\(current => \(\{ \.\.\.current, maxDropPercent: limits\.di \}\)\)/, 'DI limit follows the scenario')
   assert.match(calc, /maxDropPercent: 1,/, 'DI starts at the centralised-meter limit')
 })

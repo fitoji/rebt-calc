@@ -210,7 +210,7 @@ export function LoadCalculator() {
   const [showLineTables, setShowLineTables] = useState(false)
   const [lineTableFocus, setLineTableFocus] = useState<TableKey[] | null>(null)
   const [lineTouched, setLineTouched] = useState(false)
-  const [lga, setLga] = useState<LineState>(() => defaultLineState('lga'))
+  const [lgaState, setLgaState] = useState<LineState>(() => defaultLineState('lga'))
   const [di, setDi] = useState<LineState>(() => defaultLineState('di'))
   const [derivations, setDerivations] = useState<Derivation[]>([])
   const [selectedDerivationId, setSelectedDerivationId] = useState<string | null>(null)
@@ -228,8 +228,14 @@ export function LoadCalculator() {
   // El botón de tabla de un valor abre el panel único enfocado en su tabla (S3, S4):
   // un solo sitio decide qué tabla se pide, en vez de repetir el array en cada card.
   const openReferenceTable = (key: TableKey) => openLineTables([key])
-  const updateLga = (patch: Partial<LineState>) => { setLineTouched(true); if ('powerW' in patch) setLgaPowerMode('manual'); setLga(current => ({ ...current, ...patch })) }
-  const changeLgaPowerMode = (mode: 'auto' | 'manual') => { setLgaPowerMode(mode); setLineTouched(true) }
+  const updateLga = (patch: Partial<LineState>) => { setLineTouched(true); if ('powerW' in patch) setLgaPowerMode('manual'); setLgaState(current => ({ ...current, ...patch })) }
+  const changeLgaPowerMode = (mode: 'auto' | 'manual') => {
+    setLineTouched(true)
+    // Al pasar a manual arranca con la potencia que se estaba viendo: la previsión
+    // redondeada que el modo automático deriva en el render, no un valor viejo.
+    if (mode === 'manual' && lgaPowerMode === 'auto') setLgaState(current => ({ ...current, powerW: Math.round(result.total) }))
+    setLgaPowerMode(mode)
+  }
   const updateDi = (patch: Partial<LineState>) => { setLineTouched(true); setDi(current => ({ ...current, ...patch })) }
   const toggleTheme = () => {
     const next = nextTheme(theme)
@@ -263,7 +269,7 @@ export function LoadCalculator() {
   // El edificio de ejemplo es el punto de partida de un proyecto nuevo: la primera
   // visita nunca se encuentra la calculadora en ceros. «Limpiar» deja una marca para
   // que ese vaciado deliberado sobreviva a la recarga.
-  const reset = () => { setClearedProjectMark(window.localStorage, false); setHousing(initialHousing()); setLocals(exampleLocals()); setGarages(exampleGarages()); setElevators([{ name: 'Ascensor 1', ita: 'ITA-1', power: itaPowerW('ITA-1'), unit: 'W' }]); setMotors([{ name: 'Motor 1', power: 1, unit: 'CV' }]); setOtherLoads([]); setLighting(exampleLighting); setMeterCenter({ ...DEFAULT_METER_CENTER }); setLga(current => ({ ...current, maxDropPercent: 0.5, sectionOverride: 0 })); setDi(current => ({ ...current, maxDropPercent: 1, sectionOverride: 0 })); setParking(30); setIrveOption(3); setInteriorConductor(DEFAULT_INTERIOR_CONDUCTOR); setDerivations([]); setLgaPowerMode('auto') }
+  const reset = () => { setClearedProjectMark(window.localStorage, false); setHousing(initialHousing()); setLocals(exampleLocals()); setGarages(exampleGarages()); setElevators([{ name: 'Ascensor 1', ita: 'ITA-1', power: itaPowerW('ITA-1'), unit: 'W' }]); setMotors([{ name: 'Motor 1', power: 1, unit: 'CV' }]); setOtherLoads([]); setLighting(exampleLighting); setMeterCenter({ ...DEFAULT_METER_CENTER }); setLgaState(current => ({ ...current, maxDropPercent: 0.5, sectionOverride: 0 })); setDi(current => ({ ...current, maxDropPercent: 1, sectionOverride: 0 })); setParking(30); setIrveOption(3); setInteriorConductor(DEFAULT_INTERIOR_CONDUCTOR); setDerivations([]); setLgaPowerMode('auto') }
 
   // Restauración desde localStorage: la lectura vive en el componente dueño del
   // estado y corre una sola vez, antes de los guardados del hook.
@@ -314,7 +320,7 @@ export function LoadCalculator() {
         setIrveOption(savedInputs.irveOption)
         if (savedInputs.interiorConductor) setInteriorConductor(savedInputs.interiorConductor)
         setDocumentation(normalizeDocumentation(savedInputs.documentation))
-        if (savedInputs.lga) { setLga(savedInputs.lga as LineState); setLineTouched(true) }
+        if (savedInputs.lga) { setLgaState(savedInputs.lga as LineState); setLineTouched(true) }
         if (savedInputs.lgaPowerMode) setLgaPowerMode(savedInputs.lgaPowerMode)
         if (savedInputs.di) { setDi(savedInputs.di as LineState); setLineTouched(true) }
         if (savedInputs.derivations) {
@@ -356,6 +362,15 @@ export function LoadCalculator() {
   const result = useMemo(
     () => computeLoadForecast({ housing, locals, garages, elevators, motors, otherLoads, lighting, parking, irveOption, settings }),
     [housing, locals, garages, elevators, motors, otherLoads, lighting, parking, irveOption, settings],
+  )
+
+  // La previsión arrastra decimales de coeficientes; la LGA se dimensiona con la
+  // potencia entera que se ve en pantalla, no con 194.675,73863636365 W. En modo
+  // automático la potencia se deriva de la previsión durante el render; el estado
+  // solo manda cuando se edita a mano.
+  const lga = useMemo(
+    () => (lgaPowerMode === 'auto' ? { ...lgaState, powerW: Math.round(result.total) } : lgaState),
+    [lgaState, lgaPowerMode, result.total],
   )
 
   // La centralización de contadores manda sobre el supuesto de enlace.
@@ -460,7 +475,7 @@ export function LoadCalculator() {
     appliedScenario.current = installationType
     const limits = limitsForInstallation(installationType)
     setLineTouched(true)
-    if (limits.lga != null) setLga(current => ({ ...current, maxDropPercent: limits.lga as number }))
+    if (limits.lga != null) setLgaState(current => ({ ...current, maxDropPercent: limits.lga as number }))
     setDi(current => ({ ...current, maxDropPercent: limits.di }))
     setDerivations(current => current.map(derivation => ({ ...derivation, maxDropPercent: limits.di })))
   }, [installationType])
@@ -544,13 +559,6 @@ export function LoadCalculator() {
     : calculatedDerivations.find(derivation => derivation.id === elec2DwellingId) ?? null
   const elec2Document = dwellingDocument(elec2Dwelling)
 
-  useEffect(() => {
-    if (lgaPowerMode !== 'auto') return
-    // La previsión arrastra decimales de coeficientes; la LGA se dimensiona con la
-    // potencia entera que se ve en pantalla, no con 194.675,73863636365 W.
-    const watts = Math.round(result.total)
-    setLga(current => current.powerW === watts ? current : { ...current, powerW: watts })
-  }, [result.total, lgaPowerMode])
 
   const generateDerivations = () => {
     const built = buildDerivations({ housing, locals, garages, parking, irveOption }, result, di) as Derivation[]
@@ -641,7 +649,7 @@ export function LoadCalculator() {
     setSelectedAdministrativeDwellingId(null)
     // The trimmed lines return to their defaults and leave the snapshot, so a
     // cleared project cannot reopen with the previous lengths and overrides.
-    setLga(defaultLineState('lga'))
+    setLgaState(defaultLineState('lga'))
     setDi(defaultLineState('di'))
     setLineTouched(false)
     setLgaPowerMode('auto')
@@ -669,7 +677,7 @@ export function LoadCalculator() {
     setParking(inputs.parking)
     setIrveOption(inputs.irveOption)
     setInteriorConductor(inputs.interiorConductor ?? DEFAULT_INTERIOR_CONDUCTOR)
-    if (inputs.lga) setLga(inputs.lga as LineState)
+    if (inputs.lga) setLgaState(inputs.lga as LineState)
     if (inputs.lgaPowerMode) setLgaPowerMode(inputs.lgaPowerMode)
     if (inputs.di) setDi(inputs.di as LineState)
     // The lines only reach the snapshot once they count as part of the project.
