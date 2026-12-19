@@ -156,28 +156,33 @@ test('la tabla de diferenciales ofrece el botón de tipos y su referencia', () =
   assert.match(circuits, /Ver tipos de diferenciales/, 'el botón vive junto al encabezado Tipo')
   assert.match(panel, /DifferentialTypesDialog/, 'el panel abre la referencia')
   const dialog = read('components/differential-types-dialog.tsx')
+  const chart = read('components/differential-trip-chart.tsx')
   assert.match(dialog, /DIFFERENTIAL_TYPE_INFO/, 'la tabla sale de la fuente compartida')
   assert.match(dialog, /DIFFERENTIAL_TRIP_TIMES/, 'la curva sale de la fuente compartida')
-  assert.match(dialog, /ChartContainer/, 'la gráfica usa el chart de shadcn')
-  assert.match(dialog, /ChartLegend/, 'la leyenda explica las series')
-  assert.match(dialog, /IΔ \/ IΔn/, 'el eje horizontal está rotulado')
-  assert.match(dialog, /ms/, 'el eje vertical declara la unidad')
+  assert.match(dialog, /DifferentialTripChart/, 'la gráfica vive en su propio componente')
+  assert.doesNotMatch(dialog, /from 'recharts'/, 'el diálogo no importa recharts de forma estática')
+  assert.match(chart, /import\('recharts'\)/, 'recharts se carga al abrir la gráfica')
+  assert.match(chart, /ComposedChart/, 'la gráfica usa recharts cargado bajo demanda')
+  assert.match(chart, /Legend/, 'la leyenda explica las series')
+  assert.match(chart, /IΔ \/ IΔn/, 'el eje horizontal está rotulado')
+  assert.match(chart, /Tiempo máximo \(ms\)/, 'el eje vertical declara la unidad')
   assert.match(dialog, /function Waveform/, 'la forma de onda se dibuja en la tabla')
   assert.match(dialog, /delay: 'Retardo selectivo/, 'el tipo S tiene símbolo de retardo')
   assert.match(dialog, /info\.waveform/, 'el dibujo sale de la definición del tipo')
 })
 
 test('la leyenda de la curva nombra la banda del tipo S', () => {
-  const dialog = read('components/differential-types-dialog.tsx')
-  const band = dialog.match(/<Area dataKey="sBand"[^>]*\/>/)?.[0] ?? ''
+  const chart = read('components/differential-trip-chart.tsx')
+  const band = chart.match(/<Area dataKey="sBand"[^>]*\/>/)?.[0] ?? ''
   assert.ok(band, 'la banda del tipo S existe')
   assert.doesNotMatch(band, /legendType="none"/, 'la banda aparece en la leyenda')
-  assert.match(dialog, /sBand: \{ label: '[^']+'/, 'la banda tiene etiqueta de leyenda')
+  assert.match(chart, /sBand: \{ label: '[^']+'/, 'la banda tiene etiqueta de leyenda')
 })
 
 test('la gráfica conserva nombre accesible y alternativa textual', () => {
   const dialog = read('components/differential-types-dialog.tsx')
-  assert.match(dialog, /<ChartContainer[^>]*aria-label="[^"]*[Tt]iempos de disparo[^"]*"/, 'el gráfico tiene nombre accesible')
+  const chart = read('components/differential-trip-chart.tsx')
+  assert.match(chart, /role="img"[\s\S]*aria-label="[^"]*[Tt]iempos de disparo[^"]*"/, 'el gráfico tiene nombre accesible')
   assert.match(dialog, /<Table aria-label="Tiempos de disparo por múltiplo de IΔn"/, 'la tabla da los datos como texto')
 })
 

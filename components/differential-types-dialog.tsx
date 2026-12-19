@@ -1,19 +1,13 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts'
 
 import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { Button } from '@/components/ui/button'
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
+import { DifferentialTripChart } from '@/components/differential-trip-chart'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DIFFERENTIAL_TRIP_TIMES, DIFFERENTIAL_TYPE_INFO, differentialTripChartData } from '../lib/differentials.ts'
-
-const chartConfig = {
-  general: { label: 'General · máximo permitido', color: 'var(--brand-mark)' },
-  sBand: { label: 'Tipo S · banda permitida', color: 'var(--brand)' },
-} satisfies ChartConfig
 
 const chartData = differentialTripChartData()
 
@@ -90,50 +84,7 @@ export function DifferentialTypesDialog({ open, onOpenChange }: { open: boolean;
         <section className="mt-6">
           <h3 className="text-sm font-bold text-ink">Curva corriente · tiempo de disparo</h3>
           <p className="mt-1 max-w-[75ch] text-xs leading-5 text-ink-muted">El eje horizontal son las veces la intensidad diferencial nominal (IΔn). El vertical, el tiempo máximo que la norma permite tardar en disparar. La banda sombreada es el margen del tipo S: espera más para dejar actuar primero al diferencial de aguas abajo.</p>
-          <ChartContainer
-            config={chartConfig}
-            role="img"
-            aria-label="Tiempos de disparo de un diferencial general y de un tipo S a una, dos y cinco veces la intensidad diferencial nominal"
-            className="mt-3 h-[240px] w-full"
-          >
-            <ComposedChart data={chartData} margin={{ top: 8, right: 12, bottom: 8, left: 4 }}>
-              <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 3" />
-              <XAxis
-                dataKey="multiple"
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={value => `${value}×`}
-                label={{ value: 'IΔ / IΔn', position: 'insideBottom', offset: -4, fill: 'var(--ink-faint)' }}
-              />
-              <YAxis
-                domain={[0, 500]}
-                ticks={[0, 100, 200, 300, 400, 500]}
-                tickLine={false}
-                axisLine={false}
-                width={52}
-                label={{ value: 'Tiempo máximo (ms)', angle: -90, position: 'insideLeft', fill: 'var(--ink-faint)' }}
-              />
-              <ChartTooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload?.length) return null
-                  const row = payload[0].payload as (typeof chartData)[number]
-                  return (
-                    <div className="rounded-control border border-line bg-paper p-2 text-xs shadow-card">
-                      <p className="font-semibold text-ink">{row.multiple} × IΔn</p>
-                      <p className="mt-1 text-ink-subtle">General: {row.general} ms máximo</p>
-                      <p className="text-ink-subtle">Tipo S: {row.sMin}–{row.sMax} ms</p>
-                    </div>
-                  )
-                }}
-              />
-              <Area dataKey="sMin" stackId="s" stroke="none" fill="transparent" legendType="none" isAnimationActive={false} />
-              <Area dataKey="sBand" stackId="s" stroke="none" fill="var(--color-sBand)" fillOpacity={0.18} isAnimationActive={false} />
-              <Line dataKey="sMin" stroke="var(--ink-faint)" strokeWidth={1.4} strokeDasharray="2 3" dot={false} legendType="none" isAnimationActive={false} />
-              <Line dataKey="sMax" stroke="var(--ink-subtle)" strokeWidth={1.6} strokeDasharray="4 3" dot={false} legendType="none" isAnimationActive={false} />
-              <Line dataKey="general" stroke="var(--color-general)" strokeWidth={2} dot={{ r: 3, fill: 'var(--color-general)' }} isAnimationActive={false} />
-              <ChartLegend content={<ChartLegendContent />} />
-            </ComposedChart>
-          </ChartContainer>
+          <DifferentialTripChart data={chartData} />
           <Table aria-label="Tiempos de disparo por múltiplo de IΔn" className="mt-3 w-full max-w-[34rem] text-left text-xs">
             <TableHeader>
               <TableRow className="border-b border-line text-ink-faint">
