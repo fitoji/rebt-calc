@@ -89,4 +89,4 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   )
 }
 
-export { Tabs, TabsIndicator, TabsList, TabsTrigger, TabsContent, tabsListVariants }
+export { Tabs, TabsIndicator, TabsList, TabsTrigger, TabsContent }

@@ -1,7 +1,21 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { IEC_SYMBOL_CATALOG } from '@/components/unifilar-symbols'
+import { CircuitBreaker, Disconnector, Earth, EnergyMeter, Fuse, Load, NetworkSource, RCD } from '@/components/unifilar-symbols'
+
+/** Símbolos que la lámina puede mostrar, para la leyenda de la pestaña. */
+const IEC_SYMBOL_CATALOG: { code: string; name: string; render: ReactNode }[] = [
+  { code: '02-02-15', name: 'Fuente de red (AC)', render: <NetworkSource /> },
+  { code: '02-04-03', name: 'Interruptor automático', render: <CircuitBreaker /> },
+  { code: '02-04-06', name: 'Interruptor diferencial', render: <RCD /> },
+  { code: '02-04-01', name: 'Seccionador', render: <Disconnector /> },
+  { code: '02-17-05', name: 'Contador de energía', render: <EnergyMeter /> },
+  { code: '02-18-01', name: 'Fusible', render: <Fuse /> },
+  { code: '02-12-01', name: 'Puesta a tierra', render: <Earth /> },
+  { code: '02-15-01', name: 'Receptor / carga', render: <Load label="" /> },
+]
+
 import {
   KindLegend,
   UnifilarDiagram,

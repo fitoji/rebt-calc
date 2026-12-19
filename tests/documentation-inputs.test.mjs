@@ -11,6 +11,7 @@ const calc = read('components/load-calculator.tsx')
 const persistence = read('components/use-project-persistence.ts')
 const summary = read('lib/documentation-summary.ts')
 const panel = read('components/documentation-panel.tsx')
+const criteria = read('lib/documentation-criteria.ts')
 
 /**
  * Cuerpo de una función del componente: desde su declaración hasta la llave que
@@ -81,11 +82,11 @@ const TOGGLE_LABELS = [...P2_LABELS, ...P3_LABELS, ...P5_LABELS, ...CARD_LABELS]
 
 /** La tabla de criterios del panel: rótulo y nota de cada clave. */
 const togglesTable = (() => {
-  const start = panel.indexOf('const TOGGLES:')
-  assert.notEqual(start, -1, 'el panel declara la tabla de criterios')
-  const end = panel.indexOf('\n]', start)
+  const start = criteria.indexOf('const TOGGLES:')
+  assert.notEqual(start, -1, 'el módulo de criterios declara la tabla de criterios')
+  const end = criteria.indexOf('\n]', start)
   assert.notEqual(end, -1, 'la tabla de criterios se cierra')
-  return panel.slice(start, end)
+  return criteria.slice(start, end)
 })()
 
 /** Rótulo de cada criterio: se declara una sola vez, en el panel. */
@@ -95,12 +96,12 @@ const TOGGLE_LABEL_BY_KEY = new Map(
 
 /** La tabla de potencias del panel: la clave y su rótulo, declarados una sola vez. */
 const POWER_LABEL_BY_KEY = (() => {
-  const start = panel.indexOf('const POWER_FIELDS:')
-  assert.notEqual(start, -1, 'el panel declara la tabla de potencias')
-  const end = panel.indexOf('\n]', start)
+  const start = criteria.indexOf('const POWER_FIELDS:')
+  assert.notEqual(start, -1, 'el módulo de criterios declara la tabla de potencias')
+  const end = criteria.indexOf('\n]', start)
   assert.notEqual(end, -1, 'la tabla de potencias se cierra')
   return new Map(
-    [...panel.slice(start, end).matchAll(/key: '([A-Za-z0-9]+)',\s*\n\s*label: '([^']+)',/g)].map(match => [match[1], match[2]]),
+    [...criteria.slice(start, end).matchAll(/key: '([A-Za-z0-9]+)',\s*\n\s*label: '([^']+)',/g)].map(match => [match[1], match[2]]),
   )
 })()
 
@@ -177,7 +178,7 @@ test('S6: el panel se monta al final de la previsión, después de P5', () => {
 })
 
 test('S6: el panel ofrece las dos potencias de documentación', () => {
-  for (const label of POWER_LABELS) assert.ok(panel.includes(label), `el panel rotula «${label}»`)
+  for (const label of POWER_LABELS) assert.ok(criteria.includes(label), `el módulo de criterios rotula «${label}»`)
   assert.deepEqual([...POWER_LABEL_BY_KEY.values()], POWER_LABELS, 'cada potencia se rotula una sola vez, en su tabla')
   assert.match(panel, /type="number"/, 'las potencias se escriben como números')
   assert.match(panel, /min="0"/, 'ninguna potencia admite valores negativos')
@@ -212,10 +213,10 @@ test('S6: las piscinas y fuentes se declaran dentro de P3', () => {
 })
 
 test('S6: los diez criterios se declaran una sola vez y todos tienen destino', () => {
-  const declared = [...panel.matchAll(/label: '([^']+)'/g)].map(match => match[1])
+  const declared = [...criteria.matchAll(/label: '([^']+)'/g)].map(match => match[1])
   for (const label of TOGGLE_LABELS) {
-    assert.ok(declared.includes(label), `el panel declara «${label}»`)
-    assert.ok(panel.includes(label), `el panel rotula «${label}»`)
+    assert.ok(declared.includes(label), `el módulo de criterios declara «${label}»`)
+    assert.ok(criteria.includes(label), `el módulo de criterios rotula «${label}»`)
   }
   const placed = [...groupKeys('P2_TOGGLE_KEYS'), ...groupKeys('P3_TOGGLE_KEYS'), ...groupKeys('P5_TOGGLE_KEYS'), ...groupKeys('CARD_TOGGLE_KEYS')]
   assert.equal(new Set(placed).size, TOGGLE_LABELS.length, 'cada criterio tiene un solo destino')
@@ -237,7 +238,7 @@ test('S6: las categorías de locales se preguntan dentro de P3', () => {
 test('S6: las líneas con apoyos comunes con AT se deciden dentro de P2', () => {
   assert.deepEqual(labelsOf(groupKeys('P2_TOGGLE_KEYS')), P2_LABELS, 'P2 reúne lo que la previsión de servicios generales no revela')
   assert.match(
-    panel,
+    criteria,
     /los ascensores y las máquinas de elevación y transporte se deducen de P2|se deducen de los ascensores y motores de P2/,
     'el interruptor manual dice que la elevación ya no se pregunta: se deduce de P2',
   )
@@ -337,8 +338,8 @@ test('S8: la potencia total prevista no lee el bloque de documentación', () => 
 // alumbrado exterior es una instalación propia (ITC-BT-09 §1) y la ITC-BT-10 no
 // les da bloque. La card lo dice con la cita, para que no parezca un olvido.
 test('la card explica por qué esas potencias no suman, con la cita', () => {
-  const panel = read('components/documentation-panel.tsx')
-  assert.match(panel, /instalación propia \(ITC-BT-09 §1\)/, 'el alumbrado exterior se justifica con su ITC')
-  assert.match(panel, /la ITC-BT-10 no (le asigna bloque|le da bloque)/, 'la previsión del edificio no tiene bloque para ellas')
-  assert.match(panel, /piscinas y fuentes son una instalación propia/, 'las piscinas se justifican igual')
+  const text = [read('components/documentation-panel.tsx'), read('lib/documentation-criteria.ts')].join('\n')
+  assert.match(text, /instalación propia \(ITC-BT-09 §1\)/, 'el alumbrado exterior se justifica con su ITC')
+  assert.match(text, /la ITC-BT-10 no (le asigna bloque|le da bloque)/, 'la previsión del edificio no tiene bloque para ellas')
+  assert.match(text, /piscinas y fuentes son una instalación propia/, 'las piscinas se justifican igual')
 })

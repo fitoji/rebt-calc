@@ -56,10 +56,12 @@ test('each control opens only the tables it uses', () => {
 })
 
 test('the panels size lines through the shared engine, not inline formula copies', () => {
-  assert.match(panels, /import \{[^}]*\bsizeLine\b[^}]*\} from '@\/lib\/line-sizing\.ts'/, 'engine imported')
-  assert.match(panels, /import \{[^}]*\blineInputFromState\b[^}]*\} from '@\/lib\/line-state\.ts'/, 'line input builder imported')
-  assert.equal(count(panels, /sizeLine\(lineInputFromState/g), 1, 'one sizing call, inside computeLine')
-  assert.equal(count(panels, /export function computeLine/g), 1, 'one shared helper')
+  const compute = read('lib/line-compute.ts')
+  assert.match(compute, /import \{[^}]*\bsizeLine\b[^}]*\} from '\.\/line-sizing\.ts'/, 'engine imported')
+  assert.match(compute, /import \{[^}]*\blineInputFromState\b[^}]*\} from '\.\/line-state\.ts'/, 'line input builder imported')
+  assert.equal(count(compute, /sizeLine\(lineInputFromState/g), 1, 'one sizing call, inside computeLine')
+  assert.equal(count(compute, /export function computeLine/g), 1, 'one shared helper')
+  assert.match(panels, /import \{ computeLine \} from '@\/lib\/line-compute\.ts'/, 'panels share the helper')
   assert.ok(panels.includes("computeLine(state, 'three-phase', 'lga')"), 'LGA panel uses the helper')
   assert.ok(panels.includes("computeLine(state, system, 'di')"), 'DI panel uses the helper with its own system')
   assert.match(read('lib/line-state.ts'), /loadedConductors:.*system === 'three-phase' \? 3 : 2/, 'loaded conductors follow the system')
@@ -106,11 +108,12 @@ test('each conductor carries its identification colour as a rule under its name'
   assert.ok(results.includes('aria-hidden="true" className="mt-1.5 block h-[3px]'), 'the rule is decoration, not information')
   assert.ok(results.includes("{item.colors.map(color => color.name).join(' · ')}"), 'the colour is also written, never colour alone')
 
-  assert.match(results, /colors: PHASES/, 'the three phases share one segmented rule')
-  assert.match(results, /colors: system === 'three-phase' \? \[\.\.\.PHASES, CONDUCTOR_COLORS\.blue\] : \[CONDUCTOR_COLORS\.brown, CONDUCTOR_COLORS\.blue\]/,
+  const elements = read('lib/line-elements.ts')
+  assert.match(elements, /colors: PHASES/, 'the three phases share one segmented rule')
+  assert.match(elements, /colors: system === 'three-phase' \? \[\.\.\.PHASES, CONDUCTOR_COLORS\.blue\] : \[CONDUCTOR_COLORS\.brown, CONDUCTOR_COLORS\.blue\]/,
     'the DI rule follows the system actually loaded')
-  assert.match(results, /colors: \[CONDUCTOR_COLORS\.greenYellow\]/, 'the protective conductor keeps its green-yellow')
-  assert.match(results, /colors: \[CONDUCTOR_COLORS\.red\]/, 'the control wire keeps its red')
+  assert.match(elements, /colors: \[CONDUCTOR_COLORS\.greenYellow\]/, 'the protective conductor keeps its green-yellow')
+  assert.match(elements, /colors: \[CONDUCTOR_COLORS\.red\]/, 'the control wire keeps its red')
   assert.ok(results.includes('ITC-BT-19 §2.2'), 'the colour criterion is still cited')
   assert.doesNotMatch(modules, /Colores de identificación · ITC-BT-19/, 'the detached legend is gone')
 })

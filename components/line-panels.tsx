@@ -6,8 +6,8 @@ import { ChevronLeft, ChevronRight, Table2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
-import { sizeLine } from '@/lib/line-sizing.ts'
-import { lineInputFromState, nominalVoltageFor, type LineState, type TableKey } from '@/lib/line-state.ts'
+import { nominalVoltageFor, type LineState, type TableKey } from '@/lib/line-state.ts'
+import { computeLine } from '@/lib/line-compute.ts'
 import { formatPower, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { protectiveSection } from '@/lib/conductor-sections.ts'
 import { explainLineCalculation } from '@/lib/calculation-explanations.ts'
@@ -26,14 +26,6 @@ import {
   PowerFromForecastField,
   ProtectionSelect,
 } from './line-fields'
-
-/**
- * Sizing result for a line module. Shared by the panels, the JSON export and
- * the PDF so all three report the same numbers.
- */
-export function computeLine(state: LineState, system: 'three-phase' | 'single-phase', role: 'lga' | 'di') {
-  return sizeLine(lineInputFromState(state, system, role))
-}
 
 function formatLimit(value: number) { return `${value.toString().replace('.', ',')} %` }
 

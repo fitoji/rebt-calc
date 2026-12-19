@@ -15,7 +15,7 @@ import { limitsForInstallation, type InstallationType } from '../lib/installatio
 import { DEFAULT_METER_CENTER, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.ts'
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation, type Documentation } from '../lib/project-documentation.ts'
 import type { MeterCenterState } from '@/components/meter-center-card'
-import { DOCUMENTATION_CRITERIA } from '@/components/documentation-panel'
+import { DOCUMENTATION_CRITERIA } from '../lib/documentation-criteria.ts'
 import { EMPTY_INTERIOR_ADMINISTRATIVE, type InteriorAdministrative, type InteriorDwelling } from '../lib/interior-panel-inputs.ts'
 import type { CircuitRow, CircuitSupply } from '@/components/interior-circuits-panel'
 import { defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.ts'

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 
 const fields = readFileSync(new URL('../components/line-fields.tsx', import.meta.url), 'utf8')
-const results = readFileSync(new URL('../components/line-results.tsx', import.meta.url), 'utf8')
+const elements = readFileSync(new URL('../lib/line-elements.ts', import.meta.url), 'utf8')
 const panels = readFileSync(new URL('../components/line-panels.tsx', import.meta.url), 'utf8')
 // El desglose de la LGA y de la derivación se pinta en la tarjeta del rail: ahí
 // se fijan los rótulos que antes vivían en el bloque de resultado del panel.
@@ -17,8 +17,8 @@ test('S1/S2/S4: the cards show the moment, the conductivity, both drops and the 
   for (const label of ['Momento eléctrico (M)', 'Conductividad (γ)', 'Caída con Ib', 'Caída con In', 'IGA · potencia máxima']) {
     assert.ok(card.includes(label), `the card names ${label}`)
   }
-  assert.ok(results.includes('${result.cableType}'), 'the conductor designation comes from the result, not from a literal')
-  assert.equal(results.includes('(RZ1-K 0,6/1 kV)`'), false, 'the hardcoded RZ1-K of the DI is gone')
+  assert.ok(elements.includes('${result.cableType}'), 'the conductor designation comes from the result, not from a literal')
+  assert.equal(elements.includes('(RZ1-K 0,6/1 kV)`'), false, 'the hardcoded RZ1-K of the DI is gone')
   assert.match(fields, /id=\{`\$\{idPrefix\}-tube`\}/, 'the LGA tube can be set, so its minimum is actionable')
   assert.match(panels, /<InstallationFields idPrefix="lga"[^>]*role="lga"/, 'the LGA renders the installation block')
   assert.ok(fields.includes("tables={role === 'lga' ? ['BT14-1'] : undefined}"), 'the LGA tube opens table 1, where its minimum lives')
