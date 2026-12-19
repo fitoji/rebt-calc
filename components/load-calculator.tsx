@@ -169,7 +169,8 @@ type DiRegenerationSource = {
   di: LineState
 }
 
-export function LoadCalculator() {
+/** Modelo de la calculadora: estado, cálculo y datos derivados que consume la vista. */
+function useLoadCalculatorModel() {
   const [housing, setHousing] = useState<HousingRow[]>([])
 
   // ITC-BT-25 §2.3.2: el grado declarado manda en el cálculo y el dato nunca se
@@ -939,10 +940,6 @@ export function LoadCalculator() {
     listRef: tabListRef,
   })
 
-  if (!storageLoaded) {
-    return <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" aria-busy="true"><ModeBackdrop /><div className="mx-auto shell-width px-5 py-10 text-sm text-ink-faint" role="status">Cargando datos guardados…</div></main>
-  }
-
   // Las pestañas surgen a medida que el proyecto las necesita: con 0 viviendas
   // solo se ve Previsión; ≥1 vivienda suma DI; >2 viviendas suma LGA (REBT: una
   // unifamiliar o dos adosadas no la necesitan); al generar las derivaciones suma
@@ -1001,6 +998,73 @@ export function LoadCalculator() {
   // la previsión de cargas.
   const effectiveActiveTab = railTabValue(activeTabValue)
 
+
+  return {
+    updateHousingLevel, updateHousingArea, setDwellingName, firstDwellingNumber, nonConformingHousing,
+    tabListRef, openLineTables, openReferenceTable, updateLga, changeLgaPowerMode,
+    toggleTheme, changeExplanationMode, powerUnit, power, powerValue,
+    projectFileInput, reset, updateProjectInfo, result, lga,
+    derivations, suggestedMeters, installationType, meterEvaluation, meterExplanation,
+    effectiveDwellingId, interiorDwellings, effectiveAdministrativeDwellingId, updateDerivationInterior, updateDerivationAdministrative,
+    circuitSupplies, effectiveSupplyId, updateDerivationCircuits, updateMeterCenter, saveStatus,
+    garageParkingSpaces, dwellingArea, loadExplanation, project, calculatedDerivations,
+    elec3Dwelling, elec3Document, elec2Dwelling, elec2Document, generateDerivations,
+    changeTab, changeSettings, updateDerivation, updateSelectedDerivation, navigateDerivation,
+    railDerivationPowerW, railDwelling, clear, loadProjectFile, lgaResult,
+    diRecommendedProtection, railLga, railSelectedDerivation, downloadJson, downloadMarkdown,
+    downloadText, downloadReport, orderedVisibleTabs, DOCUMENT_KIND, documentationRows,
+    documentReason, declaredCriteria, allIssues, activeTabValue, effectiveActiveTab,
+    selectedDerivation, selectedState, selectedSystem, selectedDerivationIndex, lgaPrintedSection,
+    getTabProps, getGripProps, reorderStatus, housing, setHousing,
+    locals, setLocals, garages, setGarages, elevators,
+    setElevators, motors, setMotors, otherLoads, setOtherLoads,
+    lighting, setLighting, parking, setParking, irveOption,
+    setIrveOption, interiorConductor, setInteriorConductor, meterCenter, documentation,
+    setDocumentation, theme, explanationMode, showLineTables, setShowLineTables,
+    lineTableFocus, di, selectedDerivationId, setSelectedDerivationId, setSelectedDwellingId,
+    selectedSupplyId, setSelectedSupplyId, setSelectedAdministrativeDwellingId, lgaPowerMode, wideLayout,
+    setWideLayout, railCollapsed, setRailCollapsed, showDownload, setShowDownload,
+    elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
+    setShowSettings, showProjectInfo, setShowProjectInfo, settings, setSettings,
+    projectInfo, projectLoad, storageLoaded,
+  }
+}
+
+export function LoadCalculator() {
+  const model = useLoadCalculatorModel()
+  if (!model.storageLoaded) {
+    return <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" aria-busy="true"><ModeBackdrop /><div className="mx-auto shell-width px-5 py-10 text-sm text-ink-faint" role="status">Cargando datos guardados…</div></main>
+  }
+
+  const {
+    updateHousingLevel, updateHousingArea, setDwellingName, firstDwellingNumber, nonConformingHousing,
+    tabListRef, openLineTables, openReferenceTable, updateLga, changeLgaPowerMode,
+    toggleTheme, changeExplanationMode, powerUnit, power, powerValue,
+    projectFileInput, reset, updateProjectInfo, result, lga,
+    derivations, suggestedMeters, installationType, meterEvaluation, meterExplanation,
+    effectiveDwellingId, interiorDwellings, effectiveAdministrativeDwellingId, updateDerivationInterior, updateDerivationAdministrative,
+    circuitSupplies, effectiveSupplyId, updateDerivationCircuits, updateMeterCenter, saveStatus,
+    garageParkingSpaces, dwellingArea, loadExplanation, project, calculatedDerivations,
+    elec3Dwelling, elec3Document, elec2Dwelling, elec2Document, generateDerivations,
+    changeTab, changeSettings, updateDerivation, updateSelectedDerivation, navigateDerivation,
+    railDerivationPowerW, railDwelling, clear, loadProjectFile, lgaResult,
+    diRecommendedProtection, railLga, railSelectedDerivation, downloadJson, downloadMarkdown,
+    downloadText, downloadReport, orderedVisibleTabs, DOCUMENT_KIND, documentationRows,
+    documentReason, declaredCriteria, allIssues, activeTabValue, effectiveActiveTab,
+    selectedDerivation, selectedState, selectedSystem, selectedDerivationIndex, lgaPrintedSection,
+    getTabProps, getGripProps, reorderStatus, housing, setHousing,
+    locals, setLocals, garages, setGarages, elevators,
+    setElevators, motors, setMotors, otherLoads, setOtherLoads,
+    lighting, setLighting, parking, setParking, irveOption,
+    setIrveOption, interiorConductor, setInteriorConductor, meterCenter, documentation,
+    setDocumentation, theme, explanationMode, showLineTables, setShowLineTables,
+    lineTableFocus, di, selectedDerivationId, setSelectedDerivationId, setSelectedDwellingId,
+    selectedSupplyId, setSelectedSupplyId, setSelectedAdministrativeDwellingId, lgaPowerMode, wideLayout,
+    setWideLayout, railCollapsed, setRailCollapsed, showDownload, setShowDownload,
+    elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
+    setShowSettings, showProjectInfo, setShowProjectInfo, settings, setSettings,
+    projectInfo, projectLoad, storageLoaded,
+  } = model
   return (
     <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode} data-wide={wideLayout ? 'true' : undefined}>
       <ModeBackdrop />
@@ -1232,6 +1296,7 @@ export function LoadCalculator() {
     </main>
   )
 }
+
 
 function ModeBackdrop() {
   return (
