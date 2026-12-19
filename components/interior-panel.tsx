@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { ChevronLeft, ChevronRight, DraftingCompass, FileText, Info, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
-import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
+
+const DifferentialTypesDialog = dynamic(() => import('@/components/differential-types-dialog').then(m => m.DifferentialTypesDialog))
 import { useDifferentialDrag } from '@/components/use-differential-drag'
 import { HousingCircuitTableDialog } from '@/components/housing-circuit-table-dialog'
 import { InteriorCircuitsSection } from '@/components/interior-circuits-section'
