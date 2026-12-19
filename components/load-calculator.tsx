@@ -26,10 +26,10 @@ import { AdministrativePanel, InstallerFields, ProjectDataFields } from '@/compo
 import { InteriorCircuitsPanel, type CircuitRow, type CircuitSupply } from '@/components/interior-circuits-panel'
 import { defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.ts'
 import { CIRCUIT_USE_LABELS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.ts'
-import { housingCircuitLength, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split } from '../lib/housing-circuits.ts'
+import { housingCircuitsFor, resolveC4Split } from '../lib/housing-circuits.ts'
 import { igaForDerivation } from '../lib/housing-supply.ts'
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.ts'
-import { POINT_CIRCUITS, ROOM_NAME_MAX_LENGTH, applyPointOverrides, roomLabels, totalPoints } from '../lib/housing-points.ts'
+import { POINT_CIRCUITS, ROOM_NAME_MAX_LENGTH } from '../lib/housing-points.ts'
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.ts'
 import { explainDwelling } from '../lib/dwelling-explanation.ts'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
@@ -53,6 +53,8 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { computeLine, DiPanel, LgaPanel, LineTablesDialog, diResultElements, lgaResultElements, type ExplanationMode, type LineState, type TableKey } from '@/components/line-modules'
 import { buildDerivations, calculateProject, createRowId, diDeviceColumnLabel, deviceLabelFor, localRowLabel, mergeDerivations, recommendedProtectionFor, syncDerivationPowers, unitLabel } from '../lib/project-model.ts'
+import { housingCircuitReportRows, housingPointReportRows, housingRoomReportRows } from '../lib/load-report-rows.ts'
+import { fmt, fmtDec } from '../lib/number-format.ts'
 import { lgaNeutralSection, protectiveSection } from '../lib/conductor-sections.ts'
 import { LGA_INSULATION, defaultLineState } from '../lib/line-state.ts'
 import { BoeLink, BOE_ITC_BT_52, BOE_REBT, GUIA_BT_52, SourceNote } from '@/components/source-note'
@@ -216,8 +218,7 @@ const exampleGarages = (): GarageRow[] => [
   { id: createRowId(), name: 'Garaje 1', ventilation: 'Forzada', area: 240, plazas: 12 },
   { id: createRowId(), name: 'Garaje 2', ventilation: 'Natural', area: 0, plazas: 0 },
 ]
-const fmt = (value: number | null, digits = 0) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value ?? 0)
-const fmtDec = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(value)
+// `fmt` y `fmtDec` viven en `lib/number-format.ts`; se importan arriba.
 /**
  * Potencias de vivienda: los escalones fijos de la tabla A de la ITC-BT-25
  * según el grado elegido. Un proyecto guardado con una cifra antigua conserva
@@ -929,49 +930,6 @@ export function LoadCalculator() {
     URL.revokeObjectURL(url)
   }
 
-  const housingCircuitReportRows = () => interiorDwellings.flatMap(dwelling => {
-    const { c4Mode, c4Pair } = resolveC4Split(dwelling.interior)
-    return housingCircuitsFor(dwelling.powerW, { hasIrve: parking > 0, c4Mode, c4Pair, c12Base: resolveC12Base(dwelling.interior?.c12Base), disabledCircuits: dwelling.interior?.disabledCircuits ?? [] }).map(circuit => {
-      const lengthM = housingCircuitLength(dwelling.interior?.lengths, circuit)
-      const sizing = housingCircuitSizing(circuit, lengthM, dwelling.interior?.sectionOverride?.[circuit.id] ?? null)
-      return [
-        dwelling.label,
-        `${circuit.id} · ${circuit.name}`,
-        circuit.breakerA == null ? '—' : `${circuit.breakerA} A`,
-        sizing.effectiveSection == null ? '—' : `${sizing.effectiveSection} mm²`,
-        `${fmt(lengthM, 1)} m`,
-        sizing.dropPercent == null ? '—' : `${fmt(sizing.dropPercent, 2)} %`,
-      ]
-    })
-  })
-
-  const housingRoomReportRows = () => interiorDwellings.flatMap(dwelling => {
-    const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-    // La estancia se imprime con la misma etiqueta que la card de estancias (S10):
-    // nombre si lo lleva y, sin nombre, el tipo numerado cuando comparte tipo.
-    const rooms = interior.rooms ?? []
-    const labels = roomLabels(rooms)
-    return rooms.map((room, index) => [
-      dwelling.label,
-      labels[index],
-      `${fmt(room.area, 1)} m²`,
-      `${fmt(room.length, 1)} m`,
-    ])
-  })
-
-  const housingPointReportRows = () => interiorDwellings.map(dwelling => {
-    const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-    // El grado de la vivienda entra en la regla: las estancias declaran C6 y C7
-    // sólo en elevada, y el informe imprime lo mismo que la card (L7).
-    const points = applyPointOverrides(totalPoints(interior.rooms ?? [], {
-      hasHeating: interior.hasHeating,
-      hasCooling: interior.hasCooling,
-      hasDryer: interior.hasDryer,
-      hasIrve: parking > 0,
-    }, housingGradeFor(dwelling.powerW)), interior.pointsOverride)
-    return [dwelling.label, ...POINT_CIRCUITS.map(circuit => String(points.totals[circuit])), String(points.totalPoints)]
-  })
-
   const buildReport = () => ({
     title: 'Informe de previsión de cargas',
     subtitle: 'ITC-BT-10 · REBT',
@@ -1137,17 +1095,17 @@ export function LoadCalculator() {
       {
         title: '11. Circuitos de vivienda · ITC-BT-25',
         columns: ['Vivienda', 'Circuito', 'PIA', 'Sección', 'Longitud', 'Caída'],
-        rows: interiorDwellings.length === 0 ? [['—', 'Sin viviendas generadas', '', '', '', '']] : housingCircuitReportRows(),
+        rows: interiorDwellings.length === 0 ? [['—', 'Sin viviendas generadas', '', '', '', '']] : housingCircuitReportRows(interiorDwellings, parking),
       },
       {
         title: '12. Estancias de vivienda · ITC-BT-25 §4',
         columns: ['Vivienda', 'Estancia', 'Superficie', 'Longitud'],
-        rows: housingRoomReportRows().length === 0 ? [['—', 'Sin estancias cargadas', '', '']] : housingRoomReportRows(),
+        rows: housingRoomReportRows(interiorDwellings).length === 0 ? [['—', 'Sin estancias cargadas', '', '']] : housingRoomReportRows(interiorDwellings),
       },
       {
         title: '13. Puntos por vivienda · mínimos y declarados · ITC-BT-25 §4',
         columns: ['Vivienda', ...POINT_CIRCUITS, 'Total'],
-        rows: housingPointReportRows().length === 0 ? [['—', ...POINT_CIRCUITS.map(() => ''), '']] : housingPointReportRows(),
+        rows: housingPointReportRows(interiorDwellings, parking).length === 0 ? [['—', ...POINT_CIRCUITS.map(() => ''), '']] : housingPointReportRows(interiorDwellings, parking),
       },
     ],
   })
@@ -1355,9 +1313,9 @@ export function LoadCalculator() {
         return [supply.label, power(supply.powerW), board.supplySwitchA == null ? '—' : `${fmt(board.supplySwitchA)} A`, circuit.description, CIRCUIT_USE_LABELS[circuit.use], power(circuit.powerW), `${fmt(circuit.lengthM, 1)} m`, result.finalSection == null ? '—' : `${fmt(result.finalSection, 1)} mm²`, result.protection == null ? '—' : `${fmt(result.protection)} A`, result.dropPercent == null ? '—' : `${fmt(result.dropPercent, 2)} %`]
       })
     }).concat(circuitSupplies.every(supply => supply.circuits.length === 0) ? [['—', '', '', 'Sin circuitos definidos', '', '', '', '', '', '']] : []))
-    addDetailPage('12. Circuitos de vivienda · ITC-BT-25', ['Vivienda', 'Circuito', 'PIA', 'Sección', 'Longitud', 'Caída'], interiorDwellings.length === 0 ? [['—', 'Sin viviendas generadas', '', '', '', '']] : housingCircuitReportRows())
-    addDetailPage('13. Estancias de vivienda · ITC-BT-25 §4', ['Vivienda', 'Estancia', 'Superficie', 'Longitud'], housingRoomReportRows().length === 0 ? [['—', 'Sin estancias cargadas', '', '']] : housingRoomReportRows())
-    addDetailPage('14. Puntos por vivienda · mínimos y declarados · ITC-BT-25 §4', ['Vivienda', ...POINT_CIRCUITS, 'Total'], housingPointReportRows().length === 0 ? [['—', ...POINT_CIRCUITS.map(() => ''), '']] : housingPointReportRows())
+    addDetailPage('12. Circuitos de vivienda · ITC-BT-25', ['Vivienda', 'Circuito', 'PIA', 'Sección', 'Longitud', 'Caída'], interiorDwellings.length === 0 ? [['—', 'Sin viviendas generadas', '', '', '', '']] : housingCircuitReportRows(interiorDwellings, parking))
+    addDetailPage('13. Estancias de vivienda · ITC-BT-25 §4', ['Vivienda', 'Estancia', 'Superficie', 'Longitud'], housingRoomReportRows(interiorDwellings).length === 0 ? [['—', 'Sin estancias cargadas', '', '']] : housingRoomReportRows(interiorDwellings))
+    addDetailPage('14. Puntos por vivienda · mínimos y declarados · ITC-BT-25 §4', ['Vivienda', ...POINT_CIRCUITS, 'Total'], housingPointReportRows(interiorDwellings, parking).length === 0 ? [['—', ...POINT_CIRCUITS.map(() => ''), '']] : housingPointReportRows(interiorDwellings, parking))
     for (const dwelling of interiorDwellings) {
       const explained = explainDwelling(dwelling, { hasIrve: parking > 0, powerUnit, conductorType: interiorConductor })
       addExplanationPage(`14.1 Desarrollo del cálculo · ${dwelling.label}`, explained.points as { steps: PdfExplanationStep[] })

@@ -201,14 +201,14 @@ test('la celda de tipo lleva el nombre y la etiqueta, sin columna nueva (S10)', 
 
 test('la tabla, los avisos y el informe nombran la estancia con la misma etiqueta (S10)', () => {
   const panel = read('components/interior-panel.tsx')
-  const report = read('components/load-calculator.tsx')
+  const report = read('lib/load-report-rows.ts')
 
   assert.equal(panel.includes('aria-label={`Superficie · ${roomLabel(room.type)}`}'), false, 'la fila deja de identificarse por el tipo a secas')
   assert.match(panel, /aria-label=\{`Superficie · \$\{label\}`\}/, 'la superficie se anuncia con la etiqueta de la estancia')
   assert.match(panel, /aria-label=\{`Eliminar \$\{label\}`\}/, 'eliminar nombra la estancia con su etiqueta')
   assert.match(panel, /\$\{POINT_CIRCUIT_LABELS\[circuit\]\} \(\$\{circuit\}\) · \$\{label\}/, 'cada campo de puntos se anuncia con la etiqueta de su estancia')
 
-  assert.match(report, /import \{[^}]*roomLabels[^}]*\} from '\.\.\/lib\/housing-points\.ts'/, 'el informe de estancias importa la regla compartida')
+  assert.match(report, /import \{[^}]*roomLabels[^}]*\} from '\.\/housing-points\.ts'/, 'el informe de estancias importa la regla compartida')
   assert.equal(report.includes('const roomLabel = (type: string)'), false, 'el informe no rearma su propia etiqueta por tipo')
   assert.match(report, /const labels = roomLabels\(rooms\)/, 'el informe de estancias usa las etiquetas compartidas')
   assert.match(report, /return rooms\.map\(\(room, index\) => \[\s*dwelling\.label,\s*labels\[index\]/, 'cada fila del informe imprime la etiqueta de su estancia')

@@ -407,7 +407,7 @@ test('el ELEC-3, la explicación y la fila del informe cuentan C6 y C7 con el gr
   assert.ok(elevatedC6.value.startsWith('5 puntos'), `C6 explica sus cinco puntos, no cero (${elevatedC6.value})`)
   assert.equal(rowsOf(explainDwelling({ powerW: 5750, interior })).some(row => row.label.startsWith('C6 · ')), false, 'la explicación de la básica no lista C6')
 
-  const report = read('components/load-calculator.tsx')
+  const report = read('lib/load-report-rows.ts')
   assert.match(
     report,
     /applyPointOverrides\(totalPoints\(interior\.rooms \?\? \[\], \{[\s\S]{0,240}?\}, housingGradeFor\(dwelling\.powerW\)\), interior\.pointsOverride\)/,

@@ -229,8 +229,8 @@ test('the didactic walkthrough keeps explaining the table 2 minimum and the inst
 })
 
 test('the report and the PDF print the installed points, not only the minimum', () => {
-  const calc = read('components/load-calculator.tsx')
-  const rows = calc.slice(calc.indexOf('const housingPointReportRows'), calc.indexOf('const buildReport'))
+  const report = read('lib/load-report-rows.ts')
+  const rows = report.slice(report.indexOf('export function housingPointReportRows'))
   assert.match(rows, /applyPointOverrides\(totalPoints\(interior\.rooms \?\? \[\], /, 'the report rows carry the points the project installs')
   assert.match(rows, /interior\.pointsOverride\)/, 'the override map of the dwelling reaches the report')
   assert.match(rows, /String\(points\.totals\[circuit\]\)/, 'the row still prints one column per circuit')

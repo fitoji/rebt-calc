@@ -289,9 +289,9 @@ test('the guide describes the selector and what C12 inherits (S7)', () => {
 // El informe imprime su propia tabla de circuitos: si no recibe la declaración,
 // el documento dice «—» donde la pantalla dice 25 A.
 test('S3/S4: la tabla de circuitos del informe recibe el circuito base declarado', () => {
-  const calc = read('components/load-calculator.tsx')
+  const report = read('lib/load-report-rows.ts')
   assert.match(
-    calc,
+    report,
     /housingCircuitsFor\(dwelling\.powerW, \{ hasIrve: parking > 0, c4Mode, c4Pair, c12Base: resolveC12Base\(dwelling\.interior\?\.c12Base\), disabledCircuits: dwelling\.interior\?\.disabledCircuits \?\? \[\] \}\)/,
     'la fila del informe resuelve el base igual que la card',
   )

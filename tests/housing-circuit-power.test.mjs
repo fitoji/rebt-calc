@@ -203,7 +203,8 @@ test('the card reuses the note of each circuit instead of repeating the regulato
 
 test('the report keeps its columns and the sizing keeps the table values', () => {
   const calc = read('components/load-calculator.tsx')
-  const rows = calc.slice(calc.indexOf('const housingCircuitReportRows'), calc.indexOf('const housingRoomReportRows'))
+  const report = read('lib/load-report-rows.ts')
+  const rows = report.slice(report.indexOf('export function housingCircuitReportRows'), report.indexOf('export function housingRoomReportRows'))
   assert.match(rows, /circuit\.breakerA/, 'the PIA of the report is the table value')
   assert.match(rows, /housingCircuitSizing\(circuit, lengthM, dwelling\.interior\?\.sectionOverride/, 'the report passes the declared section')
   assert.match(rows, /sizing\.effectiveSection/, 'the report never prints an undersized override')

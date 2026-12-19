@@ -766,7 +766,7 @@ test('S1: los botones de añadir y el edificio de ejemplo crean la fila con su i
     assert.match(handler, /id: createRowId\(\)/, `«${label}» crea la fila con su id`)
   }
 
-  const seeds = component.slice(component.indexOf('const emptyLighting'), component.indexOf('const fmt ='))
+  const seeds = component.slice(component.indexOf('const emptyLighting'), component.indexOf('const housingPowerItems'))
   assert.equal((seeds.match(/id: createRowId\(\)/g) ?? []).length, 6, 'las filas de ejemplo también nacen con su id')
 
   assert.match(component, /type HousingRow = \{ id: string;/, 'la fila de vivienda lleva su id')
