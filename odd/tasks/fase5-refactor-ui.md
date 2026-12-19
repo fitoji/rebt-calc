@@ -85,7 +85,7 @@ tipos de retorno explícitos en funciones exportadas de `lib/`.
 | T2 · `interior-panel.tsx`: extraer el drag pointer-only de chips y diferenciales (`useEffect` de limpieza `:218-222`, handlers/handles `:268-317` tras T1) a un hook; sin cambio de gesto ni de `data-over`; `pnpm e2e` | S1, S2, S8 | inline | f076e9f |
 | T3 · `interior-panel.tsx`: partir `InteriorPanelBody` (`:211-1057` tras T2) en subcomponentes por sección (circuitos + diferenciales `:532-878`, estancias `:880-986`, diálogo `:988-1036`, secciones de contratación/protección/canalización `:425-530`); `pnpm e2e` | S1, S2, S8, S9 | inline | 2cc1e1d |
 | T4 · `line-modules.tsx`: mover tipos de dominio (`:38-130`) a `lib/line-state.ts` (o módulo de tipos nuevo); romper la inversión `lib → components` en `project-model`, `calculation-explanations`, `line-state` y `use-project-persistence`; actualizar tests; `pnpm e2e` | S1, S3, S8, S10 | inline | 792c19e |
-| T5 · `line-modules.tsx`: partir primitivos de campo (`:131-412`, `:474-648`), resultados/conductores (`:413-473`: `ConductorList`, `lgaResultElements`, `diResultElements`), paneles `LgaPanel`/`DiPanel` (`:655-861`), y `SimpleTable` (`:862-891`) junto con `LineTablesDialog` (`:892-1064`); `computeLine` y `formatLimit` (`:649-654`) siguen como adaptador fino en el archivo de paneles; cada export consumido fuera (`ProtectionSelect` `:216`, `ConductorList` `:413`, `lgaResultElements` `:443`, `diResultElements` `:454`, `computeLine` `:649`) tiene dueño explícito; actualizar los 7 importadores no-test (`rail-result`, `load-calculator`, `use-project-persistence`, `interior-panel`, `lib/project-model`, `lib/calculation-explanations`, `lib/line-state`) y los 20 tests que mencionan `line-modules`, o dejar `line-modules.tsx` como fachada que re-exporta (recomendado: toca menos tests fuente-sensibles); `pnpm e2e` | S1, S3, S8, S9 | inline | — |
+| T5 · `line-modules.tsx`: partir primitivos de campo (`:131-412`, `:474-648`), resultados/conductores (`:413-473`: `ConductorList`, `lgaResultElements`, `diResultElements`), paneles `LgaPanel`/`DiPanel` (`:655-861`), y `SimpleTable` (`:862-891`) junto con `LineTablesDialog` (`:892-1064`); `computeLine` y `formatLimit` (`:649-654`) siguen como adaptador fino en el archivo de paneles; cada export consumido fuera (`ProtectionSelect` `:216`, `ConductorList` `:413`, `lgaResultElements` `:443`, `diResultElements` `:454`, `computeLine` `:649`) tiene dueño explícito; actualizar los 7 importadores no-test (`rail-result`, `load-calculator`, `use-project-persistence`, `interior-panel`, `lib/project-model`, `lib/calculation-explanations`, `lib/line-state`) y los 20 tests que mencionan `line-modules`, o dejar `line-modules.tsx` como fachada que re-exporta (recomendado: toca menos tests fuente-sensibles); `pnpm e2e` | S1, S3, S8, S9 | inline | f398774 |
 | T6 · `app/globals.css`: partir a `app/styles/{tokens,base,components,motion,utilities}.css` dejando `globals.css` como entrada con `@import`, `@custom-variant dark` y `@source not`; actualizar los 12 tests que leen `app/globals.css` (8 con `read(...)`, 4 con `readFileSync`; 13 lo mencionan) — los de tokens como `contrast.test.mjs` y `design-tokens.test.mjs` deben leer `tokens.css`; `pnpm build` + `pnpm e2e` | S1, S4, S8 | inline | 31dc8d9 |
 | T7 · (opcional) `app/styles/tokens.css`: deduplicar los tokens repetidos en los 6 bloques de tema sin cambiar ningún valor computado; verificación de estilos computados + e2e | S4, S8 | inline | 31dc8d9 |
 | T8 · `load-calculator.tsx`: extraer los `TabsContent` (`resumen` `:948-982`, `cargas` `:983-1092`, `lga` `:1093-1098`, `di` `:1099-1153`, `interiores` `:1154-1159`, `esquema` `:1160-1168`, `administrativos` `:1169-1174`) a componentes; actualizar tests; `pnpm e2e` | S1, S5, S8, S9 | inline | — |
@@ -212,3 +212,22 @@ actualizan si el refactor invalida una referencia.
   (`line-modules.test.mjs`): la definición de colores lee el módulo nuevo y las claves de
   `TableKey` leen `lib/line-state.ts`. `doesNotMatch` 218/34 sin cambios. Gate verde: typecheck 0,
   1210/1210 tests, `next build`, `pnpm e2e` 12/12. Siguiente: T5 (partir `line-modules`).
+- L12 · T5 ejecutada el 2026-12-19 (`f398774`): `components/line-modules.tsx` queda en 13 líneas como
+  fachada que re-exporta tipos y símbolos (los consumidores no-test `rail-result`,
+  `load-calculator` e `interior-panel-settings` no cambian de import). Nuevas piezas por
+  responsabilidad: `components/line-fields.tsx` (495: `FieldRow`, `PanelSection`, `NumberField`,
+  `ProtectionSelect`, `ConductivityField`, `PowerFromForecastField`, `SelectField`, `dropOptions`,
+  `DropField`, `LineSectionField`, `InstallationFields`, `LgaInsulationField`, `InsulationField`),
+  `components/line-results.tsx` (73: `PHASES`, `colorRule`, `ConductorList`,
+  `lgaResultElements`, `diResultElements`), `components/line-panels.tsx` (245: `computeLine`,
+  `formatLimit`, `InstallationField`, `LgaPanel`, `DiPanel`), `components/line-tables-dialog.tsx`
+  (228: `SimpleTable`, `LineTablesDialog`) y `components/line-format.ts` (2: `fmt`, con test propio
+  `tests/line-format.test.mjs`). 19 tests re-anclados a los nuevos dueños (`line-modules`,
+  `line-panel-order`, `di-protection-select`, `line-derived-fields`, `lga-di-wiring`, `source-notes`,
+  `design-tokens`, `power-units`, `hallmark-ui-audit`, `contrast`, `conductivity`, `device-label`,
+  `installation-config`, `explanation-mode`, `line-section-override`, `iga-derivation`,
+  `interior-conductor`, `di-card-columns`, `rail-result`); las negativas que cubrían el módulo
+  entero leen la unión de las cuatro piezas. `UI_POWER_FILES` reemplaza `line-modules` por
+  `line-fields` + `line-panels`. `doesNotMatch` 218 antes y después (`doesNotMatch(calc` 34/34),
+  1211/1211 tests. Gate verde: typecheck 0, `next build`, `pnpm e2e` 12/12. Siguiente: T8
+  (partir `TabsContent` de `load-calculator.tsx`; T6/T7 ya estaban en `31dc8d9`).
