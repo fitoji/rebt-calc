@@ -94,7 +94,7 @@ plan por omisión del listado.
 | T6 · Capa L1 (b): `export-formats`, `housing-circuits`, `housing-points`, `inspection`, `installation-config`, `interior-installation`, `normative-help`, `project-documentation`, `tab-order` | S2, S5, S6, S9 | inline | 7798722 |
 | T7 · Capa L2: `calculation-explanations`, `differentials`, `elec2-sheet`, `elec3`, `electrification-grade`, `line-sizing` | S2, S5, S6, S9 | inline | a867b5f, a39c2d0 |
 | T8 · Capa L3: `dwelling-explanation`, `elec3-doc`, `elec3-dwelling`, `interior-circuits`, `project-model`, `unifilar` | S2, S5, S6, S9 | inline | b6d98ba, 896e563 |
-| T9 · Capa L4: `calculator-storage`, `elec3-xlsx` | S2, S5, S6, S9 | inline | — |
+| T9 · Capa L4: `calculator-storage`, `elec3-xlsx` | S2, S5, S6, S9 | inline | 47f85e1 |
 | T10 · Estrechar los tipos laxos de `elec3-doc` (`doc-codec`, formas `Record<string, unknown>`), `elec3-pdf` (`jspdf`) y `elec3-xlsx` (`xlsx`), sin renombrar ni mover | S6, S2 | inline | — |
 | T11 · Extraer los constructores de filas (`load-calculator.tsx:932-973`: `housingCircuitReportRows`, `housingRoomReportRows`, `housingPointReportRows`) a `lib/load-report-rows.ts` con tests propios; re-anclar `housing-circuit-power:207-210`, `housing-points:103-105`, `housing-room-names:204`, `interior-circuits:99-100`, `meter-center:190`, `dwelling-explanation:45-46` | S3, S5, S8 | inline | — |
 | T12 · Extraer `buildReport` + Markdown/Texto + PDF (`:975-1368`) a módulos TS en `lib/` con tests propios; precondición: medir el cierre real de `buildReport` y del bloque PDF antes de extraer (`:1368-1370` no está verificado); el componente conserva diálogos y descarga; re-anclar las positivas **y** las negativas de `tests/design-tokens.test.mjs` (`:63` `doesNotMatch(calc, /set(?:Fill\|Text\|Draw)Color\(\d/)` y `:64` `match(calc, /PDF_COLORS\./)` dejan de tener sentido sobre `calc`); si se reescribe una llamada al motor, diferencial de fixtures | S3, S5, S8 | inline | — |
@@ -258,3 +258,8 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   (`project-model\.ts`) que el reemplazo previo no había cazado. Gate verde: typecheck, 1161/1161
   tests, `next build`. Conteo S9: `lib/` queda en 2 `.mjs` y 50 `.ts` (51 módulos + `utils.ts`).
   Siguiente: T9 (L4: `calculator-storage`, `elec3-xlsx`).
+- L19 · T9 ejecutada el 2026-12-19 (`47f85e1`): capa L4 a `.ts` — `calculator-storage` y `elec3-xlsx`;
+  22 archivos, +381/−389. `lib/` queda sin `.mjs` (52 `.ts` = 51 módulos + `utils.ts`) y S9 se
+  cumple. `calculator-storage.ts` amplía `LineState` con `gammaOverride?`/`housingIgaA?` (ya
+  validados por `isLineState`); `elec3-xlsx.ts` usa tipos estructurales mínimos hasta T10. Gate
+  verde: typecheck, 1161/1161 tests, `next build`. Siguiente: T10 (estrechar tipos).
