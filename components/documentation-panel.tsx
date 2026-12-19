@@ -97,21 +97,21 @@ export const DOCUMENTATION_CRITERIA: ReadonlyArray<{ key: keyof Documentation; l
  * se queda en la card. El estado y el parche son los mismos en todos los destinos.
  */
 /** P2 · Servicios generales: el alumbrado exterior y lo que la elevación no revela. */
-export const P2_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['liftingMachines']
+const P2_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['liftingMachines']
 /** P3 · Locales, oficinas e industrias. */
-export const P3_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['publicConcurrence', 'fireRisk', 'fireRiskParking', 'operatingRooms', 'dampLocales', 'wetLocales']
+const P3_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['publicConcurrence', 'fireRisk', 'fireRiskParking', 'operatingRooms', 'dampLocales', 'wetLocales']
 /** P5 · Recarga de vehículo eléctrico. */
-export const P5_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['irveOutdoor', 'irveMode4']
+const P5_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['irveOutdoor', 'irveMode4']
 /** Sin bloque de previsión propio: la única que no depende de ninguna sección. */
 const CARD_TOGGLE_KEYS: ReadonlyArray<ToggleKey> = ['temporary']
 
 /** El alumbrado exterior se declara en P2, donde viven las cargas comunes. */
-export const P2_POWER_KEYS: ReadonlyArray<PowerKey> = ['outdoorLightingW']
+const P2_POWER_KEYS: ReadonlyArray<PowerKey> = ['outdoorLightingW']
 /** Piscinas y fuentes se declaran en P3, donde viven los locales. */
-export const P3_POWER_KEYS: ReadonlyArray<PowerKey> = ['poolsW']
+const P3_POWER_KEYS: ReadonlyArray<PowerKey> = ['poolsW']
 
 /** Los bloques de previsión que montan su grupo de documentación dentro de la sección. */
-export type DocumentationGroup = 'p2' | 'p3' | 'p5'
+type DocumentationGroup = 'p2' | 'p3' | 'p5'
 
 const GROUPS: Record<DocumentationGroup, { keys: ReadonlyArray<ToggleKey>; powerKeys: ReadonlyArray<PowerKey>; note: string }> = {
   p2: {
