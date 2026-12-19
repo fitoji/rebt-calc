@@ -192,16 +192,18 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   const pointOverflow = gradeWarning?.reasons.filter(reason => reason.id.startsWith('points:')) ?? []
   // El toast del exceso de puntos sale cuando el exceso aparece (S8), no en cada tecla ni
   // al montar: la ref guarda el estado del render anterior, así tipear «31» pasa por «3»
-  // sin apilar avisos y abrir una vivienda que ya lo declara no avisa.
+  // sin apilar avisos y abrir una vivienda que ya lo declara no avisa. Las dependencias
+  // son valores primitivos: el aviso sólo se repite cuando cambia el texto o el exceso.
+  const overflowing = pointOverflow.length > 0
+  const overflowConditions = pointOverflow.map(reason => `${reason.condition}.`).join(' ')
+  const gradeWarningTitle = gradeWarning?.title
   const pointOverflowSeen = useRef(false)
   useEffect(() => {
-    const overflowing = pointOverflow.length > 0
-    if (overflowing && !pointOverflowSeen.current && gradeWarning != null) {
-      const conditions = pointOverflow.map(reason => `${reason.condition}.`).join(' ')
-      toast.warning(gradeWarning.title, { description: `${conditions} El grado declarado es básico.`, duration: 9000 })
+    if (overflowing && !pointOverflowSeen.current && gradeWarningTitle != null) {
+      toast.warning(gradeWarningTitle, { description: `${overflowConditions} El grado declarado es básico.`, duration: 9000 })
     }
     pointOverflowSeen.current = overflowing
-  }, [pointOverflow, gradeWarning])
+  }, [overflowing, overflowConditions, gradeWarningTitle])
   // Los totales se indexan por id de circuito: el id de la fila es texto.
   const pointsFor = (id: string) => effectivePoints.totals[id as keyof typeof effectivePoints.totals] ?? 0
   // Dividir C4 reparte los mismos puntos entre las ramas: no se duplica la
