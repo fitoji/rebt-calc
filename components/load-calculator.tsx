@@ -409,6 +409,10 @@ export function LoadCalculator() {
     // enseña números y citas reales en vez de una tabla de ceros.
     if (opensWithExample(window.localStorage, restored)) seedExampleProject()
 
+    // El servidor no tiene `window`: el estado inicial tiene que ser `false` y la
+    // pantalla de carga tapa el primer render hasta leer localStorage. `useSyncExternalStore`
+    // cambiaría el orden restauración → autoguardado que protege el doble montaje.
+    // react-doctor-disable-next-line react-doctor/no-initialize-state
     setStorageLoaded(true)
   }, [])
 
