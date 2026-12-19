@@ -9,19 +9,21 @@ Emil Kowalski).
 | # | Título | Severidad | Archivos | Estado |
 | --- | --- | --- | --- | --- |
 | 001 | Centralizar curvas y duraciones de movimiento | LOW | `app/globals.css` | DONE |
-| 002 | Cambio de pestaña sin jank y sin animación redundante | HIGH | `app/globals.css`, `components/load-calculator.tsx` | TODO |
+| 002 | Cambio de pestaña sin jank y sin animación redundante | HIGH | `app/globals.css`, `components/load-calculator.tsx` | DONE |
 | 003 | Duraciones de overlays y feedback de press | MEDIUM | `components/ui/*` (5) | DONE |
 | 004 | El acordeón abre y cierra con altura animada | HIGH | `components/ui/accordion.tsx` | DONE |
 | 005 | Personalidad didáctica, blobs y cobertura de reduced-motion | MEDIUM | `app/globals.css`, `components/calculation-steps.tsx`, `components/load-calculator.tsx` | DONE |
-| 006 | Feedback de destino válido en el preview del drag | MEDIUM | `app/globals.css` | TODO |
-| 007 | Abrir y cerrar el índice de la guía sin salto | LOW | `app/globals.css`, `components/help-doc.tsx` | TODO |
+| 006 | Feedback de destino válido en el preview del drag | MEDIUM | `app/globals.css` | DONE |
+| 007 | Abrir y cerrar el índice de la guía sin salto | LOW | `app/globals.css`, `components/help-doc.tsx` | DONE |
 
 Las filas 006 y 007 salen del handoff de `find-animation-opportunities` sobre el commit
 `2ba0d27` (ver `006-feedback-destino-drag.md` y `007-indice-guia-detalles.md`). El diagnóstico inicial se
 corrigió al verificar: la fila destino ya transiciona por
 `components/ui/table.tsx:59`; el hueco real es el `data-over` del preview del
-drag, que se setea en `components/interior-panel.tsx:393` pero ningún CSS
-consume.
+drag, que se setea en `components/interior-panel.tsx:393`. Los tres planes abiertos se cerraron después:
+002 en el bloque de tabs de `app/globals.css` (indicador con `--dur-base`, sin reglas `tab-panel[data-dir]` ni
+`changeTab` en el componente), y 006 y 007 en `3743839` (`feat(ui): animate drag preview feedback and
+guide index`).
 
 ## Orden recomendado y dependencias
 

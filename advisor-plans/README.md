@@ -37,7 +37,7 @@ Los ocho ejecutados el 2026-11-30: `pnpm typecheck` limpio, `pnpm test`
 
 | Plan | Título | Estado |
 |------|--------|--------|
-| [009](009-optional-unit-names.md) | Nombres opcionales para locales y viviendas | TODO |
+| [009](009-optional-unit-names.md) | Nombres opcionales para locales y viviendas | DONE (implementado en `f8296ca`; el plan quedó escrito contra el baseline anterior) |
 
 ## Ejecución
 
