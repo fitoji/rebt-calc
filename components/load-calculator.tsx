@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, X, Table2, SlidersHorizontal, FileText, FileJson, FileCode2, FileType, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
-import { getSimultaneityCoefficient } from '../lib/simultaneity.ts'
 import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
 import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, saveCalculatorInputs, saveDocumentationSnapshot, setClearedProjectMark } from '../lib/calculator-storage.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
-import { previewGaragePower, previewLightingPower, previewLocalPower, sumGaragePowers, sumLightingPowers, sumLocalPowers } from '../lib/load-previews.ts'
-import { itaPowerW, largestMotorIncrement, sumServiceGeneralPowers } from '../lib/service-loads.ts'
-import { IRVE_OPTIONS, irveForecastSpots } from '../lib/irve-forecast.ts'
+import { previewGaragePower, previewLightingPower, previewLocalPower, sumLightingPowers } from '../lib/load-previews.ts'
+import { itaPowerW } from '../lib/service-loads.ts'
+import { IRVE_OPTIONS } from '../lib/irve-forecast.ts'
+import { computeLoadForecast, housingPowerItems } from '../lib/load-forecast.ts'
+import { emptyLighting, exampleGarages, exampleLighting, exampleLocals, initialHousing } from '../lib/load-examples.ts'
 import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.ts'
 import { limitsForInstallation, type InstallationType } from '../lib/installation-config.ts'
 import { DEFAULT_METER_CENTER, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.ts'
@@ -171,40 +172,6 @@ type CalculationSettings = {
 
 const defaultSettings: CalculationSettings = DEFAULT_CALCULATION_SETTINGS as CalculationSettings
 
-const emptyLighting: LightingRow[] = (['portal', 'stair', 'known'] as const).map(id => ({
-  id,
-  area: 0,
-  lamp: 'Fluorescencia/LED' as const,
-  power: 0,
-}))
-
-const exampleLighting: LightingRow[] = emptyLighting.map(row => (
-  row.id === 'known' ? { ...row, power: 1500 } : row
-))
-
-const initialHousing = (): HousingRow[] => [
-  ...Array.from({ length: 8 }, (): HousingRow => ({ id: createRowId(), level: 'Básica', power: 5750, homes: 1, area: 90 })),
-  ...Array.from({ length: 3 }, (): HousingRow => ({ id: createRowId(), level: 'Elevada', power: 9200, homes: 1, area: 130 })),
-]
-const exampleLocals = (): LocalRow[] => [
-  { id: createRowId(), name: 'Local 1', type: 'Comercial/oficina', area: 50, real: 0 },
-  { id: createRowId(), name: 'Local 2', type: 'Comercial/oficina', area: 30, real: 0 },
-]
-const exampleGarages = (): GarageRow[] => [
-  { id: createRowId(), name: 'Garaje 1', ventilation: 'Forzada', area: 240, plazas: 12 },
-  { id: createRowId(), name: 'Garaje 2', ventilation: 'Natural', area: 0, plazas: 0 },
-]
-// `fmt` y `fmtDec` viven en `lib/number-format.ts`; se importan arriba.
-/**
- * Potencias de vivienda: los escalones fijos de la tabla A de la ITC-BT-25
- * según el grado elegido. Un proyecto guardado con una cifra antigua conserva
- * su valor como una opción más, para no cambiarlo a sus espaldas.
- */
-const housingPowerItems = (level: HousingRow['level'], current: number, unit: 'W' | 'kW'): ChoiceItem[] => {
-  const steps = HOUSING_POWER_STEPS.filter(([grade]) => grade === level).map(([, watts]) => Number(watts))
-  const items: ChoiceItem[] = steps.map(watts => ({ value: String(watts), label: formatPower(watts, unit) }))
-  return steps.includes(current) ? items : [...items, { value: String(current), label: formatPower(current, unit) }]
-}
 const NORM_BY_TAB: Record<'resumen' | 'cargas' | 'lga' | 'di' | 'interiores' | 'esquema' | 'administrativos', string> = { resumen: 'ITC-BT-10 / 14 / 15', cargas: 'ITC-BT-10', lga: 'ITC-BT-14', di: 'ITC-BT-15', interiores: 'ITC-BT-25 / 19', esquema: 'ITC-BT-14 / 15 / 25', administrativos: 'ITC-BT-03' }
 // Orden de los módulos: decide hacia dónde entra el panel al cambiar de pestaña.
 // Datos administrativos cierra la barra: son datos del proyecto, no de un cálculo.
@@ -462,33 +429,10 @@ export function LoadCalculator() {
 
   const updateSetting = (key: keyof CalculationSettings, value: number) => setSettings(current => ({ ...current, [key]: Number.isFinite(value) ? value : 0 }))
 
-  const result = useMemo(() => {
-    const homes = housing.reduce((sum, row) => sum + Math.max(0, row.homes), 0)
-    const housingPower = housing.reduce((sum, row) => sum + row.power * Math.max(0, row.homes), 0)
-    const average = homes ? housingPower / homes : 0
-    const cs = getSimultaneityCoefficient(homes)
-    const p1 = average * cs
-    const toWatts = (power: number, unit: 'W' | 'CV') => unit === 'CV' ? power * settings.cvToWatts : power
-    const elevatorPower = elevators.reduce((sum, row) => sum + toWatts(row.power, row.unit), 0)
-    const motorPowers = motors.map(row => toWatts(row.power, row.unit))
-    const motorPower = motorPowers.reduce((sum, power) => sum + Math.max(0, power || 0), 0)
-    const largestMotorPower = motorPowers.reduce((max, power) => Math.max(max, power || 0), 0)
-    const otherPower = otherLoads.reduce((sum, row) => sum + Math.max(0, row.power), 0)
-    const lightingPower = sumLightingPowers(lighting, settings)
-    const p2 = sumServiceGeneralPowers({ elevatorPower, motorPowers, otherPower, lightingPower }, settings)
-    const motorIncrement = largestMotorIncrement(motorPowers, settings.motorCoefficient)
-    const localPowers = locals.map(row => previewLocalPower(row, settings))
-    const garagePowers = garages.map(row => previewGaragePower(row, settings))
-    const p3 = sumLocalPowers(locals, settings)
-    const p4 = sumGaragePowers(garages, settings)
-    const irveCs = irveOption === 2 ? 0.3 : 1
-    const plazas = irveForecastSpots({ parking, option: irveOption })
-    const p5 = plazas * settings.evChargerPower * irveCs
-    return {
-      homes, housingPower, average, cs, p1, p2, p3, p4, p5, total: p1 + p2 + p3 + p4 + p5,
-      plazas, lightingPower, motorIncrement, elevatorPower, motorPower, largestMotorPower, otherPower, localPowers, garagePowers, irveCs,
-    }
-  }, [housing, locals, garages, elevators, motors, otherLoads, lighting, parking, irveOption, settings])
+  const result = useMemo(
+    () => computeLoadForecast({ housing, locals, garages, elevators, motors, otherLoads, lighting, parking, irveOption, settings }),
+    [housing, locals, garages, elevators, motors, otherLoads, lighting, parking, irveOption, settings],
+  )
 
   // La centralización de contadores manda sobre el supuesto de enlace.
   const suggestedMeters = useMemo(() => suggestMeterCount({

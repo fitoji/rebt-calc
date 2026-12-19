@@ -14,6 +14,7 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+const forecast = readFileSync(path.join(root, 'lib/load-forecast.ts'), 'utf8')
 
 const defaults = {
   localPowerPerM2: 100,
@@ -191,11 +192,11 @@ test('the calculator renders row previews through the shared helpers', () => {
   assert.match(calc, /powerValue\(previewLocalPower\(row, settings\)\)/, 'local rows render the shared preview')
   assert.match(calc, /powerValue\(previewGaragePower\(row, settings\)\)/, 'garage rows render the shared preview')
   assert.match(calc, /aria-label=\{`Plazas · \$\{row\.name\}`\}/, 'garage rows record the parking count')
-  assert.match(calc, /sumLocalPowers\(locals, settings\)/, 'P3 uses the shared sum')
-  assert.match(calc, /sumGaragePowers\(garages, settings\)/, 'P4 uses the shared sum')
+  assert.match(forecast, /sumLocalPowers\(locals, settings\)/, 'P3 uses the shared sum')
+  assert.match(forecast, /sumGaragePowers\(garages, settings\)/, 'P4 uses the shared sum')
   assert.match(calc, /formatPowerValue\(previewLightingPower\(row, settings\), settings.powerUnit\)/, 'lighting rows render the shared preview')
-  assert.match(calc, /sumLightingPowers\(lighting, settings\)/, 'P2 uses the shared lighting sum')
-  assert.doesNotMatch(calc, /row\.area \* 100/, 'no hardcoded 100 W/m2 in the rows')
-  assert.doesNotMatch(calc, /row\.area \? 3450 : 0/, 'no hardcoded 3450 W minimum in the rows')
-  assert.doesNotMatch(calc, /'Forzada' \? 20 : 10/, 'no hardcoded garage W/m2 in the rows')
+  assert.match(forecast, /sumLightingPowers\(lighting, settings\)/, 'P2 uses the shared lighting sum')
+  assert.doesNotMatch(forecast, /row\.area \* 100/, 'no hardcoded 100 W/m2 in the rows')
+  assert.doesNotMatch(forecast, /row\.area \? 3450 : 0/, 'no hardcoded 3450 W minimum in the rows')
+  assert.doesNotMatch(forecast, /'Forzada' \? 20 : 10/, 'no hardcoded garage W/m2 in the rows')
 })

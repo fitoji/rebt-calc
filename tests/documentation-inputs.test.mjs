@@ -314,13 +314,13 @@ test('S6: el panel se explica y remite al veredicto de /requisitos', () => {
 })
 
 test('S8: la potencia total prevista no lee el bloque de documentación', () => {
-  const start = calc.indexOf('const result = useMemo(')
-  assert.notEqual(start, -1, 'el cálculo mantiene un useMemo para la previsión')
-  const end = calc.indexOf('}, [housing, locals, garages, elevators, motors, otherLoads, lighting, parking, irveOption, settings])', start)
-  assert.notEqual(end, -1, 'el useMemo declara sus dependencias')
-  const forecast = calc.slice(start, end)
+  const forecast = read('lib/load-forecast.ts')
   assert.doesNotMatch(forecast, /documentation/i, 'los datos de documentación no entran en P1–P5 ni en el total')
   assert.match(forecast, /total: p1 \+ p2 \+ p3 \+ p4 \+ p5/, 'el total sigue siendo la suma de P1 a P5')
+  const start = calc.indexOf('computeLoadForecast({')
+  assert.notEqual(start, -1, 'el cálculo arma la previsión con el módulo')
+  const call = calc.slice(start, calc.indexOf('),', start))
+  assert.doesNotMatch(call, /documentation/i, 'el useMemo no recibe el bloque de documentación')
 })
 
 // El REBT no manda sumar estas instalaciones a la previsión del edificio: el

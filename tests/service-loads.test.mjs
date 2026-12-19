@@ -7,6 +7,7 @@ import { ITA_POWER_KW, itaPowerW, largestMotorIncrement, sumServiceGeneralPowers
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+const forecast = readFileSync(path.join(root, 'lib/load-forecast.ts'), 'utf8')
 
 const settings = { elevatorCoefficient: 1.3, motorCoefficient: 1.25 }
 
@@ -50,10 +51,10 @@ test('P2 ignores missing or negative values', () => {
 })
 
 test('the calculator assembles P2 through the shared helpers', () => {
-  assert.match(calc, /sumServiceGeneralPowers\(/, 'P2 uses the shared service sum')
-  assert.match(calc, /largestMotorIncrement\(/, 'the motor increment is rendered through the shared helper')
-  assert.doesNotMatch(calc, /otherLoadCoefficient/, 'other loads no longer carry a coefficient')
-  assert.doesNotMatch(calc, /motorPower \* settings\.motorCoefficient/, 'the motor coefficient is not applied to every motor')
+  assert.match(forecast, /sumServiceGeneralPowers\(/, 'P2 uses the shared service sum')
+  assert.match(forecast, /largestMotorIncrement\(/, 'the motor increment is rendered through the shared helper')
+  assert.doesNotMatch(forecast, /otherLoadCoefficient/, 'other loads no longer carry a coefficient')
+  assert.doesNotMatch(forecast, /motorPower \* settings\.motorCoefficient/, 'the motor coefficient is not applied to every motor')
 })
 
 test('ITA reference powers match the ITC-BT-10 table', () => {

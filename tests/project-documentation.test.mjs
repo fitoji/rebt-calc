@@ -503,10 +503,13 @@ test('una previsión sin datos de documentación no se guarda como proyecto', ()
 
 test('S8: la documentación no alimenta la previsión ni la potencia total', () => {
   const component = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
-  const totalMemo = component.slice(component.indexOf('const result = useMemo'), component.indexOf('}, [housing'))
+  const forecast = readFileSync(new URL('../lib/load-forecast.ts', import.meta.url), 'utf8')
+  const start = component.indexOf('computeLoadForecast({')
+  const call = start === -1 ? '' : component.slice(start, component.indexOf('),', start))
 
-  assert.ok(totalMemo.length > 0, 'the load forecast memo is found')
-  assert.doesNotMatch(totalMemo, /documentation/, 'the total never reads the documentation block')
+  assert.ok(call.length > 0, 'the load forecast call is found')
+  assert.doesNotMatch(call, /documentation/, 'the memo never receives the documentation block')
+  assert.doesNotMatch(forecast, /documentation/, 'the total never reads the documentation block')
 })
 
 // El REBT distingue dos documentos: el título del PDF se toma del veredicto y

@@ -41,9 +41,9 @@ test('un recuento inválido no produce plazas', () => {
 })
 
 test('la calculadora usa la regla del módulo, no una copia propia', () => {
-  const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
-  assert.match(calc, /irveForecastSpots\(\{/, 'la previsión de plazas sale del módulo')
-  assert.doesNotMatch(calc, /Math\.max\(1, Math\.ceil\(/, 'el componente no impone una plaza por su cuenta')
+  const forecast = readFileSync(path.join(root, 'lib/load-forecast.ts'), 'utf8')
+  assert.match(forecast, /irveForecastSpots\(\{/, 'la previsión de plazas sale del módulo')
+  assert.doesNotMatch(forecast, /Math\.max\(1, Math\.ceil\(/, 'el componente no impone una plaza por su cuenta')
 })
 
 test('la interfaz declara que el redondeo del 10 % es criterio del programa', () => {
