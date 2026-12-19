@@ -518,8 +518,9 @@ test('el titular del documento sigue al veredicto', () => {
 
 test('el PDF y la descarga usan el titular derivado, no un texto fijo', () => {
   const calc = read('components/load-calculator.tsx')
-  assert.match(calc, /doc\.text\(`\$\{DOCUMENT_KIND\} · PREVISIÓN DE CARGAS`/, 'the PDF heading follows the verdict')
-  assert.doesNotMatch(calc, /doc\.text\('MEMORIA TÉCNICA/, 'the heading is not written by hand')
+  const pdf = read('lib/load-report-pdf.ts')
+  assert.match(pdf, /doc\.text\(`\$\{DOCUMENT_KIND\} · PREVISIÓN DE CARGAS`/, 'the PDF heading follows the verdict')
+  assert.doesNotMatch(pdf, /doc\.text\('MEMORIA TÉCNICA/, 'the heading is not written by hand')
   assert.match(calc, /const DOCUMENT_KIND = documentKindLabel\(documentKind\)/, 'the label comes from the classifier')
   assert.match(calc, /classifyDocumentation\(\{/, 'the verdict is the one /requisitos shows')
 })

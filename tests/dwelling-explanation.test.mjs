@@ -37,11 +37,11 @@ test('explainDwelling devuelve las dos explicaciones de la vivienda', () => {
 
 test('el panel y el informe entran por el mismo módulo', () => {
   const panel = read('components/interior-panel.tsx')
-  const calc = read('components/load-calculator.tsx')
+  const pdf = read('lib/load-report-pdf.ts')
   assert.match(panel, /explainDwelling\(dwelling, \{/, 'la card usa el módulo compartido')
   assert.doesNotMatch(panel, /explainInterior\(/, 'la card no llama al explicador directamente')
   assert.doesNotMatch(panel, /explainHousingPoints\(/, 'ni al de puntos')
-  assert.match(calc, /explainDwelling\(dwelling, \{ hasIrve: parking > 0/, 'el informe usa el mismo módulo')
-  assert.match(calc, /10\.1 Desarrollo del cálculo · \$\{dwelling\.label\}/, 'hay página 10.1 por vivienda')
-  assert.match(calc, /14\.1 Desarrollo del cálculo · \$\{dwelling\.label\}/, 'hay página 14.1 por vivienda')
+  assert.match(pdf, /explainDwelling\(dwelling, \{ hasIrve: parking > 0/, 'el informe usa el mismo módulo')
+  assert.match(pdf, /10\.1 Desarrollo del cálculo · \$\{dwelling\.label\}/, 'hay página 10.1 por vivienda')
+  assert.match(pdf, /14\.1 Desarrollo del cálculo · \$\{dwelling\.label\}/, 'hay página 14.1 por vivienda')
 })

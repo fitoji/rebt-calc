@@ -57,11 +57,11 @@ test('hover emphasis is its own token, not a paler copy of the resting state', (
 
 test('the PDF keeps its colours in one module because jsPDF cannot read CSS', () => {
   const pdfTheme = read('lib/pdf-theme.ts')
-  const calc = read('components/load-calculator.tsx')
+  const pdfBuilder = read('lib/load-report-pdf.ts')
 
   assert.match(pdfTheme, /export const PDF_COLORS/, 'PDF palette is exported')
-  assert.doesNotMatch(calc, /set(?:Fill|Text|Draw)Color\(\d/, 'no numeric colour literals left in the PDF builder')
-  assert.match(calc, /PDF_COLORS\./, 'the PDF builder consumes the palette')
+  assert.doesNotMatch(pdfBuilder, /set(?:Fill|Text|Draw)Color\(\d/, 'no numeric colour literals left in the PDF builder')
+  assert.match(pdfBuilder, /PDF_COLORS\./, 'the PDF builder consumes the palette')
 })
 
 test('Tailwind does not scan the archived app or the skills documentation', () => {

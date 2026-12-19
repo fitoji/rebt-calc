@@ -35,6 +35,7 @@ test('S1: el encabezado de la tabla dice IGA sólo cuando todas sus filas son vi
 
 test('S1: la página 9 de la memoria rotula su columna con el helper y la tabla de DI ya no la tiene', () => {
   const calc = read('components/load-calculator.tsx')
+  const pdf = read('lib/load-report-pdf.ts')
 
   assert.doesNotMatch(
     calc,
@@ -42,7 +43,7 @@ test('S1: la página 9 de la memoria rotula su columna con el helper y la tabla 
     'la card de derivaciones no lleva columna de calibre (L8): se edita en la card individual',
   )
   assert.match(
-    calc,
+    pdf,
     /'Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', diDeviceColumnLabel\(calculatedDerivations\), 'Caída'/,
     'la página 9 de la memoria usa el mismo helper',
   )

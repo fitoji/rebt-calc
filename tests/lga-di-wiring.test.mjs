@@ -6,7 +6,9 @@ const modules = readFileSync(new URL('../components/line-modules.tsx', import.me
 // El desglose de la LGA y de la derivación se pinta en la tarjeta del rail: ahí
 // se fijan los rótulos que antes vivían en el bloque de resultado del panel.
 const card = readFileSync(new URL('../components/rail-result.tsx', import.meta.url), 'utf8')
-const calculator = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
+const report = readFileSync(new URL('../lib/load-report.ts', import.meta.url), 'utf8')
+const pdf = readFileSync(new URL('../lib/load-report-pdf.ts', import.meta.url), 'utf8')
+const memoria = report + pdf
 
 test('S1/S2/S4: the cards show the moment, the conductivity, both drops and the designation', () => {
   // La etiqueta ya no nombra la tabla: el nombre vive en el panel y en la SourceNote.
@@ -23,12 +25,12 @@ test('S1/S2/S4: the cards show the moment, the conductivity, both drops and the 
 })
 
 test('S1/S4/S5: the memoria prints the same numbers as the card', () => {
-  assert.equal((calculator.match(/\['Momento eléctrico \(M\)'/g) ?? []).length, 4, 'summary report and PDF pages print the moment of both lines')
-  assert.equal((calculator.match(/\['Conductividad \(γ\)'/g) ?? []).length, 4, 'and the conductivity of both lines')
-  assert.equal((calculator.match(/lgaResult\.cableType/g) ?? []).length, 6, 'three LGA conductors in each document')
-  assert.equal((calculator.match(/diReportResult\.cableType/g) ?? []).length, 2, 'the DI conductors use the result too')
-  assert.equal((calculator.match(/resultante con In/g) ?? []).length, 4, 'the In drop reaches the memoria')
-  assert.match(calculator, /diReportResult\.housingIga/, 'the housing IGA of the power step still reaches the memoria as its own row')
+  assert.equal((memoria.match(/\['Momento eléctrico \(M\)'/g) ?? []).length, 4, 'summary report and PDF pages print the moment of both lines')
+  assert.equal((memoria.match(/\['Conductividad \(γ\)'/g) ?? []).length, 4, 'and the conductivity of both lines')
+  assert.equal((memoria.match(/lgaResult\.cableType/g) ?? []).length, 6, 'three LGA conductors in each document')
+  assert.equal((memoria.match(/diReportResult\.cableType/g) ?? []).length, 2, 'the DI conductors use the result too')
+  assert.equal((memoria.match(/resultante con In/g) ?? []).length, 4, 'the In drop reaches the memoria')
+  assert.match(memoria, /diReportResult\.housingIga/, 'the housing IGA of the power step still reaches the memoria as its own row')
 })
 
 test('T8/A4: las opciones de línea describen la condición, no la tabla', () => {

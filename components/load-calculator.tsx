@@ -1,8 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { jsPDF } from 'jspdf'
-import autoTable from 'jspdf-autotable'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, X, Table2, SlidersHorizontal, FileText, FileJson, FileCode2, FileType, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
@@ -15,7 +13,7 @@ import { itaPowerW, largestMotorIncrement, sumServiceGeneralPowers } from '../li
 import { IRVE_OPTIONS, irveForecastSpots } from '../lib/irve-forecast.ts'
 import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.ts'
 import { limitsForInstallation, type InstallationType } from '../lib/installation-config.ts'
-import { DEFAULT_METER_CENTER, ASSEMBLY_LABELS, CABINET_LABELS, FLOOR_LABELS, PLACEMENT_LABELS, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.ts'
+import { DEFAULT_METER_CENTER, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.ts'
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation, type Documentation } from '../lib/project-documentation.ts'
 import { MeterCenterCard, type MeterCenterState } from '@/components/meter-center-card'
 import { TableButton } from '@/components/table-button'
@@ -25,20 +23,17 @@ import { InteriorAdministrativeCard } from '@/components/interior-administrative
 import { AdministrativePanel, InstallerFields, ProjectDataFields } from '@/components/administrative-panel'
 import { InteriorCircuitsPanel, type CircuitRow, type CircuitSupply } from '@/components/interior-circuits-panel'
 import { defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.ts'
-import { CIRCUIT_USE_LABELS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.ts'
 import { housingCircuitsFor, resolveC4Split } from '../lib/housing-circuits.ts'
 import { igaForDerivation } from '../lib/housing-supply.ts'
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.ts'
-import { POINT_CIRCUITS, ROOM_NAME_MAX_LENGTH } from '../lib/housing-points.ts'
+import { ROOM_NAME_MAX_LENGTH } from '../lib/housing-points.ts'
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.ts'
-import { explainDwelling } from '../lib/dwelling-explanation.ts'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { ProjectSummary } from '@/components/project-summary'
 import { nextTheme, resolveInitialTheme, THEME_STORAGE_KEY, toggleLabel, type Theme } from '../lib/theme.ts'
 import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationMode } from '../lib/explanation-mode.ts'
-import { PDF_COLORS } from '../lib/pdf-theme.ts'
 import { displayPower, formatPower, formatPowerValue, isPowerUnit, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
@@ -53,10 +48,11 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { computeLine, DiPanel, LgaPanel, LineTablesDialog, diResultElements, lgaResultElements, type ExplanationMode, type LineState, type TableKey } from '@/components/line-modules'
 import { buildDerivations, calculateProject, createRowId, diDeviceColumnLabel, deviceLabelFor, localRowLabel, mergeDerivations, recommendedProtectionFor, syncDerivationPowers, unitLabel } from '../lib/project-model.ts'
-import { housingCircuitReportRows, housingPointReportRows, housingRoomReportRows } from '../lib/load-report-rows.ts'
+import { buildLoadReport, IRVE_OPTION_LABELS, LIGHTING_LABELS } from '../lib/load-report.ts'
+import { buildLoadReportPdf, DERIVATION_LABELS } from '../lib/load-report-pdf.ts'
 import { fmt, fmtDec } from '../lib/number-format.ts'
 import { lgaNeutralSection, protectiveSection } from '../lib/conductor-sections.ts'
-import { LGA_INSULATION, defaultLineState } from '../lib/line-state.ts'
+import { defaultLineState } from '../lib/line-state.ts'
 import { BoeLink, BOE_ITC_BT_52, BOE_REBT, GUIA_BT_52, SourceNote } from '@/components/source-note'
 import { Elec3PreviewDialog } from '@/components/elec3-preview'
 import { Elec2PreviewDialog } from '@/components/elec2-preview'
@@ -150,20 +146,6 @@ type LightingId = 'portal' | 'stair' | 'known'
 type LightingRow = { id: LightingId; area: number; lamp: 'Incandescencia' | 'Fluorescencia/LED'; power: number }
 type DerivationKind = 'dwelling' | 'local' | 'common-services' | 'garage' | 'irve' | 'custom'
 type Derivation = LineState & { id: string; kind: DerivationKind; label: string; sourceKey: string | null; system: 'single-phase' | 'three-phase'; housingAreaM2?: number; housingDeclaredGrade?: 'Básica' | 'Elevada'; administrative?: InteriorAdministrative; interior?: { contractedPowerW: number; circuits: number; hasSurge: boolean; disabledCircuits?: string[] }; interiorCircuits?: Array<{ id: string; description: string; use: 'alumbrado' | 'otros'; powerW: number; lengthM: number }> }
-const DERIVATION_LABELS: Record<DerivationKind, string> = { dwelling: 'Vivienda', local: 'Local', 'common-services': 'Servicios generales', garage: 'Garaje', irve: 'IRVE', custom: 'Manual' }
-type PdfExplanationStep = {
-  id: string
-  title: string
-  kind: 'table' | 'formula' | 'selection' | 'text' | 'list'
-  rows?: Array<{ label?: string; value?: string; section?: number; reason?: string }>
-  formula?: string
-  substitution?: string
-  result?: string
-  note?: string
-  criterion?: string
-  text?: string
-  items?: string[]
-}
 type CalculationSettings = {
   basicHousingPower: number
   elevatedHousingPower: number
@@ -188,12 +170,6 @@ type CalculationSettings = {
 }
 
 const defaultSettings: CalculationSettings = DEFAULT_CALCULATION_SETTINGS as CalculationSettings
-
-const LIGHTING_LABELS: Record<LightingId, string> = {
-  portal: 'Portal y espacios comunes',
-  stair: 'Caja de escalera',
-  known: 'Potencia instalada conocida',
-}
 
 const emptyLighting: LightingRow[] = (['portal', 'stair', 'known'] as const).map(id => ({
   id,
@@ -230,11 +206,6 @@ const housingPowerItems = (level: HousingRow['level'], current: number, unit: 'W
   return steps.includes(current) ? items : [...items, { value: String(current), label: formatPower(current, unit) }]
 }
 const NORM_BY_TAB: Record<'resumen' | 'cargas' | 'lga' | 'di' | 'interiores' | 'esquema' | 'administrativos', string> = { resumen: 'ITC-BT-10 / 14 / 15', cargas: 'ITC-BT-10', lga: 'ITC-BT-14', di: 'ITC-BT-15', interiores: 'ITC-BT-25 / 19', esquema: 'ITC-BT-14 / 15 / 25', administrativos: 'ITC-BT-03' }
-const INSTALLATION_LABELS: Record<string, string> = {
-  centralized: 'Contadores totalmente centralizados',
-  partial: 'Contadores en más de un lugar',
-  'single-user': 'Único usuario sin LGA',
-}
 // Orden de los módulos: decide hacia dónde entra el panel al cambiar de pestaña.
 // Datos administrativos cierra la barra: son datos del proyecto, no de un cálculo.
 const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos'] as const
@@ -248,8 +219,6 @@ const TAB_META: Record<TabValue, { label: string; dot: string }> = {
   esquema: { label: 'Esquema', dot: 'bg-tab-esquema' },
   administrativos: { label: 'Administrativos', dot: 'bg-brand-mark' },
 }
-const IRVE_OPTION_LABELS = ['Todas las plazas · sin SPL', 'Todas las plazas · con SPL', 'Mínimo 10 % de plazas']
-
 /**
  * Agrupa las acciones del rail por lo que la persona reconoce —proyecto,
  * configuración, salida, referencias— para que el orden no dependa de dónde
@@ -930,184 +899,34 @@ export function LoadCalculator() {
     URL.revokeObjectURL(url)
   }
 
-  const buildReport = () => ({
-    title: 'Informe de previsión de cargas',
-    subtitle: 'ITC-BT-10 · REBT',
-    generatedAt: new Date(),
-    project: [
-      { label: 'Empresa', value: projectInfo.companyName || '—' },
-      { label: 'Dirección de empresa', value: projectInfo.companyAddress || '—' },
-      { label: 'Teléfono', value: projectInfo.phone || '—' },
-      { label: 'Correo electrónico', value: projectInfo.email || '—' },
-      { label: 'Dirección de obra', value: projectInfo.workAddress || '—' },
-    ],
-    totals: [
-      { code: 'P1', label: 'Viviendas', value: result.p1 },
-      { code: 'P2', label: 'Servicios generales', value: result.p2 },
-      { code: 'P3', label: 'Locales, oficinas e industrias', value: result.p3 },
-      { code: 'P4', label: 'Garajes', value: result.p4 },
-      { code: 'P5', label: 'IRVE', value: result.p5 },
-      { code: 'TOTAL', label: 'Potencia total prevista', value: result.total },
-    ],
-    sections: [
-      {
-        title: '1. Viviendas',
-        columns: ['Vivienda', 'Electrificación', `Potencia (${powerUnit})`, 'Superficie (m²/viv.)', 'Unidades', `Subtotal (${powerUnit})`],
-        rows: housing.map((row, index) => [`Vivienda ${index + 1}`, row.level, powerValue(row.power), fmt(row.area || 0), row.homes, powerValue(row.power * row.homes)]),
-      },
-      {
-        title: '2. Servicios generales',
-        columns: ['Descripción', 'Tipo', 'Potencia'],
-        rows: [
-          ...elevators.map(row => [row.name, row.ita, `${power(row.unit === 'CV' ? row.power * settings.cvToWatts : row.power)}`]),
-          ...motors.map(row => [row.name, 'Motor', `${power(row.unit === 'CV' ? row.power * settings.cvToWatts : row.power)}`]),
-          ['Incremento del motor mayor', `×${fmtDec(settings.motorCoefficient)}`, `${power(result.motorIncrement)}`],
-          ...otherLoads.map(row => [row.name, 'Otra carga', `${power(row.power)}`]),
-          ...lighting.filter(row => previewLightingPower(row, settings) > 0).map(row => [LIGHTING_LABELS[row.id], row.lamp, `${power(previewLightingPower(row, settings))}`]),
-          ['Subtotal alumbrado', '—', `${power(result.lightingPower)}`],
-        ],
-      },
-      {
-        title: '3. Locales y oficinas',
-        columns: ['Descripción', 'Tipo', 'Superficie', 'Previsión'],
-        rows: locals.map(row => [row.name, row.type, `${row.area} m²`, `${power(previewLocalPower(row, settings))}`]),
-      },
-      {
-        title: '4. Garajes',
-        columns: ['Descripción', 'Ventilación', 'Superficie', 'Previsión'],
-        rows: garages.map(row => [row.name, row.ventilation, `${row.area} m²`, `${power(previewGaragePower(row, settings))}`]),
-      },
-      {
-        title: '5. IRVE',
-        columns: ['Concepto', 'Valor'],
-        rows: [
-          ['Plazas de aparcamiento', fmt(parking)],
-          ['Opción de cálculo', IRVE_OPTION_LABELS[irveOption - 1]],
-          ['Plazas consideradas', fmt(result.plazas)],
-          ['Factor de simultaneidad', fmtDec(irveOption === 2 ? 0.3 : 1)],
-          ['P5', `${power(result.p5)}`],
-        ],
-      },
-      {
-        title: '6. Centralización de contadores (ITC-BT-16)',
-        columns: ['Concepto', 'Valor'],
-        rows: [
-          ['Forma de colocación', PLACEMENT_LABELS[meterCenter.placement]],
-          ['Contadores', fmt(effectiveMeterCenter.meters ?? suggestedMeters)],
-          ['Concentraciones', fmt(meterCenter.concentrations)],
-          ['Conjunto de medida', ASSEMBLY_LABELS[meterCenter.assembly]],
-          ...(meterCenter.assembly === 'armario' ? [['Tipo de armario', CABINET_LABELS[meterCenter.cabinet]]] : []),
-          ['Tipo de local', meterCenter.exterior ? 'Exterior · IP43 · IK09' : 'Interior · IP40 · IK09'],
-          ['Planta', FLOOR_LABELS[meterCenter.floor]],
-          ['Plantas del edificio', fmt(meterCenter.buildingFloors)],
-          ['Interruptor general de maniobra', meterEvaluation.mainSwitch.required ? (meterEvaluation.mainSwitch.outOfRange ? 'Fuera de la tabla (más de 150 kW)' : `${fmt(meterCenter.mainSwitchA)} A`) : 'No obligatorio (hasta 2 usuarios)'],
-          ['Unidades funcionales', [meterCenter.hasMando ? 'Mando' : null, meterCenter.hasTelecom ? 'Telecomunicaciones' : null].filter(Boolean).join(' · ') || 'Ninguna adicional'],
-          ['Supuesto de enlace', INSTALLATION_LABELS[installationType]],
-        ],
-      },
-    ],
+  const reportInputs = () => ({
+    projectInfo,
+    result,
     powerUnit,
-    lines: [
-      {
-        title: '7. LGA · ITC-BT-14',
-        columns: ['Concepto', 'Valor'],
-        rows: [
-          ['Potencia prevista', `${power(lga.powerW)}`],
-          ['Intensidad de cálculo (Ib)', `${fmt(lgaResult.ratedCurrent, 2)} A`],
-          ['Intensidad máxima admisible (Iz)', lgaResult.correctedCurrent == null ? '—' : `${fmt(lgaResult.correctedCurrent, 1)} A`],
-          ['Sección por caída de tensión', `${fmt(lgaResult.sectionByDrop, 2)} mm²`],
-          ['Momento eléctrico (M)', `${fmt(lgaResult.momentKwM, 2)} kW·m`],
-          ['Conductividad (γ)', `${fmt(lgaResult.gamma)} m/(Ω·mm²)`],
-          ...(lgaResult.sectionOverride == null ? [] : [['Sección automática de cálculo', lgaResult.autoSection == null ? 'Sin sección admisible' : `${fmt(lgaResult.autoSection)} mm²`]]),
-          ['Sección adoptada', (lgaResult.effectiveSection ?? lgaResult.finalSection) == null ? 'Sin sección admisible' : `${fmt(lgaResult.effectiveSection ?? lgaResult.finalSection)} mm²`],
-          ['Conductores de Fase (R, S, T)', (lgaResult.effectiveSection ?? lgaResult.finalSection) == null ? '—' : `3 x ${fmt(lgaResult.effectiveSection ?? lgaResult.finalSection)} mm² Cu (${lgaResult.cableType})`],
-          ['Conductor Neutro (N)', `1 x ${fmt(lgaNeutral)} mm² Cu (${lgaResult.cableType})`],
-          ['Conductor de Protección (PE)', `1 x ${fmt(lgaProtective)} mm² Cu (${lgaResult.cableType})`],
-          ['Tubo protector empotrado', `${fmt(lga.tubeDiameter)} mm de diámetro exterior${lgaResult.minimumTube == null ? ' mínimo' : ` · mínimo ${fmt(lgaResult.minimumTube)} mm`}`],
-          ['Protección (In)', lgaResult.protection == null ? '—' : `${fmt(lgaResult.protection)} A`],
-          ['Caída resultante con Ib', lgaResult.dropPercent == null ? '—' : `${fmt(lgaResult.dropPercent, 2)} %`],
-          ...(lgaResult.dropPercentIn == null ? [] : [['Caída resultante con In', `${fmt(lgaResult.dropPercentIn, 2)} %`]]),
-          ['Método · aislamiento', `${lga.method} · ${LGA_INSULATION}`],
-        ],
-      },
-      {
-        title: '8. DI · ITC-BT-15',
-        columns: ['Concepto', 'Valor'],
-        rows: [
-          ['Derivación explicada', diReportLabel ?? 'Derivación individual base (sin derivaciones generadas)'],
-          ['Potencia prevista', `${power(diReportState.powerW)}`],
-          ['Intensidad de cálculo (Ib)', `${fmt(diReportResult.ratedCurrent, 2)} A`],
-          ['Sección por caída de tensión', `${fmt(diReportResult.sectionByDrop, 2)} mm²`],
-          ['Momento eléctrico (M)', `${fmt(diReportResult.momentKwM, 2)} kW·m`],
-          ['Conductividad (γ)', `${fmt(diReportResult.gamma)} m/(Ω·mm²)`],
-          ['Sección adoptada', (diReportResult.effectiveSection ?? diReportResult.finalSection) == null ? 'Sin sección admisible' : `${fmt(diReportResult.effectiveSection ?? diReportResult.finalSection)} mm²`],
-          ['Conductores de alimentación (fase + neutro)', (diReportResult.effectiveSection ?? diReportResult.finalSection) == null ? '—' : `${fmt(diReportResult.effectiveSection ?? diReportResult.finalSection)} mm² Cu (${diReportResult.cableType})`],
-          ['Conductor de protección (tierra / PE)', `1 x ${fmt(diReportState.peSection)} mm² Cu (tipo ES07Z1-K, verde-amarillo)`],
-          ['Hilo de mando (tarificación)', `1 x ${fmt(diReportState.controlSection)} mm² Cu (tipo ES07Z1-K, color rojo)`],
-          ['Canalización y tubo protector', `Tubo protector empotrado de diámetro exterior Ø ${fmt(diReportState.tubeDiameter)} mm`],
-          ['Protección (PE)', `${fmt(diReportState.peSection)} mm²`],
-          ['Caída resultante con Ib', diReportResult.dropPercent == null ? '—' : `${fmt(diReportResult.dropPercent, 2)} %`],
-          ...(diReportResult.dropPercentIn == null ? [] : [['Caída resultante con In', `${fmt(diReportResult.dropPercentIn, 2)} %`]]),
-          ['Método · aislamiento', `${diReportState.method} · ${diReportState.insulation}`],
-        ],
-      },
-      {
-        title: '9. Instalaciones interiores · ITC-BT-25',
-        columns: ['Vivienda', 'IGA', 'P máx.', 'P contratada', 'ICP', 'Diferenciales', 'Sobretensiones'],
-        rows: interiorDwellings.length === 0
-          ? [['—', 'Sin viviendas generadas', '', '', '', '', '']]
-          : interiorDwellings.map(dwelling => {
-            const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-            const evaluation = evaluateInterior({ igaA: igaForDerivation(dwelling), powerW: dwelling.powerW, ...interior })
-            return [
-              dwelling.label,
-              evaluation.igaA == null ? '—' : `${evaluation.igaA} A`,
-              evaluation.maxPowerW == null ? '—' : power(evaluation.maxPowerW),
-              interior.contractedPowerW > 0 ? power(interior.contractedPowerW) : '—',
-              evaluation.icpCurrentA == null ? '—' : evaluation.icpRatingA == null ? `${fmtDec(evaluation.icpCurrentA)} A · fuera de serie` : `${fmtDec(evaluation.icpRatingA)} A`,
-              `${evaluation.differentials} × ${evaluation.sensitivityMa} mA`,
-              interior.hasSurge ? 'Sí' : 'No',
-            ]
-          }),
-      },
-      {
-        title: '10. Cuadros interiores de locales y servicios generales · ITC-BT-19',
-        columns: ['Suministro', 'P suministro', 'Interruptor general', 'Circuito', 'Uso', 'Potencia', 'Longitud', 'Sección', 'Protección', 'Caída'],
-        rows: circuitSupplies.flatMap(supply => {
-          const board = evaluateBoard(supply.circuits, supply)
-          return supply.circuits.map(circuit => {
-            const result = sizeInteriorCircuit(circuit, supply)
-            return [
-              supply.label,
-              power(supply.powerW),
-              board.supplySwitchA == null ? '—' : `${fmt(board.supplySwitchA)} A`,
-              circuit.description,
-              CIRCUIT_USE_LABELS[circuit.use],
-              power(circuit.powerW),
-              `${fmt(circuit.lengthM, 1)} m`,
-              result.finalSection == null ? '—' : `${fmt(result.finalSection, 1)} mm²`,
-              result.protection == null ? '—' : `${fmt(result.protection)} A`,
-              result.dropPercent == null ? '—' : `${fmt(result.dropPercent, 2)} %`,
-            ]
-          })
-        }).concat(circuitSupplies.every(supply => supply.circuits.length === 0) ? [['—', '', '', 'Sin circuitos definidos', '', '', '', '', '', '']] : []),
-      },
-      {
-        title: '11. Circuitos de vivienda · ITC-BT-25',
-        columns: ['Vivienda', 'Circuito', 'PIA', 'Sección', 'Longitud', 'Caída'],
-        rows: interiorDwellings.length === 0 ? [['—', 'Sin viviendas generadas', '', '', '', '']] : housingCircuitReportRows(interiorDwellings, parking),
-      },
-      {
-        title: '12. Estancias de vivienda · ITC-BT-25 §4',
-        columns: ['Vivienda', 'Estancia', 'Superficie', 'Longitud'],
-        rows: housingRoomReportRows(interiorDwellings).length === 0 ? [['—', 'Sin estancias cargadas', '', '']] : housingRoomReportRows(interiorDwellings),
-      },
-      {
-        title: '13. Puntos por vivienda · mínimos y declarados · ITC-BT-25 §4',
-        columns: ['Vivienda', ...POINT_CIRCUITS, 'Total'],
-        rows: housingPointReportRows(interiorDwellings, parking).length === 0 ? [['—', ...POINT_CIRCUITS.map(() => ''), '']] : housingPointReportRows(interiorDwellings, parking),
-      },
-    ],
+    settings,
+    housing,
+    elevators,
+    motors,
+    otherLoads,
+    lighting,
+    locals,
+    garages,
+    parking,
+    irveOption,
+    meterCenter,
+    effectiveMeterCenter,
+    suggestedMeters,
+    meterEvaluation,
+    installationType,
+    lga,
+    lgaResult,
+    lgaNeutral,
+    lgaProtective,
+    diReportState,
+    diReportResult,
+    diReportLabel,
+    interiorDwellings,
+    circuitSupplies,
   })
 
   const downloadJson = () => {
@@ -1131,196 +950,20 @@ export function LoadCalculator() {
     downloadFile('json', 'application/json;charset=utf-8', JSON.stringify(exportData, null, 2))
   }
 
-  const downloadMarkdown = () => downloadFile('md', 'text/markdown;charset=utf-8', buildMarkdownReport(buildReport()))
-  const downloadText = () => downloadFile('txt', 'text/plain;charset=utf-8', buildPlainTextReport(buildReport()))
+  const downloadMarkdown = () => downloadFile('md', 'text/markdown;charset=utf-8', buildMarkdownReport(buildLoadReport(reportInputs())))
+  const downloadText = () => downloadFile('txt', 'text/plain;charset=utf-8', buildPlainTextReport(buildLoadReport(reportInputs())))
 
   const downloadReport = () => {
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-    const pageWidth = doc.internal.pageSize.getWidth()
-    const pageHeight = doc.internal.pageSize.getHeight()
-    const addHeader = () => {
-      doc.setFillColor(...PDF_COLORS.headerBand)
-      doc.rect(0, 0, pageWidth, 24, 'F')
-      doc.setTextColor(...PDF_COLORS.onBand)
-      if (projectInfo.logo) {
-        try { doc.addImage(projectInfo.logo, 'PNG', pageWidth - 38, 4, 20, 16) } catch { /* logo incompatible: continue without it */ }
-      }
-      doc.setFontSize(16)
-      doc.setFont('helvetica', 'bold')
-      doc.text(projectInfo.companyName || 'ELECTRO-CÁLCULOS', 15, 11)
-      doc.setFontSize(8)
-      doc.setFont('helvetica', 'normal')
-      doc.text(`${DOCUMENT_KIND} · PREVISIÓN DE CARGAS`, 15, 17)
-      doc.text('ITC-BT-10 · REBT', projectInfo.logo ? pageWidth - 43 : pageWidth - 15, 14, { align: 'right' })
-    }
-    const addFooter = (page: number) => {
-      doc.setDrawColor(...PDF_COLORS.line)
-      doc.line(15, pageHeight - 15, pageWidth - 15, pageHeight - 15)
-      doc.setTextColor(...PDF_COLORS.inkFaint)
-      doc.setFontSize(8)
-      doc.text('Documento generado por Electro-cálculos · Valores editables según proyecto', 15, pageHeight - 9)
-      doc.text(`Página ${page}`, pageWidth - 15, pageHeight - 9, { align: 'right' })
-    }
-    const section = (title: string, y: number) => {
-      doc.setTextColor(...PDF_COLORS.title)
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(12)
-      doc.text(title, 15, y)
-      return y + 5
-    }
-
-    addHeader()
-    doc.setTextColor(...PDF_COLORS.ink)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(20)
-    doc.text('Informe de previsión de cargas', 15, 42)
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(10)
-    doc.setTextColor(...PDF_COLORS.inkMuted)
-    doc.text(`Fecha de emisión: ${new Date().toLocaleDateString('es-ES')}`, 15, 50)
-    doc.text(projectInfo.companyAddress ? `Empresa: ${projectInfo.companyAddress}` : 'Cálculo basado en los datos introducidos y parámetros configurables.', 15, 57)
-    if (projectInfo.workAddress) doc.text(`Dirección de obra: ${projectInfo.workAddress}`, 15, 63)
-    if (projectInfo.phone || projectInfo.email) doc.text([projectInfo.phone, projectInfo.email].filter(Boolean).join(' · '), pageWidth - 15, 57, { align: 'right' })
-    doc.setFillColor(...PDF_COLORS.brandSoft)
-    doc.roundedRect(15, 66, pageWidth - 30, 25, 3, 3, 'F')
-    doc.setTextColor(...PDF_COLORS.title)
-    doc.setFontSize(10)
-    doc.text('POTENCIA TOTAL PREVISTA', 22, 76)
-    doc.setFontSize(18)
-    doc.setFont('helvetica', 'bold')
-    doc.text(`${power(result.total)}`, 22, 85)
-
-    let y = section('1. Resumen de resultados', 106)
-    autoTable(doc, { startY: y, head: [['Código', 'Concepto', 'Potencia prevista']], body: [['P1', 'Viviendas', `${power(result.p1)}`], ['P2', 'Servicios generales', `${power(result.p2)}`], ['P3', 'Locales y oficinas', `${power(result.p3)}`], ['P4', 'Garajes', `${power(result.p4)}`], ['P5', 'IRVE', `${power(result.p5)}`], ['', 'TOTAL', `${power(result.total)}`]], theme: 'grid', headStyles: { fillColor: [8, 47, 73] }, styles: { fontSize: 9 }, margin: { left: 15, right: 15 } })
-    y = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 145
-    y += 15
-    y = section('2. Datos de cálculo', y)
-    autoTable(doc, { startY: y, head: [['Parámetro', 'Valor']], body: [['Total viviendas', `${result.homes} uds.`], ['Potencia media vivienda', `${power(result.average)}`], ['Coeficiente simultaneidad', `${result.cs}`], ['Plazas consideradas IRVE', `${result.plazas}`]], theme: 'striped', headStyles: { fillColor: [8, 47, 73] }, styles: { fontSize: 9 }, margin: { left: 15, right: 15 } })
-
-    const addDetailPage = (title: string, head: string[], body: string[][]) => {
-      doc.addPage()
-      addHeader()
-      let top = section(title, 38)
-      autoTable(doc, { startY: top, head: [head], body, theme: 'grid', headStyles: { fillColor: [8, 47, 73] }, styles: { fontSize: 8 }, margin: { left: 15, right: 15 } })
-    }
-    const addExplanationPage = (title: string, explanation: { steps: PdfExplanationStep[] }) => {
-      doc.addPage()
-      addHeader()
-      const top = section(title, 38)
-      const body: string[][] = []
-      for (const step of explanation.steps) {
-        if (step.id === 'inputs') continue
-        if (step.kind === 'table') {
-          body.push([step.title, ''])
-          for (const row of step.rows ?? []) body.push([row.label ?? '', row.value ?? ''])
-        } else if (step.kind === 'formula') {
-          body.push([`${step.title} · Fórmula`, step.formula ?? ''])
-          if (step.substitution) body.push([`${step.title} · Sustitución`, step.substitution])
-          if (step.result) body.push([`${step.title} · Resultado`, step.result])
-          if (step.note) body.push([`${step.title} · Nota`, step.note])
-        } else if (step.kind === 'selection') {
-          body.push([`${step.title} · Resultado`, step.result ?? ''])
-          if (step.criterion) body.push([`${step.title} · Criterio`, step.criterion])
-          for (const row of step.rows ?? []) {
-            body.push([`${step.title} · ${row.section == null ? '—' : `${fmt(row.section, 1)} mm²`}`, row.reason ?? ''])
-          }
-        } else if (step.kind === 'text') {
-          body.push([step.title, step.text ?? ''])
-        } else if (step.kind === 'list') {
-          body.push([step.title, (step.items ?? []).join(' ')])
-        }
-      }
-      autoTable(doc, { startY: top, head: [['Concepto', 'Desarrollo']], body, theme: 'grid', headStyles: { fillColor: [8, 47, 73] }, styles: { fontSize: 8 }, margin: { left: 15, right: 15 } })
-    }
-    addExplanationPage('2.1 Desarrollo del cálculo · Previsión de cargas', loadExplanation as { steps: PdfExplanationStep[] })
-    addDetailPage('3. Servicios generales', ['Descripción', 'Tipo', 'Potencia'], [...elevators.map(row => [row.name, row.ita, `${power(row.unit === 'CV' ? row.power * settings.cvToWatts : row.power)}`]), ...motors.map(row => [row.name, 'Motor', `${power(row.unit === 'CV' ? row.power * settings.cvToWatts : row.power)}`]), ['Incremento del motor mayor', `×${fmtDec(settings.motorCoefficient)}`, `${power(result.motorIncrement)}`], ...otherLoads.map(row => [row.name, 'Otra carga', `${power(row.power)}`]), ...lighting.filter(row => previewLightingPower(row, settings) > 0).map(row => [LIGHTING_LABELS[row.id], row.lamp, `${power(previewLightingPower(row, settings))}`]), ['Subtotal alumbrado', `×${fmtDec(settings.dischargeLampCoefficient)} lámparas de descarga`, `${power(result.lightingPower)}`]])
-    addDetailPage('4. Locales y oficinas', ['Descripción', 'Tipo', 'Superficie', 'Previsión'], locals.map(row => [row.name, row.type, `${row.area} m²`, `${power(previewLocalPower(row, settings))}`]))
-    addDetailPage('5. Garajes', ['Descripción', 'Ventilación', 'Plazas', 'Superficie', 'Previsión'], garages.map(row => [row.name, row.ventilation, fmt(row.plazas || 0), `${row.area} m²`, `${power(Math.max(row.area * (row.ventilation === 'Forzada' ? settings.forcedGaragePowerPerM2 : settings.naturalGaragePowerPerM2), row.area ? settings.minimumSupplyPower : 0))}`]))
-    addDetailPage('6. Centralización de contadores · ITC-BT-16', ['Concepto', 'Valor'], [
-      ['Forma de colocación', PLACEMENT_LABELS[meterCenter.placement]],
-      ['Contadores', fmt(effectiveMeterCenter.meters ?? suggestedMeters)],
-      ['Concentraciones', fmt(meterCenter.concentrations)],
-      ['Conjunto de medida', ASSEMBLY_LABELS[meterCenter.assembly]],
-      ...(meterCenter.assembly === 'armario' ? [['Tipo de armario', CABINET_LABELS[meterCenter.cabinet]]] : []),
-      ['Tipo de local', meterCenter.exterior ? 'Exterior · IP43 · IK09' : 'Interior · IP40 · IK09'],
-      ['Planta', FLOOR_LABELS[meterCenter.floor]],
-      ['Plantas del edificio', fmt(meterCenter.buildingFloors)],
-      ['Interruptor general de maniobra', meterEvaluation.mainSwitch.required ? (meterEvaluation.mainSwitch.outOfRange ? 'Fuera de la tabla (más de 150 kW)' : `${fmt(meterCenter.mainSwitchA)} A`) : 'No obligatorio (hasta 2 usuarios)'],
-      ['Unidades funcionales', [meterCenter.hasMando ? 'Mando' : null, meterCenter.hasTelecom ? 'Telecomunicaciones' : null].filter(Boolean).join(' · ') || 'Ninguna adicional'],
-      ['Supuesto de enlace', INSTALLATION_LABELS[installationType]],
-    ])
-    addExplanationPage('6.1 Desarrollo del cálculo · Contadores', meterExplanation as { steps: PdfExplanationStep[] })
-    addDetailPage('7. Línea General de Alimentación · ITC-BT-14', ['Concepto', 'Valor'], [
-      ['Potencia prevista', `${power(lga.powerW)}`],
-      ['Intensidad de cálculo (Ib)', `${fmt(lgaResult.ratedCurrent, 2)} A`],
-      ['Intensidad máxima admisible (Iz)', lgaResult.correctedCurrent == null ? '—' : `${fmt(lgaResult.correctedCurrent, 1)} A`],
-      ['Sección por caída de tensión', `${fmt(lgaResult.sectionByDrop, 2)} mm²`],
-      ['Momento eléctrico (M)', `${fmt(lgaResult.momentKwM, 2)} kW·m`],
-      ['Conductividad (γ)', `${fmt(lgaResult.gamma)} m/(Ω·mm²)`],
-      ...(lgaResult.sectionOverride == null ? [] : [['Sección automática de cálculo', lgaResult.autoSection == null ? 'Sin sección admisible' : `${fmt(lgaResult.autoSection)} mm²`]]),
-      ['Sección adoptada', (lgaResult.effectiveSection ?? lgaResult.finalSection) == null ? 'Sin sección admisible' : `${fmt(lgaResult.effectiveSection ?? lgaResult.finalSection)} mm²`],
-      ['Conductores de Fase (R, S, T)', (lgaResult.effectiveSection ?? lgaResult.finalSection) == null ? '—' : `3 x ${fmt(lgaResult.effectiveSection ?? lgaResult.finalSection)} mm² Cu (${lgaResult.cableType})`],
-      ['Conductor Neutro (N)', `1 x ${fmt(lgaNeutral)} mm² Cu (${lgaResult.cableType})`],
-      ['Conductor de Protección (PE)', `1 x ${fmt(lgaProtective)} mm² Cu (${lgaResult.cableType})`],
-      ['Tubo protector empotrado', `${fmt(lga.tubeDiameter)} mm de diámetro exterior${lgaResult.minimumTube == null ? ' mínimo' : ` · mínimo ${fmt(lgaResult.minimumTube)} mm`}`],
-      ['Iz de tabla', lgaResult.tableCurrent == null ? '—' : `${fmt(lgaResult.tableCurrent)} A`],
-      ['Factor de agrupamiento', fmt(lgaResult.groupingFactor, 2)],
-      ['Iz corregida', lgaResult.correctedCurrent == null ? '—' : `${fmt(lgaResult.correctedCurrent, 1)} A`],
-      ['Caída resultante con Ib', lgaResult.dropPercent == null ? '—' : `${fmt(lgaResult.dropPercent, 2)} %`],
-      ...(lgaResult.dropPercentIn == null ? [] : [['Caída resultante con In', `${fmt(lgaResult.dropPercentIn, 2)} %`]]),
-      ['Protección (In)', lgaResult.protection == null ? '—' : `${fmt(lgaResult.protection)} A`],
-      ['Método · aislamiento', `${lga.method} · ${LGA_INSULATION}`],
-      ['Observaciones', lgaResult.problems.length > 0 ? lgaResult.problems.join(' ') : 'Cumple los criterios aplicados'],
-    ])
-    addExplanationPage('7.1 Desarrollo del cálculo · LGA', lgaExplanation as { steps: PdfExplanationStep[] })
-    addDetailPage(diReportLabel == null ? '8. Derivación Individual · ITC-BT-15' : `8. Derivación Individual · ${diReportLabel} · ITC-BT-15`, ['Concepto', 'Valor'], [
-      ['Derivación explicada', diReportLabel ?? 'Derivación individual base (sin derivaciones generadas)'],
-      ['Potencia prevista', `${power(diReportState.powerW)}`],
-      ['Intensidad de cálculo (Ib)', `${fmt(diReportResult.ratedCurrent, 2)} A`],
-      ['Sección por caída de tensión', `${fmt(diReportResult.sectionByDrop, 2)} mm²`],
-      ['Momento eléctrico (M)', `${fmt(diReportResult.momentKwM, 2)} kW·m`],
-      ['Conductividad (γ)', `${fmt(diReportResult.gamma)} m/(Ω·mm²)`],
-      ['Sección adoptada', (diReportResult.effectiveSection ?? diReportResult.finalSection) == null ? 'Sin sección admisible' : `${fmt(diReportResult.effectiveSection ?? diReportResult.finalSection)} mm²`],
-      ['Conductores de alimentación (fase + neutro)', (diReportResult.effectiveSection ?? diReportResult.finalSection) == null ? '—' : `${fmt(diReportResult.effectiveSection ?? diReportResult.finalSection)} mm² Cu (${diReportResult.cableType})`],
-      ['Conductor de protección (tierra / PE)', `1 x ${fmt(diReportState.peSection)} mm² Cu (tipo ES07Z1-K, verde-amarillo)`],
-      ['Hilo de mando (tarificación)', `1 x ${fmt(diReportState.controlSection)} mm² Cu (tipo ES07Z1-K, color rojo)`],
-      ['Canalización y tubo protector', `Tubo protector empotrado de diámetro exterior Ø ${fmt(diReportState.tubeDiameter)} mm`],
-      ['Iz de tabla', diReportResult.tableCurrent == null ? '—' : `${fmt(diReportResult.tableCurrent)} A`],
-      ['Factor de agrupamiento', fmt(diReportResult.groupingFactor, 2)],
-      ['Iz corregida', diReportResult.correctedCurrent == null ? '—' : `${fmt(diReportResult.correctedCurrent, 1)} A`],
-      ['Caída resultante con Ib', diReportResult.dropPercent == null ? '—' : `${fmt(diReportResult.dropPercent, 2)} %`],
-      ...(diReportResult.dropPercentIn == null ? [] : [['Caída resultante con In', `${fmt(diReportResult.dropPercentIn, 2)} %`]]),
-      ...(diReportResult.housingIga == null ? [] : [['IGA (tabla A) · potencia máxima', `${fmt(diReportResult.housingIga)} A · ${power(diReportResult.maxAdmissiblePowerW ?? 0)}`]]),
-      ['Protección (In)', diReportResult.protection == null ? '—' : `${fmt(diReportResult.protection)} A`],
-      ['Método · aislamiento', `${diReportState.method} · ${diReportState.insulation}`],
-      ['Observaciones', diReportResult.problems.length > 0 ? diReportResult.problems.join(' ') : 'Cumple los criterios aplicados'],
-    ])
-    addExplanationPage(diReportLabel == null ? '8.1 Desarrollo del cálculo · DI' : `8.1 Desarrollo del cálculo · ${diReportLabel}`, diExplanation as { steps: PdfExplanationStep[] })
-    addDetailPage('9. Derivaciones individuales · resumen', ['Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', diDeviceColumnLabel(calculatedDerivations), 'Caída'], calculatedDerivations.length === 0 ? [['—', 'Sin derivaciones generadas', '', '', '', '', '', '', '']] : calculatedDerivations.map(derivation => [DERIVATION_LABELS[derivation.kind], derivation.label, derivation.system === 'three-phase' ? 'Trifásica' : 'Monofásica', `${power(derivation.powerW)}`, `${fmt(derivation.lengthM, 2)} m`, derivation.method, (derivation.result.effectiveSection ?? derivation.result.finalSection) == null ? '—' : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`, derivation.result.protection == null ? '—' : `${fmt(derivation.result.protection)} A`, derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`]))
-    addDetailPage('10. Instalaciones interiores · ITC-BT-25', ['Vivienda', 'IGA', 'P máx.', 'P contratada', 'ICP', 'Diferenciales', 'Sobretensiones'], interiorDwellings.map(dwelling => {
-      const interior = resolveInterior(dwelling.powerW, dwelling.interior)
-      const evaluation = evaluateInterior({ igaA: igaForDerivation(dwelling), powerW: dwelling.powerW, ...interior })
-      return [dwelling.label, evaluation.igaA == null ? '—' : `${evaluation.igaA} A`, evaluation.maxPowerW == null ? '—' : power(evaluation.maxPowerW), interior.contractedPowerW > 0 ? power(interior.contractedPowerW) : '—', evaluation.icpCurrentA == null ? '—' : evaluation.icpRatingA == null ? `${fmtDec(evaluation.icpCurrentA)} A · fuera de serie` : `${fmtDec(evaluation.icpRatingA)} A`, `${evaluation.differentials} × ${evaluation.sensitivityMa} mA`, interior.hasSurge ? 'Sí' : 'No']
-    }))
-    for (const dwelling of interiorDwellings) {
-      const explained = explainDwelling(dwelling, { hasIrve: parking > 0, powerUnit, conductorType: interiorConductor })
-      addExplanationPage(`10.1 Desarrollo del cálculo · ${dwelling.label}`, explained.interior as { steps: PdfExplanationStep[] })
-    }
-    addDetailPage('11. Cuadros interiores de locales y servicios generales · ITC-BT-19', ['Suministro', 'P suministro', 'Interruptor general', 'Circuito', 'Uso', 'Potencia', 'Longitud', 'Sección', 'Protección', 'Caída'], circuitSupplies.flatMap(supply => {
-      const board = evaluateBoard(supply.circuits, supply)
-      return supply.circuits.map(circuit => {
-        const result = sizeInteriorCircuit(circuit, supply)
-        return [supply.label, power(supply.powerW), board.supplySwitchA == null ? '—' : `${fmt(board.supplySwitchA)} A`, circuit.description, CIRCUIT_USE_LABELS[circuit.use], power(circuit.powerW), `${fmt(circuit.lengthM, 1)} m`, result.finalSection == null ? '—' : `${fmt(result.finalSection, 1)} mm²`, result.protection == null ? '—' : `${fmt(result.protection)} A`, result.dropPercent == null ? '—' : `${fmt(result.dropPercent, 2)} %`]
-      })
-    }).concat(circuitSupplies.every(supply => supply.circuits.length === 0) ? [['—', '', '', 'Sin circuitos definidos', '', '', '', '', '', '']] : []))
-    addDetailPage('12. Circuitos de vivienda · ITC-BT-25', ['Vivienda', 'Circuito', 'PIA', 'Sección', 'Longitud', 'Caída'], interiorDwellings.length === 0 ? [['—', 'Sin viviendas generadas', '', '', '', '']] : housingCircuitReportRows(interiorDwellings, parking))
-    addDetailPage('13. Estancias de vivienda · ITC-BT-25 §4', ['Vivienda', 'Estancia', 'Superficie', 'Longitud'], housingRoomReportRows(interiorDwellings).length === 0 ? [['—', 'Sin estancias cargadas', '', '']] : housingRoomReportRows(interiorDwellings))
-    addDetailPage('14. Puntos por vivienda · mínimos y declarados · ITC-BT-25 §4', ['Vivienda', ...POINT_CIRCUITS, 'Total'], housingPointReportRows(interiorDwellings, parking).length === 0 ? [['—', ...POINT_CIRCUITS.map(() => ''), '']] : housingPointReportRows(interiorDwellings, parking))
-    for (const dwelling of interiorDwellings) {
-      const explained = explainDwelling(dwelling, { hasIrve: parking > 0, powerUnit, conductorType: interiorConductor })
-      addExplanationPage(`14.1 Desarrollo del cálculo · ${dwelling.label}`, explained.points as { steps: PdfExplanationStep[] })
-    }
-    for (let page = 1; page <= doc.getNumberOfPages(); page += 1) { doc.setPage(page); addFooter(page) }
+    const doc = buildLoadReportPdf({
+      ...reportInputs(),
+      loadExplanation,
+      meterExplanation,
+      lgaExplanation,
+      diExplanation,
+      calculatedDerivations,
+      interiorConductor,
+      documentKind: DOCUMENT_KIND,
+    })
     doc.save(`memoria-tecnica-prevision-cargas-${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 

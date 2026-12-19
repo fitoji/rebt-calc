@@ -82,11 +82,15 @@ test('S7: el esquema unifilar resuelve sus diferenciales con el IGA efectivo', (
 
 test('S7: ELEC-3, PDF, resumen y unifilar leen el calibre por el helper único', () => {
   const calc = read('components/load-calculator.tsx')
+  const report = read('lib/load-report.ts')
+  const pdf = read('lib/load-report-pdf.ts')
   const summary = read('components/project-summary.tsx')
   const diagram = read('components/unifilar-diagram.tsx')
 
-  assert.equal((calc.match(/igaA: igaForDerivation\(dwelling\)/g) ?? []).length, 3, 'el rail de Cuadros y las dos páginas de la memoria usan el IGA efectivo')
-  assert.match(calc, /'Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', diDeviceColumnLabel\(calculatedDerivations\), 'Caída'/, 'la página 9 de la memoria rotula la columna del calibre con el helper: IGA si todas son viviendas, Calibre si no')
+  assert.equal((calc.match(/igaA: igaForDerivation\(dwelling\)/g) ?? []).length, 1, 'el rail de Cuadros usa el IGA efectivo')
+  assert.equal((report.match(/igaA: igaForDerivation\(dwelling\)/g) ?? []).length, 1, 'la tabla de instalaciones de la memoria usa el IGA efectivo')
+  assert.equal((pdf.match(/igaA: igaForDerivation\(dwelling\)/g) ?? []).length, 1, 'la página del PDF usa el IGA efectivo')
+  assert.match(pdf, /'Tipo', 'Elemento', 'Sistema', 'Potencia', 'Longitud', 'Método', 'Sección', diDeviceColumnLabel\(calculatedDerivations\), 'Caída'/, 'la página 9 de la memoria rotula la columna del calibre con el helper: IGA si todas son viviendas, Calibre si no')
   assert.match(summary, /<TableHead className="pb-2 text-right">\{deviceLabel\}<\/TableHead>/, 'la card de resumen rotula su columna de protección con el mismo criterio')
   assert.match(diagram, /const iga = igaForDerivation\(derivation\)/, 'el esquema rotula el IGA efectivo de la derivación')
 })

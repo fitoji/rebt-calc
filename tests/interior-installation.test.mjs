@@ -183,13 +183,15 @@ test('the requirements follow ITC-BT-25 and ITC-BT-17', () => {
 
 test('the tab, the panel and the report carry the interior installation', () => {
   const calc = read('components/load-calculator.tsx')
+  const report = read('lib/load-report.ts')
+  const pdf = read('lib/load-report-pdf.ts')
   const panel = read('components/interior-panel.tsx')
   const help = read('components/help-doc.tsx')
 
   assert.match(calc, /interiores: \{ label:/, 'the tab exists')
   assert.match(calc, /<InteriorPanel/, 'the panel is rendered')
-  assert.match(calc, /title: '9\. Instalaciones interiores · ITC-BT-25'/, 'the report has its section')
-  assert.match(calc, /'10\. Instalaciones interiores · ITC-BT-25'/, 'the PDF has its page')
+  assert.match(report, /title: '9\. Instalaciones interiores · ITC-BT-25'/, 'the report has its section')
+  assert.match(pdf, /'10\. Instalaciones interiores · ITC-BT-25'/, 'the PDF has its page')
   assert.match(panel, /Requisitos|evaluation\.requirements/, 'the panel lists the requirements')
   assert.match(panel, /Potencia contratada/, 'the panel asks for the contracted power')
   assert.doesNotMatch(panel, /Circuitos instalados/, 'the circuit count comes from the grade, not from a field')
@@ -217,15 +219,17 @@ test('the didactic step keeps the division and shows the rounding to the calibre
 })
 
 test('every place that reads the ICP shows the calibre of the series', () => {
-  const calc = read('components/load-calculator.tsx')
+  const report = read('lib/load-report.ts')
+  const pdf = read('lib/load-report-pdf.ts')
   const panel = read('components/interior-panel.tsx')
   const help = read('components/help-doc.tsx')
   const explanations = read('lib/calculation-explanations.ts')
 
   assert.match(panel, /evaluation\.icpRatingA/, 'the DGMP card reads the calibre')
   assert.match(panel, /fuera de la serie normalizada/, 'the card flags a current outside the series')
-  assert.equal(calc.split('\n').filter(line => line.includes('evaluation.icpRatingA')).length, 2, 'the installations table and the PDF page read the calibre')
-  assert.match(calc, /fuera de serie/, 'the PDF flags a current outside the series')
+  assert.equal(report.split('\n').filter(line => line.includes('evaluation.icpRatingA')).length, 1, 'the installations table reads the calibre')
+  assert.equal(pdf.split('\n').filter(line => line.includes('evaluation.icpRatingA')).length, 1, 'the PDF page reads the calibre')
+  assert.match(pdf, /fuera de serie/, 'the PDF flags a current outside the series')
   assert.match(explanations, /evaluation\.icpRatingA/, 'the didactic step shows the rounding to the calibre')
 
   assert.doesNotMatch(help, /calibre inventado/, 'the help no longer denies that the ICP is a calibre')
