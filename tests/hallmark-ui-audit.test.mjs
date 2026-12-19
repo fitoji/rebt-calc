@@ -13,7 +13,8 @@ const calc = read('components/load-calculator.tsx')
 // La cifra grande del rail vive en su propia tarjeta desde que el resultado
 // sigue a la pestaña activa: su tipografía se audita donde se escribe.
 const railResultCard = read('components/rail-result.tsx')
-const modules = read('components/line-modules.tsx')
+const panels = read('components/line-panels.tsx')
+const tablesDialog = read('components/line-tables-dialog.tsx')
 const tabs = read('components/ui/tabs.tsx')
 
 const sourceFiles = ['app', 'components', 'lib']
@@ -28,8 +29,8 @@ test('mobile tables keep desktop tables and never trap overflowing content', () 
   assert.ok(calc.includes('flex min-w-0 flex-col gap-6'), 'the cargas column can shrink inside the grid')
   assert.ok(calc.includes('grid min-w-0 items-start gap-6'), 'the shell grid can shrink')
   assert.ok(calc.includes("'xl:grid-cols-[minmax(0,1fr)_320px]'"), 'the rail column is a fixed 320px track')
-  assert.ok(modules.includes('grid gap-4 sm:grid-cols-2'), 'LGA and DI lay their fields out in two columns that collapse on mobile')
-  assert.ok(modules.includes('min-w-0 rounded-card border border-line bg-paper'), 'LGA and DI cards can shrink with the grid')
+  assert.ok(panels.includes('grid gap-4 sm:grid-cols-2'), 'LGA and DI lay their fields out in two columns that collapse on mobile')
+  assert.ok(panels.includes('min-w-0 rounded-card border border-line bg-paper'), 'LGA and DI cards can shrink with the grid')
   assert.ok(tabs.includes('min-w-0 flex-1 text-sm outline-none'), 'TabsContent itself can shrink')
   // El desborde horizontal se resuelve en el root: si el body fuera contenedor de
   // scroll, ningún `position: sticky` de la app se activaría.
@@ -66,7 +67,7 @@ test('numeric readouts use tabular figures while form fields stay out of scope',
   assert.ok(calc.includes('mt-1 font-bold tabular-nums'), 'Metric values use tabular figures')
   assert.ok(railResultCard.includes('text-4xl font-bold tabular-nums'), 'results total uses tabular figures')
   assert.ok(calc.includes('font-semibold tabular-nums'), 'result rows use tabular figures')
-  assert.ok(modules.includes('whitespace-nowrap px-2 py-1.5 tabular-nums'), 'las celdas del panel de tablas usan cifras tabulares')
+  assert.ok(tablesDialog.includes('whitespace-nowrap px-2 py-1.5 tabular-nums'), 'las celdas del panel de tablas usan cifras tabulares')
   assert.doesNotMatch(globals, /\.field\s*\{[^}]*tabular-nums/, 'form fields deliberately out of scope')
 })
 

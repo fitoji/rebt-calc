@@ -164,7 +164,9 @@ for (const [name, cascade] of themes) {
 
 test('faint ink is reserved for decorative marks, never for informative text', () => {
   const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
-  const lines = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
+  const lines = ['line-fields', 'line-results', 'line-panels', 'line-tables-dialog']
+    .map(file => readFileSync(path.join(root, `components/${file}.tsx`), 'utf8'))
+    .join('\n')
   const usages = [...`${calc}\n${lines}`.matchAll(/text-ink-ghost[^"`]*/g)].map(match => match[0])
 
   assert.equal(usages.length, 1, 'only the empty-cell dash may use the faintest ink')

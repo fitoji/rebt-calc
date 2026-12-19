@@ -8,7 +8,7 @@ import { INSTALLATION_SCENARIOS, limitsForInstallation, mismatchesLimit } from '
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 const calc = read('components/load-calculator.tsx')
-const lines = read('components/line-modules.tsx')
+const lines = read('components/line-panels.tsx')
 
 test('each enlace scenario carries the limits of its own ITC', () => {
   assert.deepEqual(limitsForInstallation('centralized'), { lga: 0.5, di: 1 }, 'totalmente centralizados: 0,5 % LGA + 1 % DI')

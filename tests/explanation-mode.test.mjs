@@ -40,10 +40,10 @@ test('the header carries the switch and persists the choice', () => {
 })
 
 test('the didactic mode renders the shared explanation steps', () => {
-  const modules = read('components/line-modules.tsx')
-  assert.ok(modules.includes('explainLineCalculation'), 'the explanation module is consumed')
-  assert.ok(modules.includes("explanationMode === 'didactic'"), 'the didactic mode is conditional')
-  assert.ok(modules.includes('<CalculationSteps steps={explanation.steps'), 'the shared steps render')
+  const panels = read('components/line-panels.tsx')
+  assert.ok(panels.includes('explainLineCalculation'), 'the explanation module is consumed')
+  assert.ok(panels.includes("explanationMode === 'didactic'"), 'the didactic mode is conditional')
+  assert.ok(panels.includes('<CalculationSteps steps={explanation.steps'), 'the shared steps render')
 })
 
 test('each mode carries its own theme', () => {

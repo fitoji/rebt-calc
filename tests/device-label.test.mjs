@@ -62,7 +62,7 @@ test('S1: las filas de la tabla de DI ya no editan el calibre de su derivación'
 
 test('S1: la card individual de la DI recibe el rótulo de la derivación elegida', () => {
   const calc = read('components/load-calculator.tsx')
-  const modules = read('components/line-modules.tsx')
+  const modules = read('components/line-panels.tsx')
 
   assert.match(
     calc,

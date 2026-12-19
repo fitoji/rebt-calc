@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 
-const modules = readFileSync(new URL('../components/line-modules.tsx', import.meta.url), 'utf8')
+const fields = readFileSync(new URL('../components/line-fields.tsx', import.meta.url), 'utf8')
+const results = readFileSync(new URL('../components/line-results.tsx', import.meta.url), 'utf8')
+const panels = readFileSync(new URL('../components/line-panels.tsx', import.meta.url), 'utf8')
 // El desglose de la LGA y de la derivación se pinta en la tarjeta del rail: ahí
 // se fijan los rótulos que antes vivían en el bloque de resultado del panel.
 const card = readFileSync(new URL('../components/rail-result.tsx', import.meta.url), 'utf8')
@@ -15,11 +17,11 @@ test('S1/S2/S4: the cards show the moment, the conductivity, both drops and the 
   for (const label of ['Momento eléctrico (M)', 'Conductividad (γ)', 'Caída con Ib', 'Caída con In', 'IGA · potencia máxima']) {
     assert.ok(card.includes(label), `the card names ${label}`)
   }
-  assert.ok(modules.includes('${result.cableType}'), 'the conductor designation comes from the result, not from a literal')
-  assert.equal(modules.includes('(RZ1-K 0,6/1 kV)`'), false, 'the hardcoded RZ1-K of the DI is gone')
-  assert.match(modules, /id=\{`\$\{idPrefix\}-tube`\}/, 'the LGA tube can be set, so its minimum is actionable')
-  assert.match(modules, /<InstallationFields idPrefix="lga"[^>]*role="lga"/, 'the LGA renders the installation block')
-  assert.ok(modules.includes("tables={role === 'lga' ? ['BT14-1'] : undefined}"), 'the LGA tube opens table 1, where its minimum lives')
+  assert.ok(results.includes('${result.cableType}'), 'the conductor designation comes from the result, not from a literal')
+  assert.equal(results.includes('(RZ1-K 0,6/1 kV)`'), false, 'the hardcoded RZ1-K of the DI is gone')
+  assert.match(fields, /id=\{`\$\{idPrefix\}-tube`\}/, 'the LGA tube can be set, so its minimum is actionable')
+  assert.match(panels, /<InstallationFields idPrefix="lga"[^>]*role="lga"/, 'the LGA renders the installation block')
+  assert.ok(fields.includes("tables={role === 'lga' ? ['BT14-1'] : undefined}"), 'the LGA tube opens table 1, where its minimum lives')
   assert.match(card, /El IGA declarado es el In del dimensionado/, 'the card says the declared IGA is the In of the sizing, with Ib ≤ In ≤ Iz')
   assert.match(card, /No es el ICP/, 'and it still tells the IGA and the ICP apart')
 })
@@ -40,13 +42,13 @@ test('T8/A4: las opciones de línea describen la condición, no la tabla', () =>
     "{ value: 'buried', label: 'Enterrada bajo tubo' }",
     "{ value: 'tubes-air', label: 'Tubos en contacto al aire' }",
   ]) {
-    assert.ok(modules.includes(option), `la opción se lee «${option}»`)
+    assert.ok(fields.includes(option), `la opción se lee «${option}»`)
   }
-  assert.match(modules, /Object\.entries\(GROUPING_LAYOUTS\)\.map\(\(\[value, entry\]\) => \(\{ value, label: entry\.label \}\)\)/,
+  assert.match(fields, /Object\.entries\(GROUPING_LAYOUTS\)\.map\(\(\[value, entry\]\) => \(\{ value, label: entry\.label \}\)\)/,
     'las disposiciones conservan su valor y pierden el «· Tabla E»')
-  assert.doesNotMatch(modules, /· Tabla [A-I]\b/, 'ninguna opción de la línea nombra la tabla que el botón ya abre')
+  assert.doesNotMatch(fields, /· Tabla [A-I]\b/, 'ninguna opción de la línea nombra la tabla que el botón ya abre')
   // El valor guardado no cambia: sólo la etiqueta visible (A4).
-  assert.match(modules, /id={`\$\{idPrefix\}-installation`}/, 'el campo de instalación sigue siendo el mismo')
-  assert.match(modules, /onChange=\{value => onChange\(\{ installation: value as 'air' \| 'buried' \}\)\}/, 'la instalación sigue guardando air/buried')
-  assert.match(modules, /onOpenTables\(tables\)/, 'el botón de la tabla sigue pidiendo su conjunto')
+  assert.match(fields, /id={`\$\{idPrefix\}-installation`}/, 'el campo de instalación sigue siendo el mismo')
+  assert.match(fields, /onChange=\{value => onChange\(\{ installation: value as 'air' \| 'buried' \}\)\}/, 'la instalación sigue guardando air/buried')
+  assert.match(fields, /onOpenTables\(tables\)/, 'el botón de la tabla sigue pidiendo su conjunto')
 })

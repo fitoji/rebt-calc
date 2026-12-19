@@ -10,7 +10,11 @@ const read = p => readFileSync(path.join(root, p), 'utf8')
 const calc = read('components/load-calculator.tsx')
 const persistence = read('components/use-project-persistence.ts')
 const pdf = read('lib/load-report-pdf.ts')
-const modules = read('components/line-modules.tsx')
+const fields = read('components/line-fields.tsx')
+const results = read('components/line-results.tsx')
+const panels = read('components/line-panels.tsx')
+const tables = read('components/line-tables-dialog.tsx')
+const modules = [fields, results, panels, tables].join('\n')
 const colors = read('lib/line-conductor-colors.ts')
 const lineState = read('lib/line-state.ts')
 const count = (text, re) => text.match(re)?.length ?? 0
@@ -30,30 +34,30 @@ test('the three calculation modules are reachable through tabs', () => {
 
 test('each module offers its reference table viewer', () => {
   assert.ok(calc.includes('<LineTablesDialog '), 'table dialog rendered from the calculator')
-  assert.equal(count(modules, /onClick=\{\(\) => onOpenTables\(\)\}/g), 2, 'one general table button per module')
-  assert.equal(count(modules, /> Tablas\b/g), 2, 'the button reads Tablas')
-  assert.ok(modules.includes('aria-label="Cerrar tablas de referencia"'), 'dialog close keeps a Spanish label')
+  assert.equal(count(panels, /onClick=\{\(\) => onOpenTables\(\)\}/g), 2, 'one general table button per module')
+  assert.equal(count(panels, /> Tablas\b/g), 2, 'the button reads Tablas')
+  assert.ok(tables.includes('aria-label="Cerrar tablas de referencia"'), 'dialog close keeps a Spanish label')
 })
 
 test('each control opens only the tables it uses', () => {
-  assert.ok(modules.includes("label=\"Tipo de instalación\""), 'installation field present')
-  assert.ok(modules.includes("tables={role === 'lga' ? ['BT14-A', 'BT14-B'] : ['BT15-C', 'BT15-D', 'BT15-E']}"),
+  assert.ok(fields.includes("label=\"Tipo de instalación\""), 'installation field present')
+  assert.ok(fields.includes("tables={role === 'lga' ? ['BT14-A', 'BT14-B'] : ['BT15-C', 'BT15-D', 'BT15-E']}"),
     'installation offers the guide tables of its own instruction')
-  assert.ok(modules.includes("tables={['E', 'G']}"), 'disposition offers tables E and G')
-  assert.ok(modules.includes("tables={['E', 'F', 'G', 'I']}"), 'layers offer tables E, F, G and I')
-  assert.ok(modules.includes("tables={['G', 'H', 'I']}"), 'tubes offer tables G, H and I')
-  assert.ok(modules.includes('onOpenTables(tables)'), 'field button forwards its own table set')
-  assert.match(modules, /const shows = \(key: TableKey\) => !tables \|\| tables\.includes\(key\)/, 'dialog filters by requested tables')
+  assert.ok(fields.includes("tables={['E', 'G']}"), 'disposition offers tables E and G')
+  assert.ok(fields.includes("tables={['E', 'F', 'G', 'I']}"), 'layers offer tables E, F, G and I')
+  assert.ok(fields.includes("tables={['G', 'H', 'I']}"), 'tubes offer tables G, H and I')
+  assert.ok(fields.includes('onOpenTables(tables)'), 'field button forwards its own table set')
+  assert.match(tables, /const shows = \(key: TableKey\) => !tables \|\| tables\.includes\(key\)/, 'dialog filters by requested tables')
   assert.ok(calc.includes('tables={lineTableFocus ?? undefined}'), 'calculator passes the focused set to the dialog')
 })
 
 test('the panels size lines through the shared engine, not inline formula copies', () => {
-  assert.match(modules, /import \{[^}]*\bsizeLine\b[^}]*\} from '@\/lib\/line-sizing\.ts'/, 'engine imported')
-  assert.match(modules, /import \{[^}]*\blineInputFromState\b[^}]*\} from '@\/lib\/line-state\.ts'/, 'line input builder imported')
-  assert.equal(count(modules, /sizeLine\(lineInputFromState/g), 1, 'one sizing call, inside computeLine')
-  assert.equal(count(modules, /export function computeLine/g), 1, 'one shared helper')
-  assert.ok(modules.includes("computeLine(state, 'three-phase', 'lga')"), 'LGA panel uses the helper')
-  assert.ok(modules.includes("computeLine(state, system, 'di')"), 'DI panel uses the helper with its own system')
+  assert.match(panels, /import \{[^}]*\bsizeLine\b[^}]*\} from '@\/lib\/line-sizing\.ts'/, 'engine imported')
+  assert.match(panels, /import \{[^}]*\blineInputFromState\b[^}]*\} from '@\/lib\/line-state\.ts'/, 'line input builder imported')
+  assert.equal(count(panels, /sizeLine\(lineInputFromState/g), 1, 'one sizing call, inside computeLine')
+  assert.equal(count(panels, /export function computeLine/g), 1, 'one shared helper')
+  assert.ok(panels.includes("computeLine(state, 'three-phase', 'lga')"), 'LGA panel uses the helper')
+  assert.ok(panels.includes("computeLine(state, system, 'di')"), 'DI panel uses the helper with its own system')
   assert.match(read('lib/line-state.ts'), /loadedConductors:.*system === 'three-phase' \? 3 : 2/, 'loaded conductors follow the system')
   assert.ok(calc.includes("computeLine(lga, 'three-phase', 'lga')"), 'JSON and PDF use the same LGA result')
   assert.ok(calc.includes("computeLine(di, 'single-phase', 'di')"), 'JSON and PDF use the same DI result')
@@ -71,39 +75,39 @@ test('line inputs persist and reach the exports', () => {
 })
 
 test('the table viewer shows the reference source instead of an unattributed list', () => {
-  assert.match(modules, /UNE 20460-5-523/, 'norm cited')
-  assert.match(modules, /guía BT-19/, 'official ITC-BT-19 guide cited')
-  assert.match(modules, /guías BT-14/, 'the LGA guide is cited')
-  assert.match(modules, /BT-15/, 'the DI guide is cited')
-  assert.ok(modules.includes('GUIDE_TABLES'), 'the transcribed guide tables are rendered')
-  assert.match(modules, /<SourceNote label=\{table\.doc\.split\('\.'\)\[0\]\}/, 'each guide table cites its source in a hover note')
+  assert.match(tables, /UNE 20460-5-523/, 'norm cited')
+  assert.match(tables, /guía BT-19/, 'official ITC-BT-19 guide cited')
+  assert.match(tables, /guías BT-14/, 'the LGA guide is cited')
+  assert.match(tables, /BT-15/, 'the DI guide is cited')
+  assert.ok(tables.includes('GUIDE_TABLES'), 'the transcribed guide tables are rendered')
+  assert.match(tables, /<SourceNote label=\{table\.doc\.split\('\.'\)\[0\]\}/, 'each guide table cites its source in a hover note')
   assert.match(read('lib/guide-tables.ts'), /BT14_AIR_COPPER/, 'table A of the LGA guide is transcribed')
-  assert.match(modules, /40 °C/, 'reference ambient temperature stated')
-  assert.match(modules, /400 mm²/, 'published erratum disclosed')
-  assert.ok(modules.includes('GROUPING_LAYOUTS'), 'grouping layouts shown')
-  assert.ok(modules.includes('TUBES_CONTACT_AIR'), 'tubes-in-contact table shown')
-  assert.ok(modules.includes('TUBES_CONTACT_BURIED'), 'buried tubes table shown')
-  assert.ok(modules.includes('BURIED_CABLE_SPACING'), 'buried cable spacing table shown')
-  assert.ok(modules.includes('BURIED_TUBE_CURRENT'), 'buried admissible currents shown')
-  assert.ok(modules.includes('SOIL_RESISTIVITY'), 'soil resistivity shown')
-  assert.ok(modules.includes('LAYER_FACTORS'), 'layer factor shown')
+  assert.match(tables, /40 °C/, 'reference ambient temperature stated')
+  assert.match(tables, /400 mm²/, 'published erratum disclosed')
+  assert.ok(tables.includes('GROUPING_LAYOUTS'), 'grouping layouts shown')
+  assert.ok(tables.includes('TUBES_CONTACT_AIR'), 'tubes-in-contact table shown')
+  assert.ok(tables.includes('TUBES_CONTACT_BURIED'), 'buried tubes table shown')
+  assert.ok(tables.includes('BURIED_CABLE_SPACING'), 'buried cable spacing table shown')
+  assert.ok(tables.includes('BURIED_TUBE_CURRENT'), 'buried admissible currents shown')
+  assert.ok(tables.includes('SOIL_RESISTIVITY'), 'soil resistivity shown')
+  assert.ok(tables.includes('LAYER_FACTORS'), 'layer factor shown')
 })
 
 test('each conductor carries its identification colour as a rule under its name', () => {
   // El color físico del cable vive pegado al elemento que identifica: un filete
   // bajo el nombre, no una leyenda aparte que haya que cruzar con la fila.
   assert.match(colors, /const CONDUCTOR_COLORS = \{[\s\S]*?panel:/, 'each cable colour carries a tone for the dark panel')
-  assert.ok(modules.includes('function colorRule'), 'one helper builds the rule for one colour or several')
-  assert.ok(modules.includes('style={colorRule(item.colors)}'), 'the rule renders under the conductor name')
-  assert.ok(modules.includes('aria-hidden="true" className="mt-1.5 block h-[3px]'), 'the rule is decoration, not information')
-  assert.ok(modules.includes("{item.colors.map(color => color.name).join(' · ')}"), 'the colour is also written, never colour alone')
+  assert.ok(results.includes('function colorRule'), 'one helper builds the rule for one colour or several')
+  assert.ok(results.includes('style={colorRule(item.colors)}'), 'the rule renders under the conductor name')
+  assert.ok(results.includes('aria-hidden="true" className="mt-1.5 block h-[3px]'), 'the rule is decoration, not information')
+  assert.ok(results.includes("{item.colors.map(color => color.name).join(' · ')}"), 'the colour is also written, never colour alone')
 
-  assert.match(modules, /colors: PHASES/, 'the three phases share one segmented rule')
-  assert.match(modules, /colors: system === 'three-phase' \? \[\.\.\.PHASES, CONDUCTOR_COLORS\.blue\] : \[CONDUCTOR_COLORS\.brown, CONDUCTOR_COLORS\.blue\]/,
+  assert.match(results, /colors: PHASES/, 'the three phases share one segmented rule')
+  assert.match(results, /colors: system === 'three-phase' \? \[\.\.\.PHASES, CONDUCTOR_COLORS\.blue\] : \[CONDUCTOR_COLORS\.brown, CONDUCTOR_COLORS\.blue\]/,
     'the DI rule follows the system actually loaded')
-  assert.match(modules, /colors: \[CONDUCTOR_COLORS\.greenYellow\]/, 'the protective conductor keeps its green-yellow')
-  assert.match(modules, /colors: \[CONDUCTOR_COLORS\.red\]/, 'the control wire keeps its red')
-  assert.ok(modules.includes('ITC-BT-19 §2.2'), 'the colour criterion is still cited')
+  assert.match(results, /colors: \[CONDUCTOR_COLORS\.greenYellow\]/, 'the protective conductor keeps its green-yellow')
+  assert.match(results, /colors: \[CONDUCTOR_COLORS\.red\]/, 'the control wire keeps its red')
+  assert.ok(results.includes('ITC-BT-19 §2.2'), 'the colour criterion is still cited')
   assert.doesNotMatch(modules, /Colores de identificación · ITC-BT-19/, 'the detached legend is gone')
 })
 
@@ -112,16 +116,16 @@ test('each conductor carries its identification colour as a rule under its name'
 // desde la consolidación (tests/rail-result.test.mjs). Acá queda el control que
 // sigue viviendo en el panel.
 test('the panel lets the phase section be fixed', () => {
-  assert.ok(modules.includes('htmlFor={`${role}-section`}'), 'the section control has an associated label')
-  assert.ok(modules.includes('onChange({ sectionOverride: section ?? 0 })'), 'the panel persists the fixed section')
-  assert.match(modules, /<LineSectionField role="lga"/, 'the LGA panel gets the section control')
-  assert.match(modules, /<LineSectionField role="di"/, 'the DI panel gets the section control')
+  assert.ok(fields.includes('htmlFor={`${role}-section`}'), 'the section control has an associated label')
+  assert.ok(fields.includes('onChange({ sectionOverride: section ?? 0 })'), 'the panel persists the fixed section')
+  assert.match(panels, /<LineSectionField role="lga"/, 'the LGA panel gets the section control')
+  assert.match(panels, /<LineSectionField role="di"/, 'the DI panel gets the section control')
   assert.match(read('lib/line-sizing.ts'), /sectionOverride/, 'the engine owns the override instead of the card')
 })
 
 test('the selected derivation label lives inside the DI card header', () => {
-  assert.ok(modules.includes('editingLabel?: string'), 'DiPanel accepts the selected label')
-  assert.ok(modules.includes('Editando: {editingLabel}'), 'the label renders as a chip inside the card')
+  assert.ok(panels.includes('editingLabel?: string'), 'DiPanel accepts the selected label')
+  assert.ok(panels.includes('Editando: {editingLabel}'), 'the label renders as a chip inside the card')
   assert.ok(calc.includes('editingLabel={selectedDerivation?.label}'), 'the calculator forwards the selected derivation')
   assert.doesNotMatch(calc, /<p className="mb-2 text-sm font-semibold text-ink">\{selectedDerivation/, 'the old label outside the card is gone')
 })
@@ -131,7 +135,7 @@ test('the selected derivation label lives inside the DI card header', () => {
 /* ------------------------------------------------------------------ */
 
 /** El cuerpo del panel único, desde su declaración hasta el final del archivo. */
-const dialog = modules.slice(modules.indexOf('export function LineTablesDialog'))
+const dialog = tables.slice(tables.indexOf('export function LineTablesDialog'))
 
 test('T6 · las tres claves nuevas entran en `TableKey` y el panel las pinta desde el registro', () => {
   for (const key of ['T25-A', 'T10-CS', 'ITA']) {
@@ -140,7 +144,7 @@ test('T6 · las tres claves nuevas entran en `TableKey` y el panel las pinta des
   for (const key of ['BT14-A', 'BT14-B', 'BT14-1', 'BT15-C', 'BT15-D', 'BT15-E', 'A', 'C', 'D', 'E', 'F', 'G', 'H', 'I']) {
     assert.ok(lineState.includes(`'${key}'`), `la clave ${key} sigue declarada`)
   }
-  assert.match(modules, /GUIDE_TABLES\.filter\(table => shows\(table\.key as TableKey\)\)/,
+  assert.match(tables, /GUIDE_TABLES\.filter\(table => shows\(table\.key as TableKey\)\)/,
     'el panel pinta el registro filtrado por el foco, así que sumar la entrada basta')
 })
 

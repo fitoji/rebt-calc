@@ -47,7 +47,7 @@ const calc = readFileSync(new URL('../components/load-calculator.tsx', import.me
 const settingsDialog = readFileSync(new URL('../components/calculation-settings-dialog.tsx', import.meta.url), 'utf8')
 const persistence = readFileSync(new URL('../components/use-project-persistence.ts', import.meta.url), 'utf8')
 const settingsDefault = readFileSync(new URL('../lib/calculation-settings.ts', import.meta.url), 'utf8')
-const modules = readFileSync(new URL('../components/line-modules.tsx', import.meta.url), 'utf8')
+const panels = readFileSync(new URL('../components/line-panels.tsx', import.meta.url), 'utf8')
 const explanations = readFileSync(new URL('../lib/calculation-explanations.ts', import.meta.url), 'utf8')
 
 test('the preference lives in the calculation parameters and defaults to watts', () => {
@@ -65,7 +65,7 @@ test('no power of the interface keeps a hardcoded W', () => {
 
 test('the line panels and the didactic steps receive the unit', () => {
   assert.equal((calc.match(/powerUnit=\{powerUnit\}/g) ?? []).length, 7, 'the line panels, the three Cuadros/Administrativos panels and the two documentation groups that declare a power')
-  assert.match(modules, /powerUnit\?: 'W' \| 'kW'/, 'the panels accept the unit')
+  assert.match(panels, /powerUnit\?: 'W' \| 'kW'/, 'the panels accept the unit')
   assert.match(explanations, /formatPower\(state\.powerW, powerUnit\)/, 'the didactic data follows the unit')
   assert.match(explanations, /const unit = settings\.powerUnit \?\? 'W'/, 'the load forecast follows it too')
 })
@@ -79,7 +79,8 @@ const UI_POWER_FILES = [
   'components/interior-circuits-section.tsx',
   'components/housing-circuit-table-dialog.tsx',
   'components/interior-circuits-panel.tsx',
-  'components/line-modules.tsx',
+  'components/line-fields.tsx',
+  'components/line-panels.tsx',
   'components/rail-result.tsx',
   'components/load-calculator.tsx',
   'components/calculation-settings-dialog.tsx',

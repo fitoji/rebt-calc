@@ -10,12 +10,13 @@ import { PROTECTION_SERIES } from '../lib/line-sizing.ts'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
-const modules = read('components/line-modules.tsx')
+const fields = read('components/line-fields.tsx')
+const panels = read('components/line-panels.tsx')
 const calc = read('components/load-calculator.tsx')
 const panel = read('components/interior-panel-settings.tsx')
 const help = read('components/help-doc.tsx')
-// La card individual de la derivación, desde su export hasta la tabla de referencia.
-const di = modules.slice(modules.indexOf('export function DiPanel'), modules.indexOf('function SimpleTable'))
+// La card individual de la derivación, desde su export hasta el final del módulo de paneles.
+const di = panels.slice(panels.indexOf('export function DiPanel'))
 
 /* S4 · un solo lugar resuelve el calibre recomendado (L9).                  */
 
@@ -59,9 +60,9 @@ test('S4: sin escalón ni sugerencia no hay recomendación, y una vivienda fuera
 /* S4 · el selector: serie normalizada, recomendada marcada y 0 guardado.    */
 
 test('S4: el selector del calibre ofrece la serie normalizada de automáticos', () => {
-  assert.match(modules, /PROTECTION_SERIES/, 'la serie sale del motor, no de una lista copiada en el componente')
+  assert.match(fields, /PROTECTION_SERIES/, 'la serie sale del motor, no de una lista copiada en el componente')
   assert.match(
-    modules,
+    fields,
     /\.\.\.PROTECTION_SERIES\.map\(rating => \(\{ value: String\(rating\), label: `\$\{fmt\(rating\)\} A` \}\)\)/,
     'cada calibre de la serie es una opción del desplegable, rotulada en amperios',
   )
@@ -71,9 +72,9 @@ test('S4: el selector del calibre ofrece la serie normalizada de automáticos', 
 })
 
 test('S4: la opción recomendada está marcada y es la que se muestra con el campo guardado en 0', () => {
-  assert.match(modules, /label: `\$\{fmt\(recommended\)\} A · recomendado`/, 'la opción recomendada termina en «· recomendado»')
+  assert.match(fields, /label: `\$\{fmt\(recommended\)\} A · recomendado`/, 'la opción recomendada termina en «· recomendado»')
   assert.match(
-    modules,
+    fields,
     /const selected = stored > 0 \? String\(stored\) : recommended == null \? 'none' : 'recommended'/,
     'con 0 guardado el desplegable muestra la recomendada; con cualquier calibre, ese calibre',
   )
@@ -81,7 +82,7 @@ test('S4: la opción recomendada está marcada y es la que se muestra con el cam
 
 test('S4: elegir la recomendada guarda 0 y elegir otro calibre guarda ese calibre', () => {
   assert.match(
-    modules,
+    fields,
     /onValueChange=\{next => onChange\(next == null \|\| next === 'recommended' \|\| next === 'none' \? 0 : Number\(next\)\)\}/,
     'la recomendada vuelve a 0 y cualquier otra opción guarda su calibre',
   )

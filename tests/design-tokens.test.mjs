@@ -14,7 +14,10 @@ const appFiles = [
   'components/calculation-settings-dialog.tsx',
   'components/project-info-dialog.tsx',
   'components/download-dialog.tsx',
-  'components/line-modules.tsx',
+  'components/line-fields.tsx',
+  'components/line-results.tsx',
+  'components/line-panels.tsx',
+  'components/line-tables-dialog.tsx',
   'app/globals.css',
 ]
 
@@ -107,7 +110,12 @@ test('the tab bar keeps each module accent and moves the active state, not just 
 
 test('shape and relief are named by role, and each mode sets its own', () => {
   const calc = read('components/load-calculator.tsx')
-  const modules = read('components/line-modules.tsx')
+  const modules = [
+    'components/line-fields.tsx',
+    'components/line-results.tsx',
+    'components/line-panels.tsx',
+    'components/line-tables-dialog.tsx',
+  ].map(read).join('\n')
   const dialogs = [
     read('components/calculation-settings-dialog.tsx'),
     read('components/project-info-dialog.tsx'),
