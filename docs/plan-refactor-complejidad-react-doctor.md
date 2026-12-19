@@ -3,7 +3,7 @@
 Estado: pendiente.  
 Origen: React Doctor reporta 9 funciones React/hook con complejidad por encima del umbral (cyclomatic o cognitive > 15).
 
-Métricas de esta tabla: scan del **2026-12-19** (post fixes de `dangerous-html-sink`, `js-set-map-lookups`, `js-hoist-intl`, `exhaustive-deps`). Re-medir antes de ejecutar cada pase.
+Métricas de esta tabla: scan del **2026-12-19**, posterior al paso 0. Re-medir antes de ejecutar cada pase.
 
 ## Objetivo
 
@@ -20,13 +20,13 @@ La regla **no** carga la complejidad de callbacks anidados a la función React d
 
 Reordenar el mismo JSX o mover lógica a un callback anidado **no** cambia el número.
 
-## Paso 0 — Prerrequisito bloqueante (no es refactor)
+## Paso 0 — Prerrequisito bloqueante ✅ hecho (commit `54b8750`)
 
-`main` **no** tiene el refactor de fase 5 T5–T8 (`components/*-tab.tsx`, split de `line-modules`, etc.). Ese trabajo está en `origin/fase5-refactor-ui` (`03a847e` T8, `f398774` T5). Diferencia actual `HEAD` vs `origin/fase5-refactor-ui` en `components/lib/app`: **41 archivos, +1882 / −1472**.
+`main` no tenía el refactor de fase 5 T5–T8 (`components/*-tab.tsx`, split de `line-modules`, etc.), que vivía en `origin/fase5-refactor-ui`.
 
-Acción: mergear `origin/fase5-refactor-ui` en `main` (trae el refactor y conserva los fixes de React Doctor; hay conflictos esperados en `load-calculator.tsx`, `line-modules.tsx`, `use-tab-reorder.ts`, `project-summary.tsx`, `documentation-panel.tsx`, `use-project-persistence.ts`, `interior-panel.tsx` y varios `lib/*`).
+Resuelto: merge de `origin/fase5-refactor-ui` en `main` (`54b8750`). Conflictos: `package.json` (se conserva `0.8.2`) y `components/line-modules.tsx` (queda como barrel de re-exports). Los fixes de React Doctor que vivían en el `line-modules` viejo se re-aplicaron en los archivos nuevos: `PERCENT_FORMAT` en `components/line-fields.tsx` y deps de `powerUnit` en `components/line-panels.tsx`.
 
-Después: **re-escanear**. Es probable que `LoadCalculator` (74/74) y `NodeDetail`/`ProjectSummary` cambien de métrica, y que parte de los pases de abajo queden sin trabajo.
+Resultado del re-scan: **68/100, 73 issues**; `LoadCalculator` bajó de 74/74 a **52/53** (`components/load-calculator.tsx:116`). El resto de las funciones no cambió.
 
 ## Orden recomendado (de menor a mayor riesgo)
 
@@ -40,7 +40,7 @@ Después: **re-escanear**. Es probable que `LoadCalculator` (74/74) y `NodeDetai
 | 6 | `components/elec3-preview.tsx` · `Elec3PreviewDialog` | 17 / 21 / 2 | Medio | Mismo patrón que ELEC-2: `useElec3PdfExport(document, locale, ...)` y separar cabecera/acciones de la tabla. No mezclar con `Elec3Sheet` (responsabilidades distintas). |
 | 7 | `components/unifilar-diagram.tsx` · `NodeDetail` | 21 / 22 / 2 | Medio | Extraer `buildNodeDetailRows({ node, line, res, derivation })` (función pura, fuera del componente) para armar `rows/issues/devices`. `NodeDetail` queda como render de tabla/lista. No tocar el cálculo de `unifilar`; solo presentación. Re-medir después del paso 0. |
 | 8 | `data/memoria_tecnica/src/components/Elec3Sheet.tsx` · `Elec3Sheet` | 20 / 28 / 2 | Medio | **Ojo: no es la app Next.** Es otro sub-proyecto (Vite, UI en catalán, su propio `App.tsx`, solo se importa a sí mismo). Decidir primero si entra en el scope. Si entra: separar por bloques de hoja (cabecera, tabla principal, pie) y mover condicionales de celdas a helpers puros (`formatCell`, `rowSections`). |
-| 9 | `components/load-calculator.tsx` · `LoadCalculator` | 74 / 74 / 2 | Alto | **No atacar antes del paso 0.** Si el merge de T5/T8 no lo deja bajo umbral, ir por cortes verticales, un commit por corte: (1) `useLoadCalculatorDerived(...)` (los `useMemo` de resultados y rail); (2) `useLoadCalculatorActions(...)` (handlers: load/save/example/reset/navigate); (3) extraer el rail inline `<aside id="project-rail">` a un componente `CalculatorRail` (hoy la lógica vive en `RailResult` + `RailGroup` de `components/rail-result`); (4) extraer el contenedor de pestañas. Requisito: mantener la forma del estado y las props que consume `useProjectPersistence`. |
+| 9 | `components/load-calculator.tsx` · `LoadCalculator` | 52 / 53 / 2 | Alto | El merge de T5/T8 ya lo bajó de 74/74 a 52/53, pero sigue muy por encima del umbral. Cortes verticales, un commit por corte: (1) `useLoadCalculatorDerived(...)` (los `useMemo` de resultados y rail); (2) `useLoadCalculatorActions(...)` (handlers: load/save/example/reset/navigate); (3) extraer el rail inline `<aside id="project-rail">` a un componente `CalculatorRail` (hoy la lógica vive en `RailResult` + `RailGroup` de `components/rail-result`); (4) extraer el contenedor de pestañas. Requisito: mantener la forma del estado y las props que consume `useProjectPersistence`. |
 
 ## Criterios de aceptación por pase
 
@@ -68,7 +68,7 @@ Después: **re-escanear**. Es probable que `LoadCalculator` (74/74) y `NodeDetai
 
 ## Estimación honesta
 
-- Paso 0: mediano, con conflictos de merge; es lo primero.
+- Paso 0: hecho.
 - Pases 1–4, 7: chicos (1 sesión corta).
 - Pases 5–6: medianos (cuidado con export PDF).
 - Pase 8: mediano, y con decisión de scope previa.
