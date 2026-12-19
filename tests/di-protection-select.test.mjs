@@ -12,7 +12,7 @@ const read = file => readFileSync(path.join(root, file), 'utf8')
 
 const modules = read('components/line-modules.tsx')
 const calc = read('components/load-calculator.tsx')
-const panel = read('components/interior-panel.tsx')
+const panel = read('components/interior-panel-settings.tsx')
 const help = read('components/help-doc.tsx')
 // La card individual de la derivación, desde su export hasta la tabla de referencia.
 const di = modules.slice(modules.indexOf('export function DiPanel'), modules.indexOf('function SimpleTable'))

@@ -53,7 +53,7 @@ test('las ramas independientes de C4 son circuitos con PIA de 16 A', () => {
 })
 
 test('la configuración de C4 queda debajo de la tabla de circuitos', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
   const tableEnd = panel.indexOf('</Table>')
   const config = panel.indexOf('C4 · configuración')
   assert.ok(tableEnd > -1 && config > tableEnd, 'el control se lee después de la tabla')
@@ -89,7 +89,7 @@ test('con menos de tres tomas ninguna rama de C4 se vacía mientras otra tenga d
 })
 
 test('el panel ofrece tres estados con RadioGroup y no con un checkbox', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
   assert.match(panel, /C4 · configuración/, 'el control está rotulado y es específico de C4')
   assert.match(panel, /<RadioGroup value=\{String\(c4Mode\)\}/, 'los tres estados son opciones pares')
   assert.match(panel, /c4-mode-\$\{mode\}/, 'cada opción tiene id propio')
@@ -101,9 +101,10 @@ test('el panel ofrece tres estados con RadioGroup y no con un checkbox', () => {
 
 test('las ramas derivan puntos y potencia de C4 sin duplicar la previsión', () => {
   const panel = read('components/interior-panel.tsx')
+  const circuits = read('components/interior-circuits-section.tsx')
   assert.match(panel, /c4BranchPoints\(pointsFor\('C4'\), c4Mode, c4Pair\)/, 'los puntos se reparten desde C4')
-  assert.match(panel, /circuit\.baseId === 'C4'/, 'la fila de rama muestra puntos derivados')
-  assert.match(panel, /setLength\(circuit\.id/, 'la longitud se guarda por rama')
+  assert.match(circuits, /circuit\.baseId === 'C4'/, 'la fila de rama muestra puntos derivados')
+  assert.match(circuits, /setLength\(circuit\.id/, 'la longitud se guarda por rama')
   const calc = read('components/load-calculator.tsx')
   assert.match(calc, /resolveC4Split\(dwelling\.interior\)/, 'el informe usa el mismo modo persistido')
   const lib = read('lib/housing-circuits.ts')

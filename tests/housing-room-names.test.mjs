@@ -179,28 +179,29 @@ test('el nombre se valida como texto de hasta cuarenta caracteres (S10)', () => 
 
 test('la celda de tipo lleva el nombre y la etiqueta, sin columna nueva (S10)', () => {
   const panel = read('components/interior-panel.tsx')
+  const rooms = read('components/interior-rooms-section.tsx')
 
   assert.match(panel, /import \{[^}]*roomLabels[^}]*\} from '\.\.\/lib\/housing-points\.ts'/, 'la card importa la regla compartida de cómo se nombra una estancia')
   assert.match(panel, /const labels = roomLabels\(rooms\)/, 'la card arma las etiquetas una sola vez con la regla compartida')
 
-  const tableStart = panel.indexOf('aria-label="Estancias de la vivienda"')
+  const tableStart = rooms.indexOf('aria-label="Estancias de la vivienda"')
   assert.ok(tableStart > 0, 'la tabla de estancias sigue ahí')
-  const headers = panel.slice(tableStart, panel.indexOf('</TableHeader>', tableStart))
+  const headers = rooms.slice(tableStart, rooms.indexOf('</TableHeader>', tableStart))
   assert.equal((headers.match(/<TableHead /g) ?? []).length, 11, 'la tabla conserva sus columnas: el nombre no suma una')
   assert.equal(/Nombre|nombre/.test(headers), false, 'ninguna columna nueva se llama Nombre')
 
-  const typeCellStart = panel.indexOf('<Select value={room.type}')
-  const superficieStart = panel.indexOf("aria-label={`Superficie · ${label}`}")
+  const typeCellStart = rooms.indexOf('<Select value={room.type}')
+  const superficieStart = rooms.indexOf("aria-label={`Superficie · ${label}`}")
   assert.ok(typeCellStart > 0 && superficieStart > typeCellStart, 'la celda de tipo precede a la de superficie')
-  const typeCell = panel.slice(typeCellStart, superficieStart)
+  const typeCell = rooms.slice(typeCellStart, superficieStart)
   assert.match(typeCell, /<Input aria-label=\{`Nombre de la estancia · \$\{roomLabel\(room\.type\)\}`\}[^>]*maxLength=\{ROOM_NAME_MAX_LENGTH\}/, 'el nombre se edita dentro de la celda de tipo, bajo el selector')
   assert.match(typeCell, /\{label\}/, 'la etiqueta resultante se muestra donde la fila se identifica')
   assert.match(typeCell, /aria-label=\{`Tipo de estancia · \$\{label\}`\}/, 'el selector se anuncia con la etiqueta de la estancia')
-  assert.equal((panel.match(/aria-label=\{`Nombre de la estancia/g) ?? []).length, 1, 'el nombre es un solo campo, no una columna')
+  assert.equal((rooms.match(/aria-label=\{`Nombre de la estancia/g) ?? []).length, 1, 'el nombre es un solo campo, no una columna')
 })
 
 test('la tabla, los avisos y el informe nombran la estancia con la misma etiqueta (S10)', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-rooms-section.tsx')
   const report = read('lib/load-report-rows.ts')
 
   assert.equal(panel.includes('aria-label={`Superficie · ${roomLabel(room.type)}`}'), false, 'la fila deja de identificarse por el tipo a secas')

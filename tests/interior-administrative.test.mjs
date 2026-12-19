@@ -9,7 +9,14 @@ import { CALCULATOR_INPUTS_STORAGE_KEY, loadCalculatorInputs, saveCalculatorInpu
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
-const panel = read('components/interior-panel.tsx')
+// La card de Cuadros reparte su JSX en cuatro archivos: las aserciones
+// transversales de este test leen la card completa.
+const panel = [
+  read('components/interior-panel.tsx'),
+  read('components/interior-panel-settings.tsx'),
+  read('components/interior-circuits-section.tsx'),
+  read('components/interior-rooms-section.tsx'),
+].join('\n')
 const card = read('components/interior-administrative-card.tsx')
 const calc = read('components/load-calculator.tsx')
 const persistence = read('components/use-project-persistence.ts')

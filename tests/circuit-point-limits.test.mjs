@@ -38,10 +38,11 @@ test('en el límite exacto no hay alerta, y los circuitos sin tope tampoco', () 
 
 test('la alerta vive en la fila del circuito y usa los totales efectivos', () => {
   const panel = read('components/interior-panel.tsx')
+  const circuits = read('components/interior-circuits-section.tsx')
   assert.match(panel, /import \{[^}]*pointLimitWarnings[^}]*\} from '\.\.\/lib\/housing-points\.ts'/)
   assert.match(panel, /const limitWarnings = pointLimitWarnings\(effectivePoints\.totals\)/)
-  assert.match(panel, /circuitLimitWarnings\.map\(warning => \(/)
-  assert.match(panel, /circuitLimitWarnings\.map\(warning => \([\s\S]{0,300}role="alert"/, 'la alerta se anuncia como las demás')
+  assert.match(circuits, /circuitLimitWarnings\.map\(warning => \(/)
+  assert.match(circuits, /circuitLimitWarnings\.map\(warning => \([\s\S]{0,300}role="alert"/, 'la alerta se anuncia como las demás')
 })
 
 test('la ayuda describe la alerta de exceso de la tabla 1', () => {

@@ -1,122 +1,34 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, DraftingCompass, FileText, Info, Plus, Table2, Trash2, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, DraftingCompass, FileText, Info, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { BoeLink, BOE_REBT, InfoHint, SourceNote } from '@/components/source-note'
+import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
-import { CircuitSectionSelect } from '@/components/circuit-section-select'
-import { ProtectionSelect } from '@/components/line-modules'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
 import { useDifferentialDrag } from '@/components/use-differential-drag'
+import { HousingCircuitTableDialog } from '@/components/housing-circuit-table-dialog'
+import { InteriorCircuitsSection } from '@/components/interior-circuits-section'
+import { InteriorConductorField, InteriorSettingsSections } from '@/components/interior-panel-settings'
+import { InteriorRoomsSection } from '@/components/interior-rooms-section'
 import { explainDwelling } from '../lib/dwelling-explanation.ts'
-import { manualPower, pointCount, resolveInteriorInputs, roomLabel, stepLabel, type C12Base, type DeclaredCircuit, type DifferentialDevice, type DifferentialType, type InstallationType, type InteriorDwelling, type InteriorInputsState, type InteriorRoomRow, type SurgeType } from '../lib/interior-panel-inputs.ts'
-import { TableButton } from '@/components/table-button'
+import { manualPower, pointCount, resolveInteriorInputs, type DeclaredCircuit, type DifferentialDevice, type InteriorDwelling, type InteriorInputsState, type InteriorRoomRow } from '../lib/interior-panel-inputs.ts'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Checkbox } from '@/components/ui/checkbox'
-import { FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.ts'
-import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.ts'
-import { C4_PAIRS, C12_BASE_IDS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.ts'
-import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, pointLimitWarnings, roomLabels, suggestedLengthFor, totalPoints } from '../lib/housing-points.ts'
+import { defaultCircuitsFor, evaluateInterior } from '../lib/interior-installation.ts'
+import { normalizeDifferentials } from '../lib/differentials.ts'
+import { c4BranchPoints, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split } from '../lib/housing-circuits.ts'
+import { MAX_POINTS, applyPointOverrides, declaredPointsWarnings, declaredPointsWarningsByRoom, pointLimitWarnings, roomLabels, totalPoints } from '../lib/housing-points.ts'
 import { ICP_RATINGS } from '../lib/normative-tables.ts'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.ts'
-import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.ts'
-import { INTERIOR_CONDUCTORS, type InteriorConductor } from '../lib/interior-conductors.ts'
+import { type InteriorConductor } from '../lib/interior-conductors.ts'
 import { igaForDerivation } from '../lib/housing-supply.ts'
+import { fmtDec } from './interior-panel-format'
 
-const INSTALLATION_TYPE_ITEMS: Array<{ value: InstallationType; label: string }> = [
-  { value: 'sinTubo', label: 'Sin tubo protector (sistema)' },
-  { value: 'tuboEncastrado', label: 'Bajo tubo · encastrado' },
-  { value: 'tuboSinEncastrar', label: 'Bajo tubo · sin encastrar' },
-  { value: 'enterrado', label: 'Conductor enterrado' },
-]
-
-const SURGE_TYPE_ITEMS: Array<{ value: SurgeType; label: string }> = [
-  { value: 'tipo1', label: 'Tipo 1 · descargas atmosféricas' },
-  { value: 'tipo2', label: 'Tipo 2 · sobretensiones por maniobras' },
-  { value: 'tipo3', label: 'Tipo 3 · protección en el punto de utilización' },
-]
-
-const DIFFERENTIAL_TYPE_ITEMS: Array<{ value: DifferentialType; label: string }> = [
-  { value: 'AC', label: 'AC · corriente alterna sinusoidal' },
-  { value: 'A', label: 'A · alterna y pulsante' },
-  { value: 'F', label: 'F · frecuencia variable' },
-  { value: 'B', label: 'B · continua y alterna' },
-]
-
-const fmt = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(value)
-const fmtDec = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
-/** Dos decimales fijos: caída e intensidad de cálculo. */
-const fmt2 = (value: number) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
-/** Color de fila por circuito. El hover repite el tinte para que la fila no se destiña al pasar el cursor. */
-const CIRCUIT_ROW_TINT: Record<string, string> = {
-  C1: 'bg-circuit-yellow hover:bg-circuit-yellow',
-  C2: 'bg-circuit-red hover:bg-circuit-red',
-  C3: 'bg-circuit-gray hover:bg-circuit-gray',
-  C4: 'bg-circuit-gray-soft hover:bg-circuit-gray-soft',
-  'C4.1': 'bg-circuit-gray-soft hover:bg-circuit-gray-soft',
-  'C4.2': 'bg-circuit-gray-soft hover:bg-circuit-gray-soft',
-  'C4.3': 'bg-circuit-gray-soft hover:bg-circuit-gray-soft',
-  C6: 'bg-circuit-yellow hover:bg-circuit-yellow',
-  C7: 'bg-circuit-red hover:bg-circuit-red',
-  C8: 'bg-circuit-orange hover:bg-circuit-orange',
-  C9: 'bg-circuit-sky hover:bg-circuit-sky',
-  C10: 'bg-circuit-green-soft hover:bg-circuit-green-soft',
-  C11: 'bg-circuit-lilac hover:bg-circuit-lilac',
-  C12: 'bg-circuit-gray hover:bg-circuit-gray',
-  C13: 'bg-circuit-green hover:bg-circuit-green',
-}
 /** La serie sale del registro normativo: aquí solo se formatea para el texto. */
 const ICP_SERIES_TEXT = `${ICP_RATINGS.map(rating => fmtDec(rating)).join(' · ')} A`
-
-/** Opciones del selector de C12: el id del base y el nombre que publica la tabla 1. */
-const C12_BASE_ITEMS: Array<{ value: C12Base; label: string }> = C12_BASE_IDS.map(id => {
-  const circuit = HOUSING_CIRCUIT_TABLE.find(row => row.id === id)
-  return { value: id, label: circuit == null ? id : `${id} · ${circuit.name}` }
-})
-
-/** Un aviso de S9, tal como lo emite el módulo compartido. */
-type RoomPointWarning = { room: string; label: string; circuit: string; minimum: number; declared: number; message: string }
-
-/**
- * Puntos declarados de una estancia, uno por circuito (S1).
- *
- * El campo sólo se dibuja en los circuitos que la estancia ofrece en el grado de
- * su vivienda: C3 y C4 en la cocina, C5 en baño y cocina, nunca en el resto, y C6 y C7 sólo
- * con electrificación elevada. Cada campo se anuncia con su circuito y con la
- * etiqueta de su estancia —la que comparte con la tabla y con los avisos (S10)—,
- * así que dos estancias del mismo tipo no se confunden. El campo vacío no declara
- * nada: la estancia vuelve a contar su mínimo de tabla 2.
- *
- * El campo que declara por debajo del mínimo de la tabla 2 se marca como inválido
- * y se describe con el mismo aviso que la card lista bajo la tabla (S9): el texto
- * sigue saliendo del módulo compartido, aquí sólo se ata al campo.
- */
-function RoomPointField({ room, circuit, grade, roomIndex, warning, label, onPatch }: { room: InteriorRoomRow; circuit: DeclaredCircuit; grade: 'basic' | 'elevated'; roomIndex: number; warning?: RoomPointWarning; label: string; onPatch: (id: string, circuit: DeclaredCircuit, raw: string) => void }) {
-  if (!declarableCircuits(room.type, grade).includes(circuit)) return <span aria-hidden="true" className="text-ink-faint">—</span>
-  const descriptionId = warning == null ? undefined : `estancia-puntos-aviso-${roomIndex}-${circuit}`
-  return (
-    <>
-      <Input
-        aria-label={`${POINT_CIRCUIT_LABELS[circuit]} (${circuit}) · ${label}`}
-        aria-invalid={warning == null ? undefined : true}
-        aria-describedby={descriptionId}
-        type="number" min="0" step="1" value={room[circuit] ?? ''}
-        onChange={event => onPatch(room.id, circuit, event.target.value)}
-        className="w-14"
-      />
-      {warning != null && <span id={descriptionId} className="sr-only">{warning.message}</span>}
-    </>
-  )
-}
 
 /**
  * Interior installation of one dwelling: DGMP and protections, ITC-BT-25.
@@ -156,28 +68,6 @@ export type InteriorPanelProps = {
   showSourceNotes?: boolean
 }
 
-/** Selector del tipo de conductor de los circuitos interiores (ITC-BT-26). */
-function InteriorConductorField({ value, onChange, onOpenConductorTable }: { value: InteriorConductor; onChange: (value: InteriorConductor) => void; onOpenConductorTable: () => void }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-3 rounded-control bg-surface-muted p-3">
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-ink-muted">Tipo de conductor de los circuitos interiores</p>
-        <p className="mt-0.5 text-[11px] leading-4 text-ink-faint">ITC-BT-26 · se imprime en el campo «Tipo de conductor» del ELEC-3.</p>
-      </div>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <Label htmlFor="interior-conductor" className="text-xs font-semibold text-ink-muted">Conductor</Label>
-        <div className="flex items-center gap-2">
-          <Select value={value} onValueChange={next => { if (next != null) onChange(next as InteriorConductor) }}>
-            <SelectTrigger id="interior-conductor" className="h-9 w-full min-w-0 text-sm sm:min-w-[12rem]"><SelectValue>{(selected: string | null) => selected ?? value}</SelectValue></SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}><SelectGroup>{INTERIOR_CONDUCTORS.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectGroup></SelectContent>
-          </Select>
-          <TableButton ariaLabel="Ver tabla de conductores · Guía-BT-26" onOpen={onOpenConductorTable} />
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /**
  * La card completa cuando el proyecto todavía no tiene viviendas. Vive fuera del
  * cuerpo para que sus hooks (el aviso por puntos de la ITC-BT-25 §2.3.2) no queden
@@ -189,16 +79,6 @@ function EmptyInteriorPanel({ interiorConductor, onInteriorConductorChange, onOp
       <h3 className="font-bold">Instalaciones interiores</h3>
       <p className="mt-2 flex items-start gap-2 rounded-control bg-brand-soft p-3 text-sm leading-6 text-brand-ink"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Todavía no hay viviendas. Generá las derivaciones desde la previsión en la pestaña DI y volvé acá.</p>
       <div className="mt-3"><InteriorConductorField value={interiorConductor} onChange={onInteriorConductorChange} onOpenConductorTable={onOpenConductorTable} /></div>
-    </section>
-  )
-}
-
-/** Bloque de la card: rótulo estable y separación por línea, sin cards anidadas. */
-function PanelSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-6 border-t border-line pt-5 first:mt-0 first:border-t-0 first:pt-0">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</h4>
-      <div className="mt-3">{children}</div>
     </section>
   )
 }
@@ -369,6 +249,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   }
   const setRooms = (next: InteriorRoomRow[]) => onChange(dwelling.id, { rooms: next })
   const addRoom = () => setRooms([...rooms, { id: `room-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, type: 'dormitorio', area: 0, length: 0 }])
+  const removeRoom = (id: string) => setRooms(rooms.filter(entry => entry.id !== id))
   const patchRoom = (id: string, values: Partial<{ type: string; area: number; length: number; nombre: string }>) => setRooms(rooms.map(room => {
     if (room.id !== id) return room
     const next: InteriorRoomRow = { ...room, ...values }
@@ -422,618 +303,76 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
           </div>
         </div>
 
-        <PanelSection title="Contratación y medida">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="interior-contracted" className="text-xs font-semibold text-ink-muted">Potencia contratada ({powerUnit})</Label>
-              <Input id="interior-contracted" type="number" min="0" step={powerUnit === 'kW' ? '0.01' : '1'} value={powerFieldValue(inputs.contractedPowerW, powerUnit) || ''} onChange={event => setInput({ contractedPowerW: Math.max(0, storePower(Number(event.target.value), powerUnit)) })} className="w-32" />
-              {explanationMode === 'didactic' && <span className="text-[11px] leading-4 text-ink-faint">La potencia contratada puede ser diferente a la prevista.</span>}
-            </div>
-            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">ICP · calibre de la potencia contratada</span>{evaluation.icpCurrentA == null
-              ? <span>Sin potencia contratada</span>
-              : evaluation.icpRatingA == null
-                ? <span className="flex flex-wrap items-center gap-1 font-semibold tabular-nums text-danger"><TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />{fmtDec(evaluation.icpCurrentA)} A · fuera de la serie normalizada</span>
-                : <span className="tabular-nums">{fmtDec(evaluation.icpRatingA)} A <span className="text-ink-faint">· calculado {fmtDec(evaluation.icpCurrentA)} A</span></span>}</div>
-            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Escalón de potencia</span><span>{stepLabel(dwelling.powerW, powerUnit)}</span></div>
-          </div>
-        </PanelSection>
+        <InteriorSettingsSections
+          inputs={inputs}
+          setInput={setInput}
+          evaluation={evaluation}
+          dwelling={dwelling}
+          powerUnit={powerUnit}
+          explanationMode={explanationMode}
+          onOpenTables={onOpenTables}
+          onChangeIga={onChangeIga}
+          differentialDevices={differentialDevices}
+          interiorConductor={interiorConductor}
+          onInteriorConductorChange={onInteriorConductorChange}
+          onOpenConductorTable={onOpenConductorTable}
+        />
 
-        <PanelSection title="Protección general">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="flex items-center justify-between gap-2 font-semibold text-ink-muted">IGA<TableButton ariaLabel="Ver tabla A · escalones de potencia" onOpen={onOpenTables} /></span><ProtectionSelect id={`interior-iga-${dwelling.id}`} ariaLabel={`IGA · ${dwelling.label}`} recommended={dwelling.recommendedProtection ?? null} value={dwelling.protectionA ?? 0} onChange={value => onChangeIga(dwelling.id, value)} /></div>
-            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Potencia máxima admisible</span><span className="tabular-nums">{evaluation.maxPowerW == null ? '—' : formatPower(evaluation.maxPowerW, powerUnit)}</span></div>
-            <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Diferenciales exigidos</span><span className="tabular-nums">mínimo {evaluation.differentials} · instalados {differentialDevices.length} · {evaluation.sensitivityMa} mA</span></div>
-          </div>
-        </PanelSection>
+        <InteriorCircuitsSection
+          circuits={circuits}
+          inputs={inputs}
+          grade={grade}
+          c12Base={c12Base}
+          rooms={rooms}
+          labels={labels}
+          pointsFor={pointsFor}
+          minimumFor={minimumFor}
+          isOverridden={isOverridden}
+          pointBreakdownFor={pointBreakdownFor}
+          c4Points={c4Points}
+          declaredWarnings={declaredWarnings}
+          limitWarnings={limitWarnings}
+          declaredByRooms={declaredByRooms}
+          effectivePoints={effectivePoints}
+          c4Mode={c4Mode}
+          c4Pair={c4Pair}
+          powerUnit={powerUnit}
+          showSourceNotes={showSourceNotes}
+          evaluation={evaluation}
+          differentialDevices={differentialDevices}
+          differentialWarnings={differentialWarnings}
+          unassignedCircuits={unassignedCircuits}
+          circuitIds={circuitIds}
+          dragOverDevice={dragOverDevice}
+          startCircuitDrag={startCircuitDrag}
+          setInput={setInput}
+          setLength={setLength}
+          setCircuitEnabled={setCircuitEnabled}
+          setSectionOverride={setSectionOverride}
+          setPointOverride={setPointOverride}
+          setCircuitPowerOverride={setCircuitPowerOverride}
+          setDifferentials={setDifferentials}
+          onOpenCircuitTable={() => setShowCircuitTable(true)}
+          onOpenDifferentialTypes={() => setShowDifferentialTypes(true)}
+        />
 
-        <PanelSection title="Protección contra sobretensiones">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="flex items-center gap-2 pb-1">
-              <Checkbox id="interior-surge" checked={inputs.hasSurge} onCheckedChange={checked => setInput({ hasSurge: checked === true, surgeType: checked === true ? inputs.surgeType : undefined })} />
-              <Label htmlFor="interior-surge" className="text-sm font-normal">Protección contra sobretensiones</Label>
-            </div>
-            {inputs.hasSurge && (
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor="interior-surge-type" className="text-xs font-semibold text-ink-muted">Tipo de protector</Label>
-                <Select
-                  value={inputs.surgeType ?? ''}
-                  onValueChange={value => setInput({ surgeType: value == null || value === '' ? undefined : value as SurgeType })}
-                >
-                  <SelectTrigger id="interior-surge-type" className="h-9 w-full min-w-0 text-sm">
-                    <SelectValue>{(selected: string | null) => SURGE_TYPE_ITEMS.find(item => item.value === (selected ?? ''))?.label ?? 'Sin declarar'}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    {SURGE_TYPE_ITEMS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-        </PanelSection>
+        <InteriorRoomsSection
+          rooms={rooms}
+          labels={labels}
+          roomWarnings={roomWarnings}
+          grade={grade}
+          pointOverflow={pointOverflow}
+          dwellingArea={dwellingArea}
+          roomsArea={roomsArea}
+          overArea={overArea}
+          remainingArea={remainingArea}
+          onAddRoom={addRoom}
+          onPatchRoom={patchRoom}
+          onPatchRoomPoints={patchRoomPoints}
+          onRemoveRoom={removeRoom}
+        />
 
-        <PanelSection title="Canalización y conductores">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="interior-installation-type" className="text-xs font-semibold text-ink-muted">Tipo de instalación</Label>
-              <Select
-                value={inputs.installationType ?? ''}
-                onValueChange={value => {
-                  const next = value == null || value === '' ? undefined : value as InstallationType
-                  setInput({ installationType: next, buriedDepthM: next === 'enterrado' ? inputs.buriedDepthM : undefined })
-                }}
-              >
-                <SelectTrigger id="interior-installation-type" className="h-9 w-full min-w-0 text-sm"><SelectValue>{(selected: string | null) => INSTALLATION_TYPE_ITEMS.find(item => item.value === (selected ?? ''))?.label ?? 'Sin declarar'}</SelectValue></SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  {INSTALLATION_TYPE_ITEMS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            {inputs.installationType === 'enterrado' && (
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor="interior-buried-depth" className="text-xs font-semibold text-ink-muted">Profundidad de enterramiento (m)</Label>
-                <Input
-                  id="interior-buried-depth"
-                  type="number"
-                  min="0"
-                  step="0.05"
-                  value={inputs.buriedDepthM ?? ''}
-                  onChange={event => {
-                    const raw = event.target.value
-                    const value = Number(raw)
-                    setInput({ buriedDepthM: raw === '' || !Number.isFinite(value) ? undefined : Math.max(0, value) })
-                  }}
-                  className="w-32"
-                />
-              </div>
-            )}
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="interior-insulation" className="text-xs font-semibold text-ink-muted">Aislamiento de la instalación (kΩ)</Label>
-              <Input
-                id="interior-insulation"
-                type="number"
-                min="0"
-                step="0.01"
-                value={inputs.insulationKohm ?? ''}
-                onChange={event => {
-                  const raw = event.target.value
-                  const value = Number(raw)
-                  setInput({ insulationKohm: raw === '' || !Number.isFinite(value) ? undefined : Math.max(0, value) })
-                }}
-                className="w-32"
-              />
-              {explanationMode === 'didactic' && <span className="text-[11px] leading-4 text-ink-faint">Un solo valor para la vivienda; se imprime en la hoja 1 del ELEC-3.</span>}
-            </div>
-          </div>
-          <div className="mt-4">
-            <InteriorConductorField value={interiorConductor} onChange={onInteriorConductorChange} onOpenConductorTable={onOpenConductorTable} />
-          </div>
-        </PanelSection>
-
-        <div className="mt-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold text-ink-muted">Circuitos de la vivienda · {grade === 'elevated' ? 'electrificación elevada' : 'electrificación básica'}</h4>
-            <Button type="button" variant="outline" size="sm" className="h-auto gap-2 px-3 py-1.5" aria-haspopup="dialog" aria-controls="housing-circuits-dialog" onClick={() => setShowCircuitTable(true)}><Table2 data-icon="inline-start" /> Tabla</Button>
-          </div>
-          <div className="mt-2 overflow-x-auto">
-            <Table aria-label={`Circuitos de la vivienda · ${grade === 'elevated' ? 'electrificación elevada' : 'electrificación básica'}`} className="w-full text-left text-xs">
-              <TableHeader>
-                <TableRow className="border-b border-line uppercase tracking-wide text-ink-faint">
-                  {grade === 'elevated' && <TableHead scope="col" className="py-2 pr-2"><span className="sr-only">Uso</span></TableHead>}
-                  <TableHead scope="col" className="py-2 pr-2">Circuito</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Nombre</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">
-                    <span className="inline-flex items-center gap-1">
-                      Longitud
-                      <InfoHint label="Cómo se mide la longitud del circuito">
-                        Desde el origen de la instalación interior (el cuadro) hasta el punto de utilización más alejado de ese circuito, siguiendo el recorrido del cable. No es la suma de las ramas. La caída se calcula con la intensidad nominal del interruptor automático y el límite es del 3 % (6,9 V a 230 V), según la ITC-BT-25 §3.
-                      </InfoHint>
-                    </span>
-                  </TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">PIA</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Sección</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Tubo</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Puntos</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Máx. puntos</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">P/toma ({powerUnit})</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Fs</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Fu</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Potencia prevista ({powerUnit})</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Ib (A)</TableHead>
-                  <TableHead scope="col" className="py-2 pr-2">Carga simultánea (%)</TableHead>
-                  <TableHead scope="col" className="py-2">Caída</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {circuits.map(circuit => {
-                  const lengthM = housingCircuitLength(inputs.lengths, circuit)
-                  const suggestion = suggestedLengthFor(rooms, circuit.id, grade, c12Base ?? undefined)
-                  const sizing = housingCircuitSizing(circuit, lengthM, inputs.sectionOverride?.[circuit.id] ?? null)
-                  const sectionWarning = sectionOverrideWarning(sizing)
-                  // La potencia escrita por el proyecto entra en la unidad elegida y
-                  // se guarda en vatios: el motor nunca ve kilovatios.
-                  const manualW = circuitPowerW(circuit.id, inputs.circuitPowerOverride)
-                  // C6 y C7 no son filas de la tabla 1: heredan las características de
-                  // su circuito base, y `circuitPowerW` los busca por id y no los conoce.
-                  // Su potencia por toma es la de su propia fila; sin eso la previsión
-                  // quedaba vacía aunque los puntos llegaran de las estancias (L5c).
-                  const powerPerPointW = manualW ?? circuit.powerPerPointW
-                  const forecastW = housingCircuitForecastW({ powerPerPointW, points: pointsFor(circuit.id), fs: circuit.fs, fu: circuit.fu })
-                  const ibA = housingCircuitIb(forecastW)
-                  // El desglose de S4 sale del mismo módulo que el mínimo: la celda no
-                  // vuelve a contar estancias. El aviso de S3 queda en la fila del circuito.
-                  const pointBreakdown = pointBreakdownFor(circuit.id)
-                  const circuitPointWarnings = declaredWarnings.filter(warning => warning.circuit === circuit.id)
-                  const circuitLimitWarnings = limitWarnings.filter(warning => warning.circuit === circuit.id)
-                  return (
-                    <TableRow key={circuit.id} className={`border-b border-line-soft ${CIRCUIT_ROW_TINT[circuit.id] ?? ''}`}>
-                      {grade === 'elevated' && (
-                        <TableCell className="py-2 pr-2">
-                          <Checkbox
-                            aria-label={`Usar circuito ${circuit.id} · ${circuit.name}`}
-                            checked={!inputs.disabledCircuits.includes(circuit.id)}
-                            onCheckedChange={checked => setCircuitEnabled(circuit.id, checked === true)}
-                          />
-                        </TableCell>
-                      )}
-                      <TableCell className="py-2 pr-2 font-semibold">{circuit.id}</TableCell>
-                      <TableCell className="py-2 pr-2">
-                        {circuit.name}
-                        {/* C12 es el único circuito que declara qué amplía: el selector
-                            vive en su fila, así que sólo existe con electrificación
-                            elevada y no añade una columna a la tabla (S5). */}
-                        {circuit.id === 'C12' && (
-                          <Select value={c12Base ?? ''} onValueChange={value => setInput({ c12Base: value == null || value === '' ? undefined : value as C12Base })}>
-                            <SelectTrigger aria-label={`Circuito base · C12 · ${circuit.name}`} className="mt-1 h-7 w-full min-w-0 text-[11px] sm:w-48">
-                              <SelectValue>{(selected: string | null) => C12_BASE_ITEMS.find(item => item.value === selected)?.label ?? 'Sin declarar'}</SelectValue>
-                            </SelectTrigger>
-                            <SelectContent alignItemWithTrigger={false}>
-                              {C12_BASE_ITEMS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        )}
-                        {circuit.note && <span className="block text-[11px] text-ink-faint">{circuit.note}</span>}
-                      </TableCell>
-                      <TableCell className="py-2 pr-2">
-                        <div className="flex flex-col gap-0.5">
-                          <Input aria-label={`Longitud · ${circuit.id}`} type="number" min="0" step="0.1" value={lengthM || ''} onChange={event => setLength(circuit.id, Number(event.target.value))} className="w-20" />
-                          {suggestion != null && suggestion.length !== lengthM && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              aria-label={`Longitud sugerida desde estancias · ${circuit.id} · ${fmtDec(suggestion.length)} m · ${labels[suggestion.roomIndex]}`}
-                              onClick={() => setLength(circuit.id, suggestion.length)}
-                              className="h-auto gap-1 px-1 py-0.5 text-[10px] font-normal whitespace-nowrap text-ink-faint"
-                            >
-                              Usar {fmtDec(suggestion.length)} m · {labels[suggestion.roomIndex]}
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums">{circuit.breakerA == null ? '—' : `${circuit.breakerA} A`}</TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums align-top">
-                        <CircuitSectionSelect
-                          circuitId={circuit.id}
-                          recommended={sizing.recommendedSection}
-                          selected={sizing.overrideSection}
-                          invalid={!sizing.compliant}
-                          tint={CIRCUIT_ROW_TINT[circuit.id]}
-                          onChange={section => setSectionOverride(circuit.id, section)}
-                        />
-                        {sectionWarning && (
-                          <p role="alert" className="mt-1 flex items-start gap-1 text-[11px] leading-4 text-danger">
-                            <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-                            {sectionWarning}
-                          </p>
-                        )}
-                      </TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums">{circuit.tube == null ? '—' : `${circuit.tube} mm`}</TableCell>
-                      <TableCell className="py-2 pr-2">
-                        {circuit.baseId === 'C4' ? (
-                          <span className="tabular-nums">{c4Points[circuit.id] ?? 0}</span>
-                        ) : POINT_CIRCUITS.includes(circuit.id as (typeof POINT_CIRCUITS)[number]) ? (
-                          <div className="group flex flex-col gap-0.5">
-                            <div className="flex items-center gap-1">
-                              {declaredByRooms.includes(circuit.id) ? (
-                                <span className="w-16 tabular-nums">
-                                  <span className="sr-only">{`Puntos declarados por las estancias · ${circuit.id} · ${circuit.name}: `}</span>
-                                  {pointsFor(circuit.id)}
-                                </span>
-                              ) : (
-                                <>
-                                  <Input aria-label={`Puntos · ${circuit.id} · ${circuit.name}`} type="number" min="0" step="1" value={pointsFor(circuit.id)} onChange={event => setPointOverride(circuit.id, pointCount(event.target.value))} className="w-16" />
-                                  {isOverridden(circuit.id) && (
-                                    <Button type="button" variant="ghost" size="sm" className="h-auto gap-1 px-1 py-0.5 text-[10px] font-normal text-ink-faint" aria-label={`Volver al mínimo calculado · ${circuit.id}`} onClick={() => setPointOverride(circuit.id, null)}>mín. {minimumFor(circuit.id)}</Button>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                            {/* El desglose se lee al pasar el mouse y también con el teclado:
-                                `sr-only` lo deja en el árbol de accesibilidad y las variantes
-                                de grupo lo muestran al enfocar el campo de la celda. */}
-                            <span className="sr-only text-[10px] leading-4 tabular-nums text-ink-faint group-hover:not-sr-only group-focus-within:not-sr-only">
-                              {`${fmt(pointBreakdown.minimum)} mín. tabla 2 + ${fmt(pointBreakdown.declared)} declarados`}
-                            </span>
-                            {circuitPointWarnings.map(warning => (
-                              <p key={warning.message} role="alert" className="mt-1 flex items-center gap-1 text-[11px] leading-4 text-danger">
-                                <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-                                {warning.message}
-                              </p>
-                            ))}
-                            {circuitLimitWarnings.map(warning => (
-                              <p key={warning.message} role="alert" className="mt-1 flex items-center gap-1 text-[11px] leading-4 text-danger">
-                                <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-                                {warning.message}
-                              </p>
-                            ))}
-                          </div>
-                        ) : '—'}
-                      </TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums">{circuit.maxPoints == null ? '—' : circuit.maxPoints}</TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums">
-                        {circuit.powerPerPointW != null
-                          ? formatPowerValue(circuit.powerPerPointW, powerUnit)
-                          : (
-                            <Input
-                              aria-label={`Potencia manual · ${circuit.id} · ${circuit.name}`}
-                              type="number" min="0" step={powerUnit === 'kW' ? '0.01' : '1'}
-                              value={manualW == null ? '' : powerFieldValue(manualW, powerUnit)}
-                              onChange={event => setCircuitPowerOverride(circuit.id, event.target.value)}
-                              className="w-24"
-                            />
-                          )}
-                      </TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums" title={circuit.fs == null ? 'No publicado en la tabla 1 · se aplica 1' : undefined}>{housingCircuitFactor(circuit.fs)}</TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums" title={circuit.fu == null ? 'No publicado en la tabla 1 · se aplica 1' : undefined}>{housingCircuitFactor(circuit.fu)}</TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums">{forecastW == null ? '—' : formatPowerValue(forecastW, powerUnit)}</TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums">{ibA == null ? '—' : `${fmt2(ibA)} A`}</TableCell>
-                      <TableCell className="py-2 pr-2 tabular-nums">{fmtDec(housingCircuitSimultaneityPercent({ fs: circuit.fs, fu: circuit.fu }))} %</TableCell>
-                      <TableCell className="py-2 tabular-nums">
-                        {sizing.dropPercent == null
-                          ? <span className="text-ink-faint">—</span>
-                          : <span className={sizing.over ? 'inline-flex items-center gap-1 font-semibold text-danger' : ''} title={sizing.over ? `Supera la caída máxima permitida de ${HOUSING_CIRCUIT_MAX_DROP} %` : `Caída máxima permitida: ${HOUSING_CIRCUIT_MAX_DROP} %`}>
-                            {sizing.over && <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />}
-                            {fmt2(sizing.dropPercent)} %
-                            {sizing.over && <span className="sr-only">. Supera la caída máxima permitida de {HOUSING_CIRCUIT_MAX_DROP} %</span>}
-                          </span>}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="mt-2 rounded-control border border-line bg-paper p-3">
-            <FieldSet>
-              <FieldLegend className="text-xs font-semibold text-ink-muted">C4 · configuración</FieldLegend>
-              <RadioGroup value={String(c4Mode)} onValueChange={value => setInput({ c4Mode: Number(value) as 1 | 2 | 3 })} aria-describedby="c4-split-help" className="flex flex-wrap gap-3">
-                {([1, 2, 3] as const).map(mode => (
-                  <FieldLabel key={mode} htmlFor={`c4-mode-${mode}`} className="flex cursor-pointer items-center gap-2 text-xs">
-                    <RadioGroupItem id={`c4-mode-${mode}`} value={String(mode)} />
-                    {mode === 1 ? 'Circuito único' : `${mode} circuitos independientes`}
-                  </FieldLabel>
-                ))}
-              </RadioGroup>
-            </FieldSet>
-            <p id="c4-split-help" className="mt-2 text-[11px] leading-4 text-ink-faint">ITC-BT-25 tabla 1, nota (8): circuitos independientes de 16 A por aparato. No cambia el grado de electrificación ni añade diferencial.</p>
-            {c4Mode > 1 && (
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                {c4Mode === 2 && (
-                  <Label className="flex items-center gap-2 text-xs">
-                    Agrupar en C4.1
-                    <Select value={c4Pair} onValueChange={value => { if (value != null) setInput({ c4Pair: String(value) }) }}>
-                      <SelectTrigger id="c4-pair" className="w-56"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {C4_PAIRS.map(pair => <SelectItem key={pair.key} value={pair.key}>{pair.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </Label>
-                )}
-                <Label className="flex items-center gap-2 text-xs">
-                  Puntos de C4
-                  <Input aria-label="Puntos totales · C4" type="number" min="0" step="1" value={pointsFor('C4')} onChange={event => setPointOverride('C4', pointCount(event.target.value))} className="w-16" />
-                </Label>
-              </div>
-            )}
-          </div>
-          <div className="mt-2 rounded-control border border-line bg-paper p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h5 className="text-xs font-semibold text-ink-muted">Diferenciales · protección y agrupación</h5>
-              <span className="text-[11px] text-ink-faint">mínimo {evaluation.differentials} · instalados {differentialDevices.length}</span>
-            </div>
-            {unassignedCircuits.length > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-1">
-                <span className="mr-1 text-[11px] text-ink-faint">Circuitos sin asignar · arrastrá a un diferencial:</span>
-                {unassignedCircuits.map(id => (
-                  <span
-                    key={id}
-                    aria-hidden="true"
-                    title={`Arrastrar ${id} a un diferencial; también podés usar «Añadir circuito» en cada fila`}
-                    onPointerDown={event => startCircuitDrag(event, id)}
-                    className={`cursor-grab touch-none rounded-control border border-line px-1.5 py-0.5 text-[11px] font-semibold select-none active:cursor-grabbing ${CIRCUIT_ROW_TINT[id] ?? 'bg-brand-soft'}`}
-                  >
-                    {id}
-                  </span>
-                ))}
-              </div>
-            )}
-            <div className="mt-2 overflow-x-auto">
-              <Table aria-label="Diferenciales de la vivienda" className="w-full text-left text-xs">
-                <TableHeader>
-                  <TableRow className="border-b border-line uppercase tracking-wide text-ink-faint">
-                    <TableHead scope="col" className="py-2 pr-2">Diferencial</TableHead>
-                    <TableHead scope="col" className="py-2 pr-2">Tipo <TableButton ariaLabel="Ver tipos de diferenciales" onOpen={() => setShowDifferentialTypes(true)} /></TableHead>
-                    <TableHead scope="col" className="py-2 pr-2">Corriente asignada</TableHead>
-                    <TableHead scope="col" className="py-2 pr-2">Sensibilidad</TableHead>
-                    <TableHead scope="col" className="py-2 pr-2">Selectivo</TableHead>
-                    <TableHead scope="col" className="py-2 pr-2">RDC-DD</TableHead>
-                    <TableHead scope="col" className="py-2 pr-2">Circuitos asignados</TableHead>
-                    <TableHead scope="col" className="py-2"><span className="sr-only">Acciones</span></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {differentialDevices.map(device => (
-                    <TableRow key={device.id} data-differential-target={device.id} className={`border-b border-line-soft ${dragOverDevice === device.id ? 'bg-brand-soft' : ''}`}>
-                      <TableCell className="py-2 pr-2 font-semibold">{device.id}</TableCell>
-                      <TableCell className="py-2 pr-2">
-                        <Select value={device.type ?? ''} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, type: value == null || value === '' ? null : value as DifferentialType } : entry))}>
-                          <SelectTrigger aria-label={`Tipo · ${device.id}`} className="h-8 w-36"><SelectValue>{(selected: string | null) => DIFFERENTIAL_TYPE_ITEMS.find(item => item.value === (selected ?? ''))?.label ?? 'Sin declarar'}</SelectValue></SelectTrigger>
-                          <SelectContent alignItemWithTrigger={false}>
-                            {DIFFERENTIAL_TYPE_ITEMS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell className="py-2 pr-2">
-                        <Select value={device.inA == null ? '' : String(device.inA)} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, inA: value == null || value === '' ? null : Number(value) } : entry))}>
-                          <SelectTrigger aria-label={`Corriente asignada · ${device.id}`} className="h-8 w-28"><SelectValue>{device.inA == null ? 'Sin declarar' : `${device.inA} A`}</SelectValue></SelectTrigger>
-                          <SelectContent alignItemWithTrigger={false}>
-                            {DIFFERENTIAL_RATED_CURRENTS_A.map(value => <SelectItem key={value} value={String(value)}>{value} A</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell className="py-2 pr-2">
-                        <Select value={String(device.sensitivityMa)} disabled={!device.selective} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, sensitivityMa: Number(value) } : entry))}>
-                          <SelectTrigger aria-label={`Sensibilidad · ${device.id}`} className="h-8 w-24"><SelectValue /></SelectTrigger>
-                          <SelectContent alignItemWithTrigger={false}>
-                            <SelectItem value={String(DIFFERENTIAL_SENSITIVITY_MA)}>{DIFFERENTIAL_SENSITIVITY_MA} mA</SelectItem>
-                            <SelectItem value={String(UPSTREAM_SENSITIVITY_MA)}>{UPSTREAM_SENSITIVITY_MA} mA · cabecera selectiva</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell className="py-2 pr-2">
-                        <Checkbox aria-label={`Selectivo · ${device.id}`} checked={device.selective} onCheckedChange={checked => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, selective: checked === true, sensitivityMa: checked === true ? entry.sensitivityMa : 30 } : entry))} />
-                      </TableCell>
-                      <TableCell className="py-2 pr-2">
-                        {device.type === 'A' && circuitIds.includes('C13')
-                          ? <Checkbox aria-label={`RDC-DD · ${device.id}`} checked={device.rdcDd} onCheckedChange={checked => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, rdcDd: checked === true } : entry))} />
-                          : <span className="text-ink-faint">—</span>}
-                      </TableCell>
-                      <TableCell className="py-2 pr-2">
-                        {device.sensitivityMa > DIFFERENTIAL_SENSITIVITY_MA ? (
-                          <span className="text-[11px] text-ink-faint">Cabecera selectiva · sin circuitos</span>
-                        ) : (
-                        <div className="flex flex-wrap items-center gap-1">
-                          {device.circuits.map(id => (
-                            <span
-                              key={id}
-                              title={`Arrastrar ${id} a otro diferencial`}
-                              onPointerDown={event => startCircuitDrag(event, id)}
-                              className={`inline-flex cursor-grab touch-none items-center gap-1 rounded-control px-1.5 py-0.5 font-semibold select-none active:cursor-grabbing ${CIRCUIT_ROW_TINT[id] ?? 'bg-brand-soft'}`}
-                            >
-                              {id}
-                              <button type="button" aria-label={`Quitar ${id} de ${device.id}`} className="cursor-pointer leading-none" onPointerDown={event => event.stopPropagation()} onClick={() => setDifferentials(removeCircuit(differentialDevices, id))}>×</button>
-                            </span>
-                          ))}
-                          <Select value="" onValueChange={value => { if (value != null && value !== '') setDifferentials(assignCircuit(differentialDevices, device.id, value)) }}>
-                            <SelectTrigger aria-label={`Añadir circuito a ${device.id}`} className="h-7 w-32"><SelectValue>Añadir circuito</SelectValue></SelectTrigger>
-                            <SelectContent alignItemWithTrigger={false}>
-                              {unassignedCircuits.map(id => <SelectItem key={id} value={id}>{id}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="py-2">
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Eliminar ${device.id}`} onClick={() => setDifferentials(removeDifferential(differentialDevices, device.id))}><Trash2 /></Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setDifferentials(addDifferential(differentialDevices))}><Plus data-icon="inline-start" /> Añadir diferencial</Button>
-              <div className="flex flex-col gap-1">
-                {differentialWarnings.map(warning => <p key={warning} className="flex items-start gap-1 text-[11px] leading-4 text-ink-faint"><TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />{warning}</p>)}
-              </div>
-            </div>
-          </div>
-          {POINT_CIRCUITS.some(circuit => (effectivePoints.requiredCircuits[circuit] ?? 1) > 1) && (
-            <p className="mt-2 text-[11px] leading-4 text-ink-faint">Con los puntos declarados: {POINT_CIRCUITS.filter(circuit => (effectivePoints.requiredCircuits[circuit] ?? 1) > 1).map(circuit => `${circuit} necesita ${effectivePoints.requiredCircuits[circuit]} circuitos`).join(' · ')}.</p>
-          )}
-          <p className="mt-2 text-[11px] leading-4 text-ink-faint">La columna Puntos arranca en el mínimo que sale de las estancias (tabla 2) y se puede reemplazar por los puntos que vas a instalar; el máximo de la tabla 1 no se edita. Mientras una estancia declare puntos de un circuito, esa celda deja de ser editable y muestra la suma de las estancias: el número que habías escrito se conserva y vuelve si desaparece la última declaración.</p>
-          <p className="mt-2 text-[11px] leading-4 text-ink-faint">Solo los circuitos que la tabla 1 deja sin potencia por toma admiten un valor manual; el máximo permisible de cada uno figura en la nota de cada circuito. Ese valor no cambia la protección ni la sección del circuito.</p>
-          {showSourceNotes && <SourceNote label="ITC-BT-25 §3 · tabla 1">ITC-BT-25 §3, tabla 1: características mínimas de los circuitos del grado de electrificación. El número de circuitos instalados se ajusta arriba; esta tabla describe el grado, no lo cambia. La sección de cada circuito se toma de la tabla y además la caída de tensión no puede superar el 3 %, calculada con la intensidad nominal del interruptor automático del circuito y la distancia al punto de utilización más alejado. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}
-          {showSourceNotes && c4Mode > 1 && <SourceNote label="ITC-BT-25 tabla 1 · nota (8)">Nota (8): «Los fusibles o interruptores automáticos no son necesarios si se dispone de circuitos independientes para cada aparato, con interruptor automático de 16 A en cada circuito». La Guía BT-25 recomienda dos o tres circuitos independientes sin pasar a electrificación elevada ni añadir diferencial; no fija qué dos aparatos comparten circuito, por eso se eligen arriba. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}
-        </div>
-
-        <div className="mt-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold text-ink-muted">Estancias y puntos de utilización · ITC-BT-25 §4</h4>
-            <Button type="button" variant="outline" size="sm" className="h-auto gap-2 px-3 py-1.5" onClick={addRoom}><Plus data-icon="inline-start" /> Añadir estancia</Button>
-          </div>
-          <p className="mt-1 text-[11px] leading-4 text-ink-faint">La tabla 2 fija los puntos mínimos por estancia según su superficie o longitud. Además, cada estancia declara sus puntos de luz (C1) y de tomas (C2), los de C3 y C4 si es cocina y los de C5 si es baño o cocina (bases auxiliares): lo declarado sustituye al mínimo sólo cuando es mayor. Con electrificación elevada la estancia declara además C6 (iluminación adicional) y C7 (tomas adicionales); en básica esos dos campos no se ofrecen. C8, C9 y C10 se cuentan solo si declarás sus puntos en la tabla de circuitos de arriba.</p>
-
-          {dwellingArea > 0 && (
-            <p className={`mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${overArea ? 'font-semibold text-danger' : 'text-ink-muted'}`}>
-              {overArea && <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />}
-              <span>Superficie de la vivienda: <strong className="tabular-nums">{fmt(dwellingArea)} m²</strong></span>
-              <span>Suma de estancias: <strong className="tabular-nums">{fmt(roomsArea)} m²</strong></span>
-              <span>{remainingArea != null && remainingArea >= 0 ? `Disponible: ${fmt(remainingArea)} m²` : `Excedida en ${fmt(Math.abs(remainingArea ?? 0))} m²`}</span>
-              {overArea && <span className="sr-only">. La suma de estancias supera la superficie de la vivienda</span>}
-            </p>
-          )}
-
-          {/* El exceso de puntos de un circuito C1–C5 se queda a la vista cuando el toast
-              ya se fue: la instrucción exige elevada mientras el número siga ahí (S8). */}
-          {pointOverflow.length > 0 && (
-            <ul className="mt-3 flex flex-col gap-1 text-xs">
-              {pointOverflow.map(reason => (
-                <li key={reason.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-danger">
-                  <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>{reason.condition}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {rooms.length === 0
-            ? <p className="mt-3 text-xs text-ink-faint">Sin estancias cargadas: agregá salón, cocina, baños y dormitorios para calcular los puntos mínimos.</p>
-            : (
-              <div className="mt-3 overflow-x-auto">
-                <Table aria-label="Estancias de la vivienda" className="w-full text-left text-xs">
-                  <TableHeader>
-                    <TableRow className="border-b border-line uppercase tracking-wide text-ink-faint">
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Estancia</TableHead>
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Superficie (m²)</TableHead>
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Longitud (m)</TableHead>
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Luz (C1)</TableHead>
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Tomas (C2)</TableHead>
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Cocina (C3)</TableHead>
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2" title="Lavadora, lavavajillas y termo eléctrico">Electrodomésticos (C4)</TableHead>
-                      <TableHead scope="col" className="whitespace-nowrap py-2 pr-2" title="Baño y bases auxiliares de cocina">Baño/Cocina (C5)</TableHead>
-                      {grade === 'elevated' && <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Luz+ (C6)</TableHead>}
-                      {grade === 'elevated' && <TableHead scope="col" className="whitespace-nowrap py-2 pr-2">Tomas+ (C7)</TableHead>}
-                      <TableHead scope="col" className="py-2"><span className="sr-only">Acciones</span></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rooms.map((room, index) => {
-                      // El aviso de esta fila sale de la vista por estancia: el campo y la
-                      // lista de abajo leen el mismo objeto, así que no pueden divergir (S9).
-                      const rowWarnings = roomWarnings.find(entry => entry.index === index)?.warnings ?? []
-                      const fieldWarning = (circuit: DeclaredCircuit) => rowWarnings.find(warning => warning.circuit === circuit)
-                      // La etiqueta de la fila: la comparten el selector, el nombre, los
-                      // campos y los avisos, así que la fila se identifica igual en todos (S10).
-                      const label = labels[index] ?? roomLabel(room.type)
-                      return (
-                      <TableRow key={room.id} className="border-b border-line-soft">
-                        <TableCell className="py-2 pr-2">
-                          {/* El nombre no suma una columna: se escribe dentro de la celda de
-                              tipo, bajo el selector, y la etiqueta resultante queda a la vista
-                              como identidad de la fila (S10). */}
-                          <div className="flex w-44 flex-col gap-1">
-                            <Select value={room.type} onValueChange={next => { if (next != null) patchRoom(room.id, { type: String(next) }) }}>
-                              <SelectTrigger aria-label={`Tipo de estancia · ${label}`} className="h-8 w-40 text-xs"><SelectValue>{(selected: string | null) => roomLabel(selected ?? room.type)}</SelectValue></SelectTrigger>
-                              <SelectContent alignItemWithTrigger={false} className="w-max"><SelectGroup>{ROOM_TYPES.map(type => <SelectItem key={type} value={type}>{ROOM_LABELS[type]}</SelectItem>)}</SelectGroup></SelectContent>
-                            </Select>
-                            <Input aria-label={`Nombre de la estancia · ${roomLabel(room.type)}`} type="text" maxLength={ROOM_NAME_MAX_LENGTH} placeholder="Nombre (opcional)" value={room.nombre ?? ''} onChange={event => patchRoom(room.id, { nombre: event.target.value })} className="h-7 w-40 px-2 text-xs" />
-                            <span title={label} className="truncate text-[11px] leading-4 text-ink-faint">{label}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-2 pr-2"><Input aria-label={`Superficie · ${label}`} type="number" min="0" step="0.1" value={room.area || ''} onChange={event => patchRoom(room.id, { area: Math.max(0, Number(event.target.value)) })} className="w-24" /></TableCell>
-                        <TableCell className="py-2 pr-2"><Input aria-label={`Longitud · ${label}`} type="number" min="0" step="0.1" value={room.length || ''} onChange={event => patchRoom(room.id, { length: Math.max(0, Number(event.target.value)) })} className="w-20" /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C1" grade={grade} roomIndex={index} warning={fieldWarning('C1')} label={label} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C2" grade={grade} roomIndex={index} warning={fieldWarning('C2')} label={label} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C3" grade={grade} roomIndex={index} warning={fieldWarning('C3')} label={label} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C4" grade={grade} roomIndex={index} warning={fieldWarning('C4')} label={label} onPatch={patchRoomPoints} /></TableCell>
-                        <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C5" grade={grade} roomIndex={index} warning={fieldWarning('C5')} label={label} onPatch={patchRoomPoints} /></TableCell>
-                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C6" grade={grade} roomIndex={index} warning={fieldWarning('C6')} label={label} onPatch={patchRoomPoints} /></TableCell>}
-                        {grade === 'elevated' && <TableCell className="py-2 pr-2"><RoomPointField room={room} circuit="C7" grade={grade} roomIndex={index} warning={fieldWarning('C7')} label={label} onPatch={patchRoomPoints} /></TableCell>}
-                        <TableCell className="py-2"><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar ${label}`} onClick={() => setRooms(rooms.filter(entry => entry.id !== room.id))}><Trash2 /></Button></TableCell>
-                      </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-
-          {/* El aviso de S9 también vive aquí: mismo texto, mismo icono y mismo color que
-              la fila del circuito, una entrada por estancia que declara por debajo del
-              mínimo de la tabla 2. */}
-          {roomWarnings.length > 0 && (
-            <ul className="mt-3 flex flex-col gap-1" aria-label="Avisos de puntos declarados por debajo del mínimo de la tabla 2">
-              {roomWarnings.map(group => group.warnings.map(warning => (
-                <li key={`${group.index}-${warning.circuit}`} role="alert" className="flex items-start gap-1 text-[11px] leading-4 text-danger">
-                  <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-                  {warning.message}
-                </li>
-              )))}
-            </ul>
-          )}
-
-        </div>
-
-        <Dialog open={showCircuitTable} onOpenChange={setShowCircuitTable}>
-          <DialogContent id="housing-circuits-dialog" showCloseButton={false} className="max-h-[85dvh] w-full gap-0 overflow-y-auto rounded-panel bg-paper p-6 shadow-panel ring-0 sm:max-w-4xl">
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <DialogTitle id="housing-circuits-title" className="text-xl font-bold text-ink">Circuitos de vivienda · ITC-BT-25</DialogTitle>
-                <DialogDescription id="housing-circuits-description" className="mt-1 text-sm text-ink-faint">Tabla 1: características eléctricas de los circuitos. Los adicionales C6, C7 y C12 toman las del circuito base al que amplían.</DialogDescription>
-              </div>
-              <DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar tabla de circuitos" />}><X /></DialogClose>
-            </div>
-            <div className="overflow-x-auto">
-              <Table className="w-full text-left text-sm">
-                <TableHeader>
-                  <TableRow className="border-b border-line text-xs uppercase tracking-wide text-ink-faint">
-                    <TableHead scope="col" className="py-2 pr-3">Circuito</TableHead>
-                    <TableHead scope="col" className="py-2 pr-3">Nombre</TableHead>
-                    <TableHead scope="col" className="py-2 pr-3">P/toma ({powerUnit})</TableHead>
-                    <TableHead scope="col" className="py-2 pr-3">Fs</TableHead>
-                    <TableHead scope="col" className="py-2 pr-3">Fu</TableHead>
-                    <TableHead scope="col" className="py-2 pr-3">Tipo de toma</TableHead>
-                    <TableHead scope="col" className="py-2 pr-3">PIA</TableHead>
-                    <TableHead scope="col" className="py-2 pr-3">Máx. puntos</TableHead>
-                    <TableHead scope="col" className="py-2 pr-3">Sección</TableHead>
-                    <TableHead scope="col" className="py-2">Tubo</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {HOUSING_CIRCUIT_TABLE.map(circuit => (
-                    <TableRow key={circuit.id} className={`border-b border-line-soft ${CIRCUIT_ROW_TINT[circuit.id] ?? ''}`}>
-                      <TableCell className="py-2 pr-3 font-semibold">{circuit.id}</TableCell>
-                      <TableCell className="py-2 pr-3">{circuit.name}</TableCell>
-                      <TableCell className="py-2 pr-3 tabular-nums">{circuit.powerPerPointW == null ? '—' : formatPowerValue(circuit.powerPerPointW, powerUnit)}</TableCell>
-                      <TableCell className="py-2 pr-3 tabular-nums">{circuit.fs == null ? '—' : circuit.fs}</TableCell>
-                      <TableCell className="py-2 pr-3 tabular-nums">{circuit.fu == null ? '—' : circuit.fu}</TableCell>
-                      <TableCell className="py-2 pr-3">{circuit.socket}</TableCell>
-                      <TableCell className="py-2 pr-3 tabular-nums">{circuit.breakerA == null ? '—' : `${circuit.breakerA} A`}</TableCell>
-                      <TableCell className="py-2 pr-3 tabular-nums">{circuit.maxPoints == null ? '—' : circuit.maxPoints}</TableCell>
-                      <TableCell className="py-2 pr-3 tabular-nums">{circuit.section == null ? '—' : `${circuit.section} mm²`}</TableCell>
-                      <TableCell className="py-2 tabular-nums">{circuit.tube == null ? '—' : `${circuit.tube} mm`}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <ul className="mt-4 flex list-disc flex-col gap-1 pl-5 text-xs leading-5 text-ink-faint">
-              {HOUSING_CIRCUIT_TABLE_NOTES.map(note => <li key={note}>{note}</li>)}
-            </ul>
-            <SourceNote label="ITC-BT-25 §3, tabla 1">Tabla 1 publicada en la ITC-BT-25 §3, con las notas que cambian una decisión de diseño. El número de circuitos instalados se ajusta en la card; la tabla describe el grado de electrificación. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>
-          </DialogContent>
-        </Dialog>
+        <HousingCircuitTableDialog open={showCircuitTable} onOpenChange={setShowCircuitTable} powerUnit={powerUnit} />
 
         <DifferentialTypesDialog open={showDifferentialTypes} onOpenChange={setShowDifferentialTypes} />
 

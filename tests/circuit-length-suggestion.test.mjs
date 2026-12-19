@@ -37,7 +37,7 @@ test('C12 sigue al circuito base declarado', () => {
 })
 
 test('el campo de longitud ofrece el chip con la estancia y lo aplica con un clic', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
   assert.match(panel, /suggestedLengthFor\(rooms, circuit\.id, grade, c12Base \?\? undefined\)/)
   assert.match(panel, /Usar \{fmtDec\(suggestion\.length\)\} m · \{labels\[suggestion\.roomIndex\]\}/)
   assert.match(panel, /onClick=\{\(\) => setLength\(circuit\.id, suggestion\.length\)\}/)

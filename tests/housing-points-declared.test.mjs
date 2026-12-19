@@ -284,7 +284,7 @@ test('con electrificación elevada la estancia declara además C6 y C7 (S1)', ()
 })
 
 test('la tabla de estancias declara los puntos de luz, C2, C3, C4 y C5 (S1, S4)', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-rooms-section.tsx')
   const points = read('lib/housing-points.ts')
 
   assert.ok(points.includes('export function declarableCircuits'), 'la regla de qué circuito se ofrece vive en el módulo compartido')
@@ -301,7 +301,7 @@ test('la tabla de estancias declara los puntos de luz, C2, C3, C4 y C5 (S1, S4)'
 })
 
 test('la celda Puntos muestra el desglose mínimo + declarado al pasar el mouse o al enfocar (S4)', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
 
   assert.match(panel, /aria-label=\{`Puntos · \$\{circuit\.id\} · \$\{circuit\.name\}`\} type="number" min="0" step="1"/, 'la columna Puntos sigue siendo un único input editable')
   assert.ok(panel.includes('mín. tabla 2 + '), 'el desglose se nombra como en la spec')
@@ -313,10 +313,11 @@ test('la celda Puntos muestra el desglose mínimo + declarado al pasar el mouse 
 
 test('el aviso de declarado por debajo del mínimo se muestra en la fila de su circuito (S3)', () => {
   const panel = read('components/interior-panel.tsx')
+  const circuits = read('components/interior-circuits-section.tsx')
 
   assert.match(panel, /const declaredWarnings = declaredPointsWarnings\(rooms, pointFlags, grade\)/, 'la card arma los avisos con la regla compartida')
-  assert.match(panel, /declaredWarnings\.filter\(warning => warning\.circuit === circuit\.id\)/, 'cada aviso va a la fila de su circuito')
-  assert.match(panel, /role="alert" className="mt-1 flex items-center gap-1 text-\[11px\] leading-4 text-danger"[\s\S]{0,160}warning\.message/, 'el aviso usa el mismo tratamiento que el de sección')
+  assert.match(circuits, /declaredWarnings\.filter\(warning => warning\.circuit === circuit\.id\)/, 'cada aviso va a la fila de su circuito')
+  assert.match(circuits, /role="alert" className="mt-1 flex items-center gap-1 text-\[11px\] leading-4 text-danger"[\s\S]{0,160}warning\.message/, 'el aviso usa el mismo tratamiento que el de sección')
 })
 
 test('la ayuda describe los puntos declarados por estancia y el desglose (S4)', () => {
@@ -470,16 +471,17 @@ test('el override no se borra al declarar por estancia (S8, L8)', () => {
 
 test('la columna Puntos se vuelve etiqueta cuando las estancias alimentan el circuito (S8)', () => {
   const panel = read('components/interior-panel.tsx')
+  const circuits = read('components/interior-circuits-section.tsx')
 
   assert.match(panel, /const declaredByRooms = points\.declaredCircuits/, 'la card lee del módulo compartido qué circuitos declaran las estancias')
-  assert.match(panel, /declaredByRooms\.includes\(circuit\.id\) \? \(/, 'la celda elige entre etiqueta e input')
-  assert.match(panel, /Puntos declarados por las estancias · \$\{circuit\.id\} · \$\{circuit\.name\}/, 'la etiqueta se anuncia con su circuito y su nombre')
-  assert.match(panel, /aria-label=\{`Puntos · \$\{circuit\.id\} · \$\{circuit\.name\}`\} type="number" min="0" step="1"/, 'los circuitos sin declaraciones conservan el input de siempre')
-  assert.match(panel, /circuit\.baseId === 'C4' \? \(/, 'la rama de C4 sigue intacta')
+  assert.match(circuits, /declaredByRooms\.includes\(circuit\.id\) \? \(/, 'la celda elige entre etiqueta e input')
+  assert.match(circuits, /Puntos declarados por las estancias · \$\{circuit\.id\} · \$\{circuit\.name\}/, 'la etiqueta se anuncia con su circuito y su nombre')
+  assert.match(circuits, /aria-label=\{`Puntos · \$\{circuit\.id\} · \$\{circuit\.name\}`\} type="number" min="0" step="1"/, 'los circuitos sin declaraciones conservan el input de siempre')
+  assert.match(circuits, /circuit\.baseId === 'C4' \? \(/, 'la rama de C4 sigue intacta')
 })
 
 test('la tabla de estancias añade las columnas C6 y C7 sólo con electrificación elevada (S1)', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-rooms-section.tsx')
 
   assert.match(panel, /declarableCircuits\(room\.type, grade\)\.includes\(circuit\)/, 'el campo se dibuja sólo en los circuitos que la estancia ofrece en su grado')
   assert.match(panel, /\{grade === 'elevated' && <TableHead[^>]*>Luz\+ \(C6\)<\/TableHead>\}/, 'la columna C6 sólo aparece en elevada')
@@ -523,6 +525,9 @@ test('la card de estancias agrupa por estancia los mismos avisos de la fila del 
 
 test('la lista de la card y la fila del circuito muestran el mismo aviso, de una sola fuente (S9)', () => {
   const panel = read('components/interior-panel.tsx')
+  const rooms = read('components/interior-rooms-section.tsx')
+  const circuits = read('components/interior-circuits-section.tsx')
+  const interior = `${circuits}\n${rooms}`
   const points = read('lib/housing-points.ts')
   const help = read('components/help-doc.tsx')
 
@@ -532,15 +537,15 @@ test('la lista de la card y la fila del circuito muestran el mismo aviso, de una
   assert.equal((panel.match(/declara \$\{/g) ?? []).length, 0, 'la card no reescribe el texto del aviso')
   assert.equal((points.match(/declara \$\{declared\}/g) ?? []).length, 1, 'el texto se escribe una sola vez, en el módulo compartido')
 
-  assert.match(panel, /\{roomWarnings\.map\(group => group\.warnings\.map\(warning => \(/, 'la card lista los avisos agrupados por estancia')
-  const listStart = panel.indexOf('aria-label="Avisos de puntos declarados')
-  const roomAlertList = panel.slice(listStart, panel.indexOf('</ul>', listStart))
+  assert.match(rooms, /\{roomWarnings\.map\(group => group\.warnings\.map\(warning => \(/, 'la card lista los avisos agrupados por estancia')
+  const listStart = rooms.indexOf('aria-label="Avisos de puntos declarados')
+  const roomAlertList = rooms.slice(listStart, rooms.indexOf('</ul>', listStart))
   assert.ok(listStart > 0, 'la card de estancias tiene su lista de avisos')
   assert.match(roomAlertList, /role="alert" className="flex items-start gap-1 text-\[11px\] leading-4 text-danger"/, 'la entrada usa el mismo color de peligro que la fila del circuito')
   assert.match(roomAlertList, /<TriangleAlert className="mt-0\.5 size-3 shrink-0" aria-hidden="true" \/>/, 'y el mismo icono de aviso')
   assert.ok(roomAlertList.includes('{warning.message}'), 'y el mismo texto, sin reescribirlo')
-  assert.equal((panel.match(/[^=]\{warning\.message\}/g) ?? []).length, 4, 'el aviso se imprime en la fila del circuito, en el tope de la tabla 1, en la lista de la card y en la descripción del campo')
-  assert.equal((panel.match(/TriangleAlert className="mt-0\.5 size-3 shrink-0"/g) ?? []).length >= 2, true, 'los dos lugares comparten el tratamiento de severidad')
+  assert.equal((interior.match(/[^=]\{warning\.message\}/g) ?? []).length, 4, 'el aviso se imprime en la fila del circuito, en el tope de la tabla 1, en la lista de la card y en la descripción del campo')
+  assert.equal((interior.match(/TriangleAlert className="mt-0\.5 size-3 shrink-0"/g) ?? []).length >= 2, true, 'los dos lugares comparten el tratamiento de severidad')
 
   assert.match(help, /ese mismo aviso[\s\S]{0,80}aparece en los dos sitios/, 'la ayuda dice que el aviso está en los dos sitios')
   assert.match(help, /en el card de estancias, junto a la estancia que lo provoca/, 'la ayuda nombra la card de estancias')
@@ -548,7 +553,7 @@ test('la lista de la card y la fila del circuito muestran el mismo aviso, de una
 })
 
 test('el campo que declara por debajo del mínimo se marca inválido y se describe (S9)', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-rooms-section.tsx')
 
   assert.match(panel, /const descriptionId = warning == null \? undefined : `estancia-puntos-aviso-\$\{roomIndex\}-\$\{circuit\}`/, 'la descripción se ata a la estancia y al campo concretos')
   assert.match(panel, /aria-invalid=\{warning == null \? undefined : true\}/, 'sólo el campo que incumple queda inválido')
@@ -561,7 +566,7 @@ test('el campo que declara por debajo del mínimo se marca inválido y se descri
 })
 
 test('la fila del circuito sigue avisando como antes (S9, PRESERVE)', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
 
   assert.match(panel, /const circuitPointWarnings = declaredWarnings\.filter\(warning => warning\.circuit === circuit\.id\)/, 'la fila del circuito no se movió')
   assert.match(panel, /\{circuitPointWarnings\.map\(warning => \(\s*<p key=\{warning\.message\} role="alert" className="mt-1 flex items-center gap-1 text-\[11px\] leading-4 text-danger">\s*<TriangleAlert className="mt-0\.5 size-3 shrink-0" aria-hidden="true" \/>\s*\{warning\.message\}/, 'el aviso de la fila del circuito conserva su marca y su texto')

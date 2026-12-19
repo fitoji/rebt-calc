@@ -16,10 +16,11 @@ const basicIds = ['C1', 'C2', 'C3', 'C4', 'C5']
 const elevatedIds = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10']
 
 test('el panel declara el mínimo reglamentario y una tabla por dispositivo', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
+  const inputs = read('components/interior-panel.tsx')
   assert.match(panel, /Diferenciales · protección y agrupación/, 'la sección existe')
   assert.match(panel, /mínimo \{evaluation\.differentials\}/, 'el mínimo es dato derivado')
-  assert.match(panel, /normalizeDifferentials\(/, 'la tabla lee la fuente de verdad')
+  assert.match(inputs, /normalizeDifferentials\(/, 'la tabla lee la fuente de verdad')
   assert.match(panel, /assignCircuit\(/, 'mover un circuito lo quita del otro diferencial')
   assert.match(panel, /Añadir circuito/, 'la asignación es explícita')
   assert.match(panel, /RDC-DD/, 'la protección VE se declara')
@@ -104,7 +105,7 @@ test('un circuito sólo se puede soltar en un diferencial que pueda protegerlo',
 })
 
 test('el panel arrastra circuitos sin asignar y los suelta en cada diferencial', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
   const drag = read('components/use-differential-drag.ts')
   assert.match(drag, /from '@ui-sdk\/core'/, 'usa los behaviors del SDK')
   assert.match(drag, /bindDragPreview\(/, 'muestra una copia del circuito')
@@ -150,8 +151,9 @@ test('la curva usa tiempos normativos de ensayo, no estimaciones', () => {
 })
 
 test('la tabla de diferenciales ofrece el botón de tipos y su referencia', () => {
+  const circuits = read('components/interior-circuits-section.tsx')
   const panel = read('components/interior-panel.tsx')
-  assert.match(panel, /Ver tipos de diferenciales/, 'el botón vive junto al encabezado Tipo')
+  assert.match(circuits, /Ver tipos de diferenciales/, 'el botón vive junto al encabezado Tipo')
   assert.match(panel, /DifferentialTypesDialog/, 'el panel abre la referencia')
   const dialog = read('components/differential-types-dialog.tsx')
   assert.match(dialog, /DIFFERENTIAL_TYPE_INFO/, 'la tabla sale de la fuente compartida')

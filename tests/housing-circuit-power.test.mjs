@@ -178,7 +178,7 @@ test('an imported manual power that is negative or not a number is rejected', ()
 })
 
 test('the dwelling card lets the user type the power of the circuits the table leaves open', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
   assert.match(panel, /\{circuit\.powerPerPointW != null\s*\n?\s*\?\s*formatPowerValue\(circuit\.powerPerPointW, powerUnit\)/, 'a circuit with table power prints the plain number in the chosen unit')
   assert.match(panel, /Potencia manual · \$\{circuit\.id\} · \$\{circuit\.name\}/, 'the input names its circuit for screen readers')
   assert.match(panel, /aria-label=\{`Potencia manual[\s\S]{0,200}type="number" min="0"/, 'the manual power is a non-negative number input')
@@ -188,14 +188,15 @@ test('the dwelling card lets the user type the power of the circuits the table l
 })
 
 test('the circuits with a table power keep their plain value', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
+  const dialog = read('components/housing-circuit-table-dialog.tsx')
   assert.match(panel, /formatPowerValue\(circuit\.powerPerPointW, powerUnit\)/, 'the table power is printed as text in the chosen unit')
   assert.doesNotMatch(panel, /<Input[^\n]*powerPerPointW/, 'the table power is never an input')
-  assert.doesNotMatch(panel, /HOUSING_CIRCUIT_TABLE[\s\S]{0,200}<Input/, 'the published table stays read-only')
+  assert.doesNotMatch(dialog, /HOUSING_CIRCUIT_TABLE[\s\S]{0,200}<Input/, 'the published table stays read-only')
 })
 
 test('the card reuses the note of each circuit instead of repeating the regulatory maximum', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
   assert.match(panel, /\{circuit\.note &&/, 'each circuit still prints its own note')
   assert.match(panel, /la nota de cada circuito/, 'the hint points at the note instead of copying it')
   assert.equal((panel.match(/5\.750 W/g) ?? []).length, 0, 'the card does not repeat the cap: it lives in each circuit note')

@@ -115,6 +115,7 @@ test('S1/S4: el campo de la DI se rotula IGA; la LGA conserva su «Protección d
 test('S2/S3: la tabla de DI y la card de Cuadros escriben el mismo `protectionA`', () => {
   const calc = read('components/load-calculator.tsx')
   const panel = read('components/interior-panel.tsx')
+  const settings = read('components/interior-panel-settings.tsx')
 
   assert.match(read('lib/interior-panel-inputs.ts'), /protectionA\?: number/, 'la vivienda que pinta Cuadros lleva el valor guardado')
   assert.match(calc, /protectionA: derivation\.protectionA/, 'Cuadros recibe el campo de la derivación, no una copia')
@@ -122,6 +123,6 @@ test('S2/S3: la tabla de DI y la card de Cuadros escriben el mismo `protectionA`
   assert.doesNotMatch(calc, /updateDerivation\(derivation\.id, \{ protectionA: Math\.max\(0, Number\(event\.target\.value\)\) \}\)/, 'la tabla de DI ya no escribe el calibre: su input salió (L8)')
   assert.match(calc, /if \(selectedDerivation\) updateDerivation\(selectedDerivation\.id, patch\)/, 'la card de la derivación escribe el mismo campo guardado')
   assert.match(panel, /onChangeIga: \(id: string, value: number\) => void/, 'la card devuelve el valor; no guarda estado propio')
-  assert.match(panel, /ariaLabel=\{`IGA · \$\{dwelling\.label\}`\}/, 'el campo del IGA dice de qué vivienda es')
-  assert.match(panel, /recommended=\{dwelling\.recommendedProtection \?\? null\}/, 'y muestra como recomendado el calibre de su escalón de potencia')
+  assert.match(settings, /ariaLabel=\{`IGA · \$\{dwelling\.label\}`\}/, 'el campo del IGA dice de qué vivienda es')
+  assert.match(settings, /recommended=\{dwelling\.recommendedProtection \?\? null\}/, 'y muestra como recomendado el calibre de su escalón de potencia')
 })

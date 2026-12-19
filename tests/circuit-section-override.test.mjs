@@ -55,7 +55,7 @@ test('una sección entre la tabla y la caída se marca por caída', () => {
 })
 
 test('el panel usa el Select de UI SDK y deja la recomendada marcada', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
   assert.match(panel, /CircuitSectionSelect/)
   assert.match(panel, /sectionOverride/)
   assert.match(panel, /role="alert"/)
