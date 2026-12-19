@@ -174,19 +174,3 @@ export function Load({
 export function PoleMark({ x, y, text, color = '#64748b' }: { x: number; y: number; text: string; color?: string }) {
   return <text x={x} y={y} fontSize={8.5} fill={color} textAnchor="middle">{text}</text>;
 }
-
-// Catálogo para la leyenda
-export const IEC_SYMBOL_CATALOG: {
-  code: string;
-  name: string;
-  render: React.ReactNode;
-}[] = [
-  { code: '02-02-15', name: 'Fuente de red (AC)', render: <NetworkSource /> },
-  { code: '02-04-03', name: 'Interruptor automático', render: <CircuitBreaker /> },
-  { code: '02-04-06', name: 'Interruptor diferencial', render: <RCD /> },
-  { code: '02-04-01', name: 'Seccionador', render: <Disconnector /> },
-  { code: '02-17-05', name: 'Contador de energía', render: <EnergyMeter /> },
-  { code: '02-18-01', name: 'Fusible', render: <Fuse /> },
-  { code: '02-12-01', name: 'Puesta a tierra', render: <Earth /> },
-  { code: '02-15-01', name: 'Receptor / carga', render: <Load label="" /> },
-];

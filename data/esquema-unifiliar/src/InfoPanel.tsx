@@ -1,6 +1,23 @@
+import type { ReactNode } from 'react';
 import type { PrevisionJSON } from '@/types';
 import { KindLegend } from './UnifilarDiagram';
-import { IEC_SYMBOL_CATALOG } from './symbols';
+import { CircuitBreaker, Disconnector, Earth, EnergyMeter, Fuse, Load, NetworkSource, RCD } from './symbols';
+
+// Catálogo para la leyenda
+const IEC_SYMBOL_CATALOG: {
+  code: string;
+  name: string;
+  render: ReactNode;
+}[] = [
+  { code: '02-02-15', name: 'Fuente de red (AC)', render: <NetworkSource /> },
+  { code: '02-04-03', name: 'Interruptor automático', render: <CircuitBreaker /> },
+  { code: '02-04-06', name: 'Interruptor diferencial', render: <RCD /> },
+  { code: '02-04-01', name: 'Seccionador', render: <Disconnector /> },
+  { code: '02-17-05', name: 'Contador de energía', render: <EnergyMeter /> },
+  { code: '02-18-01', name: 'Fusible', render: <Fuse /> },
+  { code: '02-12-01', name: 'Puesta a tierra', render: <Earth /> },
+  { code: '02-15-01', name: 'Receptor / carga', render: <Load label="" /> },
+];
 
 function kw(w: number): string {
   if (w >= 1000) return `${(w / 1000).toFixed(w % 1000 === 0 ? 0 : 2)} kW`;
