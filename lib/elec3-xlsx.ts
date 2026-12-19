@@ -33,54 +33,29 @@ import * as XLSX from 'xlsx'
 import type { Range, WorkBook, WorkSheet } from 'xlsx'
 
 import { ELEC3_COLUMNS, ELEC3_HEADER_GROUPS } from './elec3.ts'
-import type { Elec3Row, PowerTerms } from './elec3.ts'
+import type { Elec3Parameters, Elec3Row, PowerTerms } from './elec3.ts'
 import { sheet2DifferentialRows, sheet2Rows } from './elec3-doc.ts'
+import type { Elec3DocAdministrative, Elec3DocDifferential } from './elec3-doc.ts'
 import type { Elec3Text } from './elec3-i18n.ts'
 
 /** Una fila del documento, con los términos de potencia que la planilla usa. */
-type XlsxRow = Partial<Record<keyof Elec3Row, unknown>> & { powerTerms?: PowerTerms | null }
-
-/** Los cuatro parámetros de la caída que la hoja escribe en su bloque. */
-type XlsxParameters = Partial<Record<'tensioV' | 'gamma' | 'cosPhi' | 'k', unknown>> | null
+type XlsxRow = Partial<Record<keyof Elec3Row, string | number | null | undefined>> & { powerTerms?: PowerTerms | null }
 
 /** Una fila de interruptor diferencial de la hoja 2. */
-interface XlsxDifferential {
-  circuito?: string | null
-  nombre?: string | null
-  inA?: number | null
-  sensibilidadMa?: number | null
-}
+type XlsxDifferential = Elec3DocDifferential
 
 /** La hoja 2 administrativa que recibe el escritor: lo no declarado falta o es `null`. */
-interface XlsxAdministrative {
-  titular?: string | null
-  uso?: string | null
-  emplazamiento?: {
-    calle?: string | null
-    numero?: string | null
-    piso?: string | null
-    puerta?: string | null
-    localidad?: string | null
-    codigoPostal?: string | null
-  } | null
-  instalacion?: string | null
-  distribuidora?: string | null
-  resistenciaTierraOhm?: number | null
-  superficieLocalM2?: number | null
-  seccionDi?: number | null
-  potenciaMaximaAdmisibleKw?: number | null
-  tensionV?: number | null
-  potenciaInstalarKw?: number | null
-  igaA?: number | null
-  diferenciales?: XlsxDifferential[]
-}
+type XlsxAdministrative = Elec3DocAdministrative
 
 /** Las partes del documento que la planilla lee. */
 type XlsxDocument = {
   files: XlsxRow[]
-  parameters?: XlsxParameters
+  parameters?: Elec3Parameters | null
   administrative?: XlsxAdministrative | null
 }
+
+/** Un valor imprimible en una celda: número, texto, o pendiente. */
+type CellValue = string | number | null | undefined
 
 /** El pendiente del impreso: el guion que nunca se escribe como número. */
 const PENDING = '—'
@@ -133,7 +108,7 @@ function numberFormat(value: number): string {
  * formato—, el texto recortado, o el guion cuando no hay dato. Nunca un cero
  * inventado.
  */
-function valueCell(value: unknown): { t: 's' | 'n', v: string | number, z?: string } {
+function valueCell(value: CellValue): { t: 's' | 'n', v: string | number, z?: string } {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return { t: 'n', v: value, z: numberFormat(value) }
   }
@@ -213,7 +188,7 @@ function partialDrop(
   row: XlsxRow,
   line: number,
   layout: { intensitat: number, longitud: number, seccio: number },
-  parameters: XlsxParameters | undefined,
+  parameters: Elec3Parameters | null | undefined,
   parameterRows: Record<string, number>,
 ): { formula: string | null, computed: number | null } {
   const current = number(row.intensitat)

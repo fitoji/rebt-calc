@@ -19,16 +19,16 @@ import { ELEC3_COLUMNS, ELEC3_HEADER_GROUPS, PENDING_CELLS } from './elec3.ts'
 import type { Elec3Row } from './elec3.ts'
 import type { Elec3Text } from './elec3-i18n.ts'
 
-type Elec3DocRow = Record<string, string | number | null | undefined>
+export type Elec3DocRow = Record<string, string | number | null | undefined>
 
-interface Elec3DocDifferential {
+export interface Elec3DocDifferential {
   circuito?: string | null
   nombre?: string | null
   inA?: number | null
   sensibilidadMa?: number | null
 }
 
-interface Elec3DocEmplazamiento {
+export interface Elec3DocEmplazamiento {
   calle?: string | null
   numero?: string | null
   piso?: string | null
@@ -37,7 +37,7 @@ interface Elec3DocEmplazamiento {
   codigoPostal?: string | null
 }
 
-interface Elec3DocAdministrative {
+export interface Elec3DocAdministrative {
   titular?: string | null
   uso?: string | null
   emplazamiento?: Elec3DocEmplazamiento | null
@@ -53,7 +53,7 @@ interface Elec3DocAdministrative {
   diferenciales?: Elec3DocDifferential[]
 }
 
-interface Elec3DocDocument {
+export interface Elec3DocDocument {
   obra?: string | null
   data?: string | null
   totalKw?: number | null
@@ -64,11 +64,60 @@ interface Elec3DocDocument {
   administrative?: Elec3DocAdministrative | null
 }
 
-interface Elec3DocInput {
+export interface Elec3DocInput {
   document: Elec3DocDocument | null
   text: Elec3Text
   dwellingLabel?: string | null
 }
+
+/** Un tramo de texto con el formato que entiende el escritor. */
+export interface DocRun {
+  text: string
+  sizePt?: number
+  bold?: boolean
+  color?: { r: number; g: number; b: number }
+}
+
+export interface DocParagraph {
+  kind: 'paragraph'
+  runs: DocRun[]
+  spacingAfterPt?: number
+  spacingBeforePt?: number
+}
+
+export interface DocBorderSide {
+  color: { r: number; g: number; b: number }
+  widthPt: number
+  style: string
+}
+
+export interface DocBorders {
+  top: DocBorderSide
+  right: DocBorderSide
+  bottom: DocBorderSide
+  left: DocBorderSide
+}
+
+export interface DocCell {
+  blocks: DocParagraph[]
+  borders?: DocBorders
+  colSpan?: number
+}
+
+export interface DocTableRow {
+  cells: DocCell[]
+}
+
+export interface DocTable {
+  kind: 'table'
+  columns: Array<{ widthPt: number }>
+  rows: DocTableRow[]
+}
+
+export type DocBlock = DocParagraph | DocTable | { kind: 'pageBreak' }
+
+/** Valor de una fila etiqueta-valor de la hoja 2. */
+export type Sheet2Value = string | number | null | undefined
 
 type TextGroupKey = keyof Elec3Text['groups']
 type TextColumnKey = keyof Elec3Text['columns']
@@ -129,15 +178,15 @@ function cellText(value: unknown): string {
   return trimmed === '' ? '—' : trimmed
 }
 
-function run(text: string, options: Record<string, unknown> = {}): Record<string, unknown> {
+function run(text: string, options: Omit<DocRun, 'text'> = {}): DocRun {
   return { text, ...options }
 }
 
-function paragraph(runs: Array<Record<string, unknown>>, options: Record<string, unknown> = {}): Record<string, unknown> {
+function paragraph(runs: DocRun[], options: Omit<DocParagraph, 'kind' | 'runs'> = {}): DocParagraph {
   return { kind: 'paragraph', runs, ...options }
 }
 
-function cell(blocks: Array<Record<string, unknown>>, extra: Record<string, unknown> = {}): Record<string, unknown> {
+function cell(blocks: DocParagraph[], extra: Omit<DocCell, 'blocks' | 'borders'> = {}): DocCell {
   return { blocks, borders: CELL_BORDERS, ...extra }
 }
 
@@ -153,7 +202,7 @@ function columnWidths(): Array<{ widthPt: number }> {
  * escribe fusiones verticales, así que cada columna suelta recibe su rótulo en
  * la primera fila y una celda vacía en la segunda.
  */
-function headerRows(text: Elec3Text): Array<Record<string, unknown>> {
+function headerRows(text: Elec3Text): DocTableRow[] {
   // Cada fila cubre las 19 columnas de la rejilla: los grupos que abarcan más
   // de una columna llevan su ancla con `colSpan` y las celdas cubiertas vacías.
   const groups = ELEC3_HEADER_GROUPS.flatMap(group => (
@@ -179,7 +228,7 @@ function headerRows(text: Elec3Text): Array<Record<string, unknown>> {
  * La tabla de la hoja 1: una fila por derivación o circuito, con las 19 celdas
  * del modelo en su orden.
  */
-function sheet1Table(document: Elec3DocDocument, text: Elec3Text): Record<string, unknown> {
+function sheet1Table(document: Elec3DocDocument, text: Elec3Text): DocTable {
   const rows = document.files.map(row => ({
     cells: ELEC3_COLUMNS.map(column => cell([
       paragraph([run(cellText(row[column.key]), { sizePt: 7, ...(column.key === 'nom' ? { bold: true } : {}) })]),
@@ -195,8 +244,8 @@ function sheet1Table(document: Elec3DocDocument, text: Elec3Text): Record<string
 /**
  * La hoja 1 completa del impreso: cabecera, tabla, observaciones y pie.
  */
-function sheet1(document: Elec3DocDocument, text: Elec3Text, label: string | null): Array<Record<string, unknown>> {
-  const blocks: Array<Record<string, unknown>> = [
+function sheet1(document: Elec3DocDocument, text: Elec3Text, label: string | null): DocBlock[] {
+  const blocks: DocBlock[] = [
     paragraph([run(text.modelTitle, { sizePt: 10, bold: true })], { spacingAfterPt: 2 }),
     paragraph([run(`${text.heading}${label ? ` · ${label}` : ''}`, { sizePt: 15, bold: true })], { spacingAfterPt: 6 }),
   ]
@@ -246,7 +295,7 @@ function sheet1(document: Elec3DocDocument, text: Elec3Text, label: string | nul
  * vista del diálogo. Lo que la app no declara viaja como `null` y se imprime
  * con guion.
  */
-export function sheet2Rows(administrative: Elec3DocAdministrative | null | undefined, text: Elec3Text): Array<[string, unknown]> {
+export function sheet2Rows(administrative: Elec3DocAdministrative | null | undefined, text: Elec3Text): Array<[string, Sheet2Value]> {
   const fields = text.sheet2.fields
   const emplazamiento: Elec3DocEmplazamiento = administrative?.emplazamiento ?? {}
 
@@ -286,7 +335,7 @@ export function sheet2DifferentialRows(administrative: Elec3DocAdministrative | 
  * La hoja 2: los datos administrativos y las tres filas de diferencial, en el
  * orden del impreso. Lo que la app no declara sale con guion.
  */
-function sheet2(administrative: Elec3DocAdministrative | null | undefined, text: Elec3Text): Array<Record<string, unknown>> {
+function sheet2(administrative: Elec3DocAdministrative | null | undefined, text: Elec3Text): DocBlock[] {
   const sheet = text.sheet2
   const differentials = sheet2DifferentialRows(administrative)
 
@@ -334,17 +383,19 @@ export function buildElec3Doc({ document, text, dwellingLabel }: Elec3DocInput):
   const rawLabel = typeof dwellingLabel === 'string' ? dwellingLabel.trim() : ''
   const label = rawLabel === '' ? null : rawLabel
 
+  const blocks: DocBlock[] = [
+    ...sheet1(document, text, label),
+    { kind: 'pageBreak' },
+    ...sheet2(document.administrative, text),
+  ]
+
   return writeDocContent({
     kind: 'wordprocessing',
     metadata: { title: `ELEC-3${label ? ` · ${label}` : ''}` },
     sections: [{
       pageSize: PAGE_SIZE,
       margins: MARGINS,
-      blocks: [
-        ...sheet1(document, text, label),
-        { kind: 'pageBreak' },
-        ...sheet2(document.administrative, text),
-      ],
+      blocks,
     }],
   } as unknown as WritableDocContent)
 }

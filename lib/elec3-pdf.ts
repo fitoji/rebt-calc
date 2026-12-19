@@ -9,6 +9,7 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { Elec3Text } from './elec3-i18n.ts'
+import type { Elec3DocDocument } from './elec3-doc.ts'
 
 type PdfRgb = [number, number, number]
 
@@ -17,51 +18,8 @@ const BAND: PdfRgb = [8, 47, 73]
 const FAINT: PdfRgb = [110, 110, 110]
 const LINE: PdfRgb = [200, 200, 200]
 
-type Elec3PdfRow = Record<string, string | number | null | undefined>
-
-interface Elec3PdfDifferential {
-  circuito?: string | null
-  nombre?: string | null
-  inA?: number | null
-  sensibilidadMa?: number | null
-}
-
-interface Elec3PdfAdministrative {
-  titular?: string | null
-  uso?: string | null
-  emplazamiento?: {
-    calle?: string | null
-    numero?: string | null
-    piso?: string | null
-    puerta?: string | null
-    localidad?: string | null
-    codigoPostal?: string | null
-  } | null
-  instalacion?: string | null
-  distribuidora?: string | null
-  resistenciaTierraOhm?: number | null
-  superficieLocalM2?: number | null
-  seccionDi?: number | null
-  potenciaMaximaAdmisibleKw?: number | null
-  tensionV?: number | null
-  potenciaInstalarKw?: number | null
-  igaA?: number | null
-  diferenciales?: Elec3PdfDifferential[]
-}
-
-interface Elec3PdfDocument {
-  obra?: string | null
-  data?: string | null
-  totalKw?: number | null
-  num?: string | null
-  ip?: string | null
-  files: Elec3PdfRow[]
-  circuitsBeyondModel?: number
-  administrative?: Elec3PdfAdministrative | null
-}
-
 export interface Elec3PdfInput {
-  document: Elec3PdfDocument
+  document: Elec3DocDocument
   text: Elec3Text
   dwellingLabel?: string | null
 }
