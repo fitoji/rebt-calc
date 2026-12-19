@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Download, PanelBottomClose, RotateCw, TriangleAlert, X } from 'lucide-react'
 import { jsPDF } from 'jspdf'
 import { toast } from 'sonner'
@@ -30,32 +30,16 @@ const ELEC2_ROTATED_DIAGRAM_WIDTH = '92.526%'
 
 type Elec2Document = Parameters<typeof buildElec2Sheet>[0]
 
-export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel, onSurgeTypeChange }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** El mismo documento ELEC-3 de la vivienda: el esquema no lee otra fuente. */
-  document?: Elec2Document
-  /** El nombre de la vivienda a la que pertenece el esquema. */
-  dwellingLabel?: string | null
-  /** Declara el tipo del protector cuando la vivienda lo tiene activado pero sin tipo. */
-  onSurgeTypeChange?: (type: 'tipo1' | 'tipo2' | 'tipo3') => void
-}) {
-  const sheet = buildElec2Sheet(document ?? null)
-  const label = dwellingLabel?.trim() || null
-  const [fullSize, setFullSize] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [fontScale, setFontScale] = useState(1)
-  const [rotated, setRotated] = useState(false)
-  const [hideCajetin, setHideCajetin] = useState(false)
-  const missingSurgeType = sheet != null && sheet.surge.present && sheet.surge.label == null
+type Elec2PdfExportArgs = {
+  sheet: ReturnType<typeof buildElec2Sheet>
+  label: string | null
+  rotated: boolean
+  hideCajetin: boolean
+}
 
-  /**
-   * El PDF es la plantilla con la capa encima, rasterizada a A4.
-   *
-   * El SVG se compone en memoria: el archivo de la plantilla más el contenido de
-   * la capa, para que salga exactamente lo que se ve. No se usa `print()` porque
-   * el navegador no garantiza ni el tamaño ni la ausencia de la interfaz.
-   */
+function useElec2PdfExport({ sheet, label, rotated, hideCajetin }: Elec2PdfExportArgs) {
+  const [busy, setBusy] = useState(false)
+
   const downloadPdf = async () => {
     if (sheet == null) return
     setBusy(true)
@@ -129,6 +113,134 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
     }
   }
 
+  return { busy, downloadPdf }
+}
+
+function Elec2SurgeWarning({ onSurgeTypeChange }: { onSurgeTypeChange?: (type: 'tipo1' | 'tipo2' | 'tipo3') => void }) {
+  return (
+    <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3 rounded-control bg-warning-soft p-3 text-xs leading-5 text-warning-ink">
+      <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">La vivienda declara protección contra sobretensiones pero no eligió el tipo, y el impreso lo pide (ITC-BT-23).</span>
+      <span className="flex shrink-0 items-center gap-2">
+        {(['tipo1', 'tipo2', 'tipo3'] as const).map(type => (
+          <Button key={type} type="button" variant="outline" className="h-7 px-2 text-xs font-semibold" disabled={!onSurgeTypeChange} onClick={() => onSurgeTypeChange?.(type)}>
+            Tipo {type.slice(-1)}
+          </Button>
+        ))}
+      </span>
+    </div>
+  )
+}
+
+type Elec2PreviewToolbarProps = {
+  sheet: ReturnType<typeof buildElec2Sheet>
+  busy: boolean
+  downloadPdf: () => Promise<void>
+  fontScale: number
+  setFontScale: React.Dispatch<React.SetStateAction<number>>
+  rotated: boolean
+  setRotated: React.Dispatch<React.SetStateAction<boolean>>
+  hideCajetin: boolean
+  setHideCajetin: React.Dispatch<React.SetStateAction<boolean>>
+  fullSize: boolean
+  setFullSize: React.Dispatch<React.SetStateAction<boolean>>
+}
+
+function Elec2PreviewToolbar({ sheet, busy, downloadPdf, fontScale, setFontScale, rotated, setRotated, hideCajetin, setHideCajetin, fullSize, setFullSize }: Elec2PreviewToolbarProps) {
+  return (
+        <div className="flex shrink-0 items-center gap-2">
+          <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={sheet == null || busy} onClick={downloadPdf}>
+            <Download className="size-3.5" aria-hidden="true" /> Descargar PDF
+          </Button>
+          <div className="flex shrink-0 items-center rounded-control border border-line">
+            <Button type="button" variant="ghost" className="h-8 rounded-r-none px-2 text-xs font-bold" aria-label="Disminuir el tamaño de las letras" disabled={fontScale <= 0.7} onClick={() => setFontScale(current => Math.round(Math.max(0.7, current - 0.1) * 10) / 10)}>A−</Button>
+            <span className="w-10 select-none text-center text-[11px] tabular-nums text-ink-muted" aria-hidden="true">{Math.round(fontScale * 100)}%</span>
+            <Button type="button" variant="ghost" className="h-8 rounded-l-none px-2 text-xs font-bold" aria-label="Aumentar el tamaño de las letras" disabled={fontScale >= 1.6} onClick={() => setFontScale(current => Math.round(Math.min(1.6, current + 0.1) * 10) / 10)}>A+</Button>
+          </div>
+          <div className="flex shrink-0 items-center rounded-control border border-line">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Rotar el esquema 90 grados" aria-pressed={rotated} title={rotated ? 'Volver a la orientación vertical' : 'Rotar 90°'} onClick={() => setRotated(current => !current)} className={rotated ? 'bg-control-hover text-ink' : undefined}>
+              <RotateCw aria-hidden="true" />
+            </Button>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Ocultar el cajetín del impreso" aria-pressed={hideCajetin} title={hideCajetin ? 'Mostrar el cajetín' : 'Ocultar el cajetín'} onClick={() => setHideCajetin(current => !current)} className={hideCajetin ? 'bg-control-hover text-ink' : undefined}>
+              <PanelBottomClose aria-hidden="true" />
+            </Button>
+          </div>
+          <Button type="button" variant="outline" className="h-8 shrink-0 px-3 text-xs font-semibold" onClick={() => setFullSize(current => !current)}>
+            {fullSize ? 'Ajustar al ancho' : 'Ver a tamaño real'}
+          </Button>
+          <DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar vista ELEC-2" />}><X /></DialogClose>
+        </div>
+  )
+}
+
+function stageFrameStyle(rotated: boolean, hideCajetin: boolean, fullSize: boolean): CSSProperties | undefined {
+  if (rotated) {
+    return {
+      width: fullSize ? (hideCajetin ? 1759.5 : 2323) : '100%',
+      aspectRatio: hideCajetin ? '1759.5 / 1628' : '2323 / 1628',
+    }
+  }
+  return fullSize ? { width: 1628 } : undefined
+}
+
+function sheetLayerStyle(rotated: boolean, hideCajetin: boolean): CSSProperties | undefined {
+  if (rotated) {
+    return {
+      width: hideCajetin ? ELEC2_ROTATED_DIAGRAM_WIDTH : ELEC2_ROTATED_WIDTH,
+      aspectRatio: hideCajetin ? ELEC2_DIAGRAM_ASPECT : ELEC2_SHEET_ASPECT,
+      transform: 'translate(-50%, -50%) rotate(90deg)',
+    }
+  }
+  return hideCajetin ? { aspectRatio: ELEC2_DIAGRAM_ASPECT } : undefined
+}
+
+function Elec2SheetStage({ sheet, fontScale, rotated, hideCajetin, fullSize }: {
+  sheet: ReturnType<typeof buildElec2Sheet>
+  fontScale: number
+  rotated: boolean
+  hideCajetin: boolean
+  fullSize: boolean
+}) {
+  return (
+    <figure className="min-h-0 flex-1 overflow-auto overflow-x-hidden">
+      <div className={cn('relative mx-auto', rotated && 'overflow-hidden')} style={stageFrameStyle(rotated, hideCajetin, fullSize)}>
+        <div
+          className={cn(
+            'relative w-full rounded-card bg-paper ring-1 ring-inset ring-line',
+            rotated && 'absolute left-1/2 top-1/2 origin-center',
+            hideCajetin && 'overflow-hidden',
+          )}
+          style={sheetLayerStyle(rotated, hideCajetin)}
+        >
+          <div className="relative w-full" style={{ aspectRatio: ELEC2_SHEET_ASPECT }}>
+            <img src={ELEC2_MODEL_SRC} alt="Modelo ELEC-2: esquema unifilar del edificio" className="block h-full w-full rounded-card" />
+            <Elec2Sheet sheet={sheet} fontScale={fontScale} />
+          </div>
+        </div>
+      </div>
+    </figure>
+  )
+}
+
+export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel, onSurgeTypeChange }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** El mismo documento ELEC-3 de la vivienda: el esquema no lee otra fuente. */
+  document?: Elec2Document
+  /** El nombre de la vivienda a la que pertenece el esquema. */
+  dwellingLabel?: string | null
+  /** Declara el tipo del protector cuando la vivienda lo tiene activado pero sin tipo. */
+  onSurgeTypeChange?: (type: 'tipo1' | 'tipo2' | 'tipo3') => void
+}) {
+  const sheet = buildElec2Sheet(document ?? null)
+  const label = dwellingLabel?.trim() || null
+  const [fullSize, setFullSize] = useState(false)
+  const [fontScale, setFontScale] = useState(1)
+  const [rotated, setRotated] = useState(false)
+  const [hideCajetin, setHideCajetin] = useState(false)
+  const missingSurgeType = sheet != null && sheet.surge.present && sheet.surge.label == null
+  const { busy, downloadPdf } = useElec2PdfExport({ sheet, label, rotated, hideCajetin })
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -148,72 +260,24 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
                 : 'El esquema de la vivienda sobre el impreso oficial: potencias, receptores, secciones, PIA, diferenciales, IGA e ICP salen de la calculadora. Las celdas con guion quedan pendientes.'}
             </DialogDescription>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={sheet == null || busy} onClick={downloadPdf}>
-              <Download className="size-3.5" aria-hidden="true" /> Descargar PDF
-            </Button>
-            <div className="flex shrink-0 items-center rounded-control border border-line">
-              <Button type="button" variant="ghost" className="h-8 rounded-r-none px-2 text-xs font-bold" aria-label="Disminuir el tamaño de las letras" disabled={fontScale <= 0.7} onClick={() => setFontScale(current => Math.round(Math.max(0.7, current - 0.1) * 10) / 10)}>A−</Button>
-              <span className="w-10 select-none text-center text-[11px] tabular-nums text-ink-muted" aria-hidden="true">{Math.round(fontScale * 100)}%</span>
-              <Button type="button" variant="ghost" className="h-8 rounded-l-none px-2 text-xs font-bold" aria-label="Aumentar el tamaño de las letras" disabled={fontScale >= 1.6} onClick={() => setFontScale(current => Math.round(Math.min(1.6, current + 0.1) * 10) / 10)}>A+</Button>
-            </div>
-            <div className="flex shrink-0 items-center rounded-control border border-line">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Rotar el esquema 90 grados" aria-pressed={rotated} title={rotated ? 'Volver a la orientación vertical' : 'Rotar 90°'} onClick={() => setRotated(current => !current)} className={rotated ? 'bg-control-hover text-ink' : undefined}>
-                <RotateCw aria-hidden="true" />
-              </Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ocultar el cajetín del impreso" aria-pressed={hideCajetin} title={hideCajetin ? 'Mostrar el cajetín' : 'Ocultar el cajetín'} onClick={() => setHideCajetin(current => !current)} className={hideCajetin ? 'bg-control-hover text-ink' : undefined}>
-                <PanelBottomClose aria-hidden="true" />
-              </Button>
-            </div>
-            <Button type="button" variant="outline" className="h-8 shrink-0 px-3 text-xs font-semibold" onClick={() => setFullSize(current => !current)}>
-              {fullSize ? 'Ajustar al ancho' : 'Ver a tamaño real'}
-            </Button>
-            <DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar vista ELEC-2" />}><X /></DialogClose>
-          </div>
+          <Elec2PreviewToolbar
+            sheet={sheet}
+            busy={busy}
+            downloadPdf={downloadPdf}
+            fontScale={fontScale}
+            setFontScale={setFontScale}
+            rotated={rotated}
+            setRotated={setRotated}
+            hideCajetin={hideCajetin}
+            setHideCajetin={setHideCajetin}
+            fullSize={fullSize}
+            setFullSize={setFullSize}
+          />
         </div>
 
-        {missingSurgeType && (
-          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3 rounded-control bg-warning-soft p-3 text-xs leading-5 text-warning-ink">
-            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">La vivienda declara protección contra sobretensiones pero no eligió el tipo, y el impreso lo pide (ITC-BT-23).</span>
-            <span className="flex shrink-0 items-center gap-2">
-              {(['tipo1', 'tipo2', 'tipo3'] as const).map(type => (
-                <Button key={type} type="button" variant="outline" className="h-7 px-2 text-xs font-semibold" disabled={!onSurgeTypeChange} onClick={() => onSurgeTypeChange?.(type)}>
-                  Tipo {type.slice(-1)}
-                </Button>
-              ))}
-            </span>
-          </div>
-        )}
+        {missingSurgeType && <Elec2SurgeWarning onSurgeTypeChange={onSurgeTypeChange} />}
 
-        <figure className="min-h-0 flex-1 overflow-auto overflow-x-hidden">
-          <div
-            className={cn('relative mx-auto', rotated && 'overflow-hidden')}
-            style={rotated
-              ? { width: fullSize ? (hideCajetin ? 1759.5 : 2323) : '100%', aspectRatio: hideCajetin ? '1759.5 / 1628' : '2323 / 1628' }
-              : fullSize ? { width: 1628 } : undefined}
-          >
-            <div
-              className={cn(
-                'relative w-full rounded-card bg-paper ring-1 ring-inset ring-line',
-                rotated && 'absolute left-1/2 top-1/2 origin-center',
-                hideCajetin && 'overflow-hidden',
-              )}
-              style={rotated
-                ? {
-                    width: hideCajetin ? ELEC2_ROTATED_DIAGRAM_WIDTH : ELEC2_ROTATED_WIDTH,
-                    aspectRatio: hideCajetin ? ELEC2_DIAGRAM_ASPECT : ELEC2_SHEET_ASPECT,
-                    transform: 'translate(-50%, -50%) rotate(90deg)',
-                  }
-                : hideCajetin ? { aspectRatio: ELEC2_DIAGRAM_ASPECT } : undefined}
-            >
-              <div className="relative w-full" style={{ aspectRatio: ELEC2_SHEET_ASPECT }}>
-                <img src={ELEC2_MODEL_SRC} alt="Modelo ELEC-2: esquema unifilar del edificio" className="block h-full w-full rounded-card" />
-                <Elec2Sheet sheet={sheet} fontScale={fontScale} />
-              </div>
-            </div>
-          </div>
-        </figure>
+        <Elec2SheetStage sheet={sheet} fontScale={fontScale} rotated={rotated} hideCajetin={hideCajetin} fullSize={fullSize} />
       </DialogContent>
     </Dialog>
   )
