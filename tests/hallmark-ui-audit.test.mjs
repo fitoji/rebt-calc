@@ -109,6 +109,6 @@ test('the example building starts from the legal IRVE minimum', () => {
   // referencia de la primera visita: si arrancara con "todas las plazas", P5 se
   // comería más de la mitad del total y enseñaría un edificio desproporcionado
   // como si fuera lo normal.
-  assert.match(calc, /setParking\(30\); setIrveOption\(3\);/, 'the example seeds 30 plazas with the reglamentary 10 % minimum')
+  assert.match(calc, /setParking\(30\)\n\s*setIrveOption\(3\)/, 'the example seeds 30 plazas with the reglamentary 10 % minimum')
   assert.match(calc, /setParking\(0\)\n\s*setIrveOption\(1\)/, 'a cleared project still resets to the plain option')
 })

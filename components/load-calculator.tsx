@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { Check, ChevronRight, Download, FolderOpen, GripVertical, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
@@ -146,6 +146,29 @@ function railTabValue(activeTabValue: TabValue): Exclude<TabValue, 'administrati
   return activeTabValue === 'administrativos' || activeTabValue === 'resumen' ? 'cargas' : activeTabValue
 }
 
+function exampleElevators(): ElevatorRow[] {
+  return [{ name: 'Ascensor 1', ita: 'ITA-1', power: itaPowerW('ITA-1'), unit: 'W' }]
+}
+
+function exampleMotors(): MotorRow[] {
+  return [{ name: 'Motor 1', power: 1, unit: 'CV' }]
+}
+
+/** Todo lo que la previsión necesita para regenerar las derivaciones de la DI. */
+type DiRegenerationSource = {
+  housing: HousingRow[]
+  locals: LocalRow[]
+  garages: GarageRow[]
+  elevators: ElevatorRow[]
+  motors: MotorRow[]
+  otherLoads: OtherLoadRow[]
+  lighting: LightingRow[]
+  parking: number
+  irveOption: number
+  settings: CalculationSettings
+  di: LineState
+}
+
 export function LoadCalculator() {
   const [housing, setHousing] = useState<HousingRow[]>([])
 
@@ -236,7 +259,13 @@ export function LoadCalculator() {
     if (mode === 'manual' && lgaPowerMode === 'auto') setLgaState(current => ({ ...current, powerW: Math.round(result.total) }))
     setLgaPowerMode(mode)
   }
-  const updateDi = (patch: Partial<LineState>) => { setLineTouched(true); setDi(current => ({ ...current, ...patch })) }
+  const updateDi = (patch: Partial<LineState>) => {
+    setLineTouched(true)
+    setDi(current => ({ ...current, ...patch }))
+    // Con la DI base como plantilla, editar sus valores con la pestaña DI abierta
+    // regenera las derivaciones igual que al entrar (S1).
+    if (activeTab === 'di' && storageLoaded) regenerateDiDerivations({ ...currentDiSource(), di: { ...di, ...patch } })
+  }
   const toggleTheme = () => {
     const next = nextTheme(theme)
     withViewTransition(() => {
@@ -269,7 +298,36 @@ export function LoadCalculator() {
   // El edificio de ejemplo es el punto de partida de un proyecto nuevo: la primera
   // visita nunca se encuentra la calculadora en ceros. «Limpiar» deja una marca para
   // que ese vaciado deliberado sobreviva a la recarga.
-  const reset = () => { setClearedProjectMark(window.localStorage, false); setHousing(initialHousing()); setLocals(exampleLocals()); setGarages(exampleGarages()); setElevators([{ name: 'Ascensor 1', ita: 'ITA-1', power: itaPowerW('ITA-1'), unit: 'W' }]); setMotors([{ name: 'Motor 1', power: 1, unit: 'CV' }]); setOtherLoads([]); setLighting(exampleLighting); setMeterCenter({ ...DEFAULT_METER_CENTER }); setLgaState(current => ({ ...current, maxDropPercent: 0.5, sectionOverride: 0 })); setDi(current => ({ ...current, maxDropPercent: 1, sectionOverride: 0 })); setParking(30); setIrveOption(3); setInteriorConductor(DEFAULT_INTERIOR_CONDUCTOR); setDerivations([]); setLgaPowerMode('auto') }
+  const seedExampleProject = () => {
+    setClearedProjectMark(window.localStorage, false)
+    setHousing(initialHousing())
+    setLocals(exampleLocals())
+    setGarages(exampleGarages())
+    setElevators(exampleElevators())
+    setMotors(exampleMotors())
+    setOtherLoads([])
+    setLighting(exampleLighting)
+    setMeterCenter({ ...DEFAULT_METER_CENTER })
+    setLgaState(current => ({ ...current, maxDropPercent: 0.5, sectionOverride: 0 }))
+    setDi(current => ({ ...current, maxDropPercent: 1, sectionOverride: 0 }))
+    setParking(30)
+    setIrveOption(3)
+    setInteriorConductor(DEFAULT_INTERIOR_CONDUCTOR)
+    setDerivations([])
+    setLgaPowerMode('auto')
+  }
+
+  const reset = () => {
+    seedExampleProject()
+    // Con el ejemplo recién cargado y la pestaña DI abierta, la previsión ya es la
+    // nueva: las derivaciones se regeneran como hacía el efecto al cambiar de datos.
+    if (activeTab === 'di' && storageLoaded) {
+      regenerateDiDerivations({
+        housing: initialHousing(), locals: exampleLocals(), garages: exampleGarages(), elevators: exampleElevators(), motors: exampleMotors(),
+        otherLoads: [], lighting: exampleLighting, parking: 30, irveOption: 3, settings, di: { ...di, maxDropPercent: 1, sectionOverride: 0 },
+      })
+    }
+  }
 
   // Restauración desde localStorage: la lectura vive en el componente dueño del
   // estado y corre una sola vez, antes de los guardados del hook.
@@ -349,7 +407,7 @@ export function LoadCalculator() {
     // Sin proyecto guardado y sin un vaciado deliberado: se abre con el edificio de
     // ejemplo, que es el documento de trabajo de referencia. Así la primera pantalla
     // enseña números y citas reales en vez de una tabla de ceros.
-    if (opensWithExample(window.localStorage, restored)) reset()
+    if (opensWithExample(window.localStorage, restored)) seedExampleProject()
 
     setStorageLoaded(true)
   }, [])
@@ -573,7 +631,6 @@ export function LoadCalculator() {
     : calculatedDerivations.find(derivation => derivation.id === elec2DwellingId) ?? null
   const elec2Document = dwellingDocument(elec2Dwelling)
 
-
   const generateDerivations = () => {
     const built = buildDerivations({ housing, locals, garages, parking, irveOption }, result, di) as Derivation[]
     // Regenerar agrega y quita derivaciones, pero no borra los cuadros ni las
@@ -582,22 +639,38 @@ export function LoadCalculator() {
     setSelectedDerivationId(built[0]?.id ?? null)
   }
 
+  const currentDiSource = (): DiRegenerationSource => ({ housing, locals, garages, elevators, motors, otherLoads, lighting, parking, irveOption, settings, di })
+
   // Al entrar en la pestaña DI las derivaciones se regeneran solas, sin pulsar el
-  // botón, para que la pestaña nunca enseñe valores viejos cuando se agregaron
-  // locales o viviendas (S1). Dos diferencias deliberadas con el botón: sólo
-  // corre cuando el snapshot guardado ya se restauró, para no pisar lo restaurado
-  // con una previsión por defecto (S4), y no reasigna la selección —la conserva si
-  // sigue existiendo y cae a la primera si desapareció (S2)—. Las dependencias no
-  // incluyen `derivations`: el setter funcional ya lee el valor vivo y así el
-  // efecto no se re-dispara con su propio resultado.
-  useEffect(() => {
-    if (!storageLoaded || activeTab !== 'di') return
-    const built = buildDerivations({ housing, locals, garages, parking, irveOption }, result, di) as Derivation[]
+  // botón, para que nunca enseñe valores viejos cuando se agregaron locales o
+  // viviendas (S1). Corre en el evento que la abre —no en un efecto— y conserva la
+  // selección si sigue existiendo, cayendo a la primera si desapareció (S2). La
+  // previsión se recalcula con el snapshot recibido para cubrir también cargar
+  // ejemplo, importar un proyecto o cambiar parámetros con la pestaña ya abierta.
+  const regenerateDiDerivations = (source: DiRegenerationSource) => {
+    const sourceResult = computeLoadForecast({
+      housing: source.housing, locals: source.locals, garages: source.garages, elevators: source.elevators,
+      motors: source.motors, otherLoads: source.otherLoads, lighting: source.lighting,
+      parking: source.parking, irveOption: source.irveOption, settings: source.settings,
+    })
+    const built = buildDerivations({ housing: source.housing, locals: source.locals, garages: source.garages, parking: source.parking, irveOption: source.irveOption }, sourceResult, source.di) as Derivation[]
     setDerivations(current => mergeDerivations(current, built) as Derivation[])
     // Las derivaciones fusionadas son las de `built` (mergeDerivations sólo
     // conserva campos, nunca ids), así que basta con mirar ahí.
     setSelectedDerivationId(selected => selected != null && built.some(derivation => derivation.id === selected) ? selected : built[0]?.id ?? null)
-  }, [activeTab, storageLoaded, housing, locals, garages, parking, irveOption, result, di])
+  }
+
+  // S4: sólo con el snapshot ya restaurado; la pantalla de carga impide llegar antes.
+  const changeTab = (next: TabValue) => {
+    setActiveTab(next)
+    if (next === 'di' && storageLoaded) regenerateDiDerivations(currentDiSource())
+  }
+
+  const changeSettings: Dispatch<SetStateAction<CalculationSettings>> = (updater) => {
+    const nextSettings = typeof updater === 'function' ? updater(settings) : updater
+    setSettings(nextSettings)
+    if (activeTab === 'di' && storageLoaded) regenerateDiDerivations({ ...currentDiSource(), settings: nextSettings })
+  }
 
   const updateDerivation = (id: string, patch: Partial<Derivation>) => {
     updateDerivations(current => current.map(derivation => derivation.id === id ? { ...derivation, ...patch } : derivation))
@@ -637,7 +710,6 @@ export function LoadCalculator() {
       sensitivityMa: evaluation.sensitivityMa,
     }
   }, [dwellingDerivations, effectiveDwellingId])
-
 
   const clear = () => {
     try { clearProjectData(window.localStorage) } catch { /* In-memory reset still applies when storage is unavailable. */ }
@@ -696,6 +768,16 @@ export function LoadCalculator() {
     setDerivations((inputs.derivations ?? []) as Derivation[])
     setSelectedDerivationId(inputs.derivations?.[0]?.id ?? null)
     setProjectInfo(info)
+    // Con la pestaña DI abierta, el proyecto importado trae una previsión nueva:
+    // las derivaciones se regeneran y conservan lo declarado, como al entrar.
+    if (activeTab === 'di' && storageLoaded) {
+      regenerateDiDerivations({
+        housing: inputs.housing, locals: inputs.locals, garages: inputs.garages, elevators: inputs.elevators,
+        motors: inputs.motors, otherLoads: inputs.otherLoads, lighting: inputs.lighting ?? emptyLighting,
+        parking: inputs.parking, irveOption: inputs.irveOption, settings: importedSettings ?? settings,
+        di: (inputs.di as LineState | undefined) ?? di,
+      })
+    }
   }
 
   const loadProjectFile = (file: File | undefined) => {
@@ -928,10 +1010,10 @@ export function LoadCalculator() {
       />
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
-        <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={setSettings} />
+        <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={changeSettings} />
         <ProjectInfoDialog open={showProjectInfo} onOpenChange={setShowProjectInfo} projectInfo={projectInfo} onChange={updateProjectInfo} />
         <LoadCalculatorSaveStatus saveStatus={saveStatus} onDownloadJson={downloadJson} />
-        <Tabs value={activeTabValue} onValueChange={value => setActiveTab(value as TabValue)} className="gap-6">
+        <Tabs value={activeTabValue} onValueChange={value => changeTab(value as TabValue)} className="gap-6">
           <LoadCalculatorTabBar
             activeTabValue={activeTabValue}
             tabListRef={tabListRef}
@@ -958,7 +1040,7 @@ export function LoadCalculator() {
               project={project}
               calculatedDerivations={calculatedDerivations}
               allIssues={allIssues}
-              onNavigateTab={tab => setActiveTab(tab as TabValue)}
+              onNavigateTab={tab => changeTab(tab as TabValue)}
               documentKind={DOCUMENT_KIND}
               documentReason={documentReason}
               documentationRows={documentationRows}
@@ -1044,7 +1126,7 @@ export function LoadCalculator() {
               explanationMode={explanationMode}
               selectedSystem={selectedSystem}
               powerUnit={powerUnit}
-              onEditPower={() => setActiveTab('cargas')}
+              onEditPower={() => changeTab('cargas')}
               selectedDerivationIndex={selectedDerivationIndex}
               navigateDerivation={navigateDerivation}
               diRecommendedProtection={diRecommendedProtection}
@@ -1079,7 +1161,7 @@ export function LoadCalculator() {
               derivations={calculatedDerivations}
               installationType={installationType}
               generateDerivations={generateDerivations}
-              onOpenDerivations={() => setActiveTab('di')}
+              onOpenDerivations={() => changeTab('di')}
             />
           </TabsContent>
           <TabsContent value="administrativos" className="tab-panel">
