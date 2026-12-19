@@ -93,7 +93,7 @@ plan por omisión del listado.
 | T5 · Capa L1 (a): `cable-tables`, `calculation-settings`, `conductor-sections`, `documentation-format`, `guide-tables`, `housing-supply`, `line-state`, `meter-center`, `service-loads`, `simultaneity` | S2, S5, S6, S9 | inline | ff3b8d9 |
 | T6 · Capa L1 (b): `export-formats`, `housing-circuits`, `housing-points`, `inspection`, `installation-config`, `interior-installation`, `normative-help`, `project-documentation`, `tab-order` | S2, S5, S6, S9 | inline | 7798722 |
 | T7 · Capa L2: `calculation-explanations`, `differentials`, `elec2-sheet`, `elec3`, `electrification-grade`, `line-sizing` | S2, S5, S6, S9 | inline | a867b5f, a39c2d0 |
-| T8 · Capa L3: `dwelling-explanation`, `elec3-doc`, `elec3-dwelling`, `interior-circuits`, `project-model`, `unifilar` | S2, S5, S6, S9 | inline | — |
+| T8 · Capa L3: `dwelling-explanation`, `elec3-doc`, `elec3-dwelling`, `interior-circuits`, `project-model`, `unifilar` | S2, S5, S6, S9 | inline | b6d98ba, 896e563 |
 | T9 · Capa L4: `calculator-storage`, `elec3-xlsx` | S2, S5, S6, S9 | inline | — |
 | T10 · Estrechar los tipos laxos de `elec3-doc` (`doc-codec`, formas `Record<string, unknown>`), `elec3-pdf` (`jspdf`) y `elec3-xlsx` (`xlsx`), sin renombrar ni mover | S6, S2 | inline | — |
 | T11 · Extraer los constructores de filas (`load-calculator.tsx:932-973`: `housingCircuitReportRows`, `housingRoomReportRows`, `housingPointReportRows`) a `lib/load-report-rows.ts` con tests propios; re-anclar `housing-circuit-power:207-210`, `housing-points:103-105`, `housing-room-names:204`, `interior-circuits:99-100`, `meter-center:190`, `dwelling-explanation:45-46` | S3, S5, S8 | inline | — |
@@ -249,3 +249,12 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   `number | null` con `?? 0` (mismo resultado). `data/memoria_tecnica/src/lib/elec3.ts` repunta su
   re-export al `.ts`. Gate verde: typecheck, 1161/1161 tests, `next build`. Conteo S9: `lib/` queda
   en 8 `.mjs` y 44 `.ts`. Siguiente: T8 (L3).
+- L18 · T8 ejecutada el 2026-12-18/19 en dos tandas: T8a (`b6d98ba`) migró `dwelling-explanation`,
+  `elec3-doc`, `elec3-dwelling`; T8b (`896e563`) migró `interior-circuits`, `project-model` y
+  `unifilar`. Los dos workers de T8b devolvieron timeout de respuesta (el primero dejó los tres
+  módulos renombrados y `interior-circuits` convertido); el padre terminó T8b inline: tipos
+  estructurales en `project-model` (filas/previsión/derivación/resumen), tipos de `unifilar`
+  (kinds, nodos de escena, derivación de entrada) y re-anclaje de 4 regex escapadas
+  (`project-model\.ts`) que el reemplazo previo no había cazado. Gate verde: typecheck, 1161/1161
+  tests, `next build`. Conteo S9: `lib/` queda en 2 `.mjs` y 50 `.ts` (51 módulos + `utils.ts`).
+  Siguiente: T9 (L4: `calculator-storage`, `elec3-xlsx`).
