@@ -138,7 +138,7 @@ function MeterCenterPlacementFields({ center, onChange, suggestedMeters, form }:
 }) {
   const { individual, assemblyItems, choice, placementChoices, choosePlacement } = form
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="wide-grid-tight grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <SelectField id="cc-placement" label="Forma de colocación" value={choice} items={placementChoices} labels={PLACEMENT_CHOICE_LABELS} onChange={choosePlacement} />
 
       <SelectField id="cc-assembly" label="Conjunto de medida" value={center.assembly} items={assemblyItems} labels={ASSEMBLY_LABELS} onChange={assembly => onChange({ assembly })} />

@@ -229,7 +229,7 @@ test('el rail conserva sus clases fijadas', () => {
   const railTag = rail.slice(rail.indexOf('<aside '), rail.indexOf('<RailResult', rail.indexOf('<aside ')))
   assert.match(railTag, /\[\&\>\*\]:shrink-0/, 'rail children keep their intrinsic height')
   assert.match(railTag, /xl:sticky/, 'the rail is still sticky')
-  assert.match(railTag, /xl:max-h-\[calc\(100dvh-3rem\)\]/, 'the rail keeps its height cap')
+  assert.match(railTag, /xl:max-h-\[var\(--rail-sticky-max\)\]/, 'the rail keeps its height cap')
   assert.match(railTag, /xl:overflow-y-auto/, 'the rail keeps its own scroll')
 })
 

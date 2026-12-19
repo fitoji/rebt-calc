@@ -111,13 +111,13 @@ export function DocumentationToggles({ group, documentation, onChange, powerUnit
     <div className="mt-4 border-t border-line-soft pt-4">
       <p className="text-xs leading-5 text-ink-faint">{note}</p>
       {powerKeys.length > 0 && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="wide-grid mt-3 grid gap-3 sm:grid-cols-2">
           {POWER_FIELDS.filter(field => powerKeySet.has(field.key)).map(field => (
             <PowerRow key={field.key} field={field} documentation={documentation} onChange={onChange} powerUnit={powerUnit} />
           ))}
         </div>
       )}
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+      <ul className="wide-grid mt-3 grid gap-2 sm:grid-cols-2">
         {TOGGLES.filter(toggle => keySet.has(toggle.key)).map(toggle => (
           <ToggleRow key={toggle.key} toggle={toggle} documentation={documentation} onChange={onChange} />
         ))}

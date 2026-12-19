@@ -116,7 +116,7 @@ function TextField({ field, info, onChange }: { field: TextFieldSpec; info: Admi
 /** La empresa instaladora del proyecto: nombre, NIF, dirección, contacto y carné. */
 export function InstallerFields({ info, onChange }: { info: AdministrativeInfo; onChange: AdministrativeChange }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="wide-grid grid gap-4 sm:grid-cols-2">
       {INSTALLER_FIELDS.map(field => <TextField key={field.key} field={field} info={info} onChange={onChange} />)}
     </div>
   )
@@ -125,7 +125,7 @@ export function InstallerFields({ info, onChange }: { info: AdministrativeInfo; 
 /** Titular, uso, emplazamiento de la obra, distribuidora y tipo de instalación. */
 export function ProjectDataFields({ info, onChange }: { info: AdministrativeInfo; onChange: AdministrativeChange }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="wide-grid grid gap-4 sm:grid-cols-2">
       {PROJECT_TEXT_FIELDS.map(field => <TextField key={field.key} field={field} info={info} onChange={onChange} />)}
       <div>
         <label htmlFor="admin-install-type" className="label">Tipo de instalación</label>

@@ -8,6 +8,19 @@
    */
   .mode-shell {
     --shell-max: 80rem;
+    /*
+     * Alto real de la fila de pestañas sticky (tabs + controles, con su aire).
+     * Lo consumen la barra de total en móvil y el rail para pegarse debajo.
+     */
+    --sticky-tabs-height: 3.5rem;
+    --rail-sticky-top: calc(var(--sticky-tabs-height) + 1.5rem);
+    --rail-sticky-max: calc(100dvh - var(--sticky-tabs-height) - 3rem);
+  }
+
+  @media (min-width: 40rem) {
+    .mode-shell {
+      --sticky-tabs-height: 3.75rem;
+    }
   }
 
   .mode-shell[data-wide='true'] {
@@ -17,6 +30,16 @@
   .shell-width {
     max-width: var(--shell-max, 80rem);
     transition: max-width var(--dur-base) var(--ease-out);
+  }
+
+  /*
+   * La columna de contenido de la calculadora es un contenedor de consulta. Las
+   * rejillas marcadas con `wide-grid` reaccionan a su ancho real, no al del
+   * viewport: cuando el shell se ensancha (ancho completo o rail plegado) suman
+   * columnas en vez de estirar cada campo.
+   */
+  .tab-content {
+    container-type: inline-size;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -68,5 +91,27 @@
     .rail-panel[data-collapsed='true'] {
       transition: none;
     }
+  }
+}
+
+/*
+ * Rejillas adaptables al ancho de la columna de contenido. La regla va fuera de
+ * @layer a propósito: así puede reemplazar a las utilidades de breakpoint
+ * (sm:grid-cols-2, lg:grid-cols-3…) cuando el contenedor alcanza los 60rem.
+ * `--wide-grid-min` decide el ancho mínimo de cada columna; auto-fill conserva
+ * las columnas libres para que una pieza sola no se estire a todo el ancho.
+ */
+@container (min-width: 60rem) {
+  .wide-grid,
+  .wide-grid-tight {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--wide-grid-min)), 1fr));
+  }
+
+  .wide-grid {
+    --wide-grid-min: 18rem;
+  }
+
+  .wide-grid-tight {
+    --wide-grid-min: 14rem;
   }
 }

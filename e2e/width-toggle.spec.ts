@@ -112,3 +112,20 @@ test('header, contenido y footer comparten el mismo ancho', async ({ page }) => 
   expect(after.footer).toBe(after.content)
   await toggle.click()
 })
+
+test('Ancho completo reparte las rejillas en más columnas en vez de estirar', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/')
+  await page.getByRole('tab', { name: /^LGA/ }).first().click()
+
+  const grid = page.locator('.tab-panel:visible .wide-grid').first()
+  await expect(grid).toBeVisible()
+  const columns = () => grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length)
+
+  const before = await columns()
+  expect(before).toBe(2)
+
+  await page.getByRole('button', { name: 'Ancho completo' }).click()
+  await expect.poll(columns).toBeGreaterThan(before)
+})
+

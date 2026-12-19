@@ -81,7 +81,7 @@ export function LgaPanel({ state, onChange, onOpenTables, showSourceNotes = true
         clause="ITC-BT-14 §2"
         note={didactic ? 'Los tubos se eligen en la tabla 1 según la sección del cable; el resto de canalizaciones debe permitir ampliar la sección un 100 %.' : undefined}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="wide-grid grid gap-4 sm:grid-cols-2">
           <InstallationFields idPrefix="lga" state={state} onChange={onChange} onOpenTables={onOpenTables} role="lga" />
         </div>
       </PanelSection>
@@ -98,11 +98,11 @@ export function LgaPanel({ state, onChange, onOpenTables, showSourceNotes = true
         <LineSectionField role="lga" result={result} onChange={onChange} />
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface-muted px-3 py-2"><span className="text-xs font-semibold text-ink-muted">{powerMode === 'auto' ? `Potencia automática desde la previsión: ${formatPower(loadTotal, powerUnit)}` : 'Potencia manual'}</span>{onPowerModeChange && <Button type="button" variant="ghost" size="sm" className="h-auto px-2 py-1 text-xs" onClick={() => onPowerModeChange(powerMode === 'auto' ? 'manual' : 'auto')}>{powerMode === 'auto' ? 'Editar manual' : 'Volver a previsión'}</Button>}</div>
         {powerMode === 'manual' && (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="wide-grid mt-4 grid gap-4 sm:grid-cols-2">
             <NumberField id="lga-power" label="Potencia prevista (P)" value={powerFieldValue(state.powerW, powerUnit)} suffix={powerUnit} step={powerUnit === 'kW' ? '0.01' : '1'} onChange={value => onChange({ powerW: storePower(value, powerUnit) })} />
           </div>
         )}
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="wide-grid mt-4 grid gap-4 sm:grid-cols-2">
           <NumberField id="lga-cosphi" label={<>Factor de potencia (cos <span className="label-symbol">φ</span>)</>} value={state.cosPhi} suffix="cos φ" step="0.01" onChange={value => onChange({ cosPhi: value })} />
           <NumberField id="lga-length" label="Longitud de la línea" value={state.lengthM} suffix="m" onChange={value => onChange({ lengthM: value })} />
           {/* El aislamiento fija la temperatura de servicio y, con ella, la
@@ -185,7 +185,7 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
         clause="ITC-BT-15 §2"
         note={didactic ? 'El tubo de la derivación no baja de 32 mm de diámetro exterior y la canalización debe permitir ampliar la sección un 100 %.' : undefined}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="wide-grid grid gap-4 sm:grid-cols-2">
           <InstallationFields idPrefix="di" state={state} onChange={onChange} onOpenTables={onOpenTables} role="di" />
         </div>
       </PanelSection>
@@ -200,7 +200,7 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
         </>}
       >
         <LineSectionField role="di" result={result} onChange={onChange} />
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="wide-grid mt-4 grid gap-4 sm:grid-cols-2">
           {powerReadOnly
             ? <PowerFromForecastField value={state.powerW} powerUnit={powerUnit} onEdit={onEditPower} />
             : <NumberField id="di-power" label="Potencia prevista (P)" value={powerFieldValue(state.powerW, powerUnit)} suffix={powerUnit} step={powerUnit === 'kW' ? '0.01' : '1'} onChange={value => onChange({ powerW: storePower(value, powerUnit) })} />}

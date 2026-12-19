@@ -1094,7 +1094,7 @@ export function LoadCalculator() {
           />
           <p role="status" className="sr-only">{reorderStatus}</p>
           <div className={cn('grid min-w-0 items-start gap-6 shell-grid', railCollapsed ? 'xl:grid-cols-[minmax(0,1fr)_0px] xl:gap-0' : 'xl:grid-cols-[minmax(0,1fr)_320px]')}>
-            <div className="min-w-0">
+            <div className="tab-content min-w-0">
           <TabsContent value="resumen" className="tab-panel">
             <ResumenTab
               projectInfo={projectInfo}
@@ -1359,7 +1359,7 @@ function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, 
   setRailCollapsed: (updater: (current: boolean) => boolean) => void
 }) {
   return (
-              <div className="flex items-end justify-between gap-3">
+              <div className="tab-toolbar -mx-5 flex items-end justify-between gap-3 px-5 lg:-mx-8 lg:px-8">
                 {/* El control de ancho queda fuera del tablist: un tablist sólo
                     contiene tabs, y así el reorden mide únicamente las pestañas. */}
                 <div ref={tabListRef} className="min-w-0 max-w-full flex-1">
@@ -1447,7 +1447,7 @@ function LoadCalculatorRail({
   projectLoad: { kind: 'ok' | 'error'; message: string } | null
 }) {
   return (
-    <aside id="project-rail" data-collapsed={railCollapsed ? 'true' : undefined} aria-hidden={railCollapsed ? true : undefined} inert={railCollapsed} className="rail-panel flex min-w-0 flex-col gap-4 overflow-x-hidden [&>*]:shrink-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:self-start xl:overflow-y-auto"><RailResult
+    <aside id="project-rail" data-collapsed={railCollapsed ? 'true' : undefined} aria-hidden={railCollapsed ? true : undefined} inert={railCollapsed} className="rail-panel flex min-w-0 flex-col gap-4 overflow-x-hidden [&>*]:shrink-0 xl:sticky xl:top-[var(--rail-sticky-top)] xl:max-h-[var(--rail-sticky-max)] xl:self-start xl:overflow-y-auto"><RailResult
                 // Datos administrativos no calcula nada: la tarjeta sigue la previsión.
                 tab={effectiveActiveTab}
                 unit={powerUnit}

@@ -44,7 +44,7 @@ export function CalculationSteps({ steps, title = 'Desarrollo del cálculo', id 
           >
             <h4 className="mb-2 text-sm font-semibold text-ink">{step.title}</h4>
             {step.kind === 'table' && (
-              <dl className="grid gap-1.5 text-sm sm:grid-cols-2">
+              <dl className="wide-grid grid gap-1.5 text-sm sm:grid-cols-2">
                 {step.rows?.map(row => (
                   <div key={row.label} className="flex justify-between gap-4">
                     <dt className="text-ink-faint">{row.label}</dt>

@@ -109,7 +109,7 @@ export function UnifilarPanel({
         <p className="mt-1 text-sm text-ink-faint">
           Símbolos gráficos del esquema, según la norma UNE-EN 60617 (idéntica a la IEC 60617).
         </p>
-        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <ul className="wide-grid-tight mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {IEC_SYMBOL_CATALOG.map(symbol => (
             <li key={symbol.code} className="flex flex-col items-center rounded-control border border-line bg-surface-muted px-2 py-3">
               <svg width={52} height={44} viewBox="-22 -22 50 44" aria-hidden="true" focusable="false">

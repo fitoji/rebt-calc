@@ -220,7 +220,7 @@ function SummaryLgaDetail({ hasLga, lgaSectionText, lgaLengthM, lgaDropText, onN
         </Button>
       </div>
       {hasLga ? (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <dl className="wide-grid grid grid-cols-2 gap-x-4 gap-y-4">
           {[
             ['Sección adoptada', lgaSectionText],
             ['Conductor', 'Cobre · XLPE'],

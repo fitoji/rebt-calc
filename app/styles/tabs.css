@@ -13,6 +13,21 @@
     box-shadow: var(--card-lift);
   }
 
+  /*
+   * Fila de pestañas y controles de vista. Queda pegada al borde superior al
+   * desplazar el contenido; el relleno con margen negativo no altera el layout
+   * y tapa lo que pasa por detrás. z-40 la deja sobre el contenido y el rail,
+   * debajo de los diálogos (z-50).
+   */
+  .tab-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding-block: 0.5rem;
+    margin-block: -0.5rem;
+    background: var(--surface-page);
+  }
+
   .tab-bar[data-active-tab='lga'] {
     --tab-accent: var(--tab-lga);
   }

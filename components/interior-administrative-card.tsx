@@ -161,7 +161,7 @@ export function InteriorAdministrativeFields({ dwelling, projectTitular, onChang
     <div className="mt-5" role="group" aria-labelledby="interior-administrative-title">
       <h4 id="interior-administrative-title" className="text-xs font-semibold text-ink-muted">Datos administrativos de la instalación · hoja 2 del ELEC-3</h4>
       <p className="mt-1 text-[11px] leading-4 text-ink-faint">Son de esta instalación y se guardan con ella. El número, el piso y la puerta no se heredan: si quedan vacíos, la hoja 2 los deja pendientes. La superficie y la tierra se escriben como texto, con coma decimal si hace falta.</p>
-      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="wide-grid mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ADMINISTRATIVE_FIELDS.map(field => (
           <div key={field.key} className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor={`interior-admin-${field.key}`} className="text-xs font-semibold text-ink-muted">{field.label}</Label>

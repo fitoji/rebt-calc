@@ -91,7 +91,7 @@ export function CargasTab({
       {/* En móvil el desglose queda al final de la página: esta barra mantiene el
           total a la vista mientras se editan los bloques de la previsión. Es sticky
           y no fixed para no tapar el pie ni exigir relleno extra al final. */}
-      <div className="sticky top-0 z-30 -mx-5 mb-4 flex items-center justify-between gap-3 border-b border-panel-line bg-panel px-5 py-2.5 text-panel-foreground shadow-lg shadow-panel/20 lg:-mx-8 lg:px-8 xl:hidden">
+      <div className="sticky top-[var(--sticky-tabs-height)] z-30 -mx-5 mb-4 flex items-center justify-between gap-3 border-b border-panel-line bg-panel px-5 py-2.5 text-panel-foreground shadow-lg shadow-panel/20 lg:-mx-8 lg:px-8 xl:hidden">
         <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-on-panel">Potencia total prevista</span>
         <span className="text-lg font-bold tabular-nums">{power(result.total)}</span>
       </div>

@@ -75,7 +75,7 @@ test('Limpiar queda al final y separado de las acciones de salida', () => {
 test('el rail tiene scroll propio cuando no entra en la altura visible', () => {
   const railTag = railSource
   assert.match(railTag, /xl:sticky/)
-  assert.match(railTag, /xl:max-h-\[calc\(100dvh-3rem\)\]/)
+  assert.match(railTag, /xl:max-h-\[var\(--rail-sticky-max\)\]/)
   assert.match(railTag, /xl:overflow-y-auto/)
 })
 
@@ -84,7 +84,7 @@ test('el rail tiene scroll propio cuando no entra en la altura visible', () => {
 test('el rail no comprime sus tarjetas: cada hijo conserva su altura', () => {
   const railTag = railSource
   assert.match(railTag, /\[\&\>\*\]:shrink-0/, 'rail children keep their intrinsic height')
-  assert.match(railTag, /xl:max-h-\[calc\(100dvh-3rem\)\]/, 'and the rail scrolls instead')
+  assert.match(railTag, /xl:max-h-\[var\(--rail-sticky-max\)\]/, 'and the rail scrolls instead')
 })
 
 // Regla pedida: el desglose P1–P5 aparece a medida que se agregan cargas en
