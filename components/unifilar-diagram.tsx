@@ -509,8 +509,8 @@ function NodeDetail({
       </dl>
       {issues.length > 0 && (
         <ul className="mt-3 space-y-1.5">
-          {issues.map((item, index) => (
-            <li key={`${item.code ?? 'aviso'}-${index}`} className="flex items-start gap-2 text-xs leading-5 text-ink-subtle">
+          {issues.map(item => (
+            <li key={`${item.code ?? 'aviso'}-${item.message ?? ''}`} className="flex items-start gap-2 text-xs leading-5 text-ink-subtle">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-danger" aria-hidden="true" />
               {item.message}
             </li>

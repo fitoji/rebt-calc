@@ -34,7 +34,7 @@ function SimpleTable({ head, rows, minWidth = 0, tone }: {
       <Table className={tone === 'conductor' ? 'text-xs table-conductor' : 'text-xs'} style={minWidth ? { minWidth } : undefined}>
         <TableHeader>
           <TableRow>
-            {head.map((cell, index) => <TableHead scope="col" key={index} className="whitespace-nowrap px-2 py-2">{cell}</TableHead>)}
+            {head.map(cell => <TableHead scope="col" key={String(cell)} className="whitespace-nowrap px-2 py-2">{cell}</TableHead>)}
           </TableRow>
         </TableHeader>
         <TableBody>

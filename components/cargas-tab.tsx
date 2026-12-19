@@ -99,7 +99,7 @@ export function CargasTab({
         <section className="rounded-card border border-line bg-paper p-5 shadow-card">
           <SectionTitle code="P1" title="Viviendas" subtitle="Añade cada vivienda y selecciona su grado de electrificación" />
           <div className="grid gap-3 md:hidden">
-            {housing.map((row, i) => <article key={`mobile-${i}`} className="rounded-control border border-line bg-paper p-4">
+            {housing.map((row, i) => <article key={row.id} className="rounded-control border border-line bg-paper p-4">
               <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">Vivienda {i + 1}</h4><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar vivienda ${i + 1}`} onClick={() => setHousing(current => current.filter((_, index) => index !== i))}><Trash2 /></Button></div>
               <div className="grid gap-3">
                 <label><span className="label">Electrificación</span><ChoiceSelect className="w-full" value={row.level} onChange={event => updateHousingLevel(i, event as HousingRow['level'])} items={['Básica', 'Elevada']} /></label>
@@ -114,7 +114,7 @@ export function CargasTab({
           <div className="hidden min-w-0 overflow-x-auto md:block">
             <Table className="w-full min-w-[700px] text-left text-sm">
               <TableHeader><TableRow className="border-b border-line text-xs uppercase tracking-wide text-ink-faint"><TableHead scope="col" className="pb-3">Vivienda</TableHead><TableHead scope="col" className="pb-3">Electrificación</TableHead><TableHead scope="col" className="pb-3">Potencia ({powerUnit})</TableHead><TableHead scope="col" className="pb-3">M² / Vivienda</TableHead><TableHead scope="col" className="pb-3">Viviendas (uds.)</TableHead><TableHead scope="col" className="pb-3">Nombre (opcional)</TableHead><TableHead scope="col" className="pb-3 text-right">Subtotal ({powerUnit})</TableHead><TableHead scope="col" className="pb-3" /></TableRow></TableHeader>
-              <TableBody>{housing.map((row, i) => <TableRow key={i} className="border-b border-line-soft">
+              <TableBody>{housing.map((row, i) => <TableRow key={row.id} className="border-b border-line-soft">
                 <TableCell className="py-3 font-medium">Vivienda {i + 1}</TableCell>
                 <TableCell className="py-3"><ChoiceSelect label={`Electrificación · Vivienda ${i + 1}`} value={row.level} onChange={event => updateHousingLevel(i, event as HousingRow['level'])} items={['Básica', 'Elevada']} /></TableCell>
                 <TableCell className="py-3"><ChoiceSelect label={`Potencia (${powerUnit}) · Vivienda ${i + 1}`} className="w-32" value={String(row.power)} onChange={watts => setHousing(current => current.map((house, index) => index === i ? { ...house, power: Number(watts) } : house))} items={housingPowerItems(row.level, row.power, powerUnit)} /></TableCell>
@@ -248,7 +248,7 @@ function EditableTable({ headers, rows }: { headers: string[]; rows: ReactNode[]
     </div>
     <div className="hidden min-w-0 overflow-x-auto md:block">
       <Table className="w-full min-w-[580px] text-left text-sm">
-        <TableHeader><TableRow className="border-b border-line text-xs uppercase tracking-wide text-ink-faint">{headers.map((header, index) => <TableHead scope="col" key={`${header}-${index}`} className="pb-3">{header}</TableHead>)}</TableRow></TableHeader>
+        <TableHeader><TableRow className="border-b border-line text-xs uppercase tracking-wide text-ink-faint">{headers.map(header => <TableHead scope="col" key={header} className="pb-3">{header}</TableHead>)}</TableRow></TableHeader>
         <TableBody>{rows.map((row, rowIndex) => <TableRow key={rowIndex} className="border-b border-line-soft">{row.map((cell, columnIndex) => <TableCell key={columnIndex} className="py-3">{cell}</TableCell>)}</TableRow>)}</TableBody>
       </Table>
     </div>
