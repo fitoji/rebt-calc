@@ -182,19 +182,21 @@ function ToggleRow({ toggle, documentation, onChange }: { toggle: { key: ToggleK
  */
 export function DocumentationToggles({ group, documentation, onChange, powerUnit = 'W' }: { group: DocumentationGroup; documentation: Documentation; onChange: (patch: DocumentationPatch) => void; powerUnit?: 'W' | 'kW' }) {
   const { keys, powerKeys, note } = GROUPS[group]
+  const powerKeySet = new Set(powerKeys)
+  const keySet = new Set(keys)
 
   return (
     <div className="mt-4 border-t border-line-soft pt-4">
       <p className="text-xs leading-5 text-ink-faint">{note}</p>
       {powerKeys.length > 0 && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {POWER_FIELDS.filter(field => powerKeys.includes(field.key)).map(field => (
+          {POWER_FIELDS.filter(field => powerKeySet.has(field.key)).map(field => (
             <PowerRow key={field.key} field={field} documentation={documentation} onChange={onChange} powerUnit={powerUnit} />
           ))}
         </div>
       )}
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-        {TOGGLES.filter(toggle => keys.includes(toggle.key)).map(toggle => (
+        {TOGGLES.filter(toggle => keySet.has(toggle.key)).map(toggle => (
           <ToggleRow key={toggle.key} toggle={toggle} documentation={documentation} onChange={onChange} />
         ))}
       </ul>

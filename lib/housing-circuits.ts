@@ -398,6 +398,7 @@ export function housingCircuitsFor(powerW: number, { hasIrve = false, c4Mode = 1
   // Un circuito desactivado por el proyecto deja de existir para la vivienda:
   // ni se lista ni cuenta (las ramas de C4 siguen a su circuito base).
   if (!Array.isArray(disabledCircuits) || disabledCircuits.length === 0) return all
-  return all.filter(circuit => !disabledCircuits.includes(circuit.id)
-    && !(circuit.baseId != null && disabledCircuits.includes(circuit.baseId)))
+  const disabledCircuitSet = new Set(disabledCircuits)
+  return all.filter(circuit => !disabledCircuitSet.has(circuit.id)
+    && !(circuit.baseId != null && disabledCircuitSet.has(circuit.baseId)))
 }

@@ -34,14 +34,19 @@ export const viewport: Viewport = {
   ],
 }
 
+// Static bootstrap script: applies persisted theme/mode before first paint.
+// Kept as a module constant so the HTML sink receives a stable, non-user value.
+const THEME_BOOTSTRAP_SCRIPT =
+  "try{if(localStorage.getItem('electrocalc-theme')==='dark')document.documentElement.classList.add('dark');var m=localStorage.getItem('electrocalc-explanation-mode');document.documentElement.dataset.explanationMode=m==='didactic'?'didactic':'calculation'}catch(e){}"
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // El script de arranque aplica tema y modo antes del primer pintado, así que el
-  // <html> del cliente puede traer `class="dark"` o `data-explanation-mode` distintos
-  // de los del servidor. Es intencionado: React no debe parchear esos atributos.
+  // The bootstrap script applies theme and mode before the first paint, so the
+  // client <html> may carry class/data attributes that differ from the server.
+  // This is intentional: React must not patch these attributes.
   return (
     <html
       lang="es"
@@ -50,11 +55,7 @@ export default function RootLayout({
       className={`${geistMono.variable} ${jetbrainsMono.variable} ${dmSans.variable} ${spaceMono.variable}`}
     >
       <body className="antialiased">
-        <script
-          dangerouslySetInnerHTML={{
-            __html: "try{if(localStorage.getItem('electrocalc-theme')==='dark')document.documentElement.classList.add('dark');var m=localStorage.getItem('electrocalc-explanation-mode');document.documentElement.dataset.explanationMode=m==='didactic'?'didactic':'calculation'}catch(e){}",
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
         {children}
         <Toaster />
       </body>

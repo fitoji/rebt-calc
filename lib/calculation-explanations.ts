@@ -926,12 +926,13 @@ export function explainHousingPoints(
   const declared = installed?.totals ?? null
   const declaredCircuits = installed?.requiredCircuits ?? null
   const overridden = installed?.overridden ?? []
+  const overriddenSet = new Set(overridden)
   const totals = POINT_CIRCUITS
     .filter(circuit => (declared?.[circuit] ?? points.totals[circuit]) > 0)
     .map(circuit => {
       const value = declared?.[circuit] ?? points.totals[circuit]
       const circuits = MAX_POINTS[circuit] == null ? null : (declaredCircuits?.[circuit] ?? points.requiredCircuits[circuit])
-      const changed = overridden.includes(circuit)
+      const changed = overriddenSet.has(circuit)
       return {
         label: `${circuit} · ${POINT_CIRCUIT_LABELS[circuit]}`,
         value: `${value} puntos${circuits == null ? ' (sin tope de puntos)' : ` · ${circuits} circuito(s)`}${changed ? ` · declarado; el mínimo de la tabla 2 era ${points.totals[circuit]}` : ''}`,

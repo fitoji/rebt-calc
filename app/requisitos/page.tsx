@@ -68,7 +68,7 @@ function inspectionValueText(group: InspectionGroup, powerUnit: 'W' | 'kW') {
   return formatPower(group.value, powerUnit)
 }
 
-export default function RequisitosPage() {
+function useRequisitosState(): PageState {
   const [state, setState] = useState<PageState>({ snapshot: null, documentation: undefined, powerUnit: 'W' })
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function RequisitosPage() {
     const update = () => {
       const next = readState()
       const serialized = JSON.stringify(next)
-      // El sondeo no vuelve a pintar cuando el proyecto no ha cambiado.
+      // Skip repaint when the stored project has not changed.
       if (serialized === current) return
       current = serialized
       setState(next)
@@ -84,7 +84,7 @@ export default function RequisitosPage() {
     update()
     const onStorage = () => update()
     window.addEventListener('storage', onStorage)
-    // Poll lightly for same-tab changes (localStorage events don't fire in same tab)
+    // Poll lightly for same-tab changes (localStorage events do not fire in same tab).
     const interval = window.setInterval(update, 2000)
     return () => {
       window.removeEventListener('storage', onStorage)
@@ -92,24 +92,26 @@ export default function RequisitosPage() {
     }
   }, [])
 
-  // Único cálculo de la página: clasificar la previsión ya hecha.
+  return state
+}
+
+function useRequisitosDerived(state: PageState) {
+  // Single source of truth for this page: classify the saved load forecast.
   const classification = useMemo(
-    () => state.snapshot ? classifyDocumentation({ ...state.snapshot, documentation: state.documentation }) : null,
+    () => (state.snapshot ? classifyDocumentation({ ...state.snapshot, documentation: state.documentation }) : null),
     [state],
   )
 
+  const decidingGroupIds = new Set(classification?.decidingGroups ?? [])
   const deciding = classification
-    ? classification.groups.filter(group => classification.decidingGroups.includes(group.id))
+    ? classification.groups.filter(group => decidingGroupIds.has(group.id))
     : []
   const requiresProject = classification?.verdict === 'proyecto'
-  // El grupo h de la inspección no depende del veredicto del edificio sino del
-  // criterio propio de la recarga (ITC-BT-04 §3.1 z), que ya calculó el grupo z.
+  // Inspection group h depends on the EV charging criterion (ITC-BT-04 §3.1 z),
+  // not on the building verdict.
   const irveRequiresProject = classification?.groups.find(group => group.id === 'z')?.requiresProject === true
-  // Las plazas del aparcamiento deciden la exención del grupo c de la ITC-BT-05
-  // §4.1: los estacionamientos de menos de 25 plazas no se inspeccionan.
+  // Parking spaces decide the ITC-BT-05 §4.1 group c exemption (fewer than 25 spaces).
   const parkingSpaces = (state.snapshot?.garages ?? []).reduce((sum, garage) => sum + (garage.plazas ?? 0), 0)
-  // La inspección inicial se clasifica con la misma previsión, el veredicto de
-  // proyecto ya calculado (grupos a) y el suyo propio para la recarga (grupo h).
   const inspection = useMemo(
     () => state.snapshot
       ? classifyInspection({
@@ -124,11 +126,22 @@ export default function RequisitosPage() {
       : null,
     [state, requiresProject, irveRequiresProject, parkingSpaces],
   )
-  const inspectionQuote = NORMATIVE_REGISTRY['inspection.initial'].values.quote
-  const inspected = inspection?.verdict === 'inspeccion'
-  const inspectionDeciding = inspection
-    ? inspection.groups.filter(group => inspection.decidingGroups.includes(group.id))
-    : []
+
+  const inspectionDecidingIds = new Set(inspection?.decidingGroups ?? [])
+  return {
+    classification,
+    deciding,
+    requiresProject,
+    inspection,
+    inspectionQuote: NORMATIVE_REGISTRY['inspection.initial'].values.quote,
+    inspected: inspection?.verdict === 'inspeccion',
+    inspectionDeciding: inspection ? inspection.groups.filter(group => inspectionDecidingIds.has(group.id)) : [],
+  }
+}
+
+export default function RequisitosPage() {
+  const state = useRequisitosState()
+  const { classification, deciding, requiresProject, inspection, inspectionQuote, inspected, inspectionDeciding } = useRequisitosDerived(state)
 
   return (
     <>

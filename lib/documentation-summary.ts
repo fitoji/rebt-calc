@@ -65,6 +65,7 @@ export function summarizeDocumentation(input: DocumentationSummaryInput): Docume
   const DOCUMENT_KIND = documentKindLabel(documentKind)
 
   // El resumen lee la clasificación ya calculada; no vuelve a decidir umbrales.
+  const decidingGroupIds = new Set(documentationClassification.decidingGroups)
   const rows = documentationClassification.groups
     .filter(group => group.applies)
     .map(group => ({
@@ -72,7 +73,7 @@ export function summarizeDocumentation(input: DocumentationSummaryInput): Docume
       title: group.title,
       comparison: formatGroupComparison(group, input.powerUnit),
       requiresProject: group.requiresProject,
-      deciding: documentationClassification.decidingGroups.includes(group.id),
+      deciding: decidingGroupIds.has(group.id),
     }))
   const reason = documentationClassification.decidingGroups.length > 0
     ? documentationClassification.groups.find(group => group.id === documentationClassification.decidingGroups[0])?.title ?? null

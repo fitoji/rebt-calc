@@ -17,6 +17,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, removeCircuit, removeDifferential, type DifferentialDevice, type DifferentialType } from '../lib/differentials.ts'
 import { C4_PAIRS, C12_BASE_IDS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, circuitPowerW, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitLength, housingCircuitSimultaneityPercent, housingCircuitSizing, sectionOverrideWarning, type HousingCircuit } from '../lib/housing-circuits.ts'
 import { POINT_CIRCUITS, suggestedLengthFor, type DeclaredPointWarning, type Grade, type PointLimitWarning, type PointOverrideResult } from '../lib/housing-points.ts'
+
+const POINT_CIRCUIT_SET = new Set<string>(POINT_CIRCUITS)
 import { DIFFERENTIAL_SENSITIVITY_MA, type InteriorEvaluation } from '../lib/interior-installation.ts'
 import { pointCount, type C12Base, type InteriorInputsState, type InteriorRoomRow } from '../lib/interior-panel-inputs.ts'
 import { formatPowerValue, powerFieldValue } from '../lib/power-units.ts'
@@ -76,6 +78,8 @@ export type InteriorCircuitsSectionProps = {
 
 /** Tabla de circuitos de la vivienda y diferenciales declarados (ITC-BT-25). */
 export function InteriorCircuitsSection({ circuits, inputs, grade, c12Base, rooms, labels, pointsFor, minimumFor, isOverridden, pointBreakdownFor, c4Points, declaredWarnings, limitWarnings, declaredByRooms, effectivePoints, c4Mode, c4Pair, powerUnit, showSourceNotes, evaluation, differentialDevices, differentialWarnings, unassignedCircuits, circuitIds, dragOverDevice, startCircuitDrag, setInput, setLength, setCircuitEnabled, setSectionOverride, setPointOverride, setCircuitPowerOverride, setDifferentials, onOpenCircuitTable, onOpenDifferentialTypes }: InteriorCircuitsSectionProps) {
+  const disabledCircuitSet = new Set(inputs.disabledCircuits)
+  const circuitIdSet = new Set(circuitIds)
   return (
     <div className="mt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -138,7 +142,7 @@ export function InteriorCircuitsSection({ circuits, inputs, grade, c12Base, room
                     <TableCell className="py-2 pr-2">
                       <Checkbox
                         aria-label={`Usar circuito ${circuit.id} · ${circuit.name}`}
-                        checked={!inputs.disabledCircuits.includes(circuit.id)}
+                        checked={!disabledCircuitSet.has(circuit.id)}
                         onCheckedChange={checked => setCircuitEnabled(circuit.id, checked === true)}
                       />
                     </TableCell>
@@ -199,7 +203,7 @@ export function InteriorCircuitsSection({ circuits, inputs, grade, c12Base, room
                   <TableCell className="py-2 pr-2">
                     {circuit.baseId === 'C4' ? (
                       <span className="tabular-nums">{c4Points[circuit.id] ?? 0}</span>
-                    ) : POINT_CIRCUITS.includes(circuit.id as (typeof POINT_CIRCUITS)[number]) ? (
+                    ) : POINT_CIRCUIT_SET.has(circuit.id) ? (
                       <div className="group flex flex-col gap-0.5">
                         <div className="flex items-center gap-1">
                           {declaredByRooms.includes(circuit.id) ? (
@@ -372,7 +376,7 @@ export function InteriorCircuitsSection({ circuits, inputs, grade, c12Base, room
                     <Checkbox aria-label={`Selectivo · ${device.id}`} checked={device.selective} onCheckedChange={checked => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, selective: checked === true, sensitivityMa: checked === true ? entry.sensitivityMa : 30 } : entry))} />
                   </TableCell>
                   <TableCell className="py-2 pr-2">
-                    {device.type === 'A' && circuitIds.includes('C13')
+                    {device.type === 'A' && circuitIdSet.has('C13')
                       ? <Checkbox aria-label={`RDC-DD · ${device.id}`} checked={device.rdcDd} onCheckedChange={checked => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, rdcDd: checked === true } : entry))} />
                       : <span className="text-ink-faint">—</span>}
                   </TableCell>

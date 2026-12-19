@@ -313,7 +313,8 @@ export function useTabReorder({ order, visibleTabs, onOrderChange, listRef }: Re
 
 /** Reordena la lista completa respetando el nuevo orden de los visibles. */
 function reorderFullOrder(fullOrder: string[], nextVisible: string[]) {
-  const positions = fullOrder.map((tab, index) => ({ tab, index })).filter(entry => nextVisible.includes(entry.tab))
+  const nextVisibleSet = new Set(nextVisible)
+  const positions = fullOrder.map((tab, index) => ({ tab, index })).filter(entry => nextVisibleSet.has(entry.tab))
   const result = [...fullOrder]
   positions.forEach((entry, i) => { result[entry.index] = nextVisible[i] })
   return result

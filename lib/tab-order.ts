@@ -40,9 +40,10 @@ export function orderVisibleTabs(visibleTabs: readonly string[], order: readonly
  * pestañas que hoy están ocultas.
  */
 export function applyVisibleOrder(fullOrder: readonly string[], nextVisible: readonly string[]): string[] {
+  const nextVisibleSet = new Set(nextVisible)
   const slots = fullOrder
     .map((tab, index) => ({ tab, index }))
-    .filter(entry => nextVisible.includes(entry.tab))
+    .filter(entry => nextVisibleSet.has(entry.tab))
   const result = [...fullOrder]
   slots.forEach((entry, i) => { result[entry.index] = nextVisible[i] })
   return result

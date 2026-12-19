@@ -248,10 +248,11 @@ export function normalizeDifferentials({ differentials, differentialType, circui
   }
 
   const seen = new Set<string>()
+  const idSet = new Set(ids)
   devices = devices.map(device => ({
     ...device,
     circuits: device.circuits.filter(id => {
-      if (!ids.includes(id) || seen.has(id)) return false
+      if (!idSet.has(id) || seen.has(id)) return false
       seen.add(id)
       return true
     }),

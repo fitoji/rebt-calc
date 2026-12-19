@@ -306,7 +306,8 @@ export function suggestedLengthFor(rooms: Room[], circuitId: string, grade: Grad
   for (const [roomIndex, room] of (rooms ?? []).entries()) {
     const length = Number(room?.length)
     if (!Number.isFinite(length) || length <= 0) continue
-    if (!declarableCircuits(room?.type, grade).includes(base)) continue
+    const declarableCircuitSet = new Set(declarableCircuits(room?.type, grade))
+    if (!declarableCircuitSet.has(base)) continue
     if (best == null || length > best.length) best = { length, roomIndex }
   }
   return best
