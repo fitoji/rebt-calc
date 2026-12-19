@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, X, Table2, SlidersHorizontal, FileText, FileJson, FileCode2, FileType, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
+import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
 import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
-import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, saveCalculatorInputs, saveDocumentationSnapshot, setClearedProjectMark } from '../lib/calculator-storage.ts'
+import { clearProjectData, loadCalculatorInputs, readProjectExport, setClearedProjectMark } from '../lib/calculator-storage.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 import { previewGaragePower, previewLightingPower, previewLocalPower, sumLightingPowers } from '../lib/load-previews.ts'
 import { itaPowerW } from '../lib/service-loads.ts'
@@ -33,17 +33,14 @@ import { CalculationSteps, type ExplanationStep } from '@/components/calculation
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { ProjectSummary } from '@/components/project-summary'
-import { nextTheme, resolveInitialTheme, THEME_STORAGE_KEY, toggleLabel, type Theme } from '../lib/theme.ts'
-import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationMode } from '../lib/explanation-mode.ts'
-import { displayPower, formatPower, formatPowerValue, isPowerUnit, powerFieldValue, storePower } from '../lib/power-units.ts'
+import { nextTheme, THEME_STORAGE_KEY, toggleLabel, type Theme } from '../lib/theme.ts'
+import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel } from '../lib/explanation-mode.ts'
+import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { FieldLegend, FieldLabel, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -63,11 +60,15 @@ import { DEFAULT_INTERIOR_CONDUCTOR, type InteriorConductor } from '../lib/inter
 import { UnifilarPanel } from '@/components/unifilar-panel'
 import { RailResult, type RailDwellingSummary, type RailLineSummary, type RailSelectedDerivation } from '@/components/rail-result'
 import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.ts'
-import { classifyDocumentation, documentKindLabel } from '../lib/project-documentation.ts'
-import { formatGroupComparison } from '../lib/documentation-format.ts'
 import { collectProjectIssues } from '../lib/project-warnings.ts'
-import { normalizeTabOrder, orderVisibleTabs, TAB_ORDER_STORAGE_KEY } from '../lib/tab-order.ts'
+import { normalizeTabOrder, orderVisibleTabs } from '../lib/tab-order.ts'
 import { useTabReorder } from '@/components/use-tab-reorder'
+import { CalculationSettingsDialog, ChoiceSelect } from '@/components/calculation-settings-dialog'
+import { ProjectInfoDialog } from '@/components/project-info-dialog'
+import type { ProjectInfo } from '@/components/project-info-dialog'
+import { DownloadDialog } from '@/components/download-dialog'
+import { emptyProjectInfo, useProjectAutosave, useProjectPersistence, type PersistedDerivation as Derivation, type SaveStatus } from '@/components/use-project-persistence'
+import { summarizeDocumentation } from '../lib/documentation-summary.ts'
 import { cn } from '@/lib/utils'
 import { flushSync } from 'react-dom'
 
@@ -89,52 +90,7 @@ function withViewTransition(update: () => void) {
   doc.startViewTransition(() => { flushSync(update) })
 }
 
-type ProjectInfo = {
-  companyName: string
-  /** NIF de la empresa instaladora: es una sola para todo el proyecto (S7). */
-  companyNif: string
-  companyAddress: string
-  workAddress: string
-  phone: string
-  email: string
-  /** Número de instalador autorizado o carné, tal como lo imprime la hoja 2. */
-  installerNumber: string
-  logo: string
-  // Hoja 2 del ELEC-3: los datos administrativos del edificio que la hoja imprime.
-  // Número, piso, puerta, superficie del local y resistencia de tierra no están
-  // aquí: son de cada instalación y viajan en su derivación.
-  titularName?: string
-  uso?: string
-  addressCity?: string
-  addressPostalCode?: string
-  installType?: string
-  distributorName?: string
-}
-
-/**
- * El proyecto sin datos: la forma inicial del membrete y la que deja «Limpiar».
- * Los campos de la hoja 2 nacen vacíos y sin declarar, nunca con un valor puesto.
- */
-const emptyProjectInfo: ProjectInfo = {
-  companyName: '',
-  companyNif: '',
-  companyAddress: '',
-  workAddress: '',
-  phone: '',
-  email: '',
-  installerNumber: '',
-  logo: '',
-  titularName: '',
-  uso: '',
-  addressCity: '',
-  addressPostalCode: '',
-  installType: '',
-  distributorName: '',
-}
-
 type HousingRow = { id: string; level: 'Básica' | 'Elevada'; power: number; homes: number; area: number; dwellingNames?: string[] }
-/** A select option: a plain string, or a value with its own printed label. */
-type ChoiceItem = string | { value: string; label: string }
 type LocalRow = { id: string; name: string; customName?: string; type: 'Comercial/oficina' | 'Industria'; area: number; real: number }
 type GarageRow = { id: string; name: string; ventilation: 'Forzada' | 'Natural'; area: number; plazas: number }
 type ElevatorRow = { name: string; ita: 'ITA-1' | 'ITA-2' | 'ITA-3' | 'ITA-4' | 'ITA-5' | 'ITA-6'; power: number; unit: 'W' | 'CV' }
@@ -145,8 +101,6 @@ type MotorRow = { name: string; power: number; unit: 'W' | 'CV' }
 type OtherLoadRow = { name: string; power: number }
 type LightingId = 'portal' | 'stair' | 'known'
 type LightingRow = { id: LightingId; area: number; lamp: 'Incandescencia' | 'Fluorescencia/LED'; power: number }
-type DerivationKind = 'dwelling' | 'local' | 'common-services' | 'garage' | 'irve' | 'custom'
-type Derivation = LineState & { id: string; kind: DerivationKind; label: string; sourceKey: string | null; system: 'single-phase' | 'three-phase'; housingAreaM2?: number; housingDeclaredGrade?: 'Básica' | 'Elevada'; administrative?: InteriorAdministrative; interior?: { contractedPowerW: number; circuits: number; hasSurge: boolean; disabledCircuits?: string[] }; interiorCircuits?: Array<{ id: string; description: string; use: 'alumbrado' | 'otros'; powerW: number; lengthM: number }> }
 type CalculationSettings = {
   basicHousingPower: number
   elevatedHousingPower: number
@@ -247,7 +201,7 @@ export function LoadCalculator() {
   const [lighting, setLighting] = useState<LightingRow[]>(emptyLighting)
   // Estado real del guardado: el técnico no puede creer que su proyecto quedó
   // en el navegador cuando el almacenamiento lo rechazó.
-  const [saveStatus, setSaveStatus] = useState<{ state: 'pendiente' | 'guardado' | 'error', message: string }>({ state: 'pendiente', message: '' })
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>({ state: 'pendiente', message: '' })
   const [parking, setParking] = useState(0)
   const [irveOption, setIrveOption] = useState(1)
   // Tipo de conductor de los circuitos interiores (ITC-BT-26): se imprime en el
@@ -320,114 +274,43 @@ export function LoadCalculator() {
   // que ese vaciado deliberado sobreviva a la recarga.
   const reset = () => { setClearedProjectMark(window.localStorage, false); setHousing(initialHousing()); setLocals(exampleLocals()); setGarages(exampleGarages()); setElevators([{ name: 'Ascensor 1', ita: 'ITA-1', power: itaPowerW('ITA-1'), unit: 'W' }]); setMotors([{ name: 'Motor 1', power: 1, unit: 'CV' }]); setOtherLoads([]); setLighting(exampleLighting); setMeterCenter({ ...DEFAULT_METER_CENTER }); setLga(current => ({ ...current, maxDropPercent: 0.5, sectionOverride: 0 })); setDi(current => ({ ...current, maxDropPercent: 1, sectionOverride: 0 })); setParking(30); setIrveOption(3); setInteriorConductor(DEFAULT_INTERIOR_CONDUCTOR); setDerivations([]); setLgaPowerMode('auto') }
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(TAB_ORDER_STORAGE_KEY)
-      if (saved) setTabOrder(normalizeTabOrder(JSON.parse(saved)))
-    } catch { /* un storage malformado no debe romper la barra */ }
-    // Marca que ya se leyó: guardar antes sobrescribiría el orden del usuario
-    // durante el doble montaje de StrictMode.
-    setTabOrderLoaded(true)
-  }, [])
-
-  useEffect(() => {
-    if (!tabOrderLoaded) return
-    try { window.localStorage.setItem(TAB_ORDER_STORAGE_KEY, JSON.stringify(tabOrder)) } catch { /* storage can be unavailable */ }
-  }, [tabOrder, tabOrderLoaded])
-
-  useEffect(() => {
-    let stored: string | null = null
-    try { stored = window.localStorage.getItem(THEME_STORAGE_KEY) } catch { /* storage can be unavailable */ }
-    const applied = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-    const initial = resolveInitialTheme(stored ?? applied)
-    setTheme(initial)
-    document.documentElement.classList.toggle('dark', initial === 'dark')
-  }, [])
-
-  useEffect(() => {
-    let stored: string | null = null
-    try { stored = window.localStorage.getItem(EXPLANATION_MODE_STORAGE_KEY) } catch { /* storage can be unavailable */ }
-    const initial = resolveExplanationMode(stored) as ExplanationMode
-    setExplanationMode(initial)
-    document.documentElement.dataset.explanationMode = initial
-  }, [])
-
-  useEffect(() => {
-    let restored = false
-    try {
-      const savedInputs = loadCalculatorInputs(window.localStorage)
-      if (savedInputs) {
-        restored = true
-        setHousing(savedInputs.housing)
-        setLocals(savedInputs.locals)
-        setGarages(savedInputs.garages)
-        setElevators(savedInputs.elevators)
-        setMotors(savedInputs.motors)
-        setOtherLoads(savedInputs.otherLoads)
-        if (savedInputs.lighting) setLighting(savedInputs.lighting)
-        if (savedInputs.meterCenter) setMeterCenter(savedInputs.meterCenter as MeterCenterState)
-        else setMeterCenter(meterCenterFromInstallationType(savedInputs.installationType) as MeterCenterState)
-        setParking(savedInputs.parking)
-        setIrveOption(savedInputs.irveOption)
-        if (savedInputs.interiorConductor) setInteriorConductor(savedInputs.interiorConductor)
-        setDocumentation(normalizeDocumentation(savedInputs.documentation))
-        if (savedInputs.lga) { setLga(savedInputs.lga as LineState); setLineTouched(true) }
-        if (savedInputs.lgaPowerMode) setLgaPowerMode(savedInputs.lgaPowerMode)
-        if (savedInputs.di) { setDi(savedInputs.di as LineState); setLineTouched(true) }
-        if (savedInputs.derivations) { setDerivations(savedInputs.derivations as Derivation[]); setSelectedDerivationId((savedInputs.derivations as Derivation[])[0]?.id ?? null) }
-      }
-    } catch { /* Local storage may be unavailable in private browsing. */ }
-
-    try {
-      const saved = window.localStorage.getItem('electrocalc-settings')
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved)
-          setSettings({ ...defaultSettings, ...parsed, powerUnit: isPowerUnit(parsed.powerUnit) ? parsed.powerUnit : 'W' })
-        } catch { window.localStorage.removeItem('electrocalc-settings') }
-      }
-    } catch { /* Keep default calculation parameters when storage is unavailable. */ }
-
-    try {
-      const savedProject = window.localStorage.getItem('electrocalc-project-info')
-      if (savedProject) {
-        try { setProjectInfo({ ...emptyProjectInfo, ...JSON.parse(savedProject) }) } catch { window.localStorage.removeItem('electrocalc-project-info') }
-      }
-    } catch { /* Keep project information empty when storage is unavailable. */ }
-
-    // Sin proyecto guardado y sin un vaciado deliberado: se abre con el edificio de
-    // ejemplo, que es el documento de trabajo de referencia. Así la primera pantalla
-    // enseña números y citas reales en vez de una tabla de ceros.
-    if (opensWithExample(window.localStorage, restored)) reset()
-
-    setStorageLoaded(true)
-  }, [])
-
-  useEffect(() => {
-    if (!storageLoaded) return
-    try { window.localStorage.setItem('electrocalc-settings', JSON.stringify(settings)) } catch { /* Storage failure does not block calculator use. */ }
-  }, [settings, storageLoaded])
-
-  useEffect(() => {
-    if (!storageLoaded) return
-    try {
-      if (Object.values(projectInfo).every(value => !value)) {
-        window.localStorage.removeItem('electrocalc-project-info')
-        return
-      }
-      window.localStorage.setItem('electrocalc-project-info', JSON.stringify(projectInfo))
-    } catch { /* Storage failure does not block calculator use. */ }
-  }, [projectInfo, storageLoaded])
+  useProjectPersistence({
+    tabOrder,
+    tabOrderLoaded,
+    settings,
+    projectInfo,
+    storageLoaded,
+    onOpenExample: reset,
+    setters: {
+      setTabOrder,
+      setTabOrderLoaded,
+      setTheme,
+      setExplanationMode,
+      setHousing,
+      setLocals,
+      setGarages,
+      setElevators,
+      setMotors,
+      setOtherLoads,
+      setLighting,
+      setMeterCenter,
+      setParking,
+      setIrveOption,
+      setInteriorConductor,
+      setDocumentation,
+      setLga,
+      setLineTouched,
+      setLgaPowerMode,
+      setDi,
+      setDerivations,
+      setSelectedDerivationId,
+      setSettings,
+      setProjectInfo,
+      setStorageLoaded,
+    },
+  })
 
   const updateProjectInfo = (key: keyof ProjectInfo, value: string) => setProjectInfo(current => ({ ...current, [key]: value }))
-  const handleLogo = (file: File | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return
-    const reader = new FileReader()
-    reader.addEventListener('load', () => updateProjectInfo('logo', String(reader.result)))
-    reader.readAsDataURL(file)
-  }
-
-  const updateSetting = (key: keyof CalculationSettings, value: number) => setSettings(current => ({ ...current, [key]: Number.isFinite(value) ? value : 0 }))
 
   const result = useMemo(
     () => computeLoadForecast({ housing, locals, garages, elevators, motors, otherLoads, lighting, parking, irveOption, settings }),
@@ -559,32 +442,29 @@ export function LoadCalculator() {
     // centralización o por quedar el proyecto como unifamiliar.
   }
 
-  useEffect(() => {
-    if (!storageLoaded) return
-    const savedProject = saveCalculatorInputs(window.localStorage, {
-        housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor,
-        lga: lineTouched ? lga : null,
-        lgaPowerMode,
-        di: lineTouched ? di : null,
-        derivations: derivations.length > 0 ? derivations : undefined,
-      })
-      // La instantánea sale de la previsión ya calculada: /requisitos clasifica
-      // estos números con ITC-BT-04 en lugar de repetir P1–P5 por su cuenta.
-    const savedSnapshot = saveDocumentationSnapshot(window.localStorage, {
-        totalW: result.total,
-        homes: result.homes,
-        localPowers: result.localPowers,
-        localTypes: locals.map(row => row.type),
-        garages: garages.map(row => ({ name: row.name, ventilation: row.ventilation, plazas: row.plazas })),
-        irvePowerW: result.p5,
-        cgpCount: meterCenter.concentrations,
-        hasLiftingMachines: elevators.length > 0 || motors.length > 0,
-      })
-    const failure = !savedProject.ok ? savedProject : !savedSnapshot.ok ? savedSnapshot : null
-    setSaveStatus(failure
-      ? { state: 'error', message: failure.message }
-      : { state: 'guardado', message: '' })
-  }, [storageLoaded, housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor, lga, lgaPowerMode, di, derivations, lineTouched, result])
+  useProjectAutosave({
+    storageLoaded,
+    housing,
+    locals,
+    garages,
+    elevators,
+    motors,
+    otherLoads,
+    lighting,
+    installationType,
+    meterCenter,
+    documentation,
+    parking,
+    irveOption,
+    interiorConductor,
+    lga,
+    lgaPowerMode,
+    di,
+    derivations,
+    lineTouched,
+    result,
+    setSaveStatus,
+  })
 
   // Recuento informativo: las plazas de los garajes no intervienen en P4.
   const garageParkingSpaces = garages.reduce((sum, row) => sum + Math.max(0, row.plazas || 0), 0)
@@ -936,11 +816,11 @@ export function LoadCalculator() {
   // Cuadros, y la primera edición de Cuadros suma Esquema.
   // El documento técnico se titula según el veredicto de la ITC-BT-04: proyecto
   // o memoria técnica de diseño son documentos distintos y no se intercambian.
-  // Se calcula sin hook: el componente tiene un return temprano de carga y un
-  // useMemo después de ese return cambia el número de hooks entre renders.
-  // Se conserva la clasificación completa: el resumen necesita el grupo que
-  // decide, no sólo el veredicto que imprime el PDF.
-  const documentationClassification = classifyDocumentation({
+  // Se calcula con una función pura, sin hook: el componente tiene un return
+  // temprano de carga y un useMemo después de ese return cambia el número de
+  // hooks entre renders. La función conserva la clasificación completa: el
+  // resumen necesita el grupo que decide, no sólo el veredicto que imprime el PDF.
+  const documentationSummary = summarizeDocumentation({
     totalW: result.total,
     homes: result.homes,
     localPowers: result.localPowers,
@@ -951,20 +831,13 @@ export function LoadCalculator() {
     cgpCount: Math.max(1, meterCenter.concentrations ?? 1),
     hasLiftingMachines: elevators.length > 0 || motors.length > 0,
     documentation,
+    powerUnit,
   })
-  const documentKind = documentationClassification.verdict
-  const DOCUMENT_KIND = documentKindLabel(documentKind)
+  const DOCUMENT_KIND = documentationSummary.documentKindText
 
   // El resumen lee la clasificación ya calculada; no vuelve a decidir umbrales.
-  const documentationRows = documentationClassification.groups
-    .filter(group => group.applies)
-    .map(group => ({
-      id: group.id,
-      title: group.title,
-      comparison: formatGroupComparison(group, powerUnit),
-      requiresProject: group.requiresProject,
-      deciding: documentationClassification.decidingGroups.includes(group.id),
-    }))
+  const documentationRows = documentationSummary.rows
+  const documentReason = documentationSummary.reason
   const declaredCriteria = DOCUMENTATION_CRITERIA
     .map(({ key, label }) => {
       const value = documentation[key]
@@ -1003,77 +876,8 @@ export function LoadCalculator() {
       </SiteHeader>
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
-        <Dialog open={showSettings} onOpenChange={setShowSettings}>
-          <DialogContent showCloseButton={false} className="max-h-[90vh] w-full overflow-y-auto rounded-panel bg-paper p-6 shadow-panel ring-0 gap-0 sm:max-w-3xl">
-            <div className="mb-6 flex items-start justify-between gap-4"><div><DialogTitle id="settings-title" className="text-xl font-bold text-ink">Parámetros de cálculo</DialogTitle><DialogDescription id="settings-description" className="mt-1 text-sm text-ink-faint">Ajusta los valores utilizados en las previsiones. Los cambios se guardan en este navegador.</DialogDescription></div><DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar parámetros de cálculo" />}><X /></DialogClose></div>
-            <div className="grid items-start gap-4 md:grid-cols-2">
-              <section className="rounded-control border border-line p-4 md:col-span-2">
-                <h3 className="mb-2 text-sm font-bold text-ink-soft">Unidades de potencia</h3>
-                <p className="mb-3 text-xs leading-5 text-ink-faint">Elegí cómo querés escribir y ver las potencias. El cálculo y el JSON guardado no cambian: el motor trabaja siempre en vatios.</p>
-                <div className="max-w-xs">
-                  <ChoiceSelect
-                    label="Unidades de potencia"
-                    value={powerUnit}
-                    items={[{ value: 'W', label: 'Vatios (W)' }, { value: 'kW', label: 'Kilovatios (kW)' }]}
-                    onChange={value => { if (isPowerUnit(value)) setSettings(current => ({ ...current, powerUnit: value })) }}
-                  />
-                </div>
-              </section>
-              <section className="rounded-control border border-line p-4"><h3 className="mb-4 text-sm font-bold text-ink-soft">Viviendas y suministros</h3><div className="grid gap-4 sm:grid-cols-2">
-                <SettingInput label="Vivienda básica" value={powerFieldValue(settings.basicHousingPower, powerUnit)} suffix={powerUnit} step={powerUnit === 'kW' ? '0.01' : '1'} onChange={value => updateSetting('basicHousingPower', storePower(value, powerUnit))} />
-                <SettingInput label="Vivienda elevada" value={powerFieldValue(settings.elevatedHousingPower, powerUnit)} suffix={powerUnit} step={powerUnit === 'kW' ? '0.01' : '1'} onChange={value => updateSetting('elevatedHousingPower', storePower(value, powerUnit))} />
-              </div></section>
-              <section className="rounded-control border border-line p-4"><h3 className="mb-4 text-sm font-bold text-ink-soft">Locales, oficinas e industrias</h3><div className="grid gap-4 sm:grid-cols-2">
-                <SettingInput label="Comercial/oficina por superficie" value={settings.localPowerPerM2} suffix="W/m²" onChange={value => updateSetting('localPowerPerM2', value)} />
-                <SettingInput label="Comercial/oficina mínimo" value={powerFieldValue(settings.minimumSupplyPower, powerUnit)} suffix={powerUnit} step={powerUnit === 'kW' ? '0.01' : '1'} onChange={value => updateSetting('minimumSupplyPower', storePower(value, powerUnit))} />
-                <SettingInput label="Industria por superficie" value={settings.industrialPowerPerM2} suffix="W/m²" onChange={value => updateSetting('industrialPowerPerM2', value)} />
-                <SettingInput label="Industria mínimo" value={powerFieldValue(settings.industrialMinimumSupplyPower, powerUnit)} suffix={powerUnit} step={powerUnit === 'kW' ? '0.01' : '1'} onChange={value => updateSetting('industrialMinimumSupplyPower', storePower(value, powerUnit))} />
-              </div></section>
-              <section className="rounded-control border border-line p-4"><h3 className="mb-4 text-sm font-bold text-ink-soft">Garajes</h3><div className="grid gap-4 sm:grid-cols-2">
-                <SettingInput label="Ventilación forzada" value={settings.forcedGaragePowerPerM2} suffix="W/m²" onChange={value => updateSetting('forcedGaragePowerPerM2', value)} />
-                <SettingInput label="Ventilación natural" value={settings.naturalGaragePowerPerM2} suffix="W/m²" onChange={value => updateSetting('naturalGaragePowerPerM2', value)} />
-              </div></section>
-              <section className="rounded-control border border-line p-4"><h3 className="mb-3 text-sm font-bold text-ink-soft">Leyendas de normativa</h3>
-                <label htmlFor="source-notes-toggle" className="flex cursor-pointer items-start gap-3">
-                  <Checkbox checked={settings.showSourceNotes} id="source-notes-toggle" onCheckedChange={checked => setSettings(current => ({ ...current, showSourceNotes: checked }))} className="mt-0.5" aria-describedby="source-notes-help" />
-                  <span>
-                    <span className="block text-sm font-semibold text-ink-soft">Leyendas en el pie de cada card</span>
-                    <span id="source-notes-help" className="mt-1 block text-xs leading-5 text-ink-faint">Muestra el apartado del BOE del que sale cada cálculo. Desactivalo si preferís una vista más limpia.</span>
-                  </span>
-                </label>
-              </section>
-              <section className="rounded-control border border-line p-4 md:col-span-2"><h3 className="mb-4 text-sm font-bold text-ink-soft">Alumbrado de zonas comunes</h3><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <SettingInput label="Portal · incandescencia" value={settings.portalLightPowerPerM2} suffix="W/m²" onChange={value => updateSetting('portalLightPowerPerM2', value)} />
-                <SettingInput label="Portal · fluorescencia/LED" value={settings.portalLightLedPowerPerM2} suffix="W/m²" onChange={value => updateSetting('portalLightLedPowerPerM2', value)} />
-                <SettingInput label="Escalera · incandescencia" value={settings.stairLightPowerPerM2} suffix="W/m²" onChange={value => updateSetting('stairLightPowerPerM2', value)} />
-                <SettingInput label="Escalera · fluorescencia/LED" value={settings.stairLightLedPowerPerM2} suffix="W/m²" onChange={value => updateSetting('stairLightLedPowerPerM2', value)} />
-                <SettingInput label="Coeficiente lámparas de descarga" value={settings.dischargeLampCoefficient} suffix="Cs" step="0.01" onChange={value => updateSetting('dischargeLampCoefficient', value)} />
-              </div></section>
-              <section className="rounded-control border border-line p-4 md:col-span-2"><h3 className="mb-4 text-sm font-bold text-ink-soft">Coeficientes y equipos</h3><div className="grid gap-4 sm:grid-cols-2">
-                <SettingInput label="Coeficiente de ascensores" value={settings.elevatorCoefficient} suffix="Cs" step="0.01" onChange={value => updateSetting('elevatorCoefficient', value)} />
-                <SettingInput label="Coeficiente del motor mayor" value={settings.motorCoefficient} suffix="Cs" step="0.01" onChange={value => updateSetting('motorCoefficient', value)} />
-                <SettingInput label="Potencia del cargador IRVE" value={powerFieldValue(settings.evChargerPower, powerUnit)} suffix={powerUnit} step={powerUnit === 'kW' ? '0.01' : '1'} onChange={value => updateSetting('evChargerPower', storePower(value, powerUnit))} />
-                <SettingInput label="Conversión de CV" value={settings.cvToWatts} suffix="W/CV" step="0.1" onChange={value => updateSetting('cvToWatts', value)} />
-              </div></section>
-            </div>
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><Button type="button" variant="link" className="gap-2 px-0 text-sm font-semibold text-brand underline-offset-4 hover:underline" onClick={() => setSettings(defaultSettings)}><RotateCcw data-icon="inline-start" /> Restaurar valores predeterminados</Button><Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:min-w-28" onClick={() => setShowSettings(false)}>Listo</Button></div>
-          </DialogContent>
-        </Dialog>
-        <Dialog open={showProjectInfo} onOpenChange={setShowProjectInfo}>
-          <DialogContent showCloseButton={false} className="max-h-[90vh] w-full overflow-y-auto rounded-panel bg-paper p-6 shadow-panel ring-0 gap-0 sm:max-w-2xl">
-            <div className="mb-5 flex items-start justify-between gap-4"><div><DialogTitle id="project-info-title" className="text-xl font-bold text-ink">Datos de la memoria técnica</DialogTitle><DialogDescription className="mt-1 text-sm text-ink-faint">Estos datos aparecerán en la cabecera del PDF y en la hoja 2 del ELEC-3, y se guardan en este navegador.</DialogDescription></div><DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar diálogo" />}><X /></DialogClose></div>
-            {/* Mismo editor que el tab «Datos administrativos»: los campos se declaran
-                una sola vez en components/administrative-panel.tsx. */}
-            <div className="flex flex-col gap-4">
-              <InstallerFields info={projectInfo} onChange={updateProjectInfo} />
-              <ProjectDataFields info={projectInfo} onChange={updateProjectInfo} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="sm:col-span-2"><span className="label">Logo de empresa</span><Input className="w-full" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => handleLogo(event.target.files?.[0])} />{projectInfo.logo && <div className="mt-3 flex items-center gap-3"><img src={projectInfo.logo} alt="Vista previa del logo" className="size-14 rounded-lg border border-line object-contain p-1" /><Button type="button" variant="link" className="gap-2 px-0 text-sm font-semibold text-danger" onClick={() => updateProjectInfo('logo', '')}><Trash2 data-icon="inline-start" /> Quitar logo</Button></div>}</label>
-              </div>
-            </div>
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto" onClick={() => setShowProjectInfo(false)}>Cerrar</Button><Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto" onClick={() => setShowProjectInfo(false)}><Check data-icon="inline-start" /> Guardar datos</Button></div>
-          </DialogContent>
-        </Dialog>
+        <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={setSettings} />
+        <ProjectInfoDialog open={showProjectInfo} onOpenChange={setShowProjectInfo} projectInfo={projectInfo} onChange={updateProjectInfo} />
         {saveStatus.state === 'error' ? (
           <div role="alert" className="mb-4 flex flex-col gap-3 rounded-card border border-danger-line bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-start gap-2 text-sm leading-6 text-ink">
@@ -1170,9 +974,7 @@ export function LoadCalculator() {
               issues={allIssues}
               onNavigateTab={tab => setActiveTab(tab as TabValue)}
               documentKind={DOCUMENT_KIND}
-              documentReason={documentationClassification.decidingGroups.length > 0
-                ? documentationClassification.groups.find(group => group.id === documentationClassification.decidingGroups[0])?.title ?? null
-                : null}
+              documentReason={documentReason}
               documentationRows={documentationRows}
               declaredCriteria={declaredCriteria}
               onGenerateDerivations={generateDerivations}
@@ -1414,17 +1216,16 @@ export function LoadCalculator() {
             </RailGroup>
 
             
-            <Dialog open={showDownload} onOpenChange={setShowDownload}>
-              <DialogContent id="download-dialog" showCloseButton={false} className="max-h-[85dvh] w-full overflow-y-auto rounded-panel bg-paper p-6 shadow-panel ring-0 gap-0 sm:max-w-xl">
-                <div className="mb-5 flex items-start justify-between gap-4"><div><DialogTitle id="download-title" className="text-xl font-bold text-ink">Descargar datos</DialogTitle><DialogDescription id="download-description" className="mt-1 text-sm text-ink-faint">Los cuatro formatos incluyen los mismos datos del proyecto, el desglose P1–P5 y el dimensionado de LGA y DI.</DialogDescription></div><DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar descarga de datos" />}><X /></DialogClose></div>
-                <div className="grid gap-2">
-                  <DownloadOption label="PDF" hint={`${DOCUMENT_KIND === 'PROYECTO' ? 'Proyecto' : 'Memoria técnica de diseño'} paginado, listo para firmar`} icon={FileText} onClick={downloadReport} />
-                  <DownloadOption label="JSON" hint="Datos crudos del proyecto y los cálculos, para volver a cargarlos con «Cargar proyecto»" icon={FileJson} onClick={downloadJson} />
-                  <DownloadOption label="Markdown" hint="Texto estructurado con tablas, para pegar en un issue o un README" icon={FileCode2} onClick={downloadMarkdown} />
-                  <DownloadOption label="Texto simple" hint="Notas de obra sin formato, se abre en cualquier editor" icon={FileType} onClick={downloadText} />
-                </div>
-              </DialogContent>
-            </Dialog>            <RailGroup title="Salida">
+            <DownloadDialog
+              open={showDownload}
+              onOpenChange={setShowDownload}
+              documentKind={DOCUMENT_KIND}
+              onDownloadReport={downloadReport}
+              onDownloadJson={downloadJson}
+              onDownloadMarkdown={downloadMarkdown}
+              onDownloadText={downloadText}
+            />
+            <RailGroup title="Salida">
               <Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={() => setShowDownload(true)}><Download data-icon="inline-start" /> Descargar datos</Button>
             </RailGroup>
             <RailGroup title="Referencias">
@@ -1461,11 +1262,6 @@ function ModeBackdrop() {
 
 function SectionTitle({ code, title, subtitle }: { code: string; title: string; subtitle: string }) { return <div className="mb-5"><h3 className="flex items-center gap-2 font-bold"><span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">{code}</span>{' '}{title}</h3><p className="mt-1 text-sm text-ink-faint">{subtitle}</p></div> }
 function Metric({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) { return <div className={`rounded-control p-3 ${accent ? 'bg-brand-soft' : 'bg-surface-muted'}`}><p className="text-xs text-ink-faint">{label}</p><p className={`mt-1 font-bold tabular-nums ${accent ? 'text-brand' : ''}`}>{value}</p></div> }
-function DownloadOption({ label, hint, icon: Icon, onClick }: { label: string; hint: string; icon: React.ComponentType<{ className?: string }>; onClick: () => void }) { return <Button type="button" variant="outline" className="h-auto w-full justify-start gap-3 whitespace-normal rounded-control px-4 py-3 text-left font-semibold" onClick={onClick}><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon className="size-4" /></span><span className="flex min-w-0 flex-col items-start"><span>{label}</span><span className="whitespace-normal text-xs font-normal text-ink-faint">{hint}</span></span></Button> }
-function ChoiceSelect({ id, className, value, onChange, items, label }: { id?: string; className?: string; value: string; onChange: (value: string) => void; items: ChoiceItem[]; label?: string }) {
-  const options = items.map(item => typeof item === 'string' ? { value: item, label: item } : item)
-  return <Select value={value} onValueChange={next => onChange(next == null ? value : String(next))}><SelectTrigger id={id} aria-label={label} className={className}><SelectValue>{(selected: string | null) => options.find(option => option.value === selected)?.label ?? ''}</SelectValue></SelectTrigger><SelectContent><SelectGroup>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectGroup></SelectContent></Select>
-}
 /** Un campo de nombre por vivienda del grupo, sin partir el grupo en filas. */
 function DwellingNamesField({ names, firstNumber, count, onChange }: { names?: string[]; firstNumber: number; count: number; onChange: (slot: number, value: string) => void }) {
   if (count <= 0) return null
@@ -1480,7 +1276,6 @@ function DwellingNamesField({ names, firstNumber, count, onChange }: { names?: s
   })}</div>
 }
 function LabeledInput({ label, value, suffix, onChange }: { label: string; value: string; suffix: string; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void }) { return <label><span className="label">{label}</span><span className="relative block"><Input className="w-full pr-12" value={value} onChange={onChange} type={onChange ? 'number' : 'text'} readOnly={!onChange} /><span className="pointer-events-none absolute right-3 top-2.5 text-xs text-ink-faint">{suffix}</span></span></label> }
-function SettingInput({ label, value, suffix, step = '1', onChange }: { label: string; value: number; suffix: string; step?: string; onChange: (value: number) => void }) { return <label><span className="label flex min-h-8 items-end leading-4">{label}</span><span className="relative block"><Input className="w-full pr-16" type="number" min="0" step={step} value={value} onChange={event => onChange(Number(event.target.value))} /><span className="pointer-events-none absolute right-3 top-2.5 text-xs text-ink-faint">{suffix}</span></span></label> }
 function LightingTable({ rows, settings, onChange }: { rows: LightingRow[]; settings: CalculationSettings; onChange: (updater: (current: LightingRow[]) => LightingRow[]) => void }) {
   const update = (id: LightingId, patch: Partial<LightingRow>) => onChange(current => current.map(row => row.id === id ? { ...row, ...patch } : row))
   const tableRows = rows.map(row => [

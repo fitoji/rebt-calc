@@ -8,13 +8,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
+const settingsDialog = read('components/calculation-settings-dialog.tsx')
+const projectInfoDialog = read('components/project-info-dialog.tsx')
+const downloadDialog = read('components/download-dialog.tsx')
+const calculatorUi = [calc, settingsDialog, projectInfoDialog, downloadDialog].join('\n')
 const globals = read('app/globals.css')
 
 const occurrences = (text, pattern) => text.match(pattern)?.length ?? 0
 
 test('calculator imports shadcn primitives from components/ui', () => {
   for (const name of ['button', 'dialog', 'field', 'input', 'radio-group', 'select', 'table']) {
-    assert.ok(calc.includes(`@/components/ui/${name}`), `imports @/components/ui/${name}`)
+    assert.ok(calculatorUi.includes(`@/components/ui/${name}`), `imports @/components/ui/${name}`)
   }
   for (const name of ['button', 'dialog', 'field', 'input', 'label', 'radio-group', 'select', 'separator', 'table']) {
     assert.ok(existsSync(path.join(root, 'components/ui', `${name}.tsx`)), `${name}.tsx installed`)
@@ -22,29 +26,29 @@ test('calculator imports shadcn primitives from components/ui', () => {
 })
 
 test('hand-rolled dialog scaffolding replaced by shadcn Dialog', () => {
-  assert.doesNotMatch(calc, /role="dialog"/, 'no hand-rolled dialog roles')
-  assert.doesNotMatch(calc, /role="presentation"/, 'no hand-rolled overlay backdrops')
-  assert.doesNotMatch(calc, /useDialogFocus/, 'focus and Escape handled by Base UI')
-  assert.doesNotMatch(calc, /DialogRef|TriggerRef/, 'manual dialog refs removed')
-  assert.equal(occurrences(calc, /<Dialog open=/g), 3, 'three Dialog roots')
-  assert.equal(occurrences(calc, /<DialogTitle/g), 3, 'DialogTitle per dialog')
-  assert.equal(occurrences(calc, /<DialogDescription/g), 3, 'DialogDescription per dialog')
-  assert.equal(occurrences(calc, /showCloseButton=\{false\}/g), 3, 'custom close buttons per dialog')
-  assert.ok(occurrences(calc, /aria-label="Cerrar/g) >= 3, 'close buttons keep Spanish labels')
+  assert.doesNotMatch(calculatorUi, /role="dialog"/, 'no hand-rolled dialog roles')
+  assert.doesNotMatch(calculatorUi, /role="presentation"/, 'no hand-rolled overlay backdrops')
+  assert.doesNotMatch(calculatorUi, /useDialogFocus/, 'focus and Escape handled by Base UI')
+  assert.doesNotMatch(calculatorUi, /DialogRef|TriggerRef/, 'manual dialog refs removed')
+  assert.equal(occurrences(calculatorUi, /<Dialog open=/g), 3, 'three Dialog roots')
+  assert.equal(occurrences(calculatorUi, /<DialogTitle/g), 3, 'DialogTitle per dialog')
+  assert.equal(occurrences(calculatorUi, /<DialogDescription/g), 3, 'DialogDescription per dialog')
+  assert.equal(occurrences(calculatorUi, /showCloseButton=\{false\}/g), 3, 'custom close buttons per dialog')
+  assert.ok(occurrences(calculatorUi, /aria-label="Cerrar/g) >= 3, 'close buttons keep Spanish labels')
 })
 
 test('native controls migrated to shadcn components', () => {
-  assert.doesNotMatch(calc, /className="field/, 'legacy .field class usage gone')
-  assert.doesNotMatch(calc, /action-primary|action-secondary|icon-button/, 'legacy action classes gone')
-  assert.doesNotMatch(calc, /<input[\s>]/, 'no native inputs remain')
-  assert.doesNotMatch(calc, /<select[\s>]/, 'no native selects remain')
-  assert.doesNotMatch(calc, /<table[\s>]/, 'no native tables remain')
-  assert.equal(occurrences(calc, /<button[\s>]/g), 2, 'only the two card trigger buttons stay native')
-  assert.ok(occurrences(calc, /<Button[\s>]/g) >= 28, 'shadcn Button used for every other button')
-  assert.ok(occurrences(calc, /<Table[ >]/g) >= 3, 'shadcn tables used throughout')
-  assert.ok(calc.includes('function ChoiceSelect'), 'ChoiceSelect helper defined')
-  assert.ok(occurrences(calc, /<ChoiceSelect[ >]/g) >= 6, 'six ChoiceSelect usages')
-  assert.doesNotMatch(calc, /function Input\(/, 'local Input renamed to avoid the shadcn collision')
+  assert.doesNotMatch(calculatorUi, /className="field/, 'legacy .field class usage gone')
+  assert.doesNotMatch(calculatorUi, /action-primary|action-secondary|icon-button/, 'legacy action classes gone')
+  assert.doesNotMatch(calculatorUi, /<input[\s>]/, 'no native inputs remain')
+  assert.doesNotMatch(calculatorUi, /<select[\s>]/, 'no native selects remain')
+  assert.doesNotMatch(calculatorUi, /<table[\s>]/, 'no native tables remain')
+  assert.equal(occurrences(calculatorUi, /<button[\s>]/g), 2, 'only the two card trigger buttons stay native')
+  assert.ok(occurrences(calculatorUi, /<Button[\s>]/g) >= 28, 'shadcn Button used for every other button')
+  assert.ok(occurrences(calculatorUi, /<Table[ >]/g) >= 3, 'shadcn tables used throughout')
+  assert.ok(settingsDialog.includes('function ChoiceSelect'), 'ChoiceSelect helper defined')
+  assert.ok(occurrences(calculatorUi, /<ChoiceSelect[ >]/g) >= 6, 'six ChoiceSelect usages')
+  assert.doesNotMatch(calculatorUi, /function Input\(/, 'local Input renamed to avoid the shadcn collision')
   assert.ok(calc.includes('function LabeledInput'), 'LabeledInput helper present')
 })
 

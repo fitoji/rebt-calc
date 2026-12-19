@@ -12,6 +12,7 @@ const read = file => readFileSync(path.join(root, file), 'utf8')
 const panel = read('components/interior-panel.tsx')
 const card = read('components/interior-administrative-card.tsx')
 const calc = read('components/load-calculator.tsx')
+const persistence = read('components/use-project-persistence.ts')
 
 /** Los seis datos de una instalación, en el orden en que la card los pide. */
 const ADMINISTRATIVE_KEYS = ['numero', 'piso', 'puerta', 'superficieLocalM2', 'resistenciaTierraOhm', 'titularName']
@@ -70,7 +71,7 @@ test('los campos escriben en la derivación y no en ProjectInfo', () => {
   assert.match(handler, /administrative: \{ \.\.\.EMPTY_INTERIOR_ADMINISTRATIVE/, 'the six declared keys are always written')
   assert.doesNotMatch(handler, /setProjectInfo|updateProjectInfo/, 'the installation data never lands in ProjectInfo')
 
-  assert.match(calc, /administrative\?: InteriorAdministrative/, 'the derivation state carries its own administrative block')
+  assert.match(persistence, /administrative\?: InteriorAdministrative/, 'the derivation state carries its own administrative block')
   assert.match(calc, /administrative: derivation\.administrative,/, 'the dwelling handed to the card is the one of the derivation')
   assert.match(calc, /onChange=\{updateDerivationAdministrative\}/, 'the new card persists through the derivation update')
   assert.match(calc, /projectTitular=\{projectInfo\.titularName \?\? ''\}/, 'only the project titular is read, and only to explain the inheritance')

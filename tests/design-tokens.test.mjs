@@ -8,7 +8,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
 const globals = read('app/globals.css')
-const appFiles = ['components/load-calculator.tsx', 'components/line-modules.tsx', 'app/globals.css']
+const appFiles = [
+  'components/load-calculator.tsx',
+  'components/calculation-settings-dialog.tsx',
+  'components/project-info-dialog.tsx',
+  'components/download-dialog.tsx',
+  'components/line-modules.tsx',
+  'app/globals.css',
+]
 
 const rawPalette = /\b(?:bg|text|border(?:-[lrtb])?|ring|divide|from|to|via|fill|stroke|shadow)-(?:slate|cyan|emerald|violet|amber|red|white|black)(?:-\d{2,3})?(?:\/\d{1,3})?\b/
 const arbitraryColor = /\b(?:bg|text|border|ring)-\[](?:#|rgb|hsl|oklch)/
@@ -100,6 +107,11 @@ test('the tab bar keeps each module accent and moves the active state, not just 
 test('shape and relief are named by role, and each mode sets its own', () => {
   const calc = read('components/load-calculator.tsx')
   const modules = read('components/line-modules.tsx')
+  const dialogs = [
+    read('components/calculation-settings-dialog.tsx'),
+    read('components/project-info-dialog.tsx'),
+    read('components/download-dialog.tsx'),
+  ]
 
   // Los nombres están declarados y expuestos como utilidad `rounded-*`.
   for (const token of ['tab-radius', 'tab-track-radius', 'control-radius', 'card-radius', 'panel-radius']) {
@@ -113,7 +125,7 @@ test('shape and relief are named by role, and each mode sets its own', () => {
   }
 
   // Ninguna pieza vuelve a un tamaño suelto: el radio dice qué es, no cuánto mide.
-  for (const file of [calc, modules]) {
+  for (const file of [calc, modules, ...dialogs]) {
     assert.doesNotMatch(file, /rounded-(?:xl|2xl|3xl)\b/, 'surfaces use rounded-card / rounded-panel')
     assert.doesNotMatch(file, /shadow-(?:sm|xl|2xl)\b/, 'surfaces use shadow-card / shadow-panel')
   }

@@ -300,6 +300,8 @@ test('S6: a loaded project retires the mark and reloads instead of the example',
 })
 
 const component = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
+const persistence = readFileSync(new URL('../components/use-project-persistence.ts', import.meta.url), 'utf8')
+const downloadDialog = readFileSync(new URL('../components/download-dialog.tsx', import.meta.url), 'utf8')
 
 test('S1: Cargar proyecto opens a JSON-only, single-file picker from the rail', () => {
   const rail = component.slice(component.indexOf('<aside id="project-rail"'), component.indexOf('</Tabs>'))
@@ -336,8 +338,8 @@ test('S6: applyProject retires the mark first and lets imported lines reach the 
 
   assert.ok(apply.indexOf('setClearedProjectMark(window.localStorage, false)') < apply.indexOf('setHousing('))
   assert.match(apply, /setLineTouched\(inputs\.lga != null \|\| inputs\.di != null\)/)
-  assert.match(component, /lga: lineTouched \? lga : null/)
-  assert.match(component, /di: lineTouched \? di : null/)
+  assert.match(persistence, /lga: lineTouched \? lga : null/)
+  assert.match(persistence, /di: lineTouched \? di : null/)
 })
 
 test('S7/S8: the docs and the download hint name the load path', () => {
@@ -348,8 +350,8 @@ test('S7/S8: the docs and the download hint name the load path', () => {
   assert.match(readme, /\*\*Cargar proyecto\*\* reemplaza el proyecto/)
   assert.match(help, /<Section id="exportar"/)
   assert.match(help, /Cargar proyecto/)
-  assert.doesNotMatch(component, /para retomarlos/)
-  assert.match(component, /para volver a cargarlos con «Cargar proyecto»/)
+  assert.doesNotMatch(`${component}\n${downloadDialog}`, /para retomarlos/)
+  assert.match(downloadDialog, /para volver a cargarlos con «Cargar proyecto»/)
 })
 
 // ---------------------------------------------------------------------------

@@ -9,32 +9,36 @@ const read = p => readFileSync(path.join(root, p), 'utf8')
 const count = (text, re) => text.match(re)?.length ?? 0
 
 const calc = read('components/load-calculator.tsx')
+const settingsDialog = read('components/calculation-settings-dialog.tsx')
+const projectInfoDialog = read('components/project-info-dialog.tsx')
+const downloadDialog = read('components/download-dialog.tsx')
+const calculatorDialogs = [calc, settingsDialog, projectInfoDialog, downloadDialog].join('\n')
 const administrativePanel = read('components/administrative-panel.tsx')
 const dialog = read('components/ui/dialog.tsx')
 const button = read('components/ui/button.tsx')
 const globals = read('app/globals.css')
 
 test('S-dialog: all 3 calculator dialogs are controlled Base UI Dialog roots', () => {
-  const roots = calc.match(/<Dialog\s+open=\{[^}]+\}\s+onOpenChange=\{[^}]+\}>/g) ?? []
+  const roots = calculatorDialogs.match(/<Dialog\s+open=\{[^}]+\}\s+onOpenChange=\{[^}]+\}>/g) ?? []
   assert.equal(roots.length, 3, 'three <Dialog open= onOpenChange=> roots')
-  assert.equal(count(calc, /<DialogContent\b/g), 3, 'one DialogContent per dialog')
-  assert.equal(count(calc, /<DialogTitle\b/g), 3, 'DialogTitle per dialog (accessible name)')
-  assert.equal(count(calc, /<DialogDescription\b/g), 3, 'DialogDescription per dialog')
+  assert.equal(count(calculatorDialogs, /<DialogContent\b/g), 3, 'one DialogContent per dialog')
+  assert.equal(count(calculatorDialogs, /<DialogTitle\b/g), 3, 'DialogTitle per dialog (accessible name)')
+  assert.equal(count(calculatorDialogs, /<DialogDescription\b/g), 3, 'DialogDescription per dialog')
 })
 
 test('S-dialog: every dialog ships a custom DialogClose with a Spanish aria-label', () => {
-  const closes = calc.match(/<DialogClose\b[^>]*>/g) ?? []
+  const closes = calculatorDialogs.match(/<DialogClose\b[^>]*>/g) ?? []
   assert.equal(closes.length, 3, 'one custom close button per dialog')
   for (const close of closes) {
     assert.match(close, /aria-label="Cerrar [^"]+"/, `close button keeps a Spanish aria-label: ${close.slice(0, 80)}`)
   }
-  assert.equal(count(calc, /showCloseButton=\{false\}/g), 3, 'default English close button disabled on every dialog')
+  assert.equal(count(calculatorDialogs, /showCloseButton=\{false\}/g), 3, 'default English close button disabled on every dialog')
 })
 
 test('S-dialog: no hand-rolled dialog scaffolding survives', () => {
   for (const leftover of [/useDialogFocus/, /role="dialog"/, /role="presentation"/,
     /DialogRef/, /TriggerRef/, /useRef\(/, /getFocusableElements/, /handleKeyDown/, /aria-modal/]) {
-    assert.doesNotMatch(calc, leftover, `leftover removed: ${leftover}`)
+    assert.doesNotMatch(calculatorDialogs, leftover, `leftover removed: ${leftover}`)
   }
 })
 
@@ -49,7 +53,7 @@ test('S-dialog: dialog primitive still traps focus, closes on Escape and sets in
 
 test('S-button: every py-3 full-width action button cancels the base h-8', () => {
   assert.match(button, /default:\s*"h-8 /, 'base size still declares h-8 (so h-auto is required)')
-  const buttons = calc.match(/<Button\b[^>]*>/g) ?? []
+  const buttons = calculatorDialogs.match(/<Button\b[^>]*>/g) ?? []
   const action = buttons.filter(tag => /w-full/.test(tag) && /py-3/.test(tag))
   assert.equal(action.length, 12, 'twelve full-width multiline action buttons: the four downloads, reset, clear, load project and the project dialogs')
   for (const tag of action) {
@@ -62,9 +66,9 @@ test('S-button: every py-3 full-width action button cancels the base h-8', () =>
 })
 
 test('S-select: ChoiceSelect tolerates a null onValueChange payload', () => {
-  assert.ok(calc.includes('onValueChange={next => onChange(next == null ? value : String(next))}'),
+  assert.ok(settingsDialog.includes('onValueChange={next => onChange(next == null ? value : String(next))}'),
     'null-safe String() wrapper keeps typed values intact')
-  assert.match(calc, /function SelectTrigger|SelectTrigger id=\{id\}/, 'trigger still accepts an id for label association')
+  assert.match(settingsDialog, /function SelectTrigger|SelectTrigger id=\{id\}/, 'trigger still accepts an id for label association')
 })
 
 test('S-label: IRVE radios keep htmlFor <-> id association', () => {
@@ -75,8 +79,9 @@ test('S-label: IRVE radios keep htmlFor <-> id association', () => {
 })
 
 test('S-label: LabeledInput and SettingInput keep implicit label association', () => {
-  for (const helper of ['LabeledInput', 'SettingInput']) {
-    const body = calc.match(new RegExp(`function ${helper}\\([^]*?\\n`))?.[0] ?? ''
+  const helperSources = { LabeledInput: calc, SettingInput: settingsDialog }
+  for (const [helper, source] of Object.entries(helperSources)) {
+    const body = source.match(new RegExp(`function ${helper}\\([^]*?\\n`))?.[0] ?? ''
     assert.match(body, /<label>/, `${helper} wraps its control in a <label>`)
     assert.match(body, /<Input\b/, `${helper} renders the shadcn Input inside that label`)
   }
@@ -87,7 +92,8 @@ test('S-css: legacy helper classes are gone and nothing still references them', 
   for (const gone of ['.field', '.action-primary', '.action-secondary']) {
     assert.doesNotMatch(globals, new RegExp(`\\${gone}\\s*\\{`), `${gone} removed from globals`)
   }
-  const own = ['app/page.tsx', 'app/layout.tsx', 'components/load-calculator.tsx']
+  const own = ['app/page.tsx', 'app/layout.tsx', 'components/load-calculator.tsx',
+    'components/calculation-settings-dialog.tsx', 'components/project-info-dialog.tsx', 'components/download-dialog.tsx']
     .filter(f => { try { read(f); return true } catch { return false } })
     .map(read).join('\n')
   assert.doesNotMatch(own, /className="field[\s"]|action-primary|action-secondary/, 'no orphaned class references')
@@ -96,7 +102,7 @@ test('S-css: legacy helper classes are gone and nothing still references them', 
   // declara una sola plantilla de campo, así que sus doce rótulos son dos usos.
   // Los tres `<dt className="label">` del diálogo del ITA se fueron con él al panel
   // de tablas, que rotula sus columnas en el encabezado de la tabla.
-  const legacyLabelUses = count(calc, /className="label"/g) + count(administrativePanel, /className="label"/g)
+  const legacyLabelUses = count(calc, /className="label"/g) + count(administrativePanel, /className="label"/g) + count(projectInfoDialog, /className="label"/g)
   assert.ok(legacyLabelUses >= 8, `.label still used by the migrated markup (${legacyLabelUses} sites)`)
 })
 

@@ -161,6 +161,7 @@ test('no focus ring is rendered at half opacity', () => {
 
 test('every editable table control carries a programmatic name', () => {
   const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+  const settingsDialog = readFileSync(path.join(root, 'components/calculation-settings-dialog.tsx'), 'utf8')
   const expected = [
     'aria-label={`Superficie (m²) · ${row.name}`}',
     'aria-label={`Previsión real (${powerUnit}) · ${row.name}`}',
@@ -182,6 +183,6 @@ test('every editable table control carries a programmatic name', () => {
   for (const snippet of expected) {
     assert.ok(calc.includes(snippet), `table control labelled: ${snippet}`)
   }
-  assert.match(calc, /aria-label=\{label\}/, 'ChoiceSelect forwards the label to its trigger')
+  assert.match(settingsDialog, /aria-label=\{label\}/, 'ChoiceSelect forwards the label to its trigger')
   assert.match(calc, /\{header\}<\/span>/, 'the visual column label stays for sighted users')
 })

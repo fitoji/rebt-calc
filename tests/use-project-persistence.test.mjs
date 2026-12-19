@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  emptyProjectInfo,
+  isProjectInfoEmpty,
+  parseStoredProjectInfo,
+  parseStoredSettings,
+  parseStoredTabOrder,
+} from '../components/use-project-persistence.ts'
+import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
+import { normalizeTabOrder } from '../lib/tab-order.ts'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const read = file => readFileSync(path.join(root, file), 'utf8')
+
+test('los parámetros guardados se fusionan con los de fábrica y validan la unidad', () => {
+  const merged = parseStoredSettings(JSON.stringify({ basicHousingPower: 6000, powerUnit: 'kW' }))
+  assert.deepEqual(merged, { ...DEFAULT_CALCULATION_SETTINGS, basicHousingPower: 6000, powerUnit: 'kW' })
+  assert.equal(parseStoredSettings('{}').powerUnit, 'W')
+  assert.equal(parseStoredSettings(JSON.stringify({ powerUnit: 'MW' })).powerUnit, 'W', 'una unidad desconocida cae a vatios')
+  assert.equal(parseStoredSettings(JSON.stringify({ powerUnit: 'W' })).powerUnit, 'W')
+  assert.throws(() => parseStoredSettings('{'), SyntaxError, 'un JSON roto se descarta fuera del helper')
+  assert.throws(() => parseStoredSettings('null'), TypeError, 'un valor nulo se descarta fuera del helper')
+})
+
+test('el membrete guardado se fusiona con el vacío y detecta si está vacío', () => {
+  assert.equal(Object.values(emptyProjectInfo).every(value => value === ''), true)
+  assert.equal(isProjectInfoEmpty(emptyProjectInfo), true)
+  assert.equal(isProjectInfoEmpty({ ...emptyProjectInfo, companyName: 'Estudio' }), false)
+
+  const parsed = parseStoredProjectInfo(JSON.stringify({ companyName: 'Estudio', phone: '600 000 000' }))
+  assert.equal(parsed.companyName, 'Estudio')
+  assert.equal(parsed.phone, '600 000 000')
+  assert.equal(parsed.logo, '', 'las claves ausentes quedan vacías')
+  assert.equal(parsed.distributorName, '')
+  assert.throws(() => parseStoredProjectInfo('{'), SyntaxError)
+})
+
+test('el orden de pestañas guardado se normaliza antes de usarse', () => {
+  const raw = JSON.stringify(['di', 'desconocida', 'di', 'cargas'])
+  assert.deepEqual(parseStoredTabOrder(raw), normalizeTabOrder(['di', 'desconocida', 'di', 'cargas']))
+  assert.deepEqual(parseStoredTabOrder('[]'), normalizeTabOrder([]))
+  assert.throws(() => parseStoredTabOrder('{'), SyntaxError)
+})
+
+test('el hook mantiene el orden de los efectos y las claves de almacenamiento', () => {
+  const source = read('components/use-project-persistence.ts')
+  const calc = read('components/load-calculator.tsx')
+
+  assert.match(source, /export function useProjectPersistence\(/)
+  assert.match(source, /export function useProjectAutosave\(/)
+  assert.match(source, /const SETTINGS_STORAGE_KEY = 'electrocalc-settings'/)
+  assert.match(source, /const PROJECT_INFO_STORAGE_KEY = 'electrocalc-project-info'/)
+
+  const markers = [
+    'window.localStorage.getItem(TAB_ORDER_STORAGE_KEY)',
+    'window.localStorage.setItem(TAB_ORDER_STORAGE_KEY',
+    'window.localStorage.getItem(THEME_STORAGE_KEY)',
+    'window.localStorage.getItem(EXPLANATION_MODE_STORAGE_KEY)',
+    'loadCalculatorInputs(window.localStorage)',
+    'window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))',
+    'window.localStorage.setItem(PROJECT_INFO_STORAGE_KEY, JSON.stringify(projectInfo))',
+  ]
+  const positions = markers.map(marker => source.indexOf(marker))
+  for (const [index, position] of positions.entries()) {
+    assert.ok(position >= 0, `el hook conserva ${markers[index]}`)
+  }
+  assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'los efectos conservan su orden original')
+})
+
+test('el autoguardado sigue llamando a saveCalculatorInputs y saveDocumentationSnapshot', () => {
+  const source = read('components/use-project-persistence.ts')
+  const calc = read('components/load-calculator.tsx')
+
+  assert.match(source, /saveCalculatorInputs\(window\.localStorage, \{[\s\S]*?\n\s*\}\)/)
+  assert.match(source, /saveDocumentationSnapshot\(window\.localStorage, \{[\s\S]*?\n\s*\}\)/)
+  assert.match(source, /setSaveStatus\(/, 'el hook publica el estado real del guardado')
+  assert.match(source, /state: 'error', message: failure\.message/, 'un fallo conserva el mensaje del almacenamiento')
+  assert.match(calc, /useProjectPersistence\(\{/)
+  assert.match(calc, /useProjectAutosave\(\{/)
+})

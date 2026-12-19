@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+const settingsDialog = readFileSync(path.join(root, 'components/calculation-settings-dialog.tsx'), 'utf8')
 const settingsDefault = readFileSync(path.join(root, 'lib/calculation-settings.ts'), 'utf8')
 
 const notes = [...calc.matchAll(/<SourceNote\b([\s\S]*?)<\/SourceNote>/g)].map(match => match[1])
@@ -70,8 +71,8 @@ test('source notes can be switched off from the calculation settings', () => {
     'every source note is behind the toggle',
   )
   assert.match(settingsDefault, /showSourceNotes: true/, 'legends are visible by default')
-  assert.match(calc, /<Checkbox checked=\{settings\.showSourceNotes\}/, 'the dialog exposes a checkbox')
-  assert.match(calc, /Leyendas en el pie de cada card/, 'the checkbox is labelled in plain language')
+  assert.match(settingsDialog, /<Checkbox checked=\{settings\.showSourceNotes\}/, 'the dialog exposes a checkbox')
+  assert.match(settingsDialog, /Leyendas en el pie de cada card/, 'the checkbox is labelled in plain language')
   assert.equal(
     [...calc.matchAll(/<SourceNote\b/g)].length,
     [...calc.matchAll(/\{settings\.showSourceNotes && <SourceNote\b/g)].length,

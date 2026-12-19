@@ -521,11 +521,13 @@ test('el titular del documento sigue al veredicto', () => {
 
 test('el PDF y la descarga usan el titular derivado, no un texto fijo', () => {
   const calc = read('components/load-calculator.tsx')
+  const summary = read('lib/documentation-summary.ts')
   const pdf = read('lib/load-report-pdf.ts')
   assert.match(pdf, /doc\.text\(`\$\{DOCUMENT_KIND\} · PREVISIÓN DE CARGAS`/, 'the PDF heading follows the verdict')
   assert.doesNotMatch(pdf, /doc\.text\('MEMORIA TÉCNICA/, 'the heading is not written by hand')
-  assert.match(calc, /const DOCUMENT_KIND = documentKindLabel\(documentKind\)/, 'the label comes from the classifier')
-  assert.match(calc, /classifyDocumentation\(\{/, 'the verdict is the one /requisitos shows')
+  assert.match(summary, /const DOCUMENT_KIND = documentKindLabel\(documentKind\)/, 'the label comes from the classifier')
+  assert.match(summary, /classifyDocumentation\(\{/, 'the verdict is the one /requisitos shows')
+  assert.match(calc, /const DOCUMENT_KIND = documentationSummary\.documentKindText/, 'the calculator takes the label from the summary')
 })
 
 // El componente tiene un return temprano («Cargando datos guardados…»): un hook
@@ -533,7 +535,11 @@ test('el PDF y la descarga usan el titular derivado, no un texto fijo', () => {
 // (React #310). El veredicto se calcula sin hook, a propósito.
 test('el veredicto no se envuelve en useMemo después del return de carga', () => {
   const calc = read('components/load-calculator.tsx')
-  assert.match(calc, /const documentationClassification = classifyDocumentation\(\{/, 'la clasificación se calcula directo')
-  assert.match(calc, /const documentKind = documentationClassification\.verdict/, 'el veredicto sale de esa clasificación')
+  const summary = read('lib/documentation-summary.ts')
+  assert.match(summary, /const documentationClassification = classifyDocumentation\(\{/, 'la clasificación se calcula directo')
+  assert.match(summary, /const documentKind = documentationClassification\.verdict/, 'el veredicto sale de esa clasificación')
+  assert.match(calc, /const documentationSummary = summarizeDocumentation\(\{/, 'la calculadora llama a la función pura directamente')
+  assert.doesNotMatch(calc, /const documentationSummary = useMemo/, 'nada de hooks después del return temprano')
   assert.doesNotMatch(calc, /const documentKind = useMemo/, 'nada de hooks después del return temprano')
+  assert.doesNotMatch(summary, /\buseMemo\b|\buseEffect\b|from 'react'/, 'el módulo de clasificación es puro')
 })

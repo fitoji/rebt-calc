@@ -20,6 +20,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
+const projectDialog = read('components/project-info-dialog.tsx')
 const panel = read('components/administrative-panel.tsx')
 const storage = read('lib/calculator-storage.ts')
 
@@ -129,11 +130,11 @@ test('S7: el diálogo del rail y el tab comparten el mismo editor, no hay dos', 
   // mismas piezas. Un segundo editor a mano volvería a escribir los campos.
   assert.match(panel, /export function InstallerFields/)
   assert.match(panel, /export function ProjectDataFields/)
-  assert.match(calc, /<InstallerFields\b/)
-  assert.match(calc, /<ProjectDataFields\b/)
-  assert.doesNotMatch(calc, /updateProjectInfo\('companyName'/, 'el diálogo no vuelve a escribir el nombre de empresa a mano')
-  assert.doesNotMatch(calc, /updateProjectInfo\('phone'/, 'el diálogo no vuelve a escribir el teléfono a mano')
-  assert.doesNotMatch(calc, /updateProjectInfo\('workAddress'/, 'el diálogo no vuelve a escribir la dirección de obra a mano')
+  assert.match(projectDialog, /<InstallerFields\b/)
+  assert.match(projectDialog, /<ProjectDataFields\b/)
+  assert.doesNotMatch(projectDialog, /updateProjectInfo\('companyName'/, 'el diálogo no vuelve a escribir el nombre de empresa a mano')
+  assert.doesNotMatch(projectDialog, /updateProjectInfo\('phone'/, 'el diálogo no vuelve a escribir el teléfono a mano')
+  assert.doesNotMatch(projectDialog, /updateProjectInfo\('workAddress'/, 'el diálogo no vuelve a escribir la dirección de obra a mano')
 })
 
 test('T3: cada campo lleva su rótulo y el selector se asocia con htmlFor/id', () => {

@@ -44,6 +44,8 @@ test('a missing number never becomes NaN on screen', () => {
 })
 
 const calc = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
+const settingsDialog = readFileSync(new URL('../components/calculation-settings-dialog.tsx', import.meta.url), 'utf8')
+const persistence = readFileSync(new URL('../components/use-project-persistence.ts', import.meta.url), 'utf8')
 const settingsDefault = readFileSync(new URL('../lib/calculation-settings.ts', import.meta.url), 'utf8')
 const modules = readFileSync(new URL('../components/line-modules.tsx', import.meta.url), 'utf8')
 const explanations = readFileSync(new URL('../lib/calculation-explanations.ts', import.meta.url), 'utf8')
@@ -51,14 +53,14 @@ const explanations = readFileSync(new URL('../lib/calculation-explanations.ts', 
 test('the preference lives in the calculation parameters and defaults to watts', () => {
   assert.match(calc, /powerUnit: 'W' \| 'kW'/, 'the settings type declares the unit')
   assert.match(settingsDefault, /powerUnit: 'W',/, 'the default is the watt')
-  assert.match(calc, /Unidades de potencia/, 'the dialog offers it')
-  assert.match(calc, /isPowerUnit\(parsed\.powerUnit\)/, 'a stored value is validated on read')
+  assert.match(settingsDialog, /Unidades de potencia/, 'the dialog offers it')
+  assert.match(persistence, /isPowerUnit\(parsed\.powerUnit\)/, 'a stored value is validated on read')
 })
 
 test('no power of the interface keeps a hardcoded W', () => {
   assert.doesNotMatch(calc, /\$\{fmt\(result\.(total|p[1-5]|average)\)\} W/, 'the summary follows the unit')
   assert.doesNotMatch(calc, /\{fmt\(result\.total\)\} W/, 'the sticky total too')
-  assert.doesNotMatch(calc, /suffix="W" onChange/, 'power inputs use the chosen unit')
+  assert.doesNotMatch(`${calc}\n${settingsDialog}`, /suffix="W" onChange/, 'power inputs use the chosen unit')
 })
 
 test('the line panels and the didactic steps receive the unit', () => {
@@ -77,6 +79,7 @@ const UI_POWER_FILES = [
   'components/line-modules.tsx',
   'components/rail-result.tsx',
   'components/load-calculator.tsx',
+  'components/calculation-settings-dialog.tsx',
 ]
 
 /**
@@ -85,7 +88,7 @@ const UI_POWER_FILES = [
  */
 const WATT_EXCEPTIONS = [
   {
-    file: 'components/load-calculator.tsx',
+    file: 'components/calculation-settings-dialog.tsx',
     literal: "'Vatios (W)'",
     reason: 'el selector de unidades nombra la unidad que aplica',
   },

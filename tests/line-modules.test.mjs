@@ -8,6 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
+const persistence = read('components/use-project-persistence.ts')
 const pdf = read('lib/load-report-pdf.ts')
 const modules = read('components/line-modules.tsx')
 const count = (text, re) => text.match(re)?.length ?? 0
@@ -59,9 +60,9 @@ test('the panels size lines through the shared engine, not inline formula copies
 })
 
 test('line inputs persist and reach the exports', () => {
-  assert.match(calc, /lga: lineTouched \? lga : null/, 'LGA saved only once touched')
-  assert.match(calc, /di: lineTouched \? di : null/, 'DI saved only once touched')
-  assert.match(calc, /setLga\(savedInputs\.lga as LineState\)/, 'LGA restored from storage')
+  assert.match(persistence, /lga: lineTouched \? lga : null/, 'LGA saved only once touched')
+  assert.match(persistence, /di: lineTouched \? di : null/, 'DI saved only once touched')
+  assert.match(persistence, /setLga\(savedInputs\.lga as LineState\)/, 'LGA restored from storage')
   assert.match(calc, /lines: \{/, 'JSON export carries a lines block')
   assert.ok(pdf.includes("'7. Línea General de Alimentación · ITC-BT-14'"), 'PDF has an LGA page')
   assert.ok(pdf.includes("'8. Derivación Individual · ITC-BT-15'"), 'PDF has a DI page')

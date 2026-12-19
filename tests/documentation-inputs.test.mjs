@@ -8,6 +8,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
+const persistence = read('components/use-project-persistence.ts')
+const summary = read('lib/documentation-summary.ts')
 const panel = read('components/documentation-panel.tsx')
 
 /**
@@ -26,11 +28,11 @@ function body(start) {
 
 /** El objeto que el autoguardado entrega a `saveCalculatorInputs`. */
 const autosaveInputs = (() => {
-  const start = calc.indexOf('saveCalculatorInputs(window.localStorage, {')
+  const start = persistence.indexOf('saveCalculatorInputs(window.localStorage, {')
   assert.notEqual(start, -1, 'el cálculo guarda sus entradas con saveCalculatorInputs')
-  const end = calc.indexOf('})', start)
+  const end = persistence.indexOf('})', start)
   assert.notEqual(end, -1, 'el objeto de entradas del autoguardado se cierra')
-  return calc.slice(start, end)
+  return persistence.slice(start, end)
 })()
 
 /** El bloque de la pestaña «Previsión de cargas». */
@@ -157,7 +159,7 @@ test('S6: el autoguardado lleva el bloque de documentación', () => {
 })
 
 test('S6: restaurar y limpiar mueven el bloque con el resto del proyecto', () => {
-  assert.match(calc, /setDocumentation\(normalizeDocumentation\(savedInputs\.documentation\)\)/, 'el proyecto restaurado siembra el estado con normalizeDocumentation')
+  assert.match(persistence, /setDocumentation\(normalizeDocumentation\(savedInputs\.documentation\)\)/, 'el proyecto restaurado siembra el estado con normalizeDocumentation')
   assert.match(body('const clear = () => {'), /setDocumentation\([^\n]*DEFAULT_DOCUMENTATION/, 'Limpiar devuelve el bloque a los valores por defecto')
 })
 
@@ -275,26 +277,40 @@ test('S6: la card de documentación solo conserva la instalación temporal', () 
 })
 
 test('S6: los diez criterios siguen llegando al clasificador', () => {
-  const start = calc.indexOf('classifyDocumentation({')
+  const start = calc.indexOf('summarizeDocumentation({')
   assert.notEqual(start, -1, 'la previsión clasifica su documentación')
   const end = calc.indexOf('\n  })', start)
-  assert.notEqual(end, -1, 'la llamada al clasificador se cierra')
-  assert.match(calc.slice(start, end), /\bdocumentation,/, 'el clasificador recibe el bloque completo, viva donde viva cada interruptor')
-  assert.match(calc, /saveDocumentationSnapshot\(window\.localStorage, \{[\s\S]*?\n\s*\}\)/, 'la instantánea de /requisitos se sigue guardando')
+  assert.notEqual(end, -1, 'la llamada al resumen se cierra')
+  assert.match(calc.slice(start, end), /\bdocumentation,/, 'el resumen recibe el bloque completo, viva donde viva cada interruptor')
+  const classifyAt = summary.indexOf('classifyDocumentation({')
+  assert.notEqual(classifyAt, -1, 'el módulo puro clasifica la documentación')
+  const classifyEnd = summary.indexOf('\n  })', classifyAt)
+  assert.notEqual(classifyEnd, -1, 'la llamada al clasificador se cierra')
+  assert.match(summary.slice(classifyAt, classifyEnd), /\bdocumentation: input\.documentation,/, 'el clasificador recibe el bloque completo')
+  assert.match(persistence, /saveDocumentationSnapshot\(window\.localStorage, \{[\s\S]*?\n\s*\}\)/, 'la instantánea de /requisitos se sigue guardando')
 })
 
 test('S6: la elevación sale de la previsión, no de una casilla', () => {
-  const start = calc.indexOf('classifyDocumentation({')
+  const start = calc.indexOf('summarizeDocumentation({')
   assert.notEqual(start, -1, 'la previsión clasifica su documentación')
   const end = calc.indexOf('\n  })', start)
-  assert.notEqual(end, -1, 'la llamada al clasificador se cierra')
+  assert.notEqual(end, -1, 'la llamada al resumen se cierra')
   assert.match(
     calc.slice(start, end),
     /hasLiftingMachines: elevators\.length > 0 \|\| motors\.length > 0/,
     'el grupo j se deriva de los ascensores y motores de P2',
   )
+  const classifyAt = summary.indexOf('classifyDocumentation({')
+  assert.notEqual(classifyAt, -1, 'el módulo puro clasifica la documentación')
+  const classifyEnd = summary.indexOf('\n  })', classifyAt)
+  assert.notEqual(classifyEnd, -1, 'la llamada al clasificador se cierra')
+  assert.match(
+    summary.slice(classifyAt, classifyEnd),
+    /hasLiftingMachines: input\.hasLiftingMachines/,
+    'el clasificador recibe el dato derivado',
+  )
 
-  const snapshotArgs = calc.match(/saveDocumentationSnapshot\(window\.localStorage, \{[\s\S]*?\n\s*\}\)/)
+  const snapshotArgs = persistence.match(/saveDocumentationSnapshot\(window\.localStorage, \{[\s\S]*?\n\s*\}\)/)
   assert.ok(snapshotArgs, 'la instantánea se sigue guardando')
   assert.match(
     snapshotArgs[0],
