@@ -622,7 +622,7 @@ export function LgaPanel({ state, onChange, onOpenTables, showSourceNotes = true
   powerUnit?: 'W' | 'kW'
 }) {
   const result = useMemo(() => computeLine(state, 'three-phase', 'lga'), [state])
-  const explanation = useMemo(() => explainLineCalculation(state, result, { system: 'three-phase', line: 'lga', powerUnit }), [state, result])
+  const explanation = useMemo(() => explainLineCalculation(state, result, { system: 'three-phase', line: 'lga', powerUnit }), [state, result, powerUnit])
   const limits = limitsForInstallation(installationType)
   const didactic = explanationMode === 'didactic'
 
@@ -712,7 +712,7 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
   recommendedProtection?: number | null
 }) {
   const result = useMemo(() => computeLine(state, system, 'di'), [state, system])
-  const explanation = useMemo(() => explainLineCalculation(state, result, { system, line: 'di', powerUnit }), [state, result, system])
+  const explanation = useMemo(() => explainLineCalculation(state, result, { system, line: 'di', powerUnit }), [state, result, system, powerUnit])
   const limits = limitsForInstallation(installationType)
   const didactic = explanationMode === 'didactic'
 

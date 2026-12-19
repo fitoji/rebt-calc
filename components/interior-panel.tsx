@@ -201,7 +201,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
       toast.warning(gradeWarning.title, { description: `${conditions} El grado declarado es básico.`, duration: 9000 })
     }
     pointOverflowSeen.current = overflowing
-  }, [pointOverflow.length])
+  }, [pointOverflow, gradeWarning])
   // Los totales se indexan por id de circuito: el id de la fila es texto.
   const pointsFor = (id: string) => effectivePoints.totals[id as keyof typeof effectivePoints.totals] ?? 0
   // Dividir C4 reparte los mismos puntos entre las ramas: no se duplica la

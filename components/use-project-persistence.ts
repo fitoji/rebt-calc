@@ -187,7 +187,7 @@ export function useProjectPersistence({
     // Marca que ya se leyó: guardar antes sobrescribiría el orden del usuario
     // durante el doble montaje de StrictMode.
     setTabOrderLoaded(true)
-  }, [])
+  }, [setTabOrder, setTabOrderLoaded])
 
   useEffect(() => {
     if (!tabOrderLoaded) return
@@ -201,7 +201,7 @@ export function useProjectPersistence({
     const initial = resolveInitialTheme(stored ?? applied)
     setTheme(initial)
     document.documentElement.classList.toggle('dark', initial === 'dark')
-  }, [])
+  }, [setTheme])
 
   useEffect(() => {
     let stored: string | null = null
@@ -209,7 +209,7 @@ export function useProjectPersistence({
     const initial = resolveExplanationMode(stored) as ExplanationMode
     setExplanationMode(initial)
     document.documentElement.dataset.explanationMode = initial
-  }, [])
+  }, [setExplanationMode])
 
   useEffect(() => {
     let restored = false
