@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { Check, ChevronRight, Download, FolderOpen, GripVertical, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
@@ -111,6 +111,39 @@ function RailGroup({ title, children }: { title: string; children: ReactNode }) 
       {children}
     </section>
   )
+}
+
+function resolveEffectiveId<T>(selected: string | null, items: T[], idOf: (item: T) => string): string | null {
+  const first = items[0]
+  if (first == null) return null
+  if (selected != null && items.some(item => idOf(item) === selected)) return selected
+  return idOf(first)
+}
+
+function resolveDerivationSelection(derivations: Derivation[], di: LineState, selectedDerivationId: string | null) {
+  const selectedDerivation = derivations.find(derivation => derivation.id === selectedDerivationId) ?? null
+  const selectedState = selectedDerivation ?? di
+  const selectedSystem = selectedDerivation?.system ?? 'single-phase'
+  const selectedDerivationIndex = selectedDerivation == null ? -1 : derivations.findIndex(derivation => derivation.id === selectedDerivation.id)
+  return { selectedDerivation, selectedState, selectedSystem, selectedDerivationIndex }
+}
+
+function resolveDiReport(selectedDerivation: Derivation | null, di: LineState): { diReportState: LineState; diReportSystem: 'three-phase' | 'single-phase'; diReportLabel: string | null } {
+  const diReportState = selectedDerivation ?? di
+  const diReportSystem = selectedDerivation?.system ?? 'single-phase'
+  const diReportLabel = selectedDerivation?.label ?? null
+  return { diReportState, diReportSystem, diReportLabel }
+}
+
+function resolveLgaSections(lgaResult: ReturnType<typeof computeLine>, lga: LineState): { lgaPrintedSection: number | null; lgaNeutral: number; lgaProtective: number } {
+  const lgaPrintedSection = lgaResult.effectiveSection ?? lgaResult.finalSection
+  const lgaNeutral = lgaNeutralSection(lgaPrintedSection) ?? lga.neutralSection
+  const lgaProtective = lgaPrintedSection == null ? lga.peSection : protectiveSection(lgaPrintedSection)
+  return { lgaPrintedSection, lgaNeutral, lgaProtective }
+}
+
+function railTabValue(activeTabValue: TabValue): Exclude<TabValue, 'administrativos' | 'resumen'> {
+  return activeTabValue === 'administrativos' || activeTabValue === 'resumen' ? 'cargas' : activeTabValue
 }
 
 export function LoadCalculator() {
@@ -309,9 +342,7 @@ export function LoadCalculator() {
   )
 
   const dwellingDerivations = useMemo(() => derivations.filter(derivation => derivation.kind === 'dwelling'), [derivations])
-  const effectiveDwellingId = selectedDwellingId != null && dwellingDerivations.some(derivation => derivation.id === selectedDwellingId)
-    ? selectedDwellingId
-    : dwellingDerivations[0]?.id ?? null
+  const effectiveDwellingId = resolveEffectiveId(selectedDwellingId, dwellingDerivations, derivation => derivation.id)
   const interiorDwellings: InteriorDwelling[] = useMemo(
     () => dwellingDerivations.map(derivation => ({
       id: derivation.id,
@@ -329,9 +360,7 @@ export function LoadCalculator() {
   )
   // La vivienda de esta card se resuelve igual que la del panel de circuitos:
   // sin selección válida cae a la primera derivación de vivienda.
-  const effectiveAdministrativeDwellingId = selectedAdministrativeDwellingId != null && interiorDwellings.some(dwelling => dwelling.id === selectedAdministrativeDwellingId)
-    ? selectedAdministrativeDwellingId
-    : interiorDwellings[0]?.id ?? null
+  const effectiveAdministrativeDwellingId = resolveEffectiveId(selectedAdministrativeDwellingId, interiorDwellings, dwelling => dwelling.id)
   const updateDerivationInterior = (id: string, patch: Partial<{ contractedPowerW: number; circuits: number; hasSurge: boolean; surgeType: 'tipo1' | 'tipo2' | 'tipo3'; lengths: Record<string, number>; rooms: Array<{ id: string; type: string; area: number; length: number }>; hasHeating: boolean; hasCooling: boolean; hasDryer: boolean; c4Mode: 1 | 2 | 3; c4Pair: string; sectionOverride: Record<string, number>; differentials: Array<{ id: string; type: 'AC' | 'A' | 'F' | 'B' | null; sensitivityMa: number; selective: boolean; rdcDd: boolean; circuits: string[] }> }>) => {
     setLineTouched(true)
     setDerivations(current => current.map(derivation => derivation.id === id
@@ -363,9 +392,7 @@ export function LoadCalculator() {
     })),
     [derivations],
   )
-  const effectiveSupplyId = selectedSupplyId != null && circuitSupplies.some(supply => supply.id === selectedSupplyId)
-    ? selectedSupplyId
-    : circuitSupplies[0]?.id ?? null
+  const effectiveSupplyId = resolveEffectiveId(selectedSupplyId, circuitSupplies, supply => supply.id)
   const updateDerivationCircuits = (id: string, circuits: CircuitRow[]) => {
     setLineTouched(true)
     setDerivations(current => current.map(derivation => derivation.id === id ? { ...derivation, interiorCircuits: circuits } : derivation))
@@ -506,10 +533,7 @@ export function LoadCalculator() {
     setDerivations(current => current.map(derivation => derivation.id === id ? { ...derivation, ...patch } : derivation))
   }
 
-  const selectedDerivation = derivations.find(derivation => derivation.id === selectedDerivationId) ?? null
-  const selectedState = selectedDerivation ?? di
-  const selectedSystem = selectedDerivation?.system ?? 'single-phase'
-  const selectedDerivationIndex = selectedDerivation == null ? -1 : derivations.findIndex(derivation => derivation.id === selectedDerivation.id)
+  const { selectedDerivation, selectedState, selectedSystem, selectedDerivationIndex } = resolveDerivationSelection(derivations, di, selectedDerivationId)
   const updateSelectedDerivation = (patch: Partial<LineState>) => {
     if (selectedDerivation) updateDerivation(selectedDerivation.id, patch)
     else updateDi(patch)
@@ -664,9 +688,7 @@ export function LoadCalculator() {
   }, [selectedDerivation, calculatedDerivations])
   // ITC-BT-14 tabla 1 and ITC-BT-18 tabla 2 derive these from the phase
   // section, so the report can never print a neutral thinner than the norm.
-  const lgaPrintedSection = lgaResult.effectiveSection ?? lgaResult.finalSection
-  const lgaNeutral = lgaNeutralSection(lgaPrintedSection) ?? lga.neutralSection
-  const lgaProtective = lgaPrintedSection == null ? lga.peSection : protectiveSection(lgaPrintedSection)
+  const { lgaPrintedSection, lgaNeutral, lgaProtective } = resolveLgaSections(lgaResult, lga)
   const lgaExplanation = useMemo(() => explainLineCalculation(lga, lgaResult, { system: 'three-phase', line: 'lga', powerUnit }), [lga, lgaResult, powerUnit])
   const diExplanation = useMemo(() => explainLineCalculation(diReportState, diReportResult, { system: diReportSystem, line: 'di', powerUnit }), [diReportState, diReportResult, diReportSystem, powerUnit])
 
@@ -825,82 +847,35 @@ export function LoadCalculator() {
   // El rail no tiene tarjeta administrativa ni de resumen (components/rail-result.tsx
   // no es superficie de este corte): en esas pestañas su tarjeta sigue resumiendo
   // la previsión de cargas.
-  const effectiveActiveTab: Exclude<TabValue, 'administrativos' | 'resumen'> = activeTabValue === 'administrativos' || activeTabValue === 'resumen' ? 'cargas' : activeTabValue
+  const effectiveActiveTab = railTabValue(activeTabValue)
 
   return (
     <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode} data-wide={wideLayout ? 'true' : undefined}>
       <ModeBackdrop />
-      <SiteHeader titleAs="h1">
-        <div className="flex items-center gap-2"><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={toggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
-      </SiteHeader>
+      <LoadCalculatorHeader
+        activeTabValue={activeTabValue}
+        explanationMode={explanationMode}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        changeExplanationMode={changeExplanationMode}
+      />
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
         <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={setSettings} />
         <ProjectInfoDialog open={showProjectInfo} onOpenChange={setShowProjectInfo} projectInfo={projectInfo} onChange={updateProjectInfo} />
-        {saveStatus.state === 'error' ? (
-          <div role="alert" className="mb-4 flex flex-col gap-3 rounded-card border border-danger-line bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="flex items-start gap-2 text-sm leading-6 text-ink">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
-              <span><strong className="font-semibold">No se pudo guardar en este navegador.</strong> {saveStatus.message} El proyecto sigue en pantalla, pero se perdería al cerrar la pestaña.</span>
-            </p>
-            <Button type="button" variant="outline" className="h-auto shrink-0 gap-2 rounded-control px-4 py-2.5 font-semibold" onClick={() => downloadJson()}><FileJson data-icon="inline-start" /> Descargar JSON de emergencia</Button>
-          </div>
-        ) : (
-          <p className="mb-4 flex items-center gap-2 text-xs text-ink-faint" role="status">
-            <Check className={`size-3.5 ${saveStatus.state === 'guardado' ? 'text-brand' : 'text-ink-faint'}`} aria-hidden="true" />
-            {saveStatus.state === 'guardado' ? 'Guardado en este dispositivo' : 'Guardando…'}
-          </p>
-        )}
+        <LoadCalculatorSaveStatus saveStatus={saveStatus} onDownloadJson={downloadJson} />
         <Tabs value={activeTabValue} onValueChange={value => setActiveTab(value as TabValue)} className="gap-6">
-          <div className="flex items-end justify-between gap-3">
-            {/* El control de ancho queda fuera del tablist: un tablist sólo
-                contiene tabs, y así el reorden mide únicamente las pestañas. */}
-            <div ref={tabListRef} className="min-w-0 max-w-full flex-1">
-              <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
-                <TabsIndicator />
-                {orderedVisibleTabs.map(tab => (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab}
-                    {...getTabProps(tab)}
-                    className="tab-trigger relative z-10 h-auto flex-none gap-1.5 whitespace-nowrap rounded-tab px-2 py-1.5 text-center text-xs font-semibold sm:px-2.5 sm:text-sm"
-                  >
-                    <span aria-hidden="true" {...getGripProps(tab)} className="tab-grip shrink-0"><GripVertical className="size-3.5" /></span>
-                    <span aria-hidden="true" className={cn('tab-dot size-1.5 shrink-0 rounded-full', TAB_META[tab as TabValue].dot)} />
-                    {TAB_META[tab as TabValue].label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
-            {/* Controles de vista agrupados: siempre visibles, incluso con el
-                rail minimizado, para poder restaurarlo. */}
-            <div className="flex shrink-0 items-center gap-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-pressed={wideLayout}
-                title={wideLayout ? 'Volver al ancho centrado' : 'Ocupar todo el ancho de la pantalla'}
-                onClick={() => setWideLayout(current => !current)}
-                className="gap-1.5"
-              >
-                {wideLayout ? <Minimize2 aria-hidden="true" className="size-3.5" /> : <Maximize2 aria-hidden="true" className="size-3.5" />}
-                <span>Ancho completo</span>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Panel de proyecto"
-                aria-expanded={!railCollapsed}
-                aria-controls="project-rail"
-                title={railCollapsed ? 'Mostrar el panel de proyecto' : 'Minimizar el panel de proyecto'}
-                onClick={() => setRailCollapsed(current => !current)}
-              >
-                {railCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
-              </Button>
-            </div>
-          </div>
+          <LoadCalculatorTabBar
+            activeTabValue={activeTabValue}
+            tabListRef={tabListRef}
+            orderedVisibleTabs={orderedVisibleTabs}
+            getTabProps={getTabProps}
+            getGripProps={getGripProps}
+            wideLayout={wideLayout}
+            setWideLayout={setWideLayout}
+            railCollapsed={railCollapsed}
+            setRailCollapsed={setRailCollapsed}
+          />
           <p role="status" className="sr-only">{reorderStatus}</p>
           <div className={cn('grid min-w-0 items-start gap-6 shell-grid', railCollapsed ? 'xl:grid-cols-[minmax(0,1fr)_0px] xl:gap-0' : 'xl:grid-cols-[minmax(0,1fr)_320px]')}>
             <div className="min-w-0">
@@ -1055,74 +1030,51 @@ export function LoadCalculator() {
           </TabsContent>
 
             </div>
-<aside id="project-rail" data-collapsed={railCollapsed ? 'true' : undefined} aria-hidden={railCollapsed ? true : undefined} inert={railCollapsed} className="rail-panel flex min-w-0 flex-col gap-4 overflow-x-hidden [&>*]:shrink-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:self-start xl:overflow-y-auto"><RailResult
-            // Datos administrativos no calcula nada: la tarjeta sigue la previsión.
-            tab={effectiveActiveTab}
-            unit={powerUnit}
-            loadTotal={result.total}
-            loadRows={([
-              ['P1', 'Viviendas', result.p1, result.homes > 0],
-              ['P2', 'Servicios generales', result.p2, result.p2 > 0],
-              ['P3', 'Locales y oficinas', result.p3, result.p3 > 0],
-              ['P4', 'Garajes', result.p4, result.p4 > 0],
-              ['P5', 'IRVE', result.p5, result.p5 > 0],
-            ] as const).filter(row => Boolean(row[3]))}
+<LoadCalculatorRail
+            railCollapsed={railCollapsed}
+            effectiveActiveTab={effectiveActiveTab}
+            powerUnit={powerUnit}
+            result={result}
             installationType={installationType}
-            lgaPowerW={project.lga.powerW}
-            lga={railLga}
-            derivationCount={calculatedDerivations.length}
-            derivationPowerW={railDerivationPowerW}
-            selectedDerivation={railSelectedDerivation}
-            dwelling={railDwelling}
-            onOpenTables={() => openReferenceTable('T25-A')}
-            onOpenLineTables={openLineTables}
+            project={project}
+            railLga={railLga}
+            calculatedDerivations={calculatedDerivations}
+            railDerivationPowerW={railDerivationPowerW}
+            railSelectedDerivation={railSelectedDerivation}
+            railDwelling={railDwelling}
+            openReferenceTable={openReferenceTable}
+            openLineTables={openLineTables}
+            projectFileInput={projectFileInput}
+            loadProjectFile={loadProjectFile}
+            reset={reset}
+            setShowSettings={setShowSettings}
+            projectInfo={projectInfo}
+            setShowProjectInfo={setShowProjectInfo}
+            showDownload={showDownload}
+            setShowDownload={setShowDownload}
+            documentKind={DOCUMENT_KIND}
+            downloadReport={downloadReport}
+            downloadJson={downloadJson}
+            downloadMarkdown={downloadMarkdown}
+            downloadText={downloadText}
+            clear={clear}
+            projectLoad={projectLoad}
           />
-                        <RailGroup title="Proyecto">
-              <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={() => projectFileInput.current?.click()}><FolderOpen data-icon="inline-start" /> Cargar proyecto</Button>
-              <Input ref={projectFileInput} type="file" accept="application/json,.json" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; loadProjectFile(file) }} />
-              <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={reset}><RotateCcw data-icon="inline-start" /> Cargar ejemplo</Button>
-            </RailGroup>
-            <RailGroup title="Configuración">
-<button type="button" className="grid w-full grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-card border border-line bg-paper p-5 text-left shadow-card transition-colors hover:border-brand-line hover:bg-brand-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => setShowSettings(true)}>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><SlidersHorizontal className="size-4" /></span>
-              <span className="min-w-0 text-sm font-bold">Parámetros de cálculo</span>
-              <span className="col-span-2 text-xs leading-5 text-ink-faint">Ajusta viviendas, garajes, coeficientes y equipos en un solo lugar.</span>
-              <span className="col-span-2 flex items-center justify-end gap-1 text-xs font-semibold text-brand">Configurar<ChevronRight className="size-3.5" aria-hidden="true" /></span>
-            </button>
-            <section className="rounded-card border border-line bg-paper p-5 shadow-card">
-              <div className="mb-3"><h3 className="text-sm font-bold">Datos de la memoria técnica</h3><p className="mt-1 text-xs leading-5 text-ink-faint">Completa los datos que aparecerán en la cabecera del PDF.</p></div>
-              {(projectInfo.logo || projectInfo.companyName) && <div className="mb-3 flex items-center gap-3 rounded-control border border-line bg-surface-muted/60 p-3">{projectInfo.logo && <span className="flex h-10 max-w-[140px] shrink-0 items-center justify-center rounded-lg border border-line bg-paper p-1.5"><img src={projectInfo.logo} alt={`Logo de ${projectInfo.companyName || 'la empresa'}`} className="max-h-full w-auto max-w-[132px] object-contain" /></span>}<span className="min-w-0"><span className="block truncate text-sm font-semibold">{projectInfo.companyName || 'Sin nombre de empresa'}</span><span className="mt-0.5 block text-xs text-ink-faint">Membrete del PDF</span></span></div>}
-              <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold w-full" onClick={() => setShowProjectInfo(true)}><Building2 data-icon="inline-start" /> Editar datos del proyecto</Button>
-            </section>
-            </RailGroup>
-
-            
-            <DownloadDialog
-              open={showDownload}
-              onOpenChange={setShowDownload}
-              documentKind={DOCUMENT_KIND}
-              onDownloadReport={downloadReport}
-              onDownloadJson={downloadJson}
-              onDownloadMarkdown={downloadMarkdown}
-              onDownloadText={downloadText}
-            />
-            <RailGroup title="Salida">
-              <Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={() => setShowDownload(true)}><Download data-icon="inline-start" /> Descargar datos</Button>
-            </RailGroup>
-            <RailGroup title="Referencias">
-<button type="button" aria-haspopup="dialog" aria-controls="line-tables-dialog" className="flex w-full items-center justify-between rounded-control border border-line bg-paper px-4 py-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => openLineTables()}>
-        <span>Tablas y referencias</span><span className="flex items-center gap-2 text-brand"><span className="text-xs">Ver tablas</span><Table2 className="size-4" /></span>
-      </button>
-            </RailGroup>
-            <div className="flex flex-col gap-2 border-t border-line pt-4">
-              <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold text-danger" aria-label="Limpiar datos del proyecto y memoria técnica" onClick={clear}><Trash2 data-icon="inline-start" /> Limpiar</Button>
-              {projectLoad && <p role={projectLoad.kind === 'error' ? 'alert' : 'status'} className={`text-xs leading-5 ${projectLoad.kind === 'error' ? 'text-danger' : 'text-ink-faint'}`}>{projectLoad.message}</p>}
-            </div>
-          </aside>
           </div>        </Tabs>
-        <LineTablesDialog open={showLineTables} onOpenChange={setShowLineTables} tables={lineTableFocus ?? undefined} />
-        <Elec3PreviewDialog open={elec3DwellingId != null} onOpenChange={open => { if (!open) setElec3DwellingId(null) }} document={elec3Document} dwellingLabel={elec3Dwelling?.label} />
-        <Elec2PreviewDialog open={elec2DwellingId != null} onOpenChange={open => { if (!open) setElec2DwellingId(null) }} document={elec2Document} dwellingLabel={elec2Dwelling?.label} onSurgeTypeChange={elec2DwellingId == null ? undefined : type => updateDerivationInterior(elec2DwellingId, { surgeType: type })} />
+        <LoadCalculatorDialogs
+          showLineTables={showLineTables}
+          setShowLineTables={setShowLineTables}
+          lineTableFocus={lineTableFocus}
+          elec3DwellingId={elec3DwellingId}
+          setElec3DwellingId={setElec3DwellingId}
+          elec3Document={elec3Document}
+          elec3DwellingLabel={elec3Dwelling?.label}
+          elec2DwellingId={elec2DwellingId}
+          setElec2DwellingId={setElec2DwellingId}
+          elec2Document={elec2Document}
+          elec2DwellingLabel={elec2Dwelling?.label}
+          onSurgeTypeChange={(id, type) => updateDerivationInterior(id, { surgeType: type })}
+        />
       </div>
       <SiteFooter />
     </main>
@@ -1142,3 +1094,231 @@ function ModeBackdrop() {
 }
 
 export default LoadCalculator
+
+function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode }: {
+  activeTabValue: TabValue
+  explanationMode: ExplanationMode
+  theme: Theme
+  onToggleTheme: () => void
+  changeExplanationMode: (next: ExplanationMode) => void
+}) {
+  return (
+          <SiteHeader titleAs="h1">
+            <div className="flex items-center gap-2"><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={onToggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
+          </SiteHeader>
+  )
+}
+
+function LoadCalculatorSaveStatus({ saveStatus, onDownloadJson }: { saveStatus: SaveStatus; onDownloadJson: () => void }) {
+  return (
+    <>
+              {saveStatus.state === 'error' ? (
+                <div role="alert" className="mb-4 flex flex-col gap-3 rounded-card border border-danger-line bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="flex items-start gap-2 text-sm leading-6 text-ink">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
+                    <span><strong className="font-semibold">No se pudo guardar en este navegador.</strong> {saveStatus.message} El proyecto sigue en pantalla, pero se perdería al cerrar la pestaña.</span>
+                  </p>
+                  <Button type="button" variant="outline" className="h-auto shrink-0 gap-2 rounded-control px-4 py-2.5 font-semibold" onClick={() => onDownloadJson()}><FileJson data-icon="inline-start" /> Descargar JSON de emergencia</Button>
+                </div>
+              ) : (
+                <p className="mb-4 flex items-center gap-2 text-xs text-ink-faint" role="status">
+                  <Check className={`size-3.5 ${saveStatus.state === 'guardado' ? 'text-brand' : 'text-ink-faint'}`} aria-hidden="true" />
+                  {saveStatus.state === 'guardado' ? 'Guardado en este dispositivo' : 'Guardando…'}
+                </p>
+              )}
+    </>
+  )
+}
+
+function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, getTabProps, getGripProps, wideLayout, setWideLayout, railCollapsed, setRailCollapsed }: {
+  activeTabValue: TabValue
+  tabListRef: RefObject<HTMLDivElement | null>
+  orderedVisibleTabs: string[]
+  getTabProps: (tab: string) => Record<string, unknown>
+  getGripProps: (tab: string) => Record<string, unknown>
+  wideLayout: boolean
+  setWideLayout: (updater: (current: boolean) => boolean) => void
+  railCollapsed: boolean
+  setRailCollapsed: (updater: (current: boolean) => boolean) => void
+}) {
+  return (
+              <div className="flex items-end justify-between gap-3">
+                {/* El control de ancho queda fuera del tablist: un tablist sólo
+                    contiene tabs, y así el reorden mide únicamente las pestañas. */}
+                <div ref={tabListRef} className="min-w-0 max-w-full flex-1">
+                  <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
+                    <TabsIndicator />
+                    {orderedVisibleTabs.map(tab => (
+                      <TabsTrigger
+                        key={tab}
+                        value={tab}
+                        {...getTabProps(tab)}
+                        className="tab-trigger relative z-10 h-auto flex-none gap-1.5 whitespace-nowrap rounded-tab px-2 py-1.5 text-center text-xs font-semibold sm:px-2.5 sm:text-sm"
+                      >
+                        <span aria-hidden="true" {...getGripProps(tab)} className="tab-grip shrink-0"><GripVertical className="size-3.5" /></span>
+                        <span aria-hidden="true" className={cn('tab-dot size-1.5 shrink-0 rounded-full', TAB_META[tab as TabValue].dot)} />
+                        {TAB_META[tab as TabValue].label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </div>
+                {/* Controles de vista agrupados: siempre visibles, incluso con el
+                    rail minimizado, para poder restaurarlo. */}
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-pressed={wideLayout}
+                    title={wideLayout ? 'Volver al ancho centrado' : 'Ocupar todo el ancho de la pantalla'}
+                    onClick={() => setWideLayout(current => !current)}
+                    className="gap-1.5"
+                  >
+                    {wideLayout ? <Minimize2 aria-hidden="true" className="size-3.5" /> : <Maximize2 aria-hidden="true" className="size-3.5" />}
+                    <span>Ancho completo</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Panel de proyecto"
+                    aria-expanded={!railCollapsed}
+                    aria-controls="project-rail"
+                    title={railCollapsed ? 'Mostrar el panel de proyecto' : 'Minimizar el panel de proyecto'}
+                    onClick={() => setRailCollapsed(current => !current)}
+                  >
+                    {railCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
+                  </Button>
+                </div>
+              </div>
+  )
+}
+
+function LoadCalculatorRail({
+  railCollapsed, effectiveActiveTab, powerUnit, result, installationType, project, railLga, calculatedDerivations,
+  railDerivationPowerW, railSelectedDerivation, railDwelling, openReferenceTable, openLineTables, projectFileInput,
+  loadProjectFile, reset, setShowSettings, projectInfo, setShowProjectInfo, showDownload, setShowDownload, documentKind,
+  downloadReport, downloadJson, downloadMarkdown, downloadText, clear, projectLoad,
+}: {
+  railCollapsed: boolean
+  effectiveActiveTab: Exclude<TabValue, 'administrativos' | 'resumen'>
+  powerUnit: 'W' | 'kW'
+  result: ReturnType<typeof computeLoadForecast>
+  installationType: InstallationType
+  project: ReturnType<typeof calculateProject>
+  railLga: RailLineSummary
+  calculatedDerivations: Array<Derivation & { result: ReturnType<typeof computeLine> }>
+  railDerivationPowerW: number
+  railSelectedDerivation: RailSelectedDerivation | null
+  railDwelling: RailDwellingSummary | null
+  openReferenceTable: (key: TableKey) => void
+  openLineTables: (tables?: TableKey[]) => void
+  projectFileInput: RefObject<HTMLInputElement | null>
+  loadProjectFile: (file: File | undefined) => void
+  reset: () => void
+  setShowSettings: (value: boolean) => void
+  projectInfo: ProjectInfo
+  setShowProjectInfo: (value: boolean) => void
+  showDownload: boolean
+  setShowDownload: (value: boolean) => void
+  documentKind: string
+  downloadReport: () => void
+  downloadJson: () => void
+  downloadMarkdown: () => void
+  downloadText: () => void
+  clear: () => void
+  projectLoad: { kind: 'ok' | 'error'; message: string } | null
+}) {
+  return (
+    <aside id="project-rail" data-collapsed={railCollapsed ? 'true' : undefined} aria-hidden={railCollapsed ? true : undefined} inert={railCollapsed} className="rail-panel flex min-w-0 flex-col gap-4 overflow-x-hidden [&>*]:shrink-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:self-start xl:overflow-y-auto"><RailResult
+                // Datos administrativos no calcula nada: la tarjeta sigue la previsión.
+                tab={effectiveActiveTab}
+                unit={powerUnit}
+                loadTotal={result.total}
+                loadRows={([
+                  ['P1', 'Viviendas', result.p1, result.homes > 0],
+                  ['P2', 'Servicios generales', result.p2, result.p2 > 0],
+                  ['P3', 'Locales y oficinas', result.p3, result.p3 > 0],
+                  ['P4', 'Garajes', result.p4, result.p4 > 0],
+                  ['P5', 'IRVE', result.p5, result.p5 > 0],
+                ] as const).filter(row => Boolean(row[3]))}
+                installationType={installationType}
+                lgaPowerW={project.lga.powerW}
+                lga={railLga}
+                derivationCount={calculatedDerivations.length}
+                derivationPowerW={railDerivationPowerW}
+                selectedDerivation={railSelectedDerivation}
+                dwelling={railDwelling}
+                onOpenTables={() => openReferenceTable('T25-A')}
+                onOpenLineTables={openLineTables}
+              />
+                            <RailGroup title="Proyecto">
+                  <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={() => projectFileInput.current?.click()}><FolderOpen data-icon="inline-start" /> Cargar proyecto</Button>
+                  <Input ref={projectFileInput} type="file" accept="application/json,.json" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; loadProjectFile(file) }} />
+                  <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={reset}><RotateCcw data-icon="inline-start" /> Cargar ejemplo</Button>
+                </RailGroup>
+                <RailGroup title="Configuración">
+    <button type="button" className="grid w-full grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-card border border-line bg-paper p-5 text-left shadow-card transition-colors hover:border-brand-line hover:bg-brand-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => setShowSettings(true)}>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><SlidersHorizontal className="size-4" /></span>
+                  <span className="min-w-0 text-sm font-bold">Parámetros de cálculo</span>
+                  <span className="col-span-2 text-xs leading-5 text-ink-faint">Ajusta viviendas, garajes, coeficientes y equipos en un solo lugar.</span>
+                  <span className="col-span-2 flex items-center justify-end gap-1 text-xs font-semibold text-brand">Configurar<ChevronRight className="size-3.5" aria-hidden="true" /></span>
+                </button>
+                <section className="rounded-card border border-line bg-paper p-5 shadow-card">
+                  <div className="mb-3"><h3 className="text-sm font-bold">Datos de la memoria técnica</h3><p className="mt-1 text-xs leading-5 text-ink-faint">Completa los datos que aparecerán en la cabecera del PDF.</p></div>
+                  {(projectInfo.logo || projectInfo.companyName) && <div className="mb-3 flex items-center gap-3 rounded-control border border-line bg-surface-muted/60 p-3">{projectInfo.logo && <span className="flex h-10 max-w-[140px] shrink-0 items-center justify-center rounded-lg border border-line bg-paper p-1.5"><img src={projectInfo.logo} alt={`Logo de ${projectInfo.companyName || 'la empresa'}`} className="max-h-full w-auto max-w-[132px] object-contain" /></span>}<span className="min-w-0"><span className="block truncate text-sm font-semibold">{projectInfo.companyName || 'Sin nombre de empresa'}</span><span className="mt-0.5 block text-xs text-ink-faint">Membrete del PDF</span></span></div>}
+                  <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold w-full" onClick={() => setShowProjectInfo(true)}><Building2 data-icon="inline-start" /> Editar datos del proyecto</Button>
+                </section>
+                </RailGroup>
+
+            
+                <DownloadDialog
+                  open={showDownload}
+                  onOpenChange={setShowDownload}
+                  documentKind={documentKind}
+                  onDownloadReport={downloadReport}
+                  onDownloadJson={downloadJson}
+                  onDownloadMarkdown={downloadMarkdown}
+                  onDownloadText={downloadText}
+                />
+                <RailGroup title="Salida">
+                  <Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={() => setShowDownload(true)}><Download data-icon="inline-start" /> Descargar datos</Button>
+                </RailGroup>
+                <RailGroup title="Referencias">
+    <button type="button" aria-haspopup="dialog" aria-controls="line-tables-dialog" className="flex w-full items-center justify-between rounded-control border border-line bg-paper px-4 py-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => openLineTables()}>
+            <span>Tablas y referencias</span><span className="flex items-center gap-2 text-brand"><span className="text-xs">Ver tablas</span><Table2 className="size-4" /></span>
+          </button>
+                </RailGroup>
+                <div className="flex flex-col gap-2 border-t border-line pt-4">
+                  <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold text-danger" aria-label="Limpiar datos del proyecto y memoria técnica" onClick={clear}><Trash2 data-icon="inline-start" /> Limpiar</Button>
+                  {projectLoad && <p role={projectLoad.kind === 'error' ? 'alert' : 'status'} className={`text-xs leading-5 ${projectLoad.kind === 'error' ? 'text-danger' : 'text-ink-faint'}`}>{projectLoad.message}</p>}
+                </div>
+              </aside>
+  )
+}
+
+function LoadCalculatorDialogs({
+  showLineTables, setShowLineTables, lineTableFocus, elec3DwellingId, setElec3DwellingId, elec3Document, elec3DwellingLabel,
+  elec2DwellingId, setElec2DwellingId, elec2Document, elec2DwellingLabel, onSurgeTypeChange,
+}: {
+  showLineTables: boolean
+  setShowLineTables: (open: boolean) => void
+  lineTableFocus: TableKey[] | null
+  elec3DwellingId: string | null
+  setElec3DwellingId: (id: string | null) => void
+  elec3Document: ReturnType<typeof buildDwellingDocument> | null
+  elec3DwellingLabel: string | undefined
+  elec2DwellingId: string | null
+  setElec2DwellingId: (id: string | null) => void
+  elec2Document: ReturnType<typeof buildDwellingDocument> | null
+  elec2DwellingLabel: string | undefined
+  onSurgeTypeChange: (id: string, type: 'tipo1' | 'tipo2' | 'tipo3') => void
+}) {
+  return (
+    <>
+      <LineTablesDialog open={showLineTables} onOpenChange={setShowLineTables} tables={lineTableFocus ?? undefined} />
+      <Elec3PreviewDialog open={elec3DwellingId != null} onOpenChange={open => { if (!open) setElec3DwellingId(null) }} document={elec3Document} dwellingLabel={elec3DwellingLabel} />
+      <Elec2PreviewDialog open={elec2DwellingId != null} onOpenChange={open => { if (!open) setElec2DwellingId(null) }} document={elec2Document} dwellingLabel={elec2DwellingLabel} onSurgeTypeChange={elec2DwellingId == null ? undefined : type => onSurgeTypeChange(elec2DwellingId, type)} />
+    </>
+  )
+}

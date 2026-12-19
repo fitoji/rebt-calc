@@ -11,15 +11,18 @@ const css = readAppCss()
 
 const tabsAt = calc.indexOf('<Tabs ')
 const tabsEnd = calc.indexOf('</Tabs>', tabsAt)
-const tabsListEnd = calc.indexOf('</TabsList>', tabsAt)
-const controlAt = calc.indexOf('aria-expanded={!railCollapsed}', tabsAt)
+const tabBarAt = calc.indexOf('function LoadCalculatorTabBar(')
+const tabBarEnd = calc.indexOf('\nfunction ', tabBarAt + 10)
+const tabBar = calc.slice(tabBarAt, tabBarEnd < 0 ? undefined : tabBarEnd)
+const tabsListEnd = tabBar.indexOf('</TabsList>')
+const controlAt = tabBar.indexOf('aria-expanded={!railCollapsed}')
 
 // El control vive junto al de ancho, fuera del tablist: sigue alcanzable cuando
 // el rail está minimizado y el reorden sigue midiendo sólo las pestañas.
 test('el control del rail está en la fila de pestañas, fuera del tablist', () => {
   assert.ok(controlAt > 0, 'the rail control exists')
   assert.ok(controlAt > tabsListEnd, 'it sits after TabsList, never inside it')
-  assert.ok(controlAt < tabsEnd, 'and inside the tabs container')
+  assert.ok(tabsAt < calc.indexOf('<LoadCalculatorTabBar') && calc.indexOf('<LoadCalculatorTabBar') < tabsEnd, 'and inside the tabs container')
 })
 
 // Un botón que muestra/oculta contenido es un disclosure: aria-expanded y

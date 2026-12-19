@@ -34,10 +34,12 @@ const panelFiles = [
 const railResult = () => read(resultPath)
 const lineModules = () => panelFiles.map(read).join('\n')
 
-const asideAt = calc.indexOf('<aside ')
+const railUseAt = calc.indexOf('<LoadCalculatorRail')
+const railFnAt = calc.indexOf('function LoadCalculatorRail(')
+const railFnEnd = calc.indexOf('\nfunction ', railFnAt + 10)
+const rail = calc.slice(railFnAt, railFnEnd < 0 ? undefined : railFnEnd)
 const tabsAt = calc.indexOf('<Tabs ')
 const tabsEnd = calc.indexOf('</Tabs>', tabsAt)
-const rail = calc.slice(asideAt, tabsEnd)
 
 /** Una variante del rail llega hasta la siguiente función: así se mide la tarjeta, no el módulo. */
 const cardBody = name => {
@@ -69,7 +71,7 @@ test('la tarjeta del rail sólo pinta cifras ya calculadas', () => {
 })
 
 test('el rail renderiza la tarjeta de la pestaña activa', () => {
-  assert.ok(asideAt > 0 && tabsEnd > asideAt, 'the rail lives inside the tabs')
+  assert.ok(railUseAt > 0 && tabsAt < railUseAt && railUseAt < tabsEnd, 'the rail lives inside the tabs')
   assert.match(rail, /<RailResult/, 'the rail renders the result card')
   assert.match(rail, /tab=\{effectiveActiveTab\}/, 'the card follows the active tab')
 })
@@ -224,7 +226,7 @@ test('la tarjeta conserva la receta visual del rail', () => {
 // Grupos, órdenes y clases del rail: los pins de tests/project-rail.test.mjs
 // siguen valiendo sobre load-calculator.tsx.
 test('el rail conserva sus clases fijadas', () => {
-  const railTag = calc.slice(asideAt, calc.indexOf('<RailResult', asideAt))
+  const railTag = rail.slice(rail.indexOf('<aside '), rail.indexOf('<RailResult', rail.indexOf('<aside ')))
   assert.match(railTag, /\[\&\>\*\]:shrink-0/, 'rail children keep their intrinsic height')
   assert.match(railTag, /xl:sticky/, 'the rail is still sticky')
   assert.match(railTag, /xl:max-h-\[calc\(100dvh-3rem\)\]/, 'the rail keeps its height cap')

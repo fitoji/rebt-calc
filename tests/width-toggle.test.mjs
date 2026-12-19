@@ -15,10 +15,13 @@ const footer = read('components/site-footer.tsx')
 
 const tabsAt = calc.indexOf('<Tabs ')
 const tabsEnd = calc.indexOf('</Tabs>', tabsAt)
-const tabsBlock = calc.slice(tabsAt, tabsEnd)
-const tabsListEnd = calc.indexOf('</TabsList>', tabsAt)
-const tabsRowEnd = calc.indexOf("cn('grid min-w-0", tabsAt)
-const controlAt = calc.indexOf('aria-pressed={wideLayout}', tabsAt)
+const tabBarAt = calc.indexOf('function LoadCalculatorTabBar(')
+const tabBarEnd = calc.indexOf('\nfunction ', tabBarAt + 10)
+const tabBar = calc.slice(tabBarAt, tabBarEnd < 0 ? undefined : tabBarEnd)
+const tabsListEnd = tabBar.indexOf('</TabsList>')
+const contentGridAt = calc.indexOf("cn('grid min-w-0", tabsAt)
+const controlAt = tabBar.indexOf('aria-pressed={wideLayout}')
+const tabsRowEnd = tabBar.length
 
 // El control de ancho es una vista del contenido, no una pestaña más: va en la
 // misma fila, después del tablist y antes del grid de paneles.

@@ -304,7 +304,9 @@ const persistence = readFileSync(new URL('../components/use-project-persistence.
 const downloadDialog = readFileSync(new URL('../components/download-dialog.tsx', import.meta.url), 'utf8')
 
 test('S1: Cargar proyecto opens a JSON-only, single-file picker from the rail', () => {
-  const rail = component.slice(component.indexOf('<aside id="project-rail"'), component.indexOf('</Tabs>'))
+  const railFnAt = component.indexOf('function LoadCalculatorRail(')
+  const railFnEnd = component.indexOf('\nfunction ', railFnAt + 10)
+  const rail = component.slice(railFnAt, railFnEnd < 0 ? undefined : railFnEnd)
   const grupoAt = rail.indexOf('<RailGroup title="Proyecto">')
   const grupo = rail.slice(grupoAt, rail.indexOf('</RailGroup>', grupoAt))
 

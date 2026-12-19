@@ -140,7 +140,7 @@ test('T4 · la card se monta en la pestaña Administrativos, después de los dat
 
 test('A1 · la navegación de la card nueva es independiente de la de Cuadros', () => {
   assert.match(calc, /const \[selectedAdministrativeDwellingId, setSelectedAdministrativeDwellingId\] = useState<string \| null>\(null\)/, 'la card nueva tiene su propia vivienda seleccionada')
-  assert.match(calc, /selectedAdministrativeDwellingId != null && interiorDwellings\.some\(dwelling => dwelling\.id === selectedAdministrativeDwellingId\)/, 'la selección cae a la primera vivienda, como en InteriorCircuitsPanel')
+  assert.match(calc, /resolveEffectiveId\(selectedAdministrativeDwellingId, interiorDwellings, dwelling => dwelling\.id\)/, 'la selección cae a la primera vivienda, como en InteriorCircuitosPanel')
   assert.match(calc, /onSelectDwelling=\{setSelectedAdministrativeDwellingId\}/, 'la card mueve sólo su propia selección')
   assert.match(calc, /selectedId=\{effectiveDwellingId\}\s*onSelectDwelling=\{setSelectedDwellingId\}/, 'Cuadros conserva la suya, intacta')
 })
