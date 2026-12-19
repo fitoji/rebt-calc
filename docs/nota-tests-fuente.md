@@ -34,13 +34,27 @@ Los source-pins detectan la **forma exacta del código**, no el comportamiento. 
 - **C. Migrar los pins más frágiles a Playwright e2e** donde ya hay specs (`rail-toggle`, `width-toggle`): convertir checks de estructura en checks de DOM real (`aria-expanded`, orden de controles, etc.).
 - **D. Adoptar render testing** (Testing Library + jsdom) en la suite de `node`. Cambio de stack/runner; alto costo.
 
+## Opción C ejecutada (migración a Playwright)
+
+Se migraron los pins de estructura de `rail-toggle` y `width-toggle` a pruebas de DOM real, y se sacaron de la suite de `node`:
+
+`tests/rail-toggle.test.mjs` (quedan 2 tests de CSS):
+- a `e2e/rail-toggle.spec.ts`: control en la fila de pestañas fuera del tablist; disclosure accesible (`aria-controls`, `aria-expanded`, `title` e icono `lucide-panel-right-close`/`open`); `aside#project-rail` con `data-collapsed`, `aria-hidden` e `inert`; grid de dos columnas con rail de ~320 px que plega a 0. El “arranca visible” lo cubre el test existente (aside visible + `aria-expanded=true`).
+
+`tests/width-toggle.test.mjs` (quedan CSS y el ancho de páginas de lectura):
+- a `e2e/width-toggle.spec.ts`: control en la fila de pestañas fuera del tablist; `aria-pressed`, `title`, texto e icono `lucide-maximize-2`/`minimize-2`; reorden mide sólo el tablist (el contenedor del tablist no contiene el control); header, contenido y footer miden lo mismo en ambos modos.
+
+Notas para correr e2e:
+- `playwright.config.ts` levanta `pnpm dev --port 3100`. Si ya hay otro `next dev` en la misma carpeta (p.ej. en 3000), Next rechaza el segundo servidor; en local se verificó con un config temporal apuntando al 3000.
+- Resultado local: 11/11 en `rail-toggle` + `width-toggle`. La suite e2e completa da 19 passed, 1 failed en `footer.spec.ts` por versión stale: el dev server de 3000 arrancó antes del bump a 0.8.2 y sirve `NEXT_PUBLIC_APP_VERSION` viejo.
+
 ## Recomendación
 
 - Corto plazo: **B** (extender el patrón de `calculator-source.mjs` a los componentes que se partieron) y dejar los anclas actuales como están.
-- Mediano plazo: **C** para los flujos que ya tienen e2e.
+- Mediano plazo: **C** completado para rail/width; evaluar lo mismo para los pins de `project-rail.test.mjs` / `rail-result.test.mjs` si se vuelven a tocar.
 - No hacer **D** por ahora.
 
 ## Puntos concretos a revisar en el follow-up
 
-- Los tests de rail/tab bar dependen de los nombres `function LoadCalculatorRail(` y `function LoadCalculatorTabBar(`. Si esos componentes se mueven a su propio archivo, actualizar las anclas (o pasar a `readCalculatorUi`).
+- `tests/project-rail.test.mjs` y `tests/rail-result.test.mjs` localizan la fuente del rail por `function LoadCalculatorRail(` y su uso por `<LoadCalculatorRail`. Si ese componente se mueve a su propio archivo, actualizar las anclas (o pasar a `readCalculatorUi`). Los tests de rail-toggle/width-toggle ya no leen el fuente del componente.
 - `tests/clear-reset.test.mjs` y `tests/project-info-dialog.test.mjs` ya aceptan las dos formas; si se vuelve a tocar `FileReader` o `useState`, revisar que la regex siga cubriendo la nueva forma.

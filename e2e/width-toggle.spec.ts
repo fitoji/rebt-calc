@@ -31,3 +31,84 @@ test('Ancho completo expande el shell y vuelve al ancho de lectura', async ({ pa
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(width).toBeLessThanOrEqual(1280)
 })
+
+test('el control de ancho vive en la fila de pestañas, fuera del tablist', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await page.goto('/')
+
+  const toggle = page.getByRole('button', { name: 'Ancho completo' })
+  const tablist = page.getByRole('tablist')
+  await expect(toggle).toBeVisible()
+  await expect(tablist).toBeVisible()
+
+  const inside = await toggle.evaluate(el => Boolean(el.closest('[role="tablist"]')))
+  expect(inside).toBe(false)
+
+  const listBox = (await tablist.boundingBox())!
+  const toggleBox = (await toggle.boundingBox())!
+  // Misma fila y a la derecha del tablist; nunca dentro de él.
+  expect(Math.abs((toggleBox.y + toggleBox.height / 2) - (listBox.y + listBox.height / 2))).toBeLessThan(40)
+  expect(toggleBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width - 1)
+})
+
+test('el control de ancho anuncia estado y acción', async ({ page }) => {
+  await page.goto('/')
+
+  const toggle = page.getByRole('button', { name: 'Ancho completo' })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(toggle).toHaveAttribute('title', 'Ocupar todo el ancho de la pantalla')
+  await expect(toggle).toContainText('Ancho completo')
+  await expect(toggle.locator('svg')).toHaveClass(/lucide-maximize-2/)
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(toggle).toHaveAttribute('title', 'Volver al ancho centrado')
+  await expect(toggle.locator('svg')).toHaveClass(/lucide-minimize-2/)
+  await toggle.click()
+})
+
+test('el reorden de pestañas mide sólo el tablist', async ({ page }) => {
+  await page.goto('/')
+
+  const toggle = page.getByRole('button', { name: 'Ancho completo' })
+  await expect(toggle).toBeVisible()
+
+  const wrapperContainsControl = await toggle.evaluate(el => {
+    const list = document.querySelector('[role="tablist"]')
+    const wrapper = list?.parentElement ?? null
+    return wrapper ? wrapper.contains(el) : null
+  })
+  expect(wrapperContainsControl).toBe(false)
+})
+
+test('header, contenido y footer comparten el mismo ancho', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await page.goto('/')
+  // Espera a que la calculadora hidrate y reemplace la pantalla de carga.
+  await expect(page.locator('header > div.shell-width')).toBeVisible()
+
+  const measure = () => page.evaluate(() => {
+    const width = (selector: string) => {
+      const el = document.querySelector(selector)
+      return el ? Math.round(el.getBoundingClientRect().width) : null
+    }
+    return {
+      header: width('header > div.shell-width'),
+      content: width('main > div.shell-width'),
+      footer: width('footer > div.shell-width'),
+    }
+  })
+
+  const before = await measure()
+  expect(before.header).not.toBeNull()
+  expect(before.header).toBe(before.content)
+  expect(before.footer).toBe(before.content)
+
+  const toggle = page.getByRole('button', { name: 'Ancho completo' })
+  await toggle.click()
+  await expect.poll(async () => (await measure()).content).toBeGreaterThan(before.content!)
+  const after = await measure()
+  expect(after.header).toBe(after.content)
+  expect(after.footer).toBe(after.content)
+  await toggle.click()
+})
