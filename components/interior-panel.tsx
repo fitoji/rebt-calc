@@ -1,15 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, DraftingCompass, FileText, Info, Plus, Table2, Trash2, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { bindDrag, bindDragPreview, dragThreshold } from '@ui-sdk/core'
 
 import { BoeLink, BOE_REBT, InfoHint, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
 import { ProtectionSelect } from '@/components/line-modules'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
+import { useDifferentialDrag } from '@/components/use-differential-drag'
 import { explainDwelling } from '../lib/dwelling-explanation.ts'
 import { manualPower, pointCount, resolveInteriorInputs, roomLabel, stepLabel, type C12Base, type DeclaredCircuit, type DifferentialDevice, type DifferentialType, type InstallationType, type InteriorDwelling, type InteriorInputsState, type InteriorRoomRow, type SurgeType } from '../lib/interior-panel-inputs.ts'
 import { TableButton } from '@/components/table-button'
@@ -23,7 +23,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.ts'
-import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.ts'
+import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.ts'
 import { C4_PAIRS, C12_BASE_IDS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.ts'
 import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, pointLimitWarnings, roomLabels, suggestedLengthFor, totalPoints } from '../lib/housing-points.ts'
 import { ICP_RATINGS } from '../lib/normative-tables.ts'
@@ -211,15 +211,6 @@ export function InteriorPanel(props: InteriorPanelProps) {
 function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChangeIga, onViewElec3, onViewElec2, onOpenTables, interiorConductor, onInteriorConductorChange, onOpenConductorTable, powerUnit, hasIrve = false, explanationMode = 'calculation', showSourceNotes = true }: InteriorPanelProps) {
   const [showCircuitTable, setShowCircuitTable] = useState(false)
   const [showDifferentialTypes, setShowDifferentialTypes] = useState(false)
-  const [dragOverDevice, setDragOverDevice] = useState<string | null>(null)
-  const dragCleanup = useRef<(() => void) | null>(null)
-  const dragPreview = useRef<ReturnType<typeof bindDragPreview> | null>(null)
-  const dragTarget = useRef<HTMLElement | null>(null)
-  useEffect(() => () => {
-    dragCleanup.current?.()
-    dragPreview.current?.remove()
-    dragTarget.current?.removeAttribute('data-over')
-  }, [])
 
   const dwelling = dwellings.find(entry => entry.id === selectedId) ?? dwellings[0]
   const inputs = resolveInteriorInputs(dwelling)
@@ -262,59 +253,7 @@ function InteriorPanelBody({ dwellings, selectedId, onSelect, onChange, onChange
   })
   const unassignedCircuits = circuitIds.filter(id => !differentialDevices.some(device => device.circuits.includes(id)))
   const setDifferentials = (devices: DifferentialDevice[]) => setInput({ differentials: devices, differentialType: devices[0]?.type ?? undefined })
-  const devicesRef = useRef(differentialDevices)
-  devicesRef.current = differentialDevices
-
-  // Drag pointer-only de los chips sin asignar. El Select de cada fila sigue
-  // siendo la ruta de teclado, así que el gesto no es la única forma de asignar.
-  const startCircuitDrag = (event: ReactPointerEvent<HTMLSpanElement>, circuitId: string) => {
-    if (event.button !== 0) return
-    const el = event.currentTarget
-    const startX = event.clientX
-    const startY = event.clientY
-    let preview: ReturnType<typeof bindDragPreview> | null = null
-    let target: HTMLElement | null = null
-    dragPreview.current = null
-    dragTarget.current = null
-    dragCleanup.current?.()
-    dragCleanup.current = bindDrag(el, event.nativeEvent, {
-      threshold: dragThreshold,
-      cancelOnEscape: true,
-      onStart: () => {
-        preview = bindDragPreview(el, { x: startX, y: startY })
-        dragPreview.current = preview
-        return true
-      },
-      onMove: ({ x, y }) => {
-        preview?.move(x, y)
-        const found = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-differential-target]') ?? null
-        const device = found?.dataset.differentialTarget
-          ? devicesRef.current.find(entry => entry.id === found.dataset.differentialTarget)
-          : null
-        const valid = device != null && canAssignCircuit(device, circuitId)
-        const next = valid ? found : null
-        if (target !== next) {
-          target?.removeAttribute('data-over')
-          target = next
-          dragTarget.current = next
-          target?.setAttribute('data-over', '')
-          setDragOverDevice(valid ? device?.id ?? null : null)
-        }
-        preview?.el.toggleAttribute('data-over', valid)
-      },
-      onEnd: (_up, canceled) => {
-        if (!canceled && target?.dataset.differentialTarget) {
-          setDifferentials(assignCircuit(devicesRef.current, target.dataset.differentialTarget, circuitId))
-        }
-        target?.removeAttribute('data-over')
-        preview?.remove()
-        dragPreview.current = null
-        dragTarget.current = null
-        setDragOverDevice(null)
-        dragCleanup.current = null
-      },
-    })
-  }
+  const { dragOverDevice, startCircuitDrag } = useDifferentialDrag(differentialDevices, setDifferentials)
   const rooms = inputs.rooms ?? []
   const roomsArea = rooms.reduce((sum, room) => sum + Math.max(0, room.area || 0), 0)
   const dwellingArea = dwelling.housingAreaM2 ?? 0
