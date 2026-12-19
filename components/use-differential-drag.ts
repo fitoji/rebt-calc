@@ -26,7 +26,10 @@ export function useDifferentialDrag(
   const dragPreview = useRef<ReturnType<typeof bindDragPreview> | null>(null)
   const dragTarget = useRef<HTMLElement | null>(null)
   const devicesRef = useRef(devices)
-  devicesRef.current = devices
+
+  useEffect(() => {
+    devicesRef.current = devices
+  }, [devices])
 
   useEffect(() => () => {
     dragCleanup.current?.()

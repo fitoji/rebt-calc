@@ -51,8 +51,11 @@ export function useTabReorder({ order, visibleTabs, onOrderChange, listRef }: Re
   const beforeRects = useRef<Map<string, DOMRect> | null>(null)
   const orderRef = useRef(order)
   const visibleRef = useRef(visibleTabs)
-  orderRef.current = order
-  visibleRef.current = visibleTabs
+
+  useEffect(() => {
+    orderRef.current = order
+    visibleRef.current = visibleTabs
+  }, [order, visibleTabs])
 
   const announce = useCallback((message: string) => {
     setStatus('')
@@ -97,8 +100,13 @@ export function useTabReorder({ order, visibleTabs, onOrderChange, listRef }: Re
     }
     // Base UI mide el indicador durante el render; con el FLIP en marcha esa
     // medida incluye el desplazamiento temporal. Se vuelve a medir al terminar.
-    if (animations.length > 0) {
-      Promise.all(animations).then(() => recomputeIndicator(value => value + 1))
+    if (animations.length === 0) return
+    let cancelled = false
+    void Promise.all(animations).then(() => {
+      if (!cancelled) recomputeIndicator(value => value + 1)
+    })
+    return () => {
+      cancelled = true
     }
   }, [order, visibleTabs, listRef])
 

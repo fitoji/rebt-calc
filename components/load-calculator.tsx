@@ -652,8 +652,8 @@ export function LoadCalculator() {
   const loadProjectFile = (file: File | undefined) => {
     if (!file) return
     const reader = new FileReader()
-    reader.addEventListener('error', () => setProjectLoad({ kind: 'error', message: 'No se pudo leer el archivo.' }))
-    reader.addEventListener('load', () => {
+    reader.onerror = () => setProjectLoad({ kind: 'error', message: 'No se pudo leer el archivo.' })
+    reader.onload = () => {
       const parsed = readProjectExport(String(reader.result ?? ''))
       if (!parsed.ok) {
         setProjectLoad({ kind: 'error', message: parsed.error })
@@ -661,7 +661,7 @@ export function LoadCalculator() {
       }
       applyProject(parsed.project.inputs, parsed.project.projectInfo, parsed.project.settings as CalculationSettings | null)
       setProjectLoad({ kind: 'ok', message: `Proyecto cargado desde ${file.name}. Se reemplazó el proyecto anterior.` })
-    })
+    }
     reader.readAsText(file)
   }
 

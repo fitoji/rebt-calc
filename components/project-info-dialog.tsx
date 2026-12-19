@@ -40,7 +40,7 @@ export function ProjectInfoDialog({ open, onOpenChange, projectInfo, onChange }:
   const handleLogo = (file: File | undefined) => {
     if (!file || !file.type.startsWith('image/')) return
     const reader = new FileReader()
-    reader.addEventListener('load', () => onChange('logo', String(reader.result)))
+    reader.onload = () => onChange('logo', String(reader.result))
     reader.readAsDataURL(file)
   }
 
