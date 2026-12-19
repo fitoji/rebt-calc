@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
-const panel = read('components/interior-panel.tsx')
+const panel = read('components/interior-circuits-section.tsx')
 const source = read('components/source-note.tsx')
 const help = read('components/help-doc.tsx')
 

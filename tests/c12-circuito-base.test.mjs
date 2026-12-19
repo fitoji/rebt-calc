@@ -268,11 +268,12 @@ test('an unknown base is rejected instead of changing the circuits (S6)', () => 
 
 test('the C12 row of the dwelling card offers the base selector (S5)', () => {
   const panel = read('components/interior-panel.tsx')
+  const circuits = read('components/interior-circuits-section.tsx')
 
-  assert.match(panel, /C12_BASE_IDS/, 'las opciones salen del registro normativo')
-  assert.match(panel, /circuit\.id === 'C12'[\s\S]{0,600}<Select/, 'el selector vive en la fila de C12: sólo existe con electrificación elevada')
-  assert.match(panel, /aria-label=\{`Circuito base · C12 · \$\{circuit\.name\}`\}/, 'el lector de pantalla sabe que el selector es de C12')
-  assert.match(panel, /onValueChange=\{value => setInput\(\{ c12Base:[\s\S]{0,200}undefined/, 'elegir «sin declarar» borra la declaración')
+  assert.match(circuits, /C12_BASE_IDS/, 'las opciones salen del registro normativo')
+  assert.match(circuits, /circuit\.id === 'C12'[\s\S]{0,600}<Select/, 'el selector vive en la fila de C12: sólo existe con electrificación elevada')
+  assert.match(circuits, /aria-label=\{`Circuito base · C12 · \$\{circuit\.name\}`\}/, 'el lector de pantalla sabe que el selector es de C12')
+  assert.match(circuits, /onValueChange=\{value => setInput\(\{ c12Base:[\s\S]{0,200}undefined/, 'elegir «sin declarar» borra la declaración')
   assert.match(panel, /resolveC12Base\(inputs\.c12Base\)/, 'la declaración se lee con la misma regla que el resto')
   assert.match(panel, /housingCircuitsFor\(dwelling\.powerW, \{ hasIrve, c4Mode, c4Pair, c12Base, disabledCircuits: inputs\.disabledCircuits \}\)/, 'la tabla se arma con el base declarado y los circuitos activos')
 })

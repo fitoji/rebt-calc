@@ -11,6 +11,8 @@ const calc = read('components/load-calculator.tsx')
 const persistence = read('components/use-project-persistence.ts')
 const pdf = read('lib/load-report-pdf.ts')
 const modules = read('components/line-modules.tsx')
+const colors = read('lib/line-conductor-colors.ts')
+const lineState = read('lib/line-state.ts')
 const count = (text, re) => text.match(re)?.length ?? 0
 
 test('the three calculation modules are reachable through tabs', () => {
@@ -90,7 +92,7 @@ test('the table viewer shows the reference source instead of an unattributed lis
 test('each conductor carries its identification colour as a rule under its name', () => {
   // El color físico del cable vive pegado al elemento que identifica: un filete
   // bajo el nombre, no una leyenda aparte que haya que cruzar con la fila.
-  assert.match(modules, /const CONDUCTOR_COLORS = \{[\s\S]*?panel:/, 'each cable colour carries a tone for the dark panel')
+  assert.match(colors, /const CONDUCTOR_COLORS = \{[\s\S]*?panel:/, 'each cable colour carries a tone for the dark panel')
   assert.ok(modules.includes('function colorRule'), 'one helper builds the rule for one colour or several')
   assert.ok(modules.includes('style={colorRule(item.colors)}'), 'the rule renders under the conductor name')
   assert.ok(modules.includes('aria-hidden="true" className="mt-1.5 block h-[3px]'), 'the rule is decoration, not information')
@@ -133,10 +135,10 @@ const dialog = modules.slice(modules.indexOf('export function LineTablesDialog')
 
 test('T6 · las tres claves nuevas entran en `TableKey` y el panel las pinta desde el registro', () => {
   for (const key of ['T25-A', 'T10-CS', 'ITA']) {
-    assert.ok(modules.includes(`'${key}'`), `TableKey declara ${key}`)
+    assert.ok(lineState.includes(`'${key}'`), `TableKey declara ${key}`)
   }
   for (const key of ['BT14-A', 'BT14-B', 'BT14-1', 'BT15-C', 'BT15-D', 'BT15-E', 'A', 'C', 'D', 'E', 'F', 'G', 'H', 'I']) {
-    assert.ok(modules.includes(`'${key}'`), `la clave ${key} sigue declarada`)
+    assert.ok(lineState.includes(`'${key}'`), `la clave ${key} sigue declarada`)
   }
   assert.match(modules, /GUIDE_TABLES\.filter\(table => shows\(table\.key as TableKey\)\)/,
     'el panel pinta el registro filtrado por el foco, así que sumar la entrada basta')

@@ -91,7 +91,7 @@ test('la guía BT-26 publica la tabla de conductores con tipo, producto y norma'
 
 test('el botón de tabla del selector abre el panel en la guía BT-26', () => {
   const calc = readSource('components/load-calculator.tsx')
-  const panel = readSource('components/interior-panel.tsx')
+  const panel = readSource('components/interior-panel-settings.tsx')
   const modules = readSource('components/line-modules.tsx')
 
   assert.match(modules, /'BT26'/, 'BT26 entra en TableKey para que el panel sepa enfocarla')
@@ -116,17 +116,17 @@ test('la tabla BT-26 usa la paleta celeste generada, en claro y en oscuro', () =
 test('el selector queda sobre la tabla de circuitos, dentro del card de instalaciones interiores', () => {
   const calc = readSource('components/load-calculator.tsx')
   const panel = readSource('components/interior-panel.tsx')
+  const settings = readSource('components/interior-panel-settings.tsx')
+  const circuits = readSource('components/interior-circuits-section.tsx')
 
   assert.match(calc, /DEFAULT_INTERIOR_CONDUCTOR/, 'el estado arranca en H07V-K')
   assert.match(calc, /conductorType: interiorConductor/, 'la elección se pasa al documento ELEC-3')
   assert.match(calc, /onInteriorConductorChange=\{setInteriorConductor\}/, 'el panel recibe el cambio')
   assert.doesNotMatch(calc, /INTERIOR_CONDUCTORS/, 'ya no es una card suelta en el tab Cuadros')
 
-  const conductor = panel.indexOf('Tipo de conductor')
-  const table = panel.indexOf('Circuitos de la vivienda')
-  assert.ok(conductor > -1, 'el card ofrece los tres tipos de la ITC-BT-26')
-  assert.ok(table > -1, 'existe la tabla de circuitos de vivienda')
-  assert.ok(conductor < table, 'el selector queda arriba de la tabla')
-  assert.match(panel, /INTERIOR_CONDUCTORS\.map/, 'las tres opciones salen de la tabla')
+  assert.match(settings, /Tipo de conductor/, 'el card ofrece los tres tipos de la ITC-BT-26')
+  assert.match(circuits, /Circuitos de la vivienda/, 'existe la tabla de circuitos de vivienda')
+  assert.ok(panel.indexOf('<InteriorSettingsSections') < panel.indexOf('<InteriorCircuitsSection'), 'el selector queda arriba de la tabla')
+  assert.match(settings, /INTERIOR_CONDUCTORS\.map/, 'las tres opciones salen de la tabla')
   assert.match(panel, /Instalaciones interiores/, 'dentro del card de instalaciones interiores')
 })

@@ -16,7 +16,7 @@ import type { InstallationType as LinkInstallationType } from './installation-co
 import type { MeterCenter, MeterCenterEvaluation } from './meter-center.ts'
 import type { LineRole, LineSystem } from './line-state.ts'
 import type { PowerUnit } from './power-units.ts'
-import type { LineState } from '../components/line-modules.tsx'
+import type { LineState } from './line-state.ts'
 
 type ExplanationRow = {
   label?: string

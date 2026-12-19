@@ -7,7 +7,8 @@ import { readAppCss } from './css-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
-const panel = read('components/interior-panel.tsx')
+const panel = read('components/interior-circuit-colors.ts')
+const circuits = read('components/interior-circuits-section.tsx')
 const globals = readAppCss()
 
 const families = {
@@ -36,7 +37,7 @@ test('C5 stays untinted: the request never assigned it a family', () => {
 })
 
 test('the card table and the normative dialog share the mapping', () => {
-  assert.ok((panel.match(/CIRCUIT_ROW_TINT\[circuit\.id\]/g)?.length ?? 0) >= 2, 'the housing rows and their section selects are tinted')
+  assert.ok((circuits.match(/CIRCUIT_ROW_TINT\[circuit\.id\]/g)?.length ?? 0) >= 2, 'the housing rows and their section selects are tinted')
 })
 
 test('all nine tints exist in both themes and are exposed as utilities', () => {

@@ -6,8 +6,48 @@
  * drifting away from the derivations generated from the load forecast.
  */
 
-import type { Insulation, LineState } from '../components/line-modules.tsx'
+import { GROUPING_LAYOUTS, METHODS } from './cable-tables.ts'
 import { COPPER_CONDUCTIVITY } from './normative-tables.ts'
+
+export type InstallationMethod = (typeof METHODS)[number]
+export type Insulation = 'PVC' | 'XLPE'
+export type GroupingLayout = keyof typeof GROUPING_LAYOUTS | 'tubes-air'
+
+/**
+ * Estado editable de una línea (LGA o derivación individual). Lo comparten los
+ * paneles, el almacenamiento y el cálculo del proyecto.
+ */
+export type LineState = {
+  powerW: number
+  voltageV: number
+  cosPhi: number
+  lengthM: number
+  maxDropPercent: number
+  method: InstallationMethod
+  insulation: Insulation
+  circuits: number
+  protectionA: number
+  neutralSection: number
+  peSection: number
+  controlSection: number
+  tubeDiameter: number
+  installation: 'air' | 'buried'
+  layout: GroupingLayout
+  layers: number
+  tubes: number
+  /** Sección de fase fijada a mano (0 = la que propone el cálculo). */
+  sectionOverride?: number
+  /** Conductividad elegida a mano (0 = la que fija el aislamiento). Sólo DI. */
+  gammaOverride?: number
+  /** IGA del escalón de potencia de la vivienda; solo en derivaciones de vivienda. */
+  housingIgaA?: number
+}
+
+/** Reference tables a control can open: ITC-BT-19, the LGA and DI guides and the load forecast. */
+export type TableKey =
+  | 'A' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I'
+  | 'BT14-A' | 'BT14-B' | 'BT14-1' | 'BT15-C' | 'BT15-D' | 'BT15-E'
+  | 'T25-A' | 'T10-CS' | 'ITA' | 'BT26'
 
 /**
  * ITC-BT-14 §3 admits only RZ1-K (AS) and DZ1-K (AS) for the LGA: unipolar

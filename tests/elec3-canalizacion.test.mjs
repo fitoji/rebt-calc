@@ -101,7 +101,7 @@ test('el ELEC-3 se muestra en castellano y conserva la versión catalana', () =>
 })
 
 test('el cuadros ofrece el selector y la profundidad del enterrado', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-panel-settings.tsx')
   assert.match(panel, /id="interior-installation-type"/, 'un selector por vivienda')
   assert.match(panel, /id="interior-buried-depth"/, 'profundidad solo para el enterrado')
   assert.match(panel, /tuboSinEncastrar/, 'la opción sin encastrar existe')

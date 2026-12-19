@@ -108,7 +108,7 @@ test('Ib is the forecast power at the housing voltage', () => {
 })
 
 test('the editable housing circuit table shows forecast power and Ib', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-circuits-section.tsx')
   assert.match(panel, />Potencia prevista \(\{powerUnit\}\)</, 'the forecast column carries the active power unit')
   assert.match(panel, />Ib \(A\)</, 'Ib is labelled with its unit')
   assert.match(panel, /formatPowerValue\(forecastW, powerUnit\)/, 'the forecast uses the shared power formatter')
@@ -155,17 +155,19 @@ test('the drop uses the PIA and skips circuits without a breaker', () => {
 
 test('the dwelling card shows the circuit table', () => {
   const panel = read('components/interior-panel.tsx')
+  const circuits = read('components/interior-circuits-section.tsx')
+  const dialog = read('components/housing-circuit-table-dialog.tsx')
   const calc = read('components/load-calculator.tsx')
 
   assert.match(panel, /housingCircuitsFor\(dwelling\.powerW, \{ hasIrve, c4Mode, c4Pair, c12Base, disabledCircuits: inputs\.disabledCircuits \}\)/, 'the card builds the roster from the grade, the C4 split, the declared C12 base and the circuits in use')
-  assert.match(panel, /Circuitos de la vivienda ·/, 'the table has its heading')
-  assert.match(panel, /Máx\. puntos/, 'the table shows the maximum points')
-  assert.match(panel, /P\/toma/, 'the table shows the power per point')
-  assert.match(panel, /aria-controls="housing-circuits-dialog"/, 'the Tabla button opens the reference dialog')
-  assert.match(panel, /HOUSING_CIRCUIT_TABLE\.map/, 'the dialog renders the published table 1')
-  assert.match(panel, /HOUSING_CIRCUIT_TABLE_NOTES\.map/, 'the dialog carries the table notes')
-  assert.match(panel, /ITC-BT-25 §3 · tabla 1/, 'the section cites the table in a source note')
-  assert.match(panel, /<SourceNote label="ITC-BT-25 §3, tabla 1">/, 'the table dialog cites its source in a hover note')
-  assert.doesNotMatch(panel, /Fuente: ITC-BT-25 §3, tabla 1 ·/, 'no plain Fuente line is left in the dialog')
+  assert.match(circuits, /Circuitos de la vivienda ·/, 'the table has its heading')
+  assert.match(circuits, /Máx\. puntos/, 'the table shows the maximum points')
+  assert.match(circuits, /P\/toma/, 'the table shows the power per point')
+  assert.match(circuits, /aria-controls="housing-circuits-dialog"/, 'the Tabla button opens the reference dialog')
+  assert.match(dialog, /HOUSING_CIRCUIT_TABLE\.map/, 'the dialog renders the published table 1')
+  assert.match(dialog, /HOUSING_CIRCUIT_TABLE_NOTES\.map/, 'the dialog carries the table notes')
+  assert.match(circuits, /ITC-BT-25 §3 · tabla 1/, 'the section cites the table in a source note')
+  assert.match(dialog, /<SourceNote label="ITC-BT-25 §3, tabla 1">/, 'the table dialog cites its source in a hover note')
+  assert.doesNotMatch(dialog, /Fuente: ITC-BT-25 §3, tabla 1 ·/, 'no plain Fuente line is left in the dialog')
   assert.match(calc, /hasIrve=\{parking > 0\}/, 'the EV circuit depends on the project parking')
 })

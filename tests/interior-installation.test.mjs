@@ -22,16 +22,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
 test('la protección diferencial se declara por dispositivo, no con un tipo global', () => {
-  const panel = read('components/interior-panel.tsx')
-  assert.match(panel, /Diferenciales exigidos/, 'el mínimo reglamentario sigue visible')
-  assert.match(panel, /evaluation\.differentials/, 'el mínimo sale del motor')
-  assert.match(panel, /DIFFERENTIAL_TYPE_ITEMS\.map/, 'los cuatro tipos siguen disponibles por dispositivo')
-  assert.doesNotMatch(panel, /id="interior-differential-type"/, 'el selector global desapareció')
-  for (const type of ['AC', 'A', 'F', 'B']) assert.match(panel, new RegExp(`value: '${type}'`), `el tipo ${type} está disponible`)
+  const settings = read('components/interior-panel-settings.tsx')
+  const circuits = read('components/interior-circuits-section.tsx')
+  assert.match(settings, /Diferenciales exigidos/, 'el mínimo reglamentario sigue visible')
+  assert.match(settings, /evaluation\.differentials/, 'el mínimo sale del motor')
+  assert.match(circuits, /DIFFERENTIAL_TYPE_ITEMS\.map/, 'los cuatro tipos siguen disponibles por dispositivo')
+  assert.doesNotMatch(circuits, /id="interior-differential-type"/, 'el selector global desapareció')
+  for (const type of ['AC', 'A', 'F', 'B']) assert.match(circuits, new RegExp(`value: '${type}'`), `el tipo ${type} está disponible`)
 })
 
 test('el tipo de protector aparece solo con la protección contra sobretensiones activa', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-panel-settings.tsx')
   assert.match(panel, /\{inputs\.hasSurge && \(/, 'el select está condicionado al checkbox')
   assert.match(panel, /id="interior-surge-type"/, 'el selector existe')
   assert.match(panel, /value=\{inputs\.surgeType \?\? ''\}/, 'el Select siempre recibe un valor definido')
@@ -41,8 +42,14 @@ test('el tipo de protector aparece solo con la protección contra sobretensiones
 
 test('la previsión de C8, C9 y C10 sale de los puntos de la tabla, no de checkboxes', () => {
   const panel = read('components/interior-panel.tsx')
+  const ui = [
+    panel,
+    read('components/interior-panel-settings.tsx'),
+    read('components/interior-circuits-section.tsx'),
+    read('components/interior-rooms-section.tsx'),
+  ].join('\n')
   for (const id of ['interior-heating', 'interior-cooling', 'interior-dryer']) {
-    assert.doesNotMatch(panel, new RegExp(id), `${id} ya no se dibuja`)
+    assert.doesNotMatch(ui, new RegExp(id), `${id} ya no se dibuja`)
   }
   assert.match(panel, /pointsOverride\?\.\[circuitId\]/, 'el punto declarado manda sobre la previsión')
   assert.match(panel, /foreseen\('C8', inputs\.hasHeating\)/, 'C8 rige la calefacción')
@@ -51,7 +58,7 @@ test('la previsión de C8, C9 y C10 sale de los puntos de la tabla, no de checkb
 })
 
 test('la card permite declarar el aislamiento de toda la vivienda', () => {
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-panel-settings.tsx')
   assert.match(panel, /Aislamiento de la instalación \(kΩ\)/, 'la etiqueta explica la unidad')
   assert.match(panel, /id="interior-insulation"/, 'un solo campo para la vivienda seleccionada')
   assert.match(panel, /insulationKohm/, 'el valor viaja en el estado del interior')
@@ -186,6 +193,7 @@ test('the tab, the panel and the report carry the interior installation', () => 
   const report = read('lib/load-report.ts')
   const pdf = read('lib/load-report-pdf.ts')
   const panel = read('components/interior-panel.tsx')
+  const settings = read('components/interior-panel-settings.tsx')
   const help = read('components/help-doc.tsx')
 
   assert.match(calc, /interiores: \{ label:/, 'the tab exists')
@@ -193,10 +201,10 @@ test('the tab, the panel and the report carry the interior installation', () => 
   assert.match(report, /title: '9\. Instalaciones interiores · ITC-BT-25'/, 'the report has its section')
   assert.match(pdf, /'10\. Instalaciones interiores · ITC-BT-25'/, 'the PDF has its page')
   assert.match(panel, /Requisitos|evaluation\.requirements/, 'the panel lists the requirements')
-  assert.match(panel, /Potencia contratada/, 'the panel asks for the contracted power')
-  assert.doesNotMatch(panel, /Circuitos instalados/, 'the circuit count comes from the grade, not from a field')
-  assert.match(panel, /La potencia contratada puede ser diferente a la prevista/, 'the didactic mode explains that contracted and forecast power differ')
-  assert.match(panel, /explanationMode === 'didactic' && <span[^>]*>La potencia contratada/, 'the note only shows in didactic mode')
+  assert.match(settings, /Potencia contratada/, 'the panel asks for the contracted power')
+  assert.doesNotMatch(`${panel}\n${settings}`, /Circuitos instalados/, 'the circuit count comes from the grade, not from a field')
+  assert.match(settings, /La potencia contratada puede ser diferente a la prevista/, 'the didactic mode explains that contracted and forecast power differ')
+  assert.match(settings, /explanationMode === 'didactic' && <span[^>]*>La potencia contratada/, 'the note only shows in didactic mode')
   assert.match(panel, /aria-label="Vivienda anterior"/, 'the previous-dwelling button exists')
   assert.match(panel, /aria-label="Vivienda siguiente"/, 'the next-dwelling button exists')
   assert.match(panel, /ChevronLeft/, 'the previous button uses the left icon')
@@ -221,7 +229,7 @@ test('the didactic step keeps the division and shows the rounding to the calibre
 test('every place that reads the ICP shows the calibre of the series', () => {
   const report = read('lib/load-report.ts')
   const pdf = read('lib/load-report-pdf.ts')
-  const panel = read('components/interior-panel.tsx')
+  const panel = read('components/interior-panel-settings.tsx')
   const help = read('components/help-doc.tsx')
   const explanations = read('lib/calculation-explanations.ts')
 

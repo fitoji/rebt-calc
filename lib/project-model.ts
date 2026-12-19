@@ -14,7 +14,7 @@ import { lineInputFromState } from './line-state.ts'
 import { igaForHousingPower } from './housing-supply.ts'
 import { issue } from './project-warnings.ts'
 import type { ProjectIssue } from './project-warnings.ts'
-import type { LineState } from '../components/line-modules.tsx'
+import type { LineState } from './line-state.ts'
 
 /** Cifras hexadecimales del id de fila, en orden. */
 const HEX_DIGITS = '0123456789abcdef'

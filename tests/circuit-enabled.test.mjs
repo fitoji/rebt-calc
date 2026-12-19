@@ -29,20 +29,21 @@ test('los circuitos desactivados salen de la lista de la vivienda', () => {
 })
 
 test('el estado de la vivienda guarda qué circuitos están desactivados', () => {
-  const panel = read('components/interior-panel.tsx')
+  const inputs = read('lib/interior-panel-inputs.ts')
   const installation = read('lib/interior-installation.ts')
-  assert.match(panel, /disabledCircuits\?: string\[\]/, 'el tipo de la vivienda lo admite')
-  assert.match(panel, /disabledCircuits: string\[\]/, 'el estado del panel lo admite')
+  assert.match(inputs, /disabledCircuits\?: string\[\]/, 'el tipo de la vivienda lo admite')
+  assert.match(inputs, /disabledCircuits: string\[\]/, 'el estado del panel lo admite')
   assert.match(installation, /disabledCircuits: \[\]/, 'y el estado por defecto lo inicializa')
 })
 
 test('la tabla de circuitos ofrece el check de uso en elevada', () => {
   const panel = read('components/interior-panel.tsx')
-  const tableStart = panel.indexOf('<Table aria-label={`Circuitos de la vivienda')
-  const table = panel.slice(tableStart, panel.indexOf('</TableHeader>', tableStart))
+  const circuits = read('components/interior-circuits-section.tsx')
+  const tableStart = circuits.indexOf('<Table aria-label={`Circuitos de la vivienda')
+  const table = circuits.slice(tableStart, circuits.indexOf('</TableHeader>', tableStart))
   assert.match(table, /grade === 'elevated' && <TableHead/, 'la columna aparece sólo en elevada')
-  assert.match(panel, /aria-label=\{`Usar circuito \$\{circuit\.id\}/)
-  assert.match(panel, /setCircuitEnabled\(circuit\.id, checked === true\)/)
+  assert.match(circuits, /aria-label=\{`Usar circuito \$\{circuit\.id\}/)
+  assert.match(circuits, /setCircuitEnabled\(circuit\.id, checked === true\)/)
   assert.match(panel, /disabledCircuits: inputs\.disabledCircuits/, 'la tabla usa la lista filtrada')
 })
 

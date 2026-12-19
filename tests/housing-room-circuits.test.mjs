@@ -68,8 +68,9 @@ test('la cocina declara también las bases auxiliares de C5', () => {
 })
 
 test('la tabla de estancias dibuja la columna C4', () => {
-  const panel = read('components/interior-panel.tsx')
-  assert.match(panel, /type DeclaredCircuit = 'C1' \| 'C2' \| 'C3' \| 'C4' \| 'C5'/)
+  const panel = read('components/interior-rooms-section.tsx')
+  const inputs = read('lib/interior-panel-inputs.ts')
+  assert.match(inputs, /type DeclaredCircuit = 'C1' \| 'C2' \| 'C3' \| 'C4' \| 'C5'/)
   assert.match(panel, /<TableHead[^>]*>[\s\S]{0,80}\(C4\)<\/TableHead>/, 'la columna C4 existe en la tabla')
   assert.match(panel, /<TableHead[^>]*>[\s\S]{0,80}\(C5\)<\/TableHead>/, 'la columna C5 sigue existiendo')
   assert.match(panel, /<RoomPointField room=\{room\} circuit="C4"/, 'y su campo se dibuja desde la regla compartida')

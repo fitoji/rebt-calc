@@ -12,7 +12,7 @@ const read = file => readFileSync(path.join(root, file), 'utf8')
 
 const modules = read('components/line-modules.tsx')
 const calc = read('components/load-calculator.tsx')
-const panel = read('components/interior-panel.tsx')
+const panel = read('components/interior-panel-settings.tsx')
 const help = read('components/help-doc.tsx')
 // La card individual de la derivación, desde su export hasta la tabla de referencia.
 const di = modules.slice(modules.indexOf('export function DiPanel'), modules.indexOf('function SimpleTable'))
@@ -111,7 +111,7 @@ test('S4: la card de Cuadros usa el mismo selector del calibre y escribe por onC
   assert.match(panel, /recommended=\{dwelling\.recommendedProtection \?\? null\}/, 'Cuadros recibe la recomendación de la derivación')
   assert.match(panel, /value=\{dwelling\.protectionA \?\? 0\}/, 'y el mismo valor guardado de la DI')
   assert.match(panel, /onChange=\{value => onChangeIga\(dwelling\.id, value\)\}/, 'escribiendo por el canal que ya existía')
-  assert.match(panel, /recommendedProtection\?: number \| null/, 'la vivienda que pinta Cuadros declara su recomendación')
+  assert.match(read('lib/interior-panel-inputs.ts'), /recommendedProtection\?: number \| null/, 'la vivienda que pinta Cuadros declara su recomendación')
   assert.doesNotMatch(panel, /0 = automático/, 'Cuadros tampoco habla de «0 = automático»')
 })
 
