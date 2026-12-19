@@ -139,9 +139,9 @@
     "semantic_hash": "525e8998d79e103934b22099960d5c83"
   },
   "components/line-modules.tsx": {
-    "mtime": 1797702202.5982575,
-    "seen": 1797703165.539395,
-    "ast_hash": "c3f54041390ac04c22765b2b442620fb",
+    "mtime": 1797704278.9841568,
+    "seen": 1797704326.180904,
+    "ast_hash": "9a30ca955c1435745778e9a0619b8a9d",
     "semantic_hash": ""
   },
   "components/line-section-select.tsx": {
@@ -575,8 +575,8 @@
     "semantic_hash": "2c6fc5563d08bb392831e3e3fab12e95"
   },
   "next-env.d.ts": {
-    "mtime": 1797704212.4862251,
-    "seen": 1797704237.482997,
+    "mtime": 1797704304.6993854,
+    "seen": 1797704326.181018,
     "ast_hash": "aa94238a90e7d04b7a47ecc3145ba6a0",
     "semantic_hash": "aa94238a90e7d04b7a47ecc3145ba6a0"
   },
@@ -917,9 +917,9 @@
     "semantic_hash": ""
   },
   "tests/line-modules.test.mjs": {
-    "mtime": 1797702202.6374679,
-    "seen": 1797703165.5395288,
-    "ast_hash": "d868a1ea53652d254121362296eb86b7",
+    "mtime": 1797704289.0692203,
+    "seen": 1797704326.181083,
+    "ast_hash": "d3503106c5f87dccdf21c6f8910d2157",
     "semantic_hash": ""
   },
   "tests/line-panel-order.test.mjs": {
@@ -1937,9 +1937,9 @@
     "semantic_hash": ""
   },
   "components/use-project-persistence.ts": {
-    "mtime": 1797703773.5039532,
-    "seen": 1797703861.696922,
-    "ast_hash": "1ad01a77714dd1345550e8ed3e93a698",
+    "mtime": 1797704274.9892056,
+    "seen": 1797704326.180925,
+    "ast_hash": "f8cc2ef5ac7becc7e3ddcdba4ec94f8b",
     "semantic_hash": ""
   },
   "lib/administrative.ts": {
@@ -1961,9 +1961,9 @@
     "semantic_hash": ""
   },
   "lib/calculation-explanations.ts": {
-    "mtime": 1797702202.6040244,
-    "seen": 1797703165.539446,
-    "ast_hash": "5c1c2b173fb77db7ae21784af80c896f",
+    "mtime": 1797704274.9890795,
+    "seen": 1797704326.180962,
+    "ast_hash": "be936ec9eabb8a86f48b2108eaebd316",
     "semantic_hash": ""
   },
   "lib/calculation-settings.ts": {
@@ -2153,9 +2153,9 @@
     "semantic_hash": ""
   },
   "lib/line-state.ts": {
-    "mtime": 1797702202.612258,
-    "seen": 1797703165.539465,
-    "ast_hash": "2ca85827f09b2ae47426e39de617ebfc",
+    "mtime": 1797704271.204757,
+    "seen": 1797704326.180994,
+    "ast_hash": "2f9e55584549bca86a367aab63ad4b16",
     "semantic_hash": ""
   },
   "lib/load-examples.ts": {
@@ -2237,9 +2237,9 @@
     "semantic_hash": ""
   },
   "lib/project-model.ts": {
-    "mtime": 1797702202.6159956,
-    "seen": 1797703165.5394719,
-    "ast_hash": "13dbbe9290996f76a13b5aa735454cfc",
+    "mtime": 1797704274.9898162,
+    "seen": 1797704326.1810062,
+    "ast_hash": "08237206ac4cc8af5c5f1557a83aacab",
     "semantic_hash": ""
   },
   "lib/project-warnings.ts": {
@@ -2363,9 +2363,9 @@
     "semantic_hash": ""
   },
   "odd/tasks/fase5-refactor-ui.md": {
-    "mtime": 1797704235.7843313,
-    "seen": 1797704237.483108,
-    "ast_hash": "bcafed969d0384e6a076cc7b8e0aefd8",
+    "mtime": 1797704324.607942,
+    "seen": 1797704326.181143,
+    "ast_hash": "de5a0d6e85415b76da20d39c84683d51",
     "semantic_hash": ""
   },
   "lib/interior-panel-inputs.ts": {
@@ -2420,6 +2420,18 @@
     "mtime": 1797704047.1436203,
     "seen": 1797704237.482899,
     "ast_hash": "794cd4f173d124c2a8c79e66bba695ae",
+    "semantic_hash": ""
+  },
+  "lib/line-conductor-colors.ts": {
+    "mtime": 1797704271.2031872,
+    "seen": 1797704326.180991,
+    "ast_hash": "c8e86cef5089e3efae9d431c44f42d25",
+    "semantic_hash": ""
+  },
+  "tests/line-conductor-colors.test.mjs": {
+    "mtime": 1797704296.2056823,
+    "seen": 1797704326.181081,
+    "ast_hash": "5b6c2485a5c49952286270a4d520a525",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {
