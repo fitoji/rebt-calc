@@ -8,6 +8,7 @@ import { INSTALLATION_SCENARIOS, limitsForInstallation, mismatchesLimit } from '
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 const calc = read('components/load-calculator.tsx')
+const lgaTab = read('components/lga-tab.tsx')
 const lines = read('components/line-panels.tsx')
 
 test('each enlace scenario carries the limits of its own ITC', () => {
@@ -67,14 +68,14 @@ test('al agregar viviendas la centralización individual se normaliza y el escen
 
 test('the LGA tab stays open and explains the single-user scenario', () => {
   assert.doesNotMatch(calc, /<TabsTrigger value="lga" disabled=/, 'the tab is never disabled: the card lives there')
-  assert.match(calc, /Único usuario sin línea general\./, 'the panel explains why there is no LGA')
-  assert.match(calc, /installationType === 'single-user'\s*\? <p/, 'the notice replaces the LGA panel in that scenario')
-  assert.match(calc, /<MeterCenterCard/, 'the meter card is always reachable')
+  assert.match(lgaTab, /Único usuario sin línea general\./, 'the panel explains why there is no LGA')
+  assert.match(lgaTab, /installationType === 'single-user'\s*\? <p/, 'the notice replaces the LGA panel in that scenario')
+  assert.match(lgaTab, /<MeterCenterCard/, 'the meter card is always reachable')
 })
 
 test('the scenario is shown as derived from the meter centre, not as a second selector', () => {
   assert.match(lines, /Se deriva de la centralización de contadores/, 'the field names where the scenario comes from')
   assert.match(lines, /INSTALLATION_SCENARIOS\.find\(scenario => scenario\.id === value\)\?\.label/, 'the field maps ids to Spanish labels')
   assert.doesNotMatch(lines, /id="installation-type"/, 'the old scenario selector is gone')
-  assert.match(calc, /<MeterCenterCard/, 'the meter centre card is the source of the scenario')
+  assert.match(lgaTab, /<MeterCenterCard/, 'the meter centre card is the source of the scenario')
 })

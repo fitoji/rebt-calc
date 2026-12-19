@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
+import { readCalculatorUi } from './calculator-source.mjs'
 
 // Plan 009 · la previsión deja nombrar locales y viviendas con la misma
 // interacción que las estancias. Sin DOM en la suite, el contrato que se puede
 // fijar es el del fuente: el campo accesible, su tope y el nombre numerado que
 // sigue visible mientras se edita.
-const root = new URL('../', import.meta.url)
-const calculator = readFileSync(new URL('components/load-calculator.tsx', root), 'utf8')
+const calculator = readCalculatorUi()
 const occurrences = pattern => (calculator.match(new RegExp(pattern, 'g')) ?? []).length
 
 test('el campo de nombre es el mismo que el de las estancias', () => {

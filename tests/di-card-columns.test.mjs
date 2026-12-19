@@ -7,12 +7,12 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
-const calc = read('components/load-calculator.tsx')
+const diTab = read('components/di-tab.tsx')
 const fields = read('components/line-fields.tsx')
 const panels = read('components/line-panels.tsx')
 
 // La card resumen de la pestaña DI: desde su título hasta el panel de la derivación.
-const card = calc.slice(calc.indexOf('Derivaciones del proyecto'), calc.indexOf('<DiPanel'))
+const card = diTab.slice(diTab.indexOf('Derivaciones del proyecto'), diTab.indexOf('<DiPanel'))
 
 test('la card de derivaciones del proyecto no muestra la columna Método', () => {
   assert.ok(card.length > 0, 'la card existe en la pestaña DI')

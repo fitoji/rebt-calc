@@ -4,11 +4,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readAppCss } from './css-source.mjs'
+import { readCalculatorUi } from './calculator-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
-const calc = read('components/load-calculator.tsx')
+const calc = readCalculatorUi()
 const settingsDialog = read('components/calculation-settings-dialog.tsx')
 const projectInfoDialog = read('components/project-info-dialog.tsx')
 const downloadDialog = read('components/download-dialog.tsx')

@@ -36,13 +36,7 @@ const autosaveInputs = (() => {
 })()
 
 /** El bloque de la pestaña «Previsión de cargas». */
-const cargas = (() => {
-  const start = calc.indexOf('<TabsContent value="cargas"')
-  assert.notEqual(start, -1, 'la pestaña de previsión existe')
-  const end = calc.indexOf('<TabsContent value="lga"', start)
-  assert.notEqual(end, -1, 'la pestaña de previsión termina antes de la LGA')
-  return calc.slice(start, end)
-})()
+const cargas = read('components/cargas-tab.tsx')
 
 /**
  * Una sección de la previsión: desde su título hasta el cierre de la card.

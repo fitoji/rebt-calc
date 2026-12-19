@@ -3,17 +3,21 @@ import test from 'node:test'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readCalculatorUi } from './calculator-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
+const calculatorUi = readCalculatorUi()
 const persistence = read('components/use-project-persistence.ts')
 const pdf = read('lib/load-report-pdf.ts')
 const fields = read('components/line-fields.tsx')
 const results = read('components/line-results.tsx')
 const panels = read('components/line-panels.tsx')
 const tables = read('components/line-tables-dialog.tsx')
+const lgaTab = read('components/lga-tab.tsx')
+const diTab = read('components/di-tab.tsx')
 const modules = [fields, results, panels, tables].join('\n')
 const colors = read('lib/line-conductor-colors.ts')
 const lineState = read('lib/line-state.ts')
@@ -28,8 +32,8 @@ test('the three calculation modules are reachable through tabs', () => {
     assert.ok(calc.includes(`${value}: { label:`), `tab ${value} present in the bar metadata`)
     assert.ok(calc.includes(`<TabsContent value="${value}"`), `tab panel ${value} present`)
   }
-  assert.ok(calc.includes('<LgaPanel '), 'LGA panel rendered')
-  assert.ok(calc.includes('<DiPanel '), 'DI panel rendered')
+  assert.ok(lgaTab.includes('<LgaPanel '), 'LGA panel rendered')
+  assert.ok(diTab.includes('<DiPanel '), 'DI panel rendered')
 })
 
 test('each module offers its reference table viewer', () => {
@@ -126,8 +130,8 @@ test('the panel lets the phase section be fixed', () => {
 test('the selected derivation label lives inside the DI card header', () => {
   assert.ok(panels.includes('editingLabel?: string'), 'DiPanel accepts the selected label')
   assert.ok(panels.includes('Editando: {editingLabel}'), 'the label renders as a chip inside the card')
-  assert.ok(calc.includes('editingLabel={selectedDerivation?.label}'), 'the calculator forwards the selected derivation')
-  assert.doesNotMatch(calc, /<p className="mb-2 text-sm font-semibold text-ink">\{selectedDerivation/, 'the old label outside the card is gone')
+  assert.ok(diTab.includes('editingLabel={selectedDerivation?.label}'), 'the calculator forwards the selected derivation')
+  assert.doesNotMatch(calculatorUi, /<p className="mb-2 text-sm font-semibold text-ink">\{selectedDerivation/, 'the old label outside the card is gone')
 })
 
 /* ------------------------------------------------------------------ */
@@ -188,10 +192,10 @@ test('T7 · la calculadora ya no guarda diálogos propios para tablas', () => {
 test('T7 · los tres disparadores abren el panel único con su foco', () => {
   assert.match(calc, /const openReferenceTable = \(key: TableKey\) => openLineTables\(\[key\]\)/,
     'un helper con nombre abre una sola tabla, en vez de repetir el array')
-  assert.equal([...calc.matchAll(/openReferenceTable\('T25-A'\)/g)].length, 3, 'las tres cards con IGA abren la tabla A')
-  assert.match(calc, /<TableButton ariaLabel="Ver tabla del coeficiente de simultaneidad" onOpen=\{\(\) => openReferenceTable\('T10-CS'\)\} \/>/,
+  assert.equal([...calculatorUi.matchAll(/openReferenceTable\('T25-A'\)/g)].length, 3, 'las tres cards con IGA abren la tabla A')
+  assert.match(calculatorUi, /<TableButton ariaLabel="Ver tabla del coeficiente de simultaneidad" onOpen=\{\(\) => openReferenceTable\('T10-CS'\)\} \/>/,
     'el coeficiente de simultaneidad abre su tabla')
-  assert.match(calc, /<TableButton[^>]*ariaLabel="Ver tabla de tipos ITA"[^>]*onOpen=\{\(\) => openReferenceTable\('ITA'\)\}[^>]*\/>/,
+  assert.match(calculatorUi, /<TableButton[^>]*ariaLabel="Ver tabla de tipos ITA"[^>]*onOpen=\{\(\) => openReferenceTable\('ITA'\)\}[^>]*\/>/,
     'el ITA abre su tabla')
   assert.match(calc, /onClick=\{\(\) => openLineTables\(\)\}/, 'el botón «Tablas y referencias» abre el panel sin foco')
   assert.match(calc, /tables=\{lineTableFocus \?\? undefined\}/, 'el foco llega al panel como conjunto pedido')

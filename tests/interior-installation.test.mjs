@@ -197,7 +197,7 @@ test('the tab, the panel and the report carry the interior installation', () => 
   const help = read('components/help-doc.tsx')
 
   assert.match(calc, /interiores: \{ label:/, 'the tab exists')
-  assert.match(calc, /<InteriorPanel/, 'the panel is rendered')
+  assert.match(read('components/interiores-tab.tsx'), /<InteriorPanel/, 'the panel is rendered')
   assert.match(report, /title: '9\. Instalaciones interiores · ITC-BT-25'/, 'the report has its section')
   assert.match(pdf, /'10\. Instalaciones interiores · ITC-BT-25'/, 'the PDF has its page')
   assert.match(panel, /Requisitos|evaluation\.requirements/, 'the panel lists the requirements')

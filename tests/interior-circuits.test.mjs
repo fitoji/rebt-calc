@@ -97,7 +97,7 @@ test('the Cuadros tab hosts the circuits panel and the reports carry it', () => 
   const report = read('lib/load-report.ts')
   const pdf = read('lib/load-report-pdf.ts')
   assert.match(calc, /interiores: \{ label: 'Cuadros'/, 'the tab is named Cuadros')
-  assert.match(calc, /<InteriorCircuitsPanel/, 'the circuits panel is rendered')
+  assert.match(read('components/interiores-tab.tsx'), /<InteriorCircuitsPanel/, 'the circuits panel is rendered')
   assert.match(report, /title: '10\. Cuadros interiores de locales y servicios generales · ITC-BT-19'/, 'the report has its section')
   assert.match(pdf, /'11\. Cuadros interiores de locales y servicios generales · ITC-BT-19'/, 'the PDF has its page')
   assert.match(read('components/interior-circuits-panel.tsx'), /Interruptor general/, 'the board summary shows the general switch')

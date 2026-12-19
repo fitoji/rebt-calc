@@ -61,11 +61,11 @@ test('S1: las filas de la tabla de DI ya no editan el calibre de su derivación'
 })
 
 test('S1: la card individual de la DI recibe el rótulo de la derivación elegida', () => {
-  const calc = read('components/load-calculator.tsx')
+  const diTab = read('components/di-tab.tsx')
   const modules = read('components/line-panels.tsx')
 
   assert.match(
-    calc,
+    diTab,
     /deviceLabel=\{selectedDerivation == null \? 'IGA' : deviceLabelFor\(selectedDerivation\.kind\)\}/,
     'la DI base, sin derivación elegida, sigue diciendo IGA; las demás siguen su clase',
   )
@@ -84,11 +84,11 @@ test('S1: la card individual de la DI recibe el rótulo de la derivación elegid
 })
 
 test('S1: la card de resumen no promete un IGA cuando el proyecto tiene locales', () => {
-  const calc = read('components/load-calculator.tsx')
+  const resumenTab = read('components/resumen-tab.tsx')
   const summary = read('components/project-summary.tsx')
 
   assert.match(
-    calc,
+    resumenTab,
     /deviceLabel=\{diDeviceColumnLabel\(calculatedDerivations\)\}/,
     'el resumen recibe el rótulo de la tabla entera, no sólo de las filas que imprime',
   )

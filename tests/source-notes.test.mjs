@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+const calc = readFileSync(path.join(root, 'components/cargas-tab.tsx'), 'utf8')
 const settingsDialog = readFileSync(path.join(root, 'components/calculation-settings-dialog.tsx'), 'utf8')
 const settingsDefault = readFileSync(path.join(root, 'lib/calculation-settings.ts'), 'utf8')
 
@@ -104,7 +104,7 @@ test('the line modules cite their own norm and follow the same toggle', () => {
 })
 
 test('the on-screen note is only the short reference; the detail lives in the hover card', () => {
-  const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+  const calc = readFileSync(path.join(root, 'components/cargas-tab.tsx'), 'utf8')
   const panels = readFileSync(path.join(root, 'components/line-panels.tsx'), 'utf8')
   const shared = readFileSync(path.join(root, 'components/source-note.tsx'), 'utf8')
 

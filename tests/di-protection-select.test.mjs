@@ -12,6 +12,7 @@ const read = file => readFileSync(path.join(root, file), 'utf8')
 
 const fields = read('components/line-fields.tsx')
 const panels = read('components/line-panels.tsx')
+const diTab = read('components/di-tab.tsx')
 const calc = read('components/load-calculator.tsx')
 const panel = read('components/interior-panel-settings.tsx')
 const help = read('components/help-doc.tsx')
@@ -119,7 +120,7 @@ test('S4: la card de Cuadros usa el mismo selector del calibre y escribe por onC
 test('S4: las dos pestañas reciben la recomendación por el helper único', () => {
   assert.match(calc, /import \{[^}]*recommendedProtectionFor[^}]*\} from '\.\.\/lib\/project-model\.ts'/, 'la recomendación se importa de un solo lugar')
   assert.match(calc, /const diRecommendedProtection = recommendedProtectionFor\(\{/, 'la DI base y la derivación elegida se resuelven con el helper')
-  assert.match(calc, /recommendedProtection=\{diRecommendedProtection\}/, 'la card de la DI recibe la recomendación que se está editando')
+  assert.match(diTab, /recommendedProtection=\{diRecommendedProtection\}/, 'la card de la DI recibe la recomendación que se está editando')
   assert.match(calc, /recommendedProtection: recommendedProtectionFor\(derivation\)/, 'Cuadros recibe la de cada vivienda')
 })
 

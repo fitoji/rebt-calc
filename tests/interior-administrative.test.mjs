@@ -80,9 +80,10 @@ test('los campos escriben en la derivación y no en ProjectInfo', () => {
 
   assert.match(persistence, /administrative\?: InteriorAdministrative/, 'the derivation state carries its own administrative block')
   assert.match(calc, /administrative: derivation\.administrative,/, 'the dwelling handed to the card is the one of the derivation')
-  assert.match(calc, /onChange=\{updateDerivationAdministrative\}/, 'the new card persists through the derivation update')
-  assert.match(calc, /projectTitular=\{projectInfo\.titularName \?\? ''\}/, 'only the project titular is read, and only to explain the inheritance')
-  assert.doesNotMatch(calc, /updateProjectInfo\('(numero|piso|puerta|superficieLocalM2|resistenciaTierraOhm)'/, 'none of the five installation fields touches ProjectInfo')
+  assert.match(calc, /onChangeAdministrative=\{updateDerivationAdministrative\}/, 'the new card persists through the derivation update')
+  assert.match(administrativeTab, /onChange=\{onChangeAdministrative\}/, 'la pestaña Administrativos pasa el escritor a la card')
+  assert.match(administrativeTab, /projectTitular=\{projectInfo\.titularName \?\? ''\}/, 'only the project titular is read, and only to explain the inheritance')
+  assert.doesNotMatch(`${calc}\n${administrativeTab}`, /updateProjectInfo\('(numero|piso|puerta|superficieLocalM2|resistenciaTierraOhm)'/, 'none of the five installation fields touches ProjectInfo')
 })
 
 test('el titular vacío se muestra heredado, o pendiente cuando el proyecto tampoco lo declara', () => {
@@ -96,7 +97,7 @@ test('el titular vacío se muestra heredado, o pendiente cuando el proyecto tamp
 /* La card nueva: pestaña Administrativos, navegación y franja (S3, S4, S6). */
 /* ------------------------------------------------------------------ */
 
-const administrativeTab = calc.slice(contentAt('administrativos'), calc.indexOf('</TabsContent>', contentAt('administrativos')))
+const administrativeTab = read('components/administrativos-tab.tsx')
 
 function contentAt(value) {
   return calc.indexOf(`<TabsContent value="${value}"`)
@@ -134,14 +135,14 @@ test('T4 · la card se monta en la pestaña Administrativos, después de los dat
   assert.match(administrativeTab, /<AdministrativePanel\b/, 'los datos del proyecto siguen en la pestaña')
   assert.match(administrativeTab, /<InteriorAdministrativeCard\b/, 'la card por vivienda vive en esta pestaña')
   assert.ok(administrativeTab.indexOf('<AdministrativePanel') < administrativeTab.indexOf('<InteriorAdministrativeCard'), 'va después de los bloques del proyecto (A4)')
-  assert.match(calc, /import \{ InteriorAdministrativeCard \} from '@\/components\/interior-administrative-card'/, 'la pestaña importa la card nueva')
+  assert.match(administrativeTab, /import \{ InteriorAdministrativeCard \} from '@\/components\/interior-administrative-card'/, 'la pestaña importa la card nueva')
 })
 
 test('A1 · la navegación de la card nueva es independiente de la de Cuadros', () => {
   assert.match(calc, /const \[selectedAdministrativeDwellingId, setSelectedAdministrativeDwellingId\] = useState<string \| null>\(null\)/, 'la card nueva tiene su propia vivienda seleccionada')
   assert.match(calc, /selectedAdministrativeDwellingId != null && interiorDwellings\.some\(dwelling => dwelling\.id === selectedAdministrativeDwellingId\)/, 'la selección cae a la primera vivienda, como en InteriorCircuitsPanel')
-  assert.match(calc, /onSelect=\{setSelectedAdministrativeDwellingId\}/, 'la card mueve sólo su propia selección')
-  assert.match(calc, /selectedId=\{effectiveDwellingId\} onSelect=\{setSelectedDwellingId\}/, 'Cuadros conserva la suya, intacta')
+  assert.match(calc, /onSelectDwelling=\{setSelectedAdministrativeDwellingId\}/, 'la card mueve sólo su propia selección')
+  assert.match(calc, /selectedId=\{effectiveDwellingId\}\s*onSelectDwelling=\{setSelectedDwellingId\}/, 'Cuadros conserva la suya, intacta')
 })
 
 test('S3 · la card se navega por vivienda con el mismo armazón que la de Cuadros', () => {
@@ -302,7 +303,8 @@ test('el titular vacío de una vivienda hereda el del proyecto sin copiarlo', ()
 /* PRESERVE: el interior de la vivienda sigue por su camino de siempre. */
 
 test('la card sigue guardando el interior de la vivienda como antes', () => {
-  assert.match(calc, /onChange=\{updateDerivationInterior\}/, 'the interior patch keeps its own handler')
+  assert.match(calc, /onChangeInterior=\{updateDerivationInterior\}/, 'the interior patch keeps its own handler')
+  assert.match(read('components/interiores-tab.tsx'), /onChange=\{onChangeInterior\}/, 'la pestaña Cuadros pasa el escritor al panel')
   assert.match(calc, /\{ \.\.\.derivation, interior: \{ \.\.\.resolveInterior\(derivation\.powerW, derivation\.interior\), \.\.\.patch \} \}/, 'the interior keeps resolving before merging')
   assert.match(calc, /interior: derivation\.interior,/, 'the dwelling still carries its interior block to the card')
 })
@@ -337,9 +339,11 @@ test('T2 · las dos cards reciben el disparador y no son dueñas del diálogo', 
 test('T2 · el panel que abre el botón es «Tablas y referencias», ya montado', () => {
   assert.match(calc, /const openReferenceTable = \(key: TableKey\) => openLineTables\(\[key\]\)/, 'un solo helper abre el panel de tablas en la tabla que se le pide')
   // `hasIrve={parking > 0}` lleva un `>`: el tag se acota por su cierre, no por ese símbolo.
-  const tagOf = name => calc.slice(calc.indexOf(`<${name} `), calc.indexOf('/>', calc.indexOf(`<${name} `)))
-  assert.match(tagOf('InteriorPanel'), /onOpenTables=\{\(\) => openReferenceTable\('T25-A'\)\}/, 'Cuadros lo recibe de la calculadora')
-  assert.match(tagOf('InteriorAdministrativeCard'), /onOpenTables=\{\(\) => openReferenceTable\('T25-A'\)\}/, 'la card administrativa también')
+  const tagOf = (source, name) => source.slice(source.indexOf(`<${name} `), source.indexOf('/>', source.indexOf(`<${name} `)))
+  const interioresTab = read('components/interiores-tab.tsx')
+  assert.match(tagOf(interioresTab, 'InteriorPanel'), /onOpenTables=\{\(\) => openReferenceTable\('T25-A'\)\}/, 'Cuadros lo recibe en su panel')
+  assert.match(calc, /<AdministrativosTab[\s\S]*?onOpenTables=\{\(\) => openReferenceTable\('T25-A'\)\}/, 'la calculadora abre la tabla A para la card administrativa')
+  assert.match(tagOf(administrativeTab, 'InteriorAdministrativeCard'), /onOpenTables=\{onOpenTables\}/, 'la pestaña Administrativos pasa el disparador a la card')
   assert.match(calc, /<LineTablesDialog open=\{showLineTables\}/, 'el panel sigue siendo el mismo')
   assert.match(read('lib/normative-tables.ts'), /Tabla A · Escalones de potencia prevista/, 'y el registro sigue titulando la tabla A que el botón promete')
 })

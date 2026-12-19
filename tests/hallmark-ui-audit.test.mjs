@@ -4,12 +4,13 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readAppCss } from './css-source.mjs'
+import { readCalculatorUi } from './calculator-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const globals = readAppCss()
-const calc = read('components/load-calculator.tsx')
+const calc = readCalculatorUi()
 // La cifra grande del rail vive en su propia tarjeta desde que el resultado
 // sigue a la pestaña activa: su tipografía se audita donde se escribe.
 const railResultCard = read('components/rail-result.tsx')

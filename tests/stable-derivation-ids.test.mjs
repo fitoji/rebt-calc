@@ -755,8 +755,11 @@ test('PRESERVE: un proyecto ya identificado se guarda y se restaura tal cual', (
   assert.deepEqual(loadCalculatorInputs(storage), restored, 'guardar y cargar no toca un proyecto ya migrado')
 })
 
+import { readCalculatorUi } from './calculator-source.mjs'
+
 test('S1: los botones de añadir y el edificio de ejemplo crean la fila con su id', () => {
-  const component = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
+  const component = readCalculatorUi()
+  const types = readFileSync(new URL('../components/load-calculator-types.ts', import.meta.url), 'utf8')
 
   assert.match(component, /import \{[^}]*createRowId[^}]*\} from '\.\.\/lib\/project-model\.ts'/, 'la calculadora usa el generador de ids')
   for (const label of ['Añadir vivienda', 'Añadir local', 'Añadir garaje']) {
@@ -769,7 +772,7 @@ test('S1: los botones de añadir y el edificio de ejemplo crean la fila con su i
   const examples = readFileSync(new URL('../lib/load-examples.ts', import.meta.url), 'utf8')
   assert.equal((examples.match(/id: createRowId\(\)/g) ?? []).length, 6, 'las filas de ejemplo también nacen con su id')
 
-  assert.match(component, /type HousingRow = \{ id: string;/, 'la fila de vivienda lleva su id')
-  assert.match(component, /type LocalRow = \{ id: string;/, 'la fila de local lleva su id')
-  assert.match(component, /type GarageRow = \{ id: string;/, 'la fila de garaje lleva su id')
+  assert.match(types, /type HousingRow = \{ id: string;/, 'la fila de vivienda lleva su id')
+  assert.match(types, /type LocalRow = \{ id: string;/, 'la fila de local lleva su id')
+  assert.match(types, /type GarageRow = \{ id: string;/, 'la fila de garaje lleva su id')
 })

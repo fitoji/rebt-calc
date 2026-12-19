@@ -15,6 +15,7 @@ const results = read('components/line-results.tsx')
 const panels = read('components/line-panels.tsx')
 const tables = read('components/line-tables-dialog.tsx')
 const calc = read('components/load-calculator.tsx')
+const diTab = read('components/di-tab.tsx')
 
 const state = overrides => ({
   powerW: 9200, voltageV: 230, cosPhi: 1, lengthM: 20, maxDropPercent: 1,
@@ -82,9 +83,9 @@ test('el card de la DI navega entre derivaciones con flechas', () => {
   assert.match(panels, /derivationIndex <= 0/, 'la anterior se desactiva al principio')
   assert.match(panels, /derivationIndex >= derivationCount - 1/, 'la siguiente se desactiva al final')
   assert.match(calc, /const selectedDerivationIndex = /, 'la calculadora calcula la posición')
-  assert.match(calc, /derivationIndex=\{selectedDerivationIndex\}/, 'pasa la posición al panel')
-  assert.match(calc, /derivationCount=\{derivations\.length\}/, 'pasa el total de derivaciones')
-  assert.match(calc, /onNavigateDerivation=\{navigateDerivation\}/, 'pasa la navegación')
+  assert.match(diTab, /derivationIndex=\{selectedDerivationIndex\}/, 'pasa la posición al panel')
+  assert.match(diTab, /derivationCount=\{derivations\.length\}/, 'pasa el total de derivaciones')
+  assert.match(diTab, /onNavigateDerivation=\{navigateDerivation\}/, 'pasa la navegación')
 })
 
 test('la potencia de una DI generada se muestra como dato de la previsión', () => {
@@ -92,6 +93,6 @@ test('la potencia de una DI generada se muestra como dato de la previsión', () 
   assert.match(fields, /Origen: previsión de cargas/, 'el dato declara su origen')
   assert.match(fields, /Editar en Previsión/, 'ofrece el acceso a la pestaña que la edita')
   assert.match(panels, /powerReadOnly\s*\?/, 'el panel decide entre dato e input')
-  assert.match(calc, /powerReadOnly=\{selectedDerivation != null && selectedDerivation\.sourceKey != null\}/, 'solo las derivaciones generadas lo usan')
+  assert.match(diTab, /powerReadOnly=\{selectedDerivation != null && selectedDerivation\.sourceKey != null\}/, 'solo las derivaciones generadas lo usan')
   assert.match(calc, /onEditPower=\{\(\) => setActiveTab\('cargas'\)\}/, 'el botón lleva a Previsión')
 })

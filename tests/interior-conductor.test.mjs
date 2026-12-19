@@ -95,7 +95,7 @@ test('el botón de tabla del selector abre el panel en la guía BT-26', () => {
   const tables = readSource('components/line-tables-dialog.tsx')
 
   assert.match(tables, /'BT26'/, 'BT26 entra en TableKey para que el panel sepa enfocarla')
-  assert.match(calc, /onOpenConductorTable=\{\(\) => openReferenceTable\('BT26'\)\}/, 'Cuadros pasa el disparador de la tabla')
+  assert.match(readSource('components/interiores-tab.tsx'), /onOpenConductorTable=\{\(\) => openReferenceTable\('BT26'\)\}/, 'Cuadros pasa el disparador de la tabla')
   assert.match(panel, /ariaLabel="Ver tabla de conductores · Guía-BT-26"/, 'el botón nombra la tabla que abre')
   assert.match(panel, /<TableButton[^>]*onOpen=\{onOpenConductorTable\}/, 'el botón usa el disparador del panel único')
 })
