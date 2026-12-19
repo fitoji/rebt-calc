@@ -18,11 +18,13 @@ export interface FormatGroup {
 export const COUNT_LABEL: Record<string, string> = { h: 'plazas' }
 
 /** El valor de un grupo como se lee: una potencia, un recuento o su criterio. */
+const INTEGER_FORMAT = new Intl.NumberFormat('es-ES')
+
 export function formatGroupValue(group: FormatGroup, powerUnit: PowerUnit = 'W'): string {
   if (!group?.applies) return '—'
   if (typeof group.value === 'string') return group.value
   const count = COUNT_LABEL[group.id]
-  if (count != null) return `${new Intl.NumberFormat('es-ES').format(group.value)} ${count}`
+  if (count != null) return `${INTEGER_FORMAT.format(group.value)} ${count}`
   return formatPower(group.value, powerUnit)
 }
 

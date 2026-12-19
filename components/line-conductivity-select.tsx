@@ -21,7 +21,8 @@ export type LineConductivitySelectProps = {
   onChange: (gamma: number) => void
 }
 
-const fmt = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
+const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
+const fmt = (value: number) => numberFormat.format(value)
 
 /**
  * Conductividad de la derivación individual. La opción «Según aislamiento» es

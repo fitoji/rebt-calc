@@ -6,12 +6,24 @@
  * columnas de precisión estable.
  */
 
+const FORMATTERS = new Map<number, Intl.NumberFormat>()
+
+function formatterFor(digits: number): Intl.NumberFormat {
+  const cached = FORMATTERS.get(digits)
+  if (cached) return cached
+  const formatter = new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits, minimumFractionDigits: digits })
+  FORMATTERS.set(digits, formatter)
+  return formatter
+}
+
+const MAX2_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
+
 /** Número con separador español y exactamente `digits` decimales. */
 export function fmt(value: number | null, digits = 0): string {
-  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value ?? 0)
+  return formatterFor(digits).format(value ?? 0)
 }
 
 /** Número con hasta dos decimales. */
 export function fmtDec(value: number): string {
-  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(value)
+  return MAX2_FORMAT.format(value)
 }

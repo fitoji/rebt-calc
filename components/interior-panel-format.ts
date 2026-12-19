@@ -6,15 +6,19 @@
  * decimales que ya mostraba el panel; `fmt2` fija dos para caída y corriente.
  */
 
+const INTEGER_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 })
+const DECIMAL_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
+const FIXED2_FORMAT = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 export function fmt(value: number): string {
-  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(value)
+  return INTEGER_FORMAT.format(value)
 }
 
 export function fmtDec(value: number): string {
-  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
+  return DECIMAL_FORMAT.format(value)
 }
 
 /** Dos decimales fijos: caída e intensidad de cálculo. */
 export function fmt2(value: number): string {
-  return new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  return FIXED2_FORMAT.format(value)
 }

@@ -314,8 +314,10 @@ function SelectField({ id, label, value, options, onChange, tables, onOpenTables
  * y 1,5 % (ITC-BT-15 §3). Los valores salen del registro normativo, no de
  * literales, y un proyecto viejo conserva su valor como opción.
  */
+const PERCENT_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
+
 function dropOptions(role: 'lga' | 'di', current: number) {
-  const pct = (number: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(number)
+  const pct = (number: number) => PERCENT_FORMAT.format(number)
   const options = INSTALLATION_SCENARIOS
     .map(scenario => ({ value: role === 'lga' ? scenario.lga : scenario.di, label: scenario.label }))
     .filter((entry): entry is { value: number; label: string } => entry.value != null)

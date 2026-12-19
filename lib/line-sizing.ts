@@ -584,6 +584,8 @@ function chooseProtection(ratedCurrent: number, admissible: number | null): { ra
   return { rating, admissible }
 }
 
+const VALUE_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
+
 function format(value: number): string {
-  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(value)
+  return VALUE_FORMAT.format(value)
 }

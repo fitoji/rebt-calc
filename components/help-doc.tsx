@@ -14,7 +14,8 @@ import { commercialLoadHelp, dwellingSimultaneityHelp, garageLoadHelp, housingPo
 const PROSE = 'mt-4 space-y-4 text-[15px] leading-7 text-ink-subtle [&_code]:rounded-md [&_code]:bg-surface-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_code]:text-ink [&_strong]:font-semibold [&_strong]:text-ink'
 
 /** La serie del ICP sale del registro normativo: aquí solo se formatea para el texto. */
-const ICP_SERIES_TEXT = `${ICP_RATINGS.map(rating => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(rating)).join(' · ')} A`
+const ICP_RATING_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
+const ICP_SERIES_TEXT = `${ICP_RATINGS.map(rating => ICP_RATING_FORMAT.format(rating)).join(' · ')} A`
 
 const LINK = 'font-medium text-brand underline underline-offset-4'
 

@@ -1,6 +1,7 @@
 import { NORMATIVE_REGISTRY } from './normative-tables.ts'
 
-const number = (value: number): string => new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(value)
+const INTEGER_GROUPED_FORMAT = new Intl.NumberFormat('es-ES', { useGrouping: 'always' })
+const number = (value: number): string => INTEGER_GROUPED_FORMAT.format(value)
 
 /** Build the housing-power hint from the same values used by the calculator. */
 export function housingPowerHelp(): string {

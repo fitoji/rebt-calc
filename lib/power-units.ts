@@ -41,13 +41,23 @@ export function powerFieldValue(watts: number, unit: PowerUnit): number {
   return Number(displayPower(watts, unit).toFixed(decimals))
 }
 
+const FORMATTERS = new Map<number, Intl.NumberFormat>()
+
+function formatterFor(digits: number): Intl.NumberFormat {
+  const cached = FORMATTERS.get(digits)
+  if (cached) return cached
+  const formatter = new Intl.NumberFormat('es-ES', {
+    maximumFractionDigits: digits,
+    minimumFractionDigits: digits,
+  })
+  FORMATTERS.set(digits, formatter)
+  return formatter
+}
+
 /** The number alone, for a cell whose column header already carries the unit. */
 export function formatPowerValue(watts: number, unit: PowerUnit): string {
   const digits = powerDigits(unit)
-  return new Intl.NumberFormat('es-ES', {
-    maximumFractionDigits: digits,
-    minimumFractionDigits: digits,
-  }).format(displayPower(watts, unit))
+  return formatterFor(digits).format(displayPower(watts, unit))
 }
 
 /** `5.750 W` or `5,75 kW`, with the Spanish grouping the rest of the app uses. */

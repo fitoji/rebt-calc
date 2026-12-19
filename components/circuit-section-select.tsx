@@ -6,7 +6,8 @@ import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, 
 import { cn } from 'cn'
 import { HOUSING_CIRCUIT_SECTIONS } from '../lib/housing-circuits.ts'
 
-const fmt = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
+const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
+const fmt = (value: number) => numberFormat.format(value)
 
 export type CircuitSectionSelectProps = {
   circuitId: string

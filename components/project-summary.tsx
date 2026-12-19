@@ -43,8 +43,10 @@ export type ProjectSummaryProps = {
   onGenerateDerivations: () => void
 }
 
-const csValue = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(value)
-const pct = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
+const CS_VALUE_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
+const PERCENT_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
+const csValue = (value: number) => CS_VALUE_FORMAT.format(value)
+const pct = (value: number) => PERCENT_FORMAT.format(value)
 
 const TAB_LABEL: Record<string, string> = {
   cargas: 'Previsión',
