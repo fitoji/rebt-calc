@@ -98,7 +98,7 @@ plan por omisión del listado.
 | T10 · Estrechar los tipos laxos de `elec3-doc` (`doc-codec`, formas `Record<string, unknown>`), `elec3-pdf` (`jspdf`) y `elec3-xlsx` (`xlsx`), sin renombrar ni mover | S6, S2 | inline | 3aa1c99 |
 | T11 · Extraer los constructores de filas (`load-calculator.tsx:932-973`: `housingCircuitReportRows`, `housingRoomReportRows`, `housingPointReportRows`) a `lib/load-report-rows.ts` con tests propios; re-anclar `housing-circuit-power:207-210`, `housing-points:103-105`, `housing-room-names:204`, `interior-circuits:99-100`, `meter-center:190`, `dwelling-explanation:45-46` | S3, S5, S8 | inline | 531afc5 |
 | T12 · Extraer `buildReport` + Markdown/Texto + PDF (`:975-1368`) a módulos TS en `lib/` con tests propios; precondición: medir el cierre real de `buildReport` y del bloque PDF antes de extraer (`:1368-1370` no está verificado); el componente conserva diálogos y descarga; re-anclar las positivas **y** las negativas de `tests/design-tokens.test.mjs` (`:63` `doesNotMatch(calc, /set(?:Fill\|Text\|Draw)Color\(\d/)` y `:64` `match(calc, /PDF_COLORS\./)` dejan de tener sentido sobre `calc`); si se reescribe una llamada al motor, diferencial de fixtures | S3, S5, S8 | inline | 6f76e34 |
-| T13 · Extraer la composición de la previsión (`useMemo` `:495-512`), `housingPowerItems`, `fmt`/`fmtDec` y los fixtures de ejemplo a `lib/load-forecast.ts` / `lib/number-format.ts` con tests propios; actualizar `service-loads:53-56`, `load-previews:190-194`, `irve-forecast:45-52`, `power-units:52-60` | S3, S5, S8 | inline | — |
+| T13 · Extraer la composición de la previsión (`useMemo` `:495-512`), `housingPowerItems`, `fmt`/`fmtDec` y los fixtures de ejemplo a `lib/load-forecast.ts` / `lib/number-format.ts` con tests propios; actualizar `service-loads:53-56`, `load-previews:190-194`, `irve-forecast:45-52`, `power-units:52-60` | S3, S5, S8 | inline | 334c61d |
 | T14 · Partir `load-calculator.tsx`: diálogo de parámetros, diálogo de datos del proyecto y bloque de descargas a subcomponentes; persistencia y clasificación de documentación (`:1398-1445`) a hooks/módulos con tests; `pnpm e2e` | S3, S7, S8 | inline | — |
 
 Declaración de ruta: todas las tareas van inline. Las tandas de capa son estrictamente secuenciales
@@ -288,3 +288,11 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   (`load-report.test`, `load-report-pdf.test`); `doesNotMatch(calc` 44 + 2 en el módulo PDF = 46,
   ninguna quedó vacía. Gate verde: typecheck, 1174/1174 tests, `next build`. Siguiente: T13
   (composición de la previsión, `housingPowerItems`, fixtures).
+- L23 · T13 ejecutada el 2026-12-19 (`334c61d`): `lib/load-forecast.ts` (`computeLoadForecast`,
+  `housingPowerItems`) y `lib/load-examples.ts` (`emptyLighting`, `exampleLighting`,
+  `initialHousing`, `exampleLocals`, `exampleGarages`); `fmt`/`fmtDec` ya estaban en
+  `lib/number-format.ts` desde T11. `tests/load-forecast.test.mjs` nuevo (4 tests). 8 tests
+  re-anclados (documentation-inputs, housing-surface, irve-forecast, load-previews,
+  project-documentation, service-loads, stable-derivation-ids). `load-calculator.tsx` queda en
+  1523 líneas. Gate verde: typecheck, 1178/1178 tests, `next build`. Siguiente: T14 (partir el
+  componente + e2e).
