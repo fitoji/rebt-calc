@@ -1,5 +1,4 @@
 {
-  "2": "load-calculator.tsx",
   "5": "UnifilarDiagram.tsx",
   "6": "memoria_tecnica/package.json",
   "7": "esquema-unifiliar/package.json",
@@ -70,7 +69,6 @@
   "108": "LGA + DI modules on real ITC-BT-19 tables",
   "109": "Cargar ejemplo con reset completo de lineas",
   "111": "Serie de ICP normalizada (1,5 · 3 · 3,5 · 5 · 7,5 · 10 · 16 · 20 · 25 · 32 · 40 · 50 · 63 A)",
-  "113": "hallmark-ui-audit.test.mjs",
   "114": "Circuitos de vivienda · tabla 1 de la ITC-BT-25",
   "118": "Tokens de movimiento (--ease-out, --ease-in-out, --ease-pop, --dur-fast/base/slow)",
   "120": "Clasificación proyecto vs memoria técnica de diseño (ITC-BT-04 §3/§4)",
