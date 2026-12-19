@@ -35,39 +35,14 @@ import { LineDropSelect } from '@/components/line-drop-select'
 import { LineConductivitySelect } from '@/components/line-conductivity-select'
 import { INSTALLATION_SCENARIOS, limitsForInstallation, mismatchesLimit, type InstallationType } from '@/lib/installation-config.ts'
 
-export type InstallationMethod = (typeof METHODS)[number]
-export type Insulation = 'PVC' | 'XLPE'
-export type ExplanationMode = 'calculation' | 'didactic'
+import type { ExplanationMode } from '@/lib/explanation-mode.ts'
+import type { GroupingLayout, InstallationMethod, Insulation, LineState, TableKey } from '@/lib/line-state.ts'
+import { CONDUCTOR_COLORS, type ConductorColor, type ResultElement } from '../lib/line-conductor-colors.ts'
 
-/**
- * Colores de identificación de conductores de la ITC-BT-19 §2.2. Son colores
- * físicos del cable, no tokens de tema: por eso van en línea y siempre con el
- * nombre escrito debajo. El RZ1-K unipolar de 0,6/1 kV se fabrica sin
- * coloración, así que la identificación se coloca en los extremos (Guía-BT-19).
- *
- * `swatch` es el color real del cable; `panel` es el mismo tono aclarado lo
- * justo para que un filete de 3 px se lea sobre el panel de resultados, que es
- * casi negro: un marrón a su luminosidad física desaparecería ahí. El filete no
- * es una muestra de color —el nombre va debajo—, así que la fidelidad del tono
- * pesa menos que la lectura.
- */
-const CONDUCTOR_COLORS = {
-  brown: { name: 'Marrón', swatch: '#7b4a2d', panel: '#c07a4a' },
-  black: { name: 'Negro', swatch: '#202226', panel: '#7d8590' },
-  grey: { name: 'Gris', swatch: '#9ba3ac', panel: '#c3cad2' },
-  blue: { name: 'Azul', swatch: '#3b7dd8', panel: '#6aa4ec' },
-  greenYellow: {
-    name: 'Verde-amarillo',
-    swatch: 'repeating-linear-gradient(135deg, #1f9d55 0 4px, #f4c430 4px 8px)',
-    panel: 'repeating-linear-gradient(90deg, #2fbd72 0 5px, #f2cf4a 5px 10px)',
-  },
-  red: { name: 'Rojo', swatch: '#b3261e', panel: '#f0706a' },
-} as const
+export type { GroupingLayout, InstallationMethod, Insulation, LineState, TableKey } from '@/lib/line-state.ts'
+export type { ResultElement } from '../lib/line-conductor-colors.ts'
 
-type ConductorColor = (typeof CONDUCTOR_COLORS)[keyof typeof CONDUCTOR_COLORS]
-
-/** Un conductor o canalización de la línea, con el color físico que lo identifica. */
-export type ResultElement = { element: string; detail: string; colors?: readonly ConductorColor[] }
+export type { ExplanationMode } from '@/lib/explanation-mode.ts'
 
 const PHASES = [CONDUCTOR_COLORS.brown, CONDUCTOR_COLORS.black, CONDUCTOR_COLORS.grey]
 
@@ -78,40 +53,6 @@ function colorRule(colors: readonly ConductorColor[]) {
   const stops = colors.map((color, index) => `${color.panel} ${index * segment}% ${(index + 1) * segment}%`)
   return { background: `linear-gradient(90deg, ${stops.join(', ')})` }
 }
-
-export type LineState = {
-  powerW: number
-  voltageV: number
-  cosPhi: number
-  lengthM: number
-  maxDropPercent: number
-  method: InstallationMethod
-  insulation: Insulation
-  circuits: number
-  protectionA: number
-  neutralSection: number
-  peSection: number
-  controlSection: number
-  tubeDiameter: number
-  installation: 'air' | 'buried'
-  layout: GroupingLayout
-  layers: number
-  tubes: number
-  /** Sección de fase fijada a mano (0 = la que propone el cálculo). */
-  sectionOverride?: number
-  /** Conductividad elegida a mano (0 = la que fija el aislamiento). Sólo DI. */
-  gammaOverride?: number
-  /** IGA del escalón de potencia de la vivienda; solo en derivaciones de vivienda. */
-  housingIgaA?: number
-}
-
-export type GroupingLayout = keyof typeof GROUPING_LAYOUTS | 'tubes-air'
-
-/** Reference tables a control can open: ITC-BT-19, the LGA and DI guides and the load forecast. */
-export type TableKey =
-  | 'A' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I'
-  | 'BT14-A' | 'BT14-B' | 'BT14-1' | 'BT15-C' | 'BT15-D' | 'BT15-E'
-  | 'T25-A' | 'T10-CS' | 'ITA' | 'BT26'
 
 const fmt = (value: number, digits = 0) =>
   new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value)

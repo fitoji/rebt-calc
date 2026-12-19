@@ -23,7 +23,7 @@ import { normalizeDocumentation, type Documentation } from '../lib/project-docum
 import { TAB_ORDER_STORAGE_KEY, normalizeTabOrder } from '../lib/tab-order.ts'
 import { THEME_STORAGE_KEY, resolveInitialTheme, type Theme } from '../lib/theme.ts'
 import type { InteriorAdministrative } from '../lib/interior-panel-inputs.ts'
-import type { LineState } from './line-modules.tsx'
+import type { LineState } from '../lib/line-state.ts'
 import type { ProjectInfo } from './project-info-dialog.tsx'
 
 const SETTINGS_STORAGE_KEY = 'electrocalc-settings'
