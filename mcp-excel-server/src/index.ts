@@ -261,8 +261,7 @@ async function listProjectsTool(args: {
   directory: string
 }): Promise<{ directory: string; projects: ProjectListItem[] }> {
   const { directory } = args
-  const fs = await import('fs/promises')
-  const pathModule = await import('path')
+  const [fs, pathModule] = await Promise.all([import('fs/promises'), import('path')])
 
   let entries: ProjectListItem[] = []
 
@@ -270,16 +269,18 @@ async function listProjectsTool(args: {
     const files = await fs.readdir(directory)
     const xlsxFiles = files.filter((f) => f.endsWith('.xlsx'))
 
-    for (const file of xlsxFiles) {
-      const fullPath = pathModule.join(directory, file)
-      const stat = await fs.stat(fullPath)
-      entries.push({
-        name: file,
-        path: fullPath,
-        size: stat.size,
-        modified: stat.mtime,
-      })
-    }
+    entries = await Promise.all(
+      xlsxFiles.map(async (file) => {
+        const fullPath = pathModule.join(directory, file)
+        const stat = await fs.stat(fullPath)
+        return {
+          name: file,
+          path: fullPath,
+          size: stat.size,
+          modified: stat.mtime,
+        }
+      }),
+    )
 
     entries.sort((a, b) => b.modified.getTime() - a.modified.getTime())
   } catch (err) {
