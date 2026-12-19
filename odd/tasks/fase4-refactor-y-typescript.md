@@ -97,7 +97,7 @@ plan por omisión del listado.
 | T9 · Capa L4: `calculator-storage`, `elec3-xlsx` | S2, S5, S6, S9 | inline | 47f85e1 |
 | T10 · Estrechar los tipos laxos de `elec3-doc` (`doc-codec`, formas `Record<string, unknown>`), `elec3-pdf` (`jspdf`) y `elec3-xlsx` (`xlsx`), sin renombrar ni mover | S6, S2 | inline | 3aa1c99 |
 | T11 · Extraer los constructores de filas (`load-calculator.tsx:932-973`: `housingCircuitReportRows`, `housingRoomReportRows`, `housingPointReportRows`) a `lib/load-report-rows.ts` con tests propios; re-anclar `housing-circuit-power:207-210`, `housing-points:103-105`, `housing-room-names:204`, `interior-circuits:99-100`, `meter-center:190`, `dwelling-explanation:45-46` | S3, S5, S8 | inline | 531afc5 |
-| T12 · Extraer `buildReport` + Markdown/Texto + PDF (`:975-1368`) a módulos TS en `lib/` con tests propios; precondición: medir el cierre real de `buildReport` y del bloque PDF antes de extraer (`:1368-1370` no está verificado); el componente conserva diálogos y descarga; re-anclar las positivas **y** las negativas de `tests/design-tokens.test.mjs` (`:63` `doesNotMatch(calc, /set(?:Fill\|Text\|Draw)Color\(\d/)` y `:64` `match(calc, /PDF_COLORS\./)` dejan de tener sentido sobre `calc`); si se reescribe una llamada al motor, diferencial de fixtures | S3, S5, S8 | inline | — |
+| T12 · Extraer `buildReport` + Markdown/Texto + PDF (`:975-1368`) a módulos TS en `lib/` con tests propios; precondición: medir el cierre real de `buildReport` y del bloque PDF antes de extraer (`:1368-1370` no está verificado); el componente conserva diálogos y descarga; re-anclar las positivas **y** las negativas de `tests/design-tokens.test.mjs` (`:63` `doesNotMatch(calc, /set(?:Fill\|Text\|Draw)Color\(\d/)` y `:64` `match(calc, /PDF_COLORS\./)` dejan de tener sentido sobre `calc`); si se reescribe una llamada al motor, diferencial de fixtures | S3, S5, S8 | inline | 6f76e34 |
 | T13 · Extraer la composición de la previsión (`useMemo` `:495-512`), `housingPowerItems`, `fmt`/`fmtDec` y los fixtures de ejemplo a `lib/load-forecast.ts` / `lib/number-format.ts` con tests propios; actualizar `service-loads:53-56`, `load-previews:190-194`, `irve-forecast:45-52`, `power-units:52-60` | S3, S5, S8 | inline | — |
 | T14 · Partir `load-calculator.tsx`: diálogo de parámetros, diálogo de datos del proyecto y bloque de descargas a subcomponentes; persistencia y clasificación de documentación (`:1398-1445`) a hooks/módulos con tests; `pnpm e2e` | S3, S7, S8 | inline | — |
 
@@ -280,3 +280,11 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   circuit-enabled, housing-circuit-power, housing-points-declared, housing-points-overrides,
   housing-room-names, stable-derivation-ids y el nuevo). Gate verde: typecheck, 1168/1168 tests,
   `next build`. Siguiente: T12 (extraer buildReport + PDF).
+- L22 · T12 ejecutada el 2026-12-19 (`6f76e34`): `lib/load-report.ts` (`buildLoadReport`) y
+  `lib/load-report-pdf.ts` (`buildLoadReportPdf`, devuelve el jsPDF; el componente conserva
+  `.save`) con tipos de entrada/salida; `load-calculator.tsx` baja a 1579 líneas. Anclajes nuevos:
+  `result` `:465`, `downloadFile` `:890`, `downloadJson` `:932`, `downloadReport` `:956`,
+  `visibleTabs` `:972`, `documentationClassification` `:999`. 19 tests re-anclados y 2 nuevos
+  (`load-report.test`, `load-report-pdf.test`); `doesNotMatch(calc` 44 + 2 en el módulo PDF = 46,
+  ninguna quedó vacía. Gate verde: typecheck, 1174/1174 tests, `next build`. Siguiente: T13
+  (composición de la previsión, `housingPowerItems`, fixtures).
