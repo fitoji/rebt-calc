@@ -283,7 +283,7 @@ Todo vive en `localStorage`, con claves propias y validación al leer:
 
 ## Sistema de color
 
-Los componentes **no usan la paleta cruda de Tailwind**. Cada color es un token semántico declarado en `app/globals.css` (valores en `:root`, expuestos como utilidades con `@theme inline`). Rebrandear es cambiar los valores de `:root`: ningún componente se toca.
+Los componentes **no usan la paleta cruda de Tailwind**. Cada color es un token semántico declarado en `app/styles/themes.css` (valores en `:root`, expuestos como utilidades con `@theme inline` en `app/globals.css`). Rebrandear es cambiar los valores de `:root`: ningún componente se toca.
 
 | Grupo | Tokens | Uso |
 |-------|--------|-----|
@@ -295,14 +295,14 @@ Los componentes **no usan la paleta cruda de Tailwind**. Cada color es un token 
 | Estados | `warning-soft` · `warning-ink` · `warning-mark` · `warning-on-panel` · `danger` | Avisos normativos y acciones destructivas |
 | Pestañas | `tab-lga` · `tab-lga-soft` · `tab-lga-ink` · `tab-di` · `tab-di-soft` · `tab-di-ink` | Identidad de LGA y DI (cargas usa los tokens de marca) |
 
-El bloque `.dark` redefine **los mismos tokens** con otras luces, así que ningún componente sabe que existe el modo noche.
+El bloque `.dark` redefine **solo los tokens que cambian** con la luz de noche; los invariantes (escala de radios, cabeceras de tabla, charts, anillos) viven una vez en `:root` y los hereda. Así, ningún componente sabe que existe el modo noche.
 
 ### Accesibilidad del color
 
 - **Texto**: todos los pares texto/fondo que se renderizan superan **4,5:1** en ambos temas (`ink`…`ink-faint`). `ink-ghost` queda reservado a marcas decorativas —el guion de celda vacía— y no se usa para texto informativo.
 - **Contornos de campo y foco**: `--input` y `--ring` están ajustados a **3:1** contra la tarjeta (1.4.11). El anillo de foco usa la marca a plena opacidad: se quitó el `/50` de las primitivas de shadcn porque a media opacidad ningún color alcanza 3:1 sobre fondo claro. Es la única desviación deliberada del registry, junto con la paleta del PDF.
 - **Por qué los campos se ven más marcados**: en un tema claro, llegar a 3:1 obliga a un borde relativamente oscuro; no hay atajo con rellenos claros, porque el relleno también tendría que contrastar 3:1. Es una decisión consciente: se acepta el cambio de carácter visual a cambio de cumplir 1.4.11. Si algún día se revierte, hay que hacerlo con el criterio documentado, no bajando el valor "un poco" (quedaría igual de oscuro y seguiría fallando).
-- Un test (`tests/contrast.test.mjs`) recalcula estos ratios desde `globals.css`: si alguien retoca la paleta y un par baja de AA, falla antes de llegar al build.
+- Un test (`tests/contrast.test.mjs`) recalcula estos ratios desde los estilos de la app (`tests/css-source.mjs` resuelve los `@import` de `app/styles/`): si alguien retoca la paleta y un par baja de AA, falla antes de llegar al build.
 
 Reglas:
 
@@ -320,7 +320,19 @@ Reglas:
 ├── app/
 │   ├── layout.tsx            # Metadatos, iconos y Analytics
 │   ├── page.tsx              # Punto de entrada
-│   └── globals.css           # Tokens semánticos, tema y utilidades base
+│   ├── globals.css           # Entrada Tailwind: @source, @custom-variant y @theme inline
+│   └── styles/               # CSS por dominio, importado por globals.css
+│       ├── themes.css        # Tokens: :root, .dark y modos didáctico/cálculo
+│       ├── base.css          # Capa base universal
+│       ├── labels.css        # Etiquetas de campo y símbolos de magnitud
+│       ├── mode-backdrop.css # Fondo de modo y blobs animados
+│       ├── shell.css         # Ancho del shell y plegado del rail
+│       ├── tabs.css          # Barra de módulos, indicador y reorden
+│       ├── steps.css         # Pasos didácticos
+│       ├── tables.css        # Tabla de conductores
+│       ├── help-toc.css      # Índice plegable de la guía
+│       ├── drag-preview.css  # Anillo de destino del drag
+│       └── motion.css        # Movimiento reducido y cruce de tema
 ├── components/
 │   ├── load-calculator.tsx   # Estado, pestañas, previsión de cargas y exports
 │   ├── line-modules.tsx      # Módulos LGA/DI y visor de tablas

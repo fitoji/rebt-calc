@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 /**
  * WCAG 2.x contrast guard.
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'node:url'
  */
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const css = readFileSync(path.join(root, 'app/globals.css'), 'utf8')
+const css = readAppCss()
 
 function block(start) {
   const from = css.indexOf(start)
@@ -115,17 +116,36 @@ const UI_PAIRS = [
   ['ring', 'paper'],
 ]
 
-const BLOCKS = [
-  ['light', ':root {'],
-  ['dark', '.dark {'],
-  ['didactic light', 'html[data-explanation-mode="didactic"] {'],
-  ['didactic dark', 'html.dark[data-explanation-mode="didactic"] {'],
-  ['calculation light', 'html[data-explanation-mode="calculation"] {'],
-  ['calculation dark', 'html.dark[data-explanation-mode="calculation"] {'],
+const baseTokens = rawTokens(block(':root {'))
+const themes = [
+  ['light', [baseTokens]],
+  ['dark', [baseTokens, rawTokens(block('.dark {'))]],
+  ['didactic light', [baseTokens, rawTokens(block('html[data-explanation-mode="didactic"] {'))]],
+  [
+    'didactic dark',
+    [
+      baseTokens,
+      rawTokens(block('.dark {')),
+      rawTokens(block('html[data-explanation-mode="didactic"] {')),
+      rawTokens(block('html.dark[data-explanation-mode="didactic"] {')),
+    ],
+  ],
+  ['calculation light', [baseTokens, rawTokens(block('html[data-explanation-mode="calculation"] {'))]],
+  [
+    'calculation dark',
+    [
+      baseTokens,
+      rawTokens(block('.dark {')),
+      rawTokens(block('html[data-explanation-mode="calculation"] {')),
+      rawTokens(block('html.dark[data-explanation-mode="calculation"] {')),
+    ],
+  ],
 ]
 
-for (const [name, start] of BLOCKS) {
-  const tokens = rawTokens(block(start))
+for (const [name, cascade] of themes) {
+  // El valor efectivo es el del bloque de mayor especificidad que declara el token:
+  // :root < .dark < html[data-explanation-mode] < html.dark[data-explanation-mode].
+  const tokens = new Map(cascade.flatMap(layer => [...layer]))
 
   test(`${name} theme: body text keeps AA contrast`, () => {
     for (const [fg, bg] of TEXT_PAIRS) {

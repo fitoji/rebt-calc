@@ -1,0 +1,201 @@
+/* Barra de módulos, indicador deslizante, asa y reorden. */
+
+@layer components {
+  /*
+   * Barra de módulos. El acento de cada pestaña es una variable que la barra
+   * reasigna según el módulo activo; el indicador deslizante y el punto de
+   * color la consumen. El estado activo se distingue por forma y posición, no
+   * solo por color (WCAG 1.4.1).
+   */
+  .tab-bar {
+    --tab-accent: var(--brand-mark);
+    --tab-accent-ink: var(--ink-strong);
+    box-shadow: var(--card-lift);
+  }
+
+  .tab-bar[data-active-tab='lga'] {
+    --tab-accent: var(--tab-lga);
+  }
+
+  .tab-bar[data-active-tab='di'] {
+    --tab-accent: var(--tab-di);
+  }
+
+  .tab-bar[data-active-tab='esquema'] {
+    --tab-accent: var(--tab-esquema);
+  }
+
+  .tab-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: var(--active-tab-width);
+    height: var(--active-tab-height);
+    translate: var(--active-tab-left) var(--active-tab-top);
+    border-radius: var(--tab-radius);
+    background: color-mix(in oklab, var(--tab-accent) 18%, var(--paper));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--tab-accent) 46%, transparent),
+      var(--control-lift);
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      background-color var(--dur-base) ease;
+  }
+
+  .tab-trigger {
+    color: var(--ink-muted);
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease,
+      scale var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  /* Asa de reorden: pequeña, discreta en reposo y visible al enfocar el tab. */
+  .tab-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-ghost);
+    opacity: 0.45;
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+      opacity var(--dur-fast) linear,
+      color var(--dur-fast) linear;
+  }
+
+  .tab-trigger:focus-visible .tab-grip {
+    opacity: 1;
+    color: var(--ink-muted);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tab-trigger:hover .tab-grip {
+      opacity: 1;
+      color: var(--ink-muted);
+    }
+  }
+
+  .tab-grip:active {
+    cursor: grabbing;
+  }
+
+  /* Marcador del hueco: una línea en el hueco entre el vecino anterior y el siguiente. */
+  .tab-bar[data-reorder-drop]::after {
+    content: '';
+    position: fixed;
+    left: var(--reorder-x);
+    top: var(--reorder-y);
+    height: var(--reorder-h);
+    width: 2px;
+    border-radius: 2px;
+    background: var(--brand-mark);
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  .tab-trigger[data-active] {
+    color: var(--tab-accent-ink);
+  }
+
+  /* Toda animación de hover va detrás de un puntero real: en táctil el tap
+     dispara :hover y deja el tab "pendiente" después de tocarlo. */
+  @media (hover: hover) and (pointer: fine) {
+    .tab-trigger:hover {
+      color: var(--ink);
+      background: var(--control-hover);
+    }
+
+    .tab-trigger[data-active]:hover {
+      background: transparent;
+    }
+  }
+
+  /* Respuesta al press: todo control pulsable confirma que recibió el toque. */
+  .tab-trigger:active:not([data-reorder-dragging]) {
+    scale: 0.97;
+  }
+
+  .tab-dot {
+    transition:
+      scale var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) linear;
+    opacity: 0.55;
+  }
+
+  .tab-trigger[data-active] .tab-dot {
+    scale: 1;
+    opacity: 1;
+  }
+
+  .tab-trigger:not([data-active]) .tab-dot {
+    scale: 0.72;
+  }
+
+  /*
+   * El panel no entra animado: cambiar de pestaña es navegación de alta
+   * frecuencia y el indicador ya cuenta la historia espacial.
+   */
+}
+
+
+/*
+ * Reorden de la barra. Vive en utilities para ganar el cascade a las clases de
+ * Base UI (que ponen el tab activo transparente y limitan su transición).
+ * `translate` es una propiedad distinta de `transform`, así que la animación
+ * FLIP del reorden sigue libre para mover cada tab a su nueva posición.
+ */
+@layer utilities {
+  /* Durante el drag la posición del indicador todavía está animando: se oculta
+     y vuelve a calcularse sobre el orden ya aplicado al soltar. */
+  .tab-bar[data-reorder-drop] .tab-indicator {
+    opacity: 0;
+  }
+
+  .tab-trigger[data-reorder-dragging] {
+    z-index: 20;
+    opacity: 1;
+    scale: 1.02;
+    translate: var(--drag-x, 0px) var(--drag-y, 0px);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 12px 24px -10px color-mix(in oklab, var(--shadow-ink) 35%, transparent);
+    transition:
+      translate 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      scale 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: translate;
+  }
+
+  /* Los hermanos abren el hueco mientras el tab levantado pasa por encima. */
+  .tab-trigger[data-reorder-shift] {
+    translate: var(--shift-x, 0px);
+    transition: translate 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tab-trigger[data-reorder-grabbed] {
+    box-shadow: var(--control-lift), 0 0 0 1px var(--brand-line);
+  }
+
+  /* Movimiento reducido: se conserva el color y la opacidad como señal, pero
+     no se desplaza ni se escala ningún tab. El hook ya omite el FLIP. */
+  @media (prefers-reduced-motion: reduce) {
+    .tab-indicator {
+      transition: background-color 120ms linear;
+    }
+
+    .tab-trigger[data-reorder-dragging],
+    .tab-trigger[data-reorder-shift] {
+      translate: 0;
+      scale: 1;
+      transition:
+        background-color 120ms linear,
+        opacity 120ms linear;
+    }
+  }
+}

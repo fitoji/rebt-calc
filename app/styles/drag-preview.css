@@ -1,0 +1,10 @@
+/* Anillo de destino válido en la copia del puntero que arrastra un circuito. */
+
+/* El anillo consume el data-over que startCircuitDrag ya pone en la copia del puntero. */
+[data-drag-preview] {
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+
+[data-drag-preview][data-over] {
+  box-shadow: 0 0 0 2px var(--brand-mark);
+}

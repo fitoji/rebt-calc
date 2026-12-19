@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path, { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 import { DEFAULT_INTERIOR_CONDUCTOR, INTERIOR_CONDUCTORS } from '../lib/interior-conductors.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
@@ -101,7 +102,7 @@ test('el botón de tabla del selector abre el panel en la guía BT-26', () => {
 
 test('la tabla BT-26 usa la paleta celeste generada, en claro y en oscuro', () => {
   const modules = readSource('components/line-modules.tsx')
-  const css = readSource('app/globals.css')
+  const css = readAppCss()
 
   assert.match(modules, /tone=\{table\.key === 'BT26' \? 'conductor' : undefined\}/, 'solo la tabla de conductores recibe el tono')
   assert.match(modules, /tone === 'conductor' \? 'text-xs table-conductor' : 'text-xs'/, 'SimpleTable aplica la clase de la paleta')

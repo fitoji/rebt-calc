@@ -3,6 +3,7 @@ import test from 'node:test'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
@@ -12,7 +13,7 @@ const settingsDialog = read('components/calculation-settings-dialog.tsx')
 const projectInfoDialog = read('components/project-info-dialog.tsx')
 const downloadDialog = read('components/download-dialog.tsx')
 const calculatorUi = [calc, settingsDialog, projectInfoDialog, downloadDialog].join('\n')
-const globals = read('app/globals.css')
+const globals = readAppCss()
 
 const occurrences = (text, pattern) => text.match(pattern)?.length ?? 0
 

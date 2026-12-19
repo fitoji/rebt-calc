@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
@@ -16,7 +17,7 @@ const calculatorDialogs = [calc, settingsDialog, projectInfoDialog, downloadDial
 const administrativePanel = read('components/administrative-panel.tsx')
 const dialog = read('components/ui/dialog.tsx')
 const button = read('components/ui/button.tsx')
-const globals = read('app/globals.css')
+const globals = readAppCss()
 
 test('S-dialog: all 3 calculator dialogs are controlled Base UI Dialog roots', () => {
   const roots = calculatorDialogs.match(/<Dialog\s+open=\{[^}]+\}\s+onOpenChange=\{[^}]+\}>/g) ?? []

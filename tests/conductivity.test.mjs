@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 import { COPPER_CONDUCTIVITY } from '../lib/normative-tables.ts'
 import { lineInputFromState } from '../lib/line-state.ts'
@@ -148,7 +149,7 @@ test('the conductivity select lists the three anexo 2 values and marks the recom
 
 test('the symbols keep their case inside the uppercased labels', () => {
   const modules = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
-  const css = readFileSync(path.join(root, 'app/globals.css'), 'utf8')
+  const css = readAppCss()
 
   assert.match(css, /\.label-symbol \{\s*text-transform: none;/, 'the symbol is exempt from the uppercase label')
   assert.match(modules, /Conductividad \(<span className="label-symbol">γ<\/span>\)/, 'gamma stays lowercase, not Γ')

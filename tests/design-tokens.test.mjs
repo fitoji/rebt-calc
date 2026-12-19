@@ -3,11 +3,12 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
-const globals = read('app/globals.css')
+const globals = readAppCss()
 const appFiles = [
   'components/load-calculator.tsx',
   'components/calculation-settings-dialog.tsx',
@@ -149,9 +150,10 @@ test('shape and relief are named by role, and each mode sets its own', () => {
   const didactic = block('html[data-explanation-mode="didactic"] {')
   const calculation = block('html[data-explanation-mode="calculation"] {')
 
+  assert.match(base, /--tab-radius: 4px/, 'calculation tabs are nearly square (base radius)')
+  assert.match(calculation, /--radius: 0.5rem/, 'calculation keeps its own shorter radius scale')
   assert.match(didactic, /--tab-radius: 6px/, 'didactic tabs stay soft but short')
   assert.match(didactic, /--card-lift:\s*\n\s*0 1px 2px /, 'didactic lifts with a blurred shadow')
-  assert.match(calculation, /--tab-radius: 4px/, 'calculation tabs are nearly square')
   assert.match(base, /--card-lift:\s*\n\s*0 1px 0 /, 'calculation cuts a zero-blur contact edge')
   assert.match(base, /--control-lift:[\s\S]*inset 0 1px 2px/, 'calculation seats its fields')
 })

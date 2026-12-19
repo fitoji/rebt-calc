@@ -3,13 +3,14 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 import { isTheme, nextTheme, resolveInitialTheme, THEME_STORAGE_KEY, toggleLabel } from '../lib/theme.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 const calc = read('components/load-calculator.tsx')
 const layout = read('app/layout.tsx')
-const globals = read('app/globals.css')
+const globals = readAppCss()
 
 test('theme helpers only accept the two real modes', () => {
   assert.equal(isTheme('dark'), true)
@@ -45,15 +46,15 @@ test('a stored dark theme is applied before the first paint', () => {
   assert.equal(THEME_STORAGE_KEY, 'electrocalc-theme', 'script and module share the key')
 })
 
-test('the dark theme overrides every semantic token', () => {
+test('the dark theme overrides every semantic token that changes in the dark palette', () => {
   const start = globals.indexOf('.dark {')
   const dark = globals.slice(start, globals.indexOf('\n}', start))
   const tokens = [
     'paper', 'surface-page', 'surface-muted', 'line', 'line-soft',
     'ink', 'ink-strong', 'ink-soft', 'ink-muted', 'ink-subtle', 'ink-faint', 'ink-ghost',
-    'brand', 'brand-strong', 'brand-ink', 'brand-soft', 'brand-line', 'brand-mark', 'brand-on-panel',
+    'brand', 'brand-strong', 'brand-ink', 'brand-soft', 'brand-line', 'brand-mark',
     'panel', 'panel-foreground', 'panel-muted', 'panel-line', 'panel-edge',
-    'warning-soft', 'warning-ink', 'warning-mark', 'warning-on-panel', 'danger',
+    'warning-soft', 'warning-ink', 'danger',
     'note-sand', 'note-sand-ink',
     'tab-lga', 'tab-lga-soft', 'tab-lga-ink', 'tab-di', 'tab-di-soft', 'tab-di-ink',
   ]

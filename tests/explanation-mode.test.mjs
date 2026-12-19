@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 import {
   explanationModeLabel,
   nextExplanationMode,
@@ -46,7 +47,7 @@ test('the didactic mode renders the shared explanation steps', () => {
 })
 
 test('each mode carries its own theme', () => {
-  const css = read('app/globals.css')
+  const css = readAppCss()
   const calc = read('components/load-calculator.tsx')
 
   assert.match(css, /html\[data-explanation-mode="didactic"\]/, 'didactic mode scopes its tokens')

@@ -1,0 +1,23 @@
+/* Pasos didácticos: entrada y sección adoptada. */
+
+@layer components {
+  .step-reveal {
+    animation: step-reveal var(--dur-slow) var(--ease-pop) both;
+  }
+
+  /*
+   * Didáctico: la sección adoptada queda teñida para que el ojo encuentre el
+   * resultado del cálculo sin que nada se mueva.
+   */
+  html[data-explanation-mode='didactic'] .step-chosen {
+    background-color: color-mix(in oklab, var(--brand) 12%, transparent);
+  }
+}
+
+
+@keyframes step-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}

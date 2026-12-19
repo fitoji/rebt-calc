@@ -1,0 +1,20 @@
+/* Índice plegable de la guía: abre y cierra interpolando la altura. */
+
+.help-toc {
+  interpolate-size: allow-keywords;
+}
+
+.help-toc::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) linear,
+    content-visibility var(--dur-base) allow-discrete;
+}
+
+.help-toc[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}

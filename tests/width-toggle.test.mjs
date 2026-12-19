@@ -3,12 +3,13 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
-const css = read('app/globals.css')
+const css = readAppCss()
 const header = read('components/site-header.tsx')
 const footer = read('components/site-footer.tsx')
 

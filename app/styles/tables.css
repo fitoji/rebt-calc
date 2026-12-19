@@ -1,0 +1,6 @@
+/* Tabla de conductores (Guía-BT-26) con su propia paleta. */
+
+.table-conductor thead th { background: var(--conductor-head); color: var(--conductor-head-text); }
+.table-conductor tbody tr:nth-child(odd) { background: var(--conductor-row-odd); }
+.table-conductor tbody tr:nth-child(even) { background: var(--conductor-row-even); }
+.table-conductor tbody td { color: var(--conductor-row-text); }

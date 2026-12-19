@@ -1,0 +1,54 @@
+/* Sin movimiento pedido por el sistema y cruce de tema del documento. */
+
+/* Sin movimiento pedido por el sistema: el estado sigue siendo legible. */
+@media (prefers-reduced-motion: reduce) {
+  .mode-blob,
+  .step-reveal {
+    animation: none;
+  }
+
+  .tab-indicator,
+  .tab-dot,
+  .tab-trigger,
+  [data-drag-preview],
+  .help-toc::details-content {
+    transition-duration: 1ms;
+  }
+
+  /*
+   * tw-animate-css: se conserva el fade, se elimina el desplazamiento y el zoom.
+   * Los custom properties son `inherits: false`, por eso se aplican a todo nodo.
+   */
+  *,
+  ::before,
+  ::after {
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-enter-scale: 1;
+    --tw-enter-rotate: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    --tw-exit-scale: 1;
+    --tw-exit-rotate: 0;
+  }
+
+  [data-slot='accordion-panel'] {
+    transition-duration: 1ms;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/*
+ * Cambio de tema y de modo: el snapshot del documento se cruza en 300ms.
+ * Lo dispara el JS solo si la API existe y el sistema no pide menos movimiento.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+}

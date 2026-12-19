@@ -3,11 +3,12 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 const panel = read('components/interior-panel.tsx')
-const globals = read('app/globals.css')
+const globals = readAppCss()
 
 const families = {
   C1: 'yellow',

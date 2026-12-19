@@ -3,10 +3,11 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAppCss } from './css-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
-const css = readFileSync(path.join(root, 'app/globals.css'), 'utf8')
+const css = readAppCss()
 
 const tabsAt = calc.indexOf('<Tabs ')
 const tabsEnd = calc.indexOf('</Tabs>', tabsAt)

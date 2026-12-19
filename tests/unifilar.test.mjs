@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
+import { readAppCss } from './css-source.mjs'
 import {
   UNIFILAR_LAYOUT,
   busEndX,
@@ -94,7 +95,7 @@ test('the six kinds never share a colour: the plan is read by category', () => {
 test('the categorical tokens are declared for both themes', () => {
   // El plano se lee igual en modo didáctico y cálculo, así que estos tokens no
   // viven en los bloques de modo: solo en :root y .dark.
-  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8')
+  const css = readAppCss()
   const blocks = [
     ['light', css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')))],
     ['dark', css.slice(css.indexOf('.dark {'), css.indexOf('\n}', css.indexOf('.dark {')))],
