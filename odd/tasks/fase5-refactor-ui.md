@@ -81,13 +81,13 @@ tipos de retorno explícitos en funciones exportadas de `lib/`.
 
 | Tarea | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 · `interior-panel.tsx`: tipos y helpers puros a `lib/` (`resolveInteriorInputs`, `stepLabel`, `pointCount`, `manualPower`, `roomLabel` + tipos); actualizar importadores (`interior-administrative-card.tsx:10-11`, `load-calculator.tsx:22`, `use-project-persistence.ts:25`) y las aserciones literales; tests unitarios propios; `pnpm e2e` | S1, S2, S8, S9, S10 | inline | — |
-| T2 · `interior-panel.tsx`: extraer el drag pointer-only de chips y diferenciales (`useEffect` de limpieza `:369-372`, handlers/handles `:420-530`) a un hook; sin cambio de gesto ni de `data-over`; `pnpm e2e` | S1, S2, S8 | inline | — |
-| T3 · `interior-panel.tsx`: partir `InteriorPanelBody` (`:362-1269`) en subcomponentes por sección (circuitos + diferenciales `:746-1087`, estancias `:1090-1198`, diálogo `:1200-1249`, secciones de contratación/protección/canalización `:637-742`); `pnpm e2e` | S1, S2, S8, S9 | inline | — |
+| T1 · `interior-panel.tsx`: tipos y helpers puros a `lib/` (`resolveInteriorInputs`, `stepLabel`, `pointCount`, `manualPower`, `roomLabel` + tipos); actualizar importadores (`interior-administrative-card.tsx:10-11`, `load-calculator.tsx:22`, `use-project-persistence.ts:25`) y las aserciones literales; tests unitarios propios; `pnpm e2e` | S1, S2, S8, S9, S10 | inline | 64d1b52 |
+| T2 · `interior-panel.tsx`: extraer el drag pointer-only de chips y diferenciales (`useEffect` de limpieza `:218-222`, handlers/handles `:268-317` tras T1) a un hook; sin cambio de gesto ni de `data-over`; `pnpm e2e` | S1, S2, S8 | inline | — |
+| T3 · `interior-panel.tsx`: partir `InteriorPanelBody` (`:211-1118` tras T1) en subcomponentes por sección (circuitos + diferenciales `:593-939`, estancias `:941-1047`, diálogo `:1049-1097`, secciones de contratación/protección/canalización `:486-592`); `pnpm e2e` | S1, S2, S8, S9 | inline | — |
 | T4 · `line-modules.tsx`: mover tipos de dominio (`:38-130`) a `lib/line-state.ts` (o módulo de tipos nuevo); romper la inversión `lib → components` en `project-model`, `calculation-explanations`, `line-state` y `use-project-persistence`; actualizar tests; `pnpm e2e` | S1, S3, S8, S10 | inline | — |
 | T5 · `line-modules.tsx`: partir primitivos de campo (`:131-412`, `:474-648`), resultados/conductores (`:413-473`: `ConductorList`, `lgaResultElements`, `diResultElements`), paneles `LgaPanel`/`DiPanel` (`:655-861`), y `SimpleTable` (`:862-891`) junto con `LineTablesDialog` (`:892-1064`); `computeLine` y `formatLimit` (`:649-654`) siguen como adaptador fino en el archivo de paneles; cada export consumido fuera (`ProtectionSelect` `:216`, `ConductorList` `:413`, `lgaResultElements` `:443`, `diResultElements` `:454`, `computeLine` `:649`) tiene dueño explícito; actualizar los 7 importadores no-test (`rail-result`, `load-calculator`, `use-project-persistence`, `interior-panel`, `lib/project-model`, `lib/calculation-explanations`, `lib/line-state`) y los 20 tests que mencionan `line-modules`, o dejar `line-modules.tsx` como fachada que re-exporta (recomendado: toca menos tests fuente-sensibles); `pnpm e2e` | S1, S3, S8, S9 | inline | — |
-| T6 · `app/globals.css`: partir a `app/styles/{tokens,base,components,motion,utilities}.css` dejando `globals.css` como entrada con `@import`, `@custom-variant dark` y `@source not`; actualizar los 12 tests que leen `app/globals.css` (8 con `read(...)`, 4 con `readFileSync`; 13 lo mencionan) — los de tokens como `contrast.test.mjs` y `design-tokens.test.mjs` deben leer `tokens.css`; `pnpm build` + `pnpm e2e` | S1, S4, S8 | inline | — |
-| T7 · (opcional) `app/styles/tokens.css`: deduplicar los tokens repetidos en los 6 bloques de tema sin cambiar ningún valor computado; verificación de estilos computados + e2e | S4, S8 | inline | — |
+| T6 · `app/globals.css`: partir a `app/styles/{tokens,base,components,motion,utilities}.css` dejando `globals.css` como entrada con `@import`, `@custom-variant dark` y `@source not`; actualizar los 12 tests que leen `app/globals.css` (8 con `read(...)`, 4 con `readFileSync`; 13 lo mencionan) — los de tokens como `contrast.test.mjs` y `design-tokens.test.mjs` deben leer `tokens.css`; `pnpm build` + `pnpm e2e` | S1, S4, S8 | inline | 31dc8d9 |
+| T7 · (opcional) `app/styles/tokens.css`: deduplicar los tokens repetidos en los 6 bloques de tema sin cambiar ningún valor computado; verificación de estilos computados + e2e | S4, S8 | inline | 31dc8d9 |
 | T8 · `load-calculator.tsx`: extraer los `TabsContent` (`resumen` `:948-982`, `cargas` `:983-1092`, `lga` `:1093-1098`, `di` `:1099-1153`, `interiores` `:1154-1159`, `esquema` `:1160-1168`, `administrativos` `:1169-1174`) a componentes; actualizar tests; `pnpm e2e` | S1, S5, S8, S9 | inline | — |
 | T9 · `load-calculator.tsx`: agrupar los 40 `useState` y los efectos restantes en hooks por dominio conservando el orden exacto de efectos; `pnpm e2e` | S1, S5, S8, S10 | inline | — |
 | T10 · `lib/calculation-explanations.ts`: partir por dominio (línea, previsión, centro de mando, interiores/circuitos, puntos) actualizando los 12 consumidores o re-exportando; tests propios por módulo | S1, S6, S8, S9, S10 | inline | — |
@@ -161,3 +161,20 @@ actualizan si el refactor invalida una referencia.
   T2, T4 y T8 no lo pedían.
 - L6 · Pedido del usuario (verbatim, 2026-12-19): «si» — autoriza aplicar las correcciones de L5.
   No se toca código.
+- L7 · T6 y T7 ejecutadas por el usuario antes de esta sesión (`31dc8d9`, «refactor(css): split
+  globals.css by domain and dedupe theme tokens»): `app/globals.css` baja a 154 líneas como entrada
+  y el CSS vive en `app/styles/` (`themes`, `base`, `labels`, `shell`, `tabs`, `mode-backdrop`,
+  `steps`, `tables`, `drag-preview`, `help-toc`, `motion`), con los tokens deduplicados; los tests
+  de CSS usan `tests/css-source.mjs`. Rama `fase5-refactor-ui` creada desde `main` en `a4c163a`
+  (incluye ese commit). Baseline en la rama: typecheck 0, 1202/1202 tests.
+- L8 · T1 ejecutada el 2026-12-19 (`64d1b52`): `lib/interior-panel-inputs.ts` (152 líneas) reúne los
+  tipos de insumos y los helpers puros (`resolveInteriorInputs`, `stepLabel`, `pointCount`,
+  `manualPower`, `roomLabel`) y re-exporta los tipos que ya tenían dueño (`InstallationType`,
+  `SurgeType`, `DifferentialType`, `DifferentialDevice`); `components/interior-panel.tsx` baja de
+  1269 a 1118 líneas; importadores actualizados (`interior-administrative-card`, `load-calculator`,
+  `use-project-persistence`) y comentario de `lib/dwelling-explanation.ts`. 6 tests re-anclados
+  (`interior-administrative:121-122`, `housing-room-circuits:72`, `circuit-enabled:32-36`,
+  `di-protection-select:114`, `iga-derivation:119`) y nuevo `tests/interior-panel-inputs.test.mjs`
+  (7 tests). `doesNotMatch` 218 antes y después; `doesNotMatch(calc` 34 antes y después. Gate verde:
+  typecheck 0, 1209/1209 tests, `next build`, `pnpm e2e` 12/12. Anclajes nuevos para T2/T3 en la
+  tabla. Siguiente: T2 (hook de drag).
