@@ -46,7 +46,7 @@ test('el orden de pestañas guardado se normaliza antes de usarse', () => {
   assert.throws(() => parseStoredTabOrder('{'), SyntaxError)
 })
 
-test('el hook mantiene el orden de los efectos y las claves de almacenamiento', () => {
+test('la restauración lee el almacenamiento en orden y los guardados lo escriben en orden', () => {
   const source = read('components/use-project-persistence.ts')
   const calc = read('components/load-calculator.tsx')
 
@@ -55,20 +55,30 @@ test('el hook mantiene el orden de los efectos y las claves de almacenamiento', 
   assert.match(source, /const SETTINGS_STORAGE_KEY = 'electrocalc-settings'/)
   assert.match(source, /const PROJECT_INFO_STORAGE_KEY = 'electrocalc-project-info'/)
 
-  const markers = [
+  const restoreMarkers = [
     'window.localStorage.getItem(TAB_ORDER_STORAGE_KEY)',
-    'window.localStorage.setItem(TAB_ORDER_STORAGE_KEY',
     'window.localStorage.getItem(THEME_STORAGE_KEY)',
     'window.localStorage.getItem(EXPLANATION_MODE_STORAGE_KEY)',
     'loadCalculatorInputs(window.localStorage)',
+    'window.localStorage.getItem(SETTINGS_STORAGE_KEY)',
+    'window.localStorage.getItem(PROJECT_INFO_STORAGE_KEY)',
+  ]
+  const restorePositions = restoreMarkers.map(marker => calc.indexOf(marker))
+  for (const [index, position] of restorePositions.entries()) {
+    assert.ok(position >= 0, `la restauración conserva ${restoreMarkers[index]}`)
+  }
+  assert.deepEqual([...restorePositions].sort((a, b) => a - b), restorePositions, 'la restauración lee en su orden original')
+
+  const saveMarkers = [
+    'window.localStorage.setItem(TAB_ORDER_STORAGE_KEY',
     'window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))',
     'window.localStorage.setItem(PROJECT_INFO_STORAGE_KEY, JSON.stringify(projectInfo))',
   ]
-  const positions = markers.map(marker => source.indexOf(marker))
-  for (const [index, position] of positions.entries()) {
-    assert.ok(position >= 0, `el hook conserva ${markers[index]}`)
+  const savePositions = saveMarkers.map(marker => source.indexOf(marker))
+  for (const [index, position] of savePositions.entries()) {
+    assert.ok(position >= 0, `el hook conserva ${saveMarkers[index]}`)
   }
-  assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'los efectos conservan su orden original')
+  assert.deepEqual([...savePositions].sort((a, b) => a - b), savePositions, 'los guardados conservan su orden original')
 })
 
 test('el autoguardado sigue llamando a saveCalculatorInputs y saveDocumentationSnapshot', () => {

@@ -153,7 +153,7 @@ test('S6: el autoguardado lleva el bloque de documentación', () => {
 })
 
 test('S6: restaurar y limpiar mueven el bloque con el resto del proyecto', () => {
-  assert.match(persistence, /setDocumentation\(normalizeDocumentation\(savedInputs\.documentation\)\)/, 'el proyecto restaurado siembra el estado con normalizeDocumentation')
+  assert.match(calc, /setDocumentation\(normalizeDocumentation\(savedInputs\.documentation\)\)/, 'el proyecto restaurado siembra el estado con normalizeDocumentation')
   assert.match(body('const clear = () => {'), /setDocumentation\([^\n]*DEFAULT_DOCUMENTATION/, 'Limpiar devuelve el bloque a los valores por defecto')
 })
 

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { Check, ChevronRight, Download, FolderOpen, GripVertical, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
 import { HOUSING_POWER_STEPS } from '../lib/normative-tables.ts'
-import { clearProjectData, loadCalculatorInputs, readProjectExport, setClearedProjectMark } from '../lib/calculator-storage.ts'
+import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, setClearedProjectMark } from '../lib/calculator-storage.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 import { itaPowerW } from '../lib/service-loads.ts'
 import { computeLoadForecast } from '../lib/load-forecast.ts'
@@ -25,8 +25,8 @@ import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electr
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.ts'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
-import { nextTheme, THEME_STORAGE_KEY, toggleLabel, type Theme } from '../lib/theme.ts'
-import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel } from '../lib/explanation-mode.ts'
+import { nextTheme, THEME_STORAGE_KEY, resolveInitialTheme, toggleLabel, type Theme } from '../lib/theme.ts'
+import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationMode } from '../lib/explanation-mode.ts'
 import { formatPower, formatPowerValue } from '../lib/power-units.ts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -46,13 +46,13 @@ import { DEFAULT_INTERIOR_CONDUCTOR, type InteriorConductor } from '../lib/inter
 import { RailResult, type RailDwellingSummary, type RailLineSummary, type RailSelectedDerivation } from '@/components/rail-result'
 import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.ts'
 import { collectProjectIssues } from '../lib/project-warnings.ts'
-import { normalizeTabOrder, orderVisibleTabs } from '../lib/tab-order.ts'
+import { TAB_ORDER_STORAGE_KEY, normalizeTabOrder, orderVisibleTabs } from '../lib/tab-order.ts'
 import { useTabReorder } from '@/components/use-tab-reorder'
 import { CalculationSettingsDialog } from '@/components/calculation-settings-dialog'
 import { ProjectInfoDialog } from '@/components/project-info-dialog'
 import type { ProjectInfo } from '@/components/project-info-dialog'
 import { DownloadDialog } from '@/components/download-dialog'
-import { emptyProjectInfo, useProjectAutosave, useProjectPersistence, type PersistedDerivation as Derivation, type SaveStatus } from '@/components/use-project-persistence'
+import { PROJECT_INFO_STORAGE_KEY, SETTINGS_STORAGE_KEY, emptyProjectInfo, parseStoredProjectInfo, parseStoredSettings, parseStoredTabOrder, useProjectAutosave, useProjectPersistence, type PersistedDerivation as Derivation, type SaveStatus } from '@/components/use-project-persistence'
 import { summarizeDocumentation } from '../lib/documentation-summary.ts'
 import { cn } from '@/lib/utils'
 import { flushSync } from 'react-dom'
@@ -193,7 +193,6 @@ export function LoadCalculator() {
   const [lighting, setLighting] = useState<LightingRow[]>(emptyLighting)
   // Estado real del guardado: el técnico no puede creer que su proyecto quedó
   // en el navegador cuando el almacenamiento lo rechazó.
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>({ state: 'pendiente', message: '' })
   const [parking, setParking] = useState(0)
   const [irveOption, setIrveOption] = useState(1)
   // Tipo de conductor de los circuitos interiores (ITC-BT-26): se imprime en el
@@ -266,41 +265,91 @@ export function LoadCalculator() {
   // que ese vaciado deliberado sobreviva a la recarga.
   const reset = () => { setClearedProjectMark(window.localStorage, false); setHousing(initialHousing()); setLocals(exampleLocals()); setGarages(exampleGarages()); setElevators([{ name: 'Ascensor 1', ita: 'ITA-1', power: itaPowerW('ITA-1'), unit: 'W' }]); setMotors([{ name: 'Motor 1', power: 1, unit: 'CV' }]); setOtherLoads([]); setLighting(exampleLighting); setMeterCenter({ ...DEFAULT_METER_CENTER }); setLga(current => ({ ...current, maxDropPercent: 0.5, sectionOverride: 0 })); setDi(current => ({ ...current, maxDropPercent: 1, sectionOverride: 0 })); setParking(30); setIrveOption(3); setInteriorConductor(DEFAULT_INTERIOR_CONDUCTOR); setDerivations([]); setLgaPowerMode('auto') }
 
-  useProjectPersistence({
-    tabOrder,
-    tabOrderLoaded,
-    settings,
-    projectInfo,
-    storageLoaded,
-    onOpenExample: reset,
-    setters: {
-      setTabOrder,
-      setTabOrderLoaded,
-      setTheme,
-      setExplanationMode,
-      setHousing,
-      setLocals,
-      setGarages,
-      setElevators,
-      setMotors,
-      setOtherLoads,
-      setLighting,
-      setMeterCenter,
-      setParking,
-      setIrveOption,
-      setInteriorConductor,
-      setDocumentation,
-      setLga,
-      setLineTouched,
-      setLgaPowerMode,
-      setDi,
-      setDerivations,
-      setSelectedDerivationId,
-      setSettings,
-      setProjectInfo,
-      setStorageLoaded,
-    },
-  })
+  // Restauración desde localStorage: la lectura vive en el componente dueño del
+  // estado y corre una sola vez, antes de los guardados del hook.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(TAB_ORDER_STORAGE_KEY)
+      if (saved) setTabOrder(parseStoredTabOrder(saved))
+    } catch { /* un storage malformado no debe romper la barra */ }
+    // Marca que ya se leyó: guardar antes sobrescribiría el orden del usuario
+    // durante el doble montaje de StrictMode.
+    setTabOrderLoaded(true)
+  }, [setTabOrder, setTabOrderLoaded])
+
+
+  useEffect(() => {
+    let stored: string | null = null
+    try { stored = window.localStorage.getItem(THEME_STORAGE_KEY) } catch { /* storage can be unavailable */ }
+    const applied = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+    const initial = resolveInitialTheme(stored ?? applied)
+    setTheme(initial)
+    document.documentElement.classList.toggle('dark', initial === 'dark')
+  }, [setTheme])
+
+  useEffect(() => {
+    let stored: string | null = null
+    try { stored = window.localStorage.getItem(EXPLANATION_MODE_STORAGE_KEY) } catch { /* storage can be unavailable */ }
+    const initial = resolveExplanationMode(stored) as ExplanationMode
+    setExplanationMode(initial)
+    document.documentElement.dataset.explanationMode = initial
+  }, [setExplanationMode])
+
+  useEffect(() => {
+    let restored = false
+    try {
+      const savedInputs = loadCalculatorInputs(window.localStorage)
+      if (savedInputs) {
+        restored = true
+        setHousing(savedInputs.housing)
+        setLocals(savedInputs.locals)
+        setGarages(savedInputs.garages)
+        setElevators(savedInputs.elevators)
+        setMotors(savedInputs.motors)
+        setOtherLoads(savedInputs.otherLoads)
+        if (savedInputs.lighting) setLighting(savedInputs.lighting)
+        if (savedInputs.meterCenter) setMeterCenter(savedInputs.meterCenter)
+        else setMeterCenter(meterCenterFromInstallationType(savedInputs.installationType))
+        setParking(savedInputs.parking)
+        setIrveOption(savedInputs.irveOption)
+        if (savedInputs.interiorConductor) setInteriorConductor(savedInputs.interiorConductor)
+        setDocumentation(normalizeDocumentation(savedInputs.documentation))
+        if (savedInputs.lga) { setLga(savedInputs.lga as LineState); setLineTouched(true) }
+        if (savedInputs.lgaPowerMode) setLgaPowerMode(savedInputs.lgaPowerMode)
+        if (savedInputs.di) { setDi(savedInputs.di as LineState); setLineTouched(true) }
+        if (savedInputs.derivations) {
+          setDerivations(savedInputs.derivations as Derivation[])
+          setSelectedDerivationId((savedInputs.derivations as Derivation[])[0]?.id ?? null)
+        }
+      }
+    } catch { /* Local storage may be unavailable in private browsing. */ }
+
+    try {
+      const saved = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
+      if (saved) {
+        try {
+          setSettings(parseStoredSettings(saved))
+        } catch { window.localStorage.removeItem(SETTINGS_STORAGE_KEY) }
+      }
+    } catch { /* Keep default calculation parameters when storage is unavailable. */ }
+
+    try {
+      const savedProject = window.localStorage.getItem(PROJECT_INFO_STORAGE_KEY)
+      if (savedProject) {
+        try { setProjectInfo(parseStoredProjectInfo(savedProject)) } catch { window.localStorage.removeItem(PROJECT_INFO_STORAGE_KEY) }
+      }
+    } catch { /* Keep project information empty when storage is unavailable. */ }
+
+    // Sin proyecto guardado y sin un vaciado deliberado: se abre con el edificio de
+    // ejemplo, que es el documento de trabajo de referencia. Así la primera pantalla
+    // enseña números y citas reales en vez de una tabla de ceros.
+    if (opensWithExample(window.localStorage, restored)) reset()
+
+    setStorageLoaded(true)
+  }, [])
+
+
+  useProjectPersistence({ tabOrder, tabOrderLoaded, settings, projectInfo, storageLoaded })
 
   const updateProjectInfo = (key: keyof ProjectInfo, value: string) => setProjectInfo(current => ({ ...current, [key]: value }))
 
@@ -428,7 +477,7 @@ export function LoadCalculator() {
     // centralización o por quedar el proyecto como unifamiliar.
   }
 
-  useProjectAutosave({
+  const saveStatus = useProjectAutosave({
     storageLoaded,
     housing,
     locals,
@@ -449,7 +498,6 @@ export function LoadCalculator() {
     derivations,
     lineTouched,
     result,
-    setSaveStatus,
   })
 
   // Recuento informativo: las plazas de los garajes no intervienen en P4.
