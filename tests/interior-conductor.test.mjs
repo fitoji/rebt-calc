@@ -92,20 +92,20 @@ test('la guía BT-26 publica la tabla de conductores con tipo, producto y norma'
 test('el botón de tabla del selector abre el panel en la guía BT-26', () => {
   const calc = readSource('components/load-calculator.tsx')
   const panel = readSource('components/interior-panel-settings.tsx')
-  const modules = readSource('components/line-modules.tsx')
+  const tables = readSource('components/line-tables-dialog.tsx')
 
-  assert.match(modules, /'BT26'/, 'BT26 entra en TableKey para que el panel sepa enfocarla')
-  assert.match(calc, /onOpenConductorTable=\{\(\) => openReferenceTable\('BT26'\)\}/, 'Cuadros pasa el disparador de la tabla')
+  assert.match(tables, /'BT26'/, 'BT26 entra en TableKey para que el panel sepa enfocarla')
+  assert.match(readSource('components/interiores-tab.tsx'), /onOpenConductorTable=\{\(\) => openReferenceTable\('BT26'\)\}/, 'Cuadros pasa el disparador de la tabla')
   assert.match(panel, /ariaLabel="Ver tabla de conductores · Guía-BT-26"/, 'el botón nombra la tabla que abre')
   assert.match(panel, /<TableButton[^>]*onOpen=\{onOpenConductorTable\}/, 'el botón usa el disparador del panel único')
 })
 
 test('la tabla BT-26 usa la paleta celeste generada, en claro y en oscuro', () => {
-  const modules = readSource('components/line-modules.tsx')
+  const tables = readSource('components/line-tables-dialog.tsx')
   const css = readAppCss()
 
-  assert.match(modules, /tone=\{table\.key === 'BT26' \? 'conductor' : undefined\}/, 'solo la tabla de conductores recibe el tono')
-  assert.match(modules, /tone === 'conductor' \? 'text-xs table-conductor' : 'text-xs'/, 'SimpleTable aplica la clase de la paleta')
+  assert.match(tables, /tone=\{table\.key === 'BT26' \? 'conductor' : undefined\}/, 'solo la tabla de conductores recibe el tono')
+  assert.match(tables, /tone === 'conductor' \? 'text-xs table-conductor' : 'text-xs'/, 'SimpleTable aplica la clase de la paleta')
   for (const hex of ['#0369a1', '#d6e3ef', '#e8f0f6', '#2c3b53', '#2c364a', '#ffffff']) {
     assert.ok(css.includes(hex), `la paleta generada conserva ${hex} sin redondear`)
   }

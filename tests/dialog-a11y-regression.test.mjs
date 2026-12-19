@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readAppCss } from './css-source.mjs'
+import { CALCULATOR_UI_FILES, readCalculatorUi } from './calculator-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 const count = (text, re) => text.match(re)?.length ?? 0
 
-const calc = read('components/load-calculator.tsx')
+const calc = readCalculatorUi()
 const settingsDialog = read('components/calculation-settings-dialog.tsx')
 const projectInfoDialog = read('components/project-info-dialog.tsx')
 const downloadDialog = read('components/download-dialog.tsx')
@@ -93,7 +94,7 @@ test('S-css: legacy helper classes are gone and nothing still references them', 
   for (const gone of ['.field', '.action-primary', '.action-secondary']) {
     assert.doesNotMatch(globals, new RegExp(`\\${gone}\\s*\\{`), `${gone} removed from globals`)
   }
-  const own = ['app/page.tsx', 'app/layout.tsx', 'components/load-calculator.tsx',
+  const own = ['app/page.tsx', 'app/layout.tsx', ...CALCULATOR_UI_FILES,
     'components/calculation-settings-dialog.tsx', 'components/project-info-dialog.tsx', 'components/download-dialog.tsx']
     .filter(f => { try { read(f); return true } catch { return false } })
     .map(read).join('\n')

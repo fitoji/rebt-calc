@@ -28,7 +28,7 @@ test('S7: monta el mismo editor del panel administrativo, no una copia', () => {
 test('el logo acepta imágenes, se previsualiza y se puede quitar', () => {
   assert.match(dialog, /<Input className="w-full" type="file" accept="image\/png,image\/jpeg,image\/webp" onChange=\{event => handleLogo\(event\.target\.files\?\.\[0\]\)\} \/>/)
   assert.match(dialog, /if \(!file \|\| !file\.type\.startsWith\('image\/'\)\) return/)
-  assert.match(dialog, /reader\.addEventListener\('load', \(\) => onChange\('logo', String\(reader\.result\)\)\)/)
+  assert.match(dialog, /reader\.(?:addEventListener\('load',|onload =)\s*\(\) => onChange\('logo', String\(reader\.result\)\)/)
   assert.match(dialog, /<img src=\{projectInfo\.logo\} alt="Vista previa del logo"/)
   assert.match(dialog, /onClick=\{\(\) => onChange\('logo', ''\)\}><Trash2 data-icon="inline-start" \/> Quitar logo<\/Button>/)
 })

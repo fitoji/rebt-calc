@@ -3,68 +3,52 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Check, ChevronRight, Download, FolderOpen, GripVertical, Info, Plus, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
-import { HOUSING_POWER_STEPS, ITA_TYPES, NORMATIVE_REGISTRY } from '../lib/normative-tables.ts'
+import { Check, ChevronRight, Download, FolderOpen, GripVertical, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
+import { HOUSING_POWER_STEPS } from '../lib/normative-tables.ts'
 import { clearProjectData, loadCalculatorInputs, readProjectExport, setClearedProjectMark } from '../lib/calculator-storage.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
-import { previewGaragePower, previewLightingPower, previewLocalPower, sumLightingPowers } from '../lib/load-previews.ts'
 import { itaPowerW } from '../lib/service-loads.ts'
-import { IRVE_OPTIONS } from '../lib/irve-forecast.ts'
-import { computeLoadForecast, housingPowerItems } from '../lib/load-forecast.ts'
+import { computeLoadForecast } from '../lib/load-forecast.ts'
 import { emptyLighting, exampleGarages, exampleLighting, exampleLocals, initialHousing } from '../lib/load-examples.ts'
 import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.ts'
 import { limitsForInstallation, type InstallationType } from '../lib/installation-config.ts'
 import { DEFAULT_METER_CENTER, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.ts'
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation, type Documentation } from '../lib/project-documentation.ts'
-import { MeterCenterCard, type MeterCenterState } from '@/components/meter-center-card'
-import { TableButton } from '@/components/table-button'
-import { DOCUMENTATION_CRITERIA, DocumentationPanel, DocumentationToggles } from '@/components/documentation-panel'
-import { InteriorPanel } from '@/components/interior-panel'
+import type { MeterCenterState } from '@/components/meter-center-card'
+import { DOCUMENTATION_CRITERIA } from '@/components/documentation-panel'
 import { EMPTY_INTERIOR_ADMINISTRATIVE, type InteriorAdministrative, type InteriorDwelling } from '../lib/interior-panel-inputs.ts'
-import { InteriorAdministrativeCard } from '@/components/interior-administrative-card'
-import { AdministrativePanel, InstallerFields, ProjectDataFields } from '@/components/administrative-panel'
-import { InteriorCircuitsPanel, type CircuitRow, type CircuitSupply } from '@/components/interior-circuits-panel'
+import type { CircuitRow, CircuitSupply } from '@/components/interior-circuits-panel'
 import { defaultCircuitsFor, evaluateInterior, resolveInterior } from '../lib/interior-installation.ts'
 import { housingCircuitsFor, resolveC4Split } from '../lib/housing-circuits.ts'
 import { igaForDerivation } from '../lib/housing-supply.ts'
 import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electrification-grade.ts'
-import { ROOM_NAME_MAX_LENGTH } from '../lib/housing-points.ts'
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.ts'
-import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
-import { ProjectSummary } from '@/components/project-summary'
 import { nextTheme, THEME_STORAGE_KEY, toggleLabel, type Theme } from '../lib/theme.ts'
 import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel } from '../lib/explanation-mode.ts'
-import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.ts'
-import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@/components/ui/accordion'
+import { formatPower, formatPowerValue } from '../lib/power-units.ts'
 import { Button } from '@/components/ui/button'
-import { FieldLegend, FieldLabel, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { computeLine, DiPanel, LgaPanel, LineTablesDialog, diResultElements, lgaResultElements, type ExplanationMode, type LineState, type TableKey } from '@/components/line-modules'
-import { buildDerivations, calculateProject, createRowId, diDeviceColumnLabel, deviceLabelFor, localRowLabel, mergeDerivations, recommendedProtectionFor, syncDerivationPowers, unitLabel } from '../lib/project-model.ts'
-import { buildLoadReport, IRVE_OPTION_LABELS, LIGHTING_LABELS } from '../lib/load-report.ts'
-import { buildLoadReportPdf, DERIVATION_LABELS } from '../lib/load-report-pdf.ts'
-import { fmt, fmtDec } from '../lib/number-format.ts'
+import { computeLine, LineTablesDialog, diResultElements, lgaResultElements, type ExplanationMode, type LineState, type TableKey } from '@/components/line-modules'
+import { buildDerivations, calculateProject, mergeDerivations, recommendedProtectionFor, syncDerivationPowers } from '../lib/project-model.ts'
+import { buildLoadReport } from '../lib/load-report.ts'
+import { buildLoadReportPdf } from '../lib/load-report-pdf.ts'
 import { lgaNeutralSection, protectiveSection } from '../lib/conductor-sections.ts'
 import { defaultLineState } from '../lib/line-state.ts'
-import { BoeLink, BOE_ITC_BT_52, BOE_REBT, GUIA_BT_52, SourceNote } from '@/components/source-note'
 import { Elec3PreviewDialog } from '@/components/elec3-preview'
 import { Elec2PreviewDialog } from '@/components/elec2-preview'
 import { buildDwellingDocument } from '../lib/elec3.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { DEFAULT_INTERIOR_CONDUCTOR, type InteriorConductor } from '../lib/interior-conductors.ts'
-import { UnifilarPanel } from '@/components/unifilar-panel'
 import { RailResult, type RailDwellingSummary, type RailLineSummary, type RailSelectedDerivation } from '@/components/rail-result'
 import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.ts'
 import { collectProjectIssues } from '../lib/project-warnings.ts'
 import { normalizeTabOrder, orderVisibleTabs } from '../lib/tab-order.ts'
 import { useTabReorder } from '@/components/use-tab-reorder'
-import { CalculationSettingsDialog, ChoiceSelect } from '@/components/calculation-settings-dialog'
+import { CalculationSettingsDialog } from '@/components/calculation-settings-dialog'
 import { ProjectInfoDialog } from '@/components/project-info-dialog'
 import type { ProjectInfo } from '@/components/project-info-dialog'
 import { DownloadDialog } from '@/components/download-dialog'
@@ -72,6 +56,14 @@ import { emptyProjectInfo, useProjectAutosave, useProjectPersistence, type Persi
 import { summarizeDocumentation } from '../lib/documentation-summary.ts'
 import { cn } from '@/lib/utils'
 import { flushSync } from 'react-dom'
+import { ResumenTab } from '@/components/resumen-tab'
+import { CargasTab } from '@/components/cargas-tab'
+import { LgaTab } from '@/components/lga-tab'
+import { DiTab } from '@/components/di-tab'
+import { InterioresTab } from '@/components/interiores-tab'
+import { EsquemaTab } from '@/components/esquema-tab'
+import { AdministrativosTab } from '@/components/administrativos-tab'
+import type { CalculationSettings, ElevatorRow, GarageRow, HousingRow, LightingRow, LocalRow, MotorRow, OtherLoadRow } from '@/components/load-calculator-types'
 
 /*
  * El cambio de tema y de modo repinta toda la paleta. La View Transition cruza
@@ -89,40 +81,6 @@ function withViewTransition(update: () => void) {
     return
   }
   doc.startViewTransition(() => { flushSync(update) })
-}
-
-type HousingRow = { id: string; level: 'Básica' | 'Elevada'; power: number; homes: number; area: number; dwellingNames?: string[] }
-type LocalRow = { id: string; name: string; customName?: string; type: 'Comercial/oficina' | 'Industria'; area: number; real: number }
-type GarageRow = { id: string; name: string; ventilation: 'Forzada' | 'Natural'; area: number; plazas: number }
-type ElevatorRow = { name: string; ita: 'ITA-1' | 'ITA-2' | 'ITA-3' | 'ITA-4' | 'ITA-5' | 'ITA-6'; power: number; unit: 'W' | 'CV' }
-
-// La tabla ITA y su potencia viven en `lib/normative-tables.ts`, junto a la
-// fuente que las fija: el panel de tablas la pinta desde ahí.
-type MotorRow = { name: string; power: number; unit: 'W' | 'CV' }
-type OtherLoadRow = { name: string; power: number }
-type LightingId = 'portal' | 'stair' | 'known'
-type LightingRow = { id: LightingId; area: number; lamp: 'Incandescencia' | 'Fluorescencia/LED'; power: number }
-type CalculationSettings = {
-  basicHousingPower: number
-  elevatedHousingPower: number
-  localPowerPerM2: number
-  industrialPowerPerM2: number
-  minimumSupplyPower: number
-  industrialMinimumSupplyPower: number
-  forcedGaragePowerPerM2: number
-  naturalGaragePowerPerM2: number
-  elevatorCoefficient: number
-  motorCoefficient: number
-  evChargerPower: number
-  cvToWatts: number
-  portalLightPowerPerM2: number
-  portalLightLedPowerPerM2: number
-  stairLightPowerPerM2: number
-  stairLightLedPowerPerM2: number
-  dischargeLampCoefficient: number
-  showSourceNotes: boolean
-  /** Unidad con la que se escriben y se ven las potencias; el motor trabaja en vatios. */
-  powerUnit: 'W' | 'kW'
 }
 
 const defaultSettings: CalculationSettings = DEFAULT_CALCULATION_SETTINGS as CalculationSettings
@@ -947,32 +905,17 @@ export function LoadCalculator() {
           <div className={cn('grid min-w-0 items-start gap-6 shell-grid', railCollapsed ? 'xl:grid-cols-[minmax(0,1fr)_0px] xl:gap-0' : 'xl:grid-cols-[minmax(0,1fr)_320px]')}>
             <div className="min-w-0">
           <TabsContent value="resumen" className="tab-panel">
-            <ProjectSummary
-              projectTitle={projectInfo.titularName?.trim() || projectInfo.workAddress?.trim() || 'Proyecto de ejemplo'}
+            <ResumenTab
+              projectInfo={projectInfo}
               power={power}
-              totalW={result.total}
-              loads={[
-                { code: 'P1', label: 'Viviendas', watts: result.p1, color: 'var(--kind-dwelling)' },
-                { code: 'P2', label: 'Servicios', watts: result.p2, color: 'var(--kind-common)' },
-                { code: 'P3', label: 'Locales', watts: result.p3, color: 'var(--kind-local)' },
-                { code: 'P4 + P5', label: 'Otros', watts: result.p4 + result.p5, color: 'var(--kind-garage)' },
-              ]}
-              cs={result.cs}
-              hasLga={installationType !== 'single-user'}
-              lgaSectionText={lgaPrintedSection == null ? '—' : `${fmt(lgaPrintedSection)} mm²`}
-              lgaLengthM={lga.lengthM}
-              lgaDropText={lgaResult.dropPercent == null ? '—' : `${fmt(lgaResult.dropPercent, 2)} %`}
-              derivationCount={project.summary.derivationCount}
-              deviceLabel={diDeviceColumnLabel(calculatedDerivations)}
-              derivations={calculatedDerivations.slice(0, 4).map(derivation => ({
-                label: derivation.label,
-                section: (derivation.result.effectiveSection ?? derivation.result.finalSection) == null
-                  ? '—'
-                  : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`,
-                drop: derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`,
-                protection: !derivation.protectionA ? '—' : `${fmt(derivation.protectionA)} A`,
-              }))}
-              issues={allIssues}
+              result={result}
+              installationType={installationType}
+              lga={lga}
+              lgaPrintedSection={lgaPrintedSection}
+              lgaResult={lgaResult}
+              project={project}
+              calculatedDerivations={calculatedDerivations}
+              allIssues={allIssues}
               onNavigateTab={tab => setActiveTab(tab as TabValue)}
               documentKind={DOCUMENT_KIND}
               documentReason={documentReason}
@@ -982,196 +925,133 @@ export function LoadCalculator() {
             />
           </TabsContent>
           <TabsContent value="cargas" className="tab-panel">
-        {/* En móvil el desglose queda al final de la página: esta barra mantiene el
-            total a la vista mientras se editan los bloques de la previsión. Es sticky
-            y no fixed para no tapar el pie ni exigir relleno extra al final. */}
-        <div className="sticky top-0 z-30 -mx-5 mb-4 flex items-center justify-between gap-3 border-b border-panel-line bg-panel px-5 py-2.5 text-panel-foreground shadow-lg shadow-panel/20 lg:-mx-8 lg:px-8 xl:hidden">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-on-panel">Potencia total prevista</span>
-          <span className="text-lg font-bold tabular-nums">{power(result.total)}</span>
-        </div>
-                  <div className="flex min-w-0 flex-col gap-6">
-            <section className="rounded-card border border-line bg-paper p-5 shadow-card">
-              <SectionTitle code="P1" title="Viviendas" subtitle="Añade cada vivienda y selecciona su grado de electrificación" />
-              <div className="grid gap-3 md:hidden">
-                {housing.map((row, i) => <article key={`mobile-${i}`} className="rounded-control border border-line bg-paper p-4">
-                  <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">Vivienda {i + 1}</h4><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar vivienda ${i + 1}`} onClick={() => setHousing(current => current.filter((_, index) => index !== i))}><Trash2 /></Button></div>
-                  <div className="grid gap-3">
-                    <label><span className="label">Electrificación</span><ChoiceSelect className="w-full" value={row.level} onChange={event => updateHousingLevel(i, event as HousingRow['level'])} items={['Básica', 'Elevada']} /></label>
-                    <label><span className="label">Potencia ({powerUnit})</span><ChoiceSelect className="w-full" label={`Potencia (${powerUnit}) · Vivienda ${i + 1}`} value={String(row.power)} onChange={watts => setHousing(current => current.map((house, index) => index === i ? { ...house, power: Number(watts) } : house))} items={housingPowerItems(row.level, row.power, powerUnit)} /></label>
-                    <label><span className="label">Superficie (m²/viv.)</span><Input aria-label="Superficie (m²/viv.)" className="w-full" type="number" min="0" value={row.area || ''} onChange={event => updateHousingArea(i, Number(event.target.value))} /></label>
-                    <label><span className="label">Viviendas (uds.)</span><Input className="w-full" type="number" min="0" value={row.homes} onChange={event => setHousing(current => current.map((house, index) => index === i ? { ...house, homes: Number(event.target.value) } : house))} /></label>
-                    <div><span className="label">Nombre (opcional)</span><div className="mt-1"><DwellingNamesField names={row.dwellingNames} firstNumber={firstDwellingNumber(i)} count={Math.max(0, Math.round(row.homes))} onChange={(slot, value) => setDwellingName(i, slot, value)} /></div></div>
-                    <div className="flex items-center justify-between rounded-lg bg-surface-muted px-3 py-2 text-sm"><span className="text-ink-faint">Subtotal</span><strong className="tabular-nums">{power(row.power * row.homes)}</strong></div>
-                  </div>
-                </article>)}
-              </div>
-              <div className="hidden min-w-0 overflow-x-auto md:block">
-                <Table className="w-full min-w-[700px] text-left text-sm">
-                  <TableHeader><TableRow className="border-b border-line text-xs uppercase tracking-wide text-ink-faint"><TableHead scope="col" className="pb-3">Vivienda</TableHead><TableHead scope="col" className="pb-3">Electrificación</TableHead><TableHead scope="col" className="pb-3">Potencia ({powerUnit})</TableHead><TableHead scope="col" className="pb-3">M² / Vivienda</TableHead><TableHead scope="col" className="pb-3">Viviendas (uds.)</TableHead><TableHead scope="col" className="pb-3">Nombre (opcional)</TableHead><TableHead scope="col" className="pb-3 text-right">Subtotal ({powerUnit})</TableHead><TableHead scope="col" className="pb-3" /></TableRow></TableHeader>
-                  <TableBody>{housing.map((row, i) => <TableRow key={i} className="border-b border-line-soft">
-                    <TableCell className="py-3 font-medium">Vivienda {i + 1}</TableCell>
-                    <TableCell className="py-3"><ChoiceSelect label={`Electrificación · Vivienda ${i + 1}`} value={row.level} onChange={event => updateHousingLevel(i, event as HousingRow['level'])} items={['Básica', 'Elevada']} /></TableCell>
-                    <TableCell className="py-3"><ChoiceSelect label={`Potencia (${powerUnit}) · Vivienda ${i + 1}`} className="w-32" value={String(row.power)} onChange={watts => setHousing(current => current.map((house, index) => index === i ? { ...house, power: Number(watts) } : house))} items={housingPowerItems(row.level, row.power, powerUnit)} /></TableCell>
-                    <TableCell className="py-3"><Input aria-label={`Superficie (m²/viv.) · Vivienda ${i + 1}`} className="w-20" type="number" min="0" value={row.area || ''} onChange={event => updateHousingArea(i, Number(event.target.value))} /></TableCell>
-                    <TableCell className="py-3"><Input aria-label={`Viviendas (uds.) · Vivienda ${i + 1}`} className="w-20" type="number" min="0" value={row.homes} onChange={event => setHousing(current => current.map((house, index) => index === i ? { ...house, homes: Number(event.target.value) } : house))} /></TableCell>
-                    <TableCell className="py-3"><DwellingNamesField names={row.dwellingNames} firstNumber={firstDwellingNumber(i)} count={Math.max(0, Math.round(row.homes))} onChange={(slot, value) => setDwellingName(i, slot, value)} /></TableCell>
-                    <TableCell className="py-3 text-right font-semibold tabular-nums">{powerValue(row.power * row.homes)}</TableCell>
-                    <TableCell className="py-3 text-right"><Button type="button" variant="ghost" size="icon" aria-label={`Eliminar vivienda ${i + 1}`} onClick={() => setHousing(current => current.filter((_, index) => index !== i))}><Trash2 /></Button></TableCell>
-                  </TableRow>)}</TableBody>
-                </Table>
-              </div>
-              {nonConformingHousing.length > 0 && <p className="mt-4 flex items-start gap-2 rounded-control bg-brand-soft p-3 text-xs leading-5 text-brand-ink"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span>{nonConformingHousing.map(({ index, warning }) => `Vivienda ${index + 1}: ${warning.description}`).join(' ')}</span></p>}
-              {housing.length === 0 && <p className="py-4 text-center text-sm text-ink-faint">No hay viviendas añadidas.</p>}
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto sm:flex-1" onClick={() => setHousing(current => [...current, { id: createRowId(), level: 'Básica', power: settings.basicHousingPower, homes: 1, area: 0 }])}><Plus data-icon="inline-start" /> Añadir vivienda</Button><Metric label="P1 · Viviendas" value={`${power(result.p1)}`} accent /></div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Total viviendas" value={`${result.homes} uds.`} /><Metric label="Potencia media" value={`${power(result.average)}`} /><Metric label="Superficie construida · informativo" value={`${fmt(dwellingArea)} m²`} /><div className="rounded-control bg-surface-muted p-3">
-              <p className="text-xs text-ink-faint">Coeficiente de simultaneidad</p>
-              <div className="mt-1 flex items-center justify-between gap-2"><p className="font-bold tabular-nums">{fmtDec(result.cs)}</p><TableButton ariaLabel="Ver tabla del coeficiente de simultaneidad" onOpen={() => openReferenceTable('T10-CS')} /></div>
-            </div></div>
-            {settings.showSourceNotes && <SourceNote label="ITC-BT-25 tabla A e ITC-BT-10 §3.1">ITC-BT-25 tabla A (escalones de 5.750 y 7.360 W en electrificación básica; 9.200, 11.500 y 14.490 W en elevada) e ITC-BT-10 §3.1, que aplica la tabla 1 de coeficientes de simultaneidad sobre la potencia media por vivienda. La superficie por vivienda no interviene en la potencia de P1, pero la ITC-BT-25 §2.3.2 la usa para exigir electrificación elevada por encima de 160 m², y lo mismo hace con la calefacción eléctrica, el aire acondicionado y la secadora: el aviso lo muestra y no bloquea el dato. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}
-            </section>
-            <section className="rounded-card border border-line bg-paper shadow-card" aria-label="Bloques de previsión">
-              <Accordion defaultValue={['p2']}>
-                <AccordionItem value="p2" className="border-b border-line">
-                  <AccordionHeader>
-                    <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
-                      <span className="flex items-center gap-2">
-                        <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">P2</span>
-                        Servicios generales
-                      </span>
-                      <span className="ml-auto mr-2 text-xs font-normal tabular-nums text-ink-faint">{power(result.p2)}</span>
-                    </AccordionTrigger>
-                  </AccordionHeader>
-                  <AccordionPanel>
-                    <div className="border-t border-line-soft px-5 py-5">
-                      <div className="flex flex-col gap-4"><ServiceTable title="Ascensores" addLabel="Añadir ascensor" onAdd={() => setElevators(es => [...es, { name: `Ascensor ${es.length + 1}`, ita: 'ITA-1', power: itaPowerW('ITA-1'), unit: 'W' }])} headers={['Descripción', 'ITA', 'Potencia ITA', 'Potencia real', 'Unidad', '']} rows={elevators.map((row, i) => [<Input key="name" aria-label={`Descripción · Ascensor ${i + 1}`} className="w-32" value={row.name} onChange={e => setElevators(es => es.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />, <div key="ita-group" className="flex items-center gap-1"><ChoiceSelect key="ita" label={`Tipo ITA · ${row.name}`} value={row.ita} onChange={value => setElevators(es => es.map((x, j) => j === i ? { ...x, ita: value as ElevatorRow['ita'], power: itaPowerW(value as ElevatorRow['ita']), unit: 'W' } : x))} items={ITA_TYPES.map(ita => ita.type)} /><TableButton key="ita-info" ariaLabel="Ver tabla de tipos ITA" onOpen={() => openReferenceTable('ITA')} /></div>, <span key="ita-power" className="tabular-nums text-sm">{fmtDec(itaPowerW(row.ita) / 1000)} kW</span>, <Input key="power" aria-label={`Potencia real · ${row.name}`} className="w-24" type="number" min="0" value={row.power || ''} onChange={e => setElevators(es => es.map((x, j) => j === i ? { ...x, power: Number(e.target.value) } : x))} />, <ChoiceSelect key="unit" label={`Unidad · ${row.name}`} value={row.unit} onChange={e => setElevators(es => es.map((x, j) => j === i ? { ...x, unit: e as ElevatorRow['unit'] } : x))} items={['W', 'CV']} />, <Button key="remove" type="button" variant="ghost" size="icon" aria-label={`Eliminar ${row.name}`} onClick={() => setElevators(es => es.filter((_, j) => j !== i))}><Trash2 /></Button>])} /><ServiceTable title="Motores" addLabel="Añadir motor" onAdd={() => setMotors(ms => [...ms, { name: `Motor ${ms.length + 1}`, power: 0, unit: 'W' }])} headers={['Descripción', 'Potencia', 'Unidad', '']} rows={motors.map((row, i) => [<Input key="name" aria-label={`Descripción · Motor ${i + 1}`} className="w-36" value={row.name} onChange={e => setMotors(ms => ms.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />, <Input key="power" aria-label={`Potencia · ${row.name}`} className="w-24" type="number" min="0" value={row.power || ''} onChange={e => setMotors(ms => ms.map((x, j) => j === i ? { ...x, power: Number(e.target.value) } : x))} />, <ChoiceSelect key="unit" label={`Unidad · ${row.name}`} value={row.unit} onChange={e => setMotors(ms => ms.map((x, j) => j === i ? { ...x, unit: e as MotorRow['unit'] } : x))} items={['W', 'CV']} />, <Button key="remove" type="button" variant="ghost" size="icon" aria-label={`Eliminar ${row.name}`} onClick={() => setMotors(ms => ms.filter((_, j) => j !== i))}><Trash2 /></Button>])} /><ServiceTable title="Otras cargas" addLabel="Añadir carga" onAdd={() => setOtherLoads(ls => [...ls, { name: `Carga ${ls.length + 1}`, power: 0 }])} headers={['Descripción', `Potencia (${powerUnit})`, '']} rows={otherLoads.map((row, i) => [<Input key="name" aria-label={`Descripción · Carga ${i + 1}`} className="w-44" value={row.name} onChange={e => setOtherLoads(ls => ls.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />, <Input key="power" aria-label={`Potencia (${powerUnit}) · ${row.name}`} className="w-28" type="number" min="0" step={powerUnit === 'kW' ? '0.01' : '1'} value={powerFieldValue(row.power, powerUnit) || ''} onChange={e => setOtherLoads(ls => ls.map((x, j) => j === i ? { ...x, power: storePower(Number(e.target.value), powerUnit) } : x))} />, <Button key="remove" type="button" variant="ghost" size="icon" aria-label={`Eliminar ${row.name}`} onClick={() => setOtherLoads(ls => ls.filter((_, j) => j !== i))}><Trash2 /></Button>])} /><LightingTable rows={lighting} settings={settings} onChange={setLighting} /></div><Metric label="P2 · Servicios generales" value={`${power(result.p2)}`} accent /><p className="mt-4 flex items-start gap-2 rounded-lg bg-brand-soft p-3 text-xs leading-5 text-brand-ink"><Info data-icon="inline-start" /> ITA permite distinguir la potencia del ascensor. Coeficientes actuales: ascensores ×{fmtDec(settings.elevatorCoefficient)}, motor de mayor potencia ×{fmtDec(settings.motorCoefficient)} y lámparas de descarga ×{fmtDec(settings.dischargeLampCoefficient)}. Motores y otras cargas se suman a valor nominal; el incremento del motor mayor es {power(result.motorIncrement)}. Conversión para potencias expresadas en CV: {fmtDec(settings.cvToWatts)} W/CV. Los cambios en Parámetros de cálculo se aplican automáticamente a P2.</p>{settings.showSourceNotes && <SourceNote label="ITC-BT-10 §3.2">ITC-BT-10 §3.2: los servicios generales se suman sin factor de reducción por simultaneidad (CS = 1). La instrucción no fija coeficientes de mayoración: el 1,3 de ascensores, el 25 % del motor mayor y el 1,8 de lámparas de descarga son criterios de proyecto, editables en Parámetros de cálculo. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}<DocumentationToggles group="p2" documentation={documentation} onChange={patch => setDocumentation(current => ({ ...current, ...patch }))} powerUnit={powerUnit} /></div></AccordionPanel></AccordionItem>
-                <AccordionItem value="p3" className="border-b border-line">
-                  <AccordionHeader>
-                    <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
-                      <span className="flex items-center gap-2">
-                        <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">P3</span>
-                        Locales, oficinas e industrias
-                      </span>
-                      <span className="ml-auto mr-2 text-xs font-normal tabular-nums text-ink-faint">{power(result.p3)}</span>
-                    </AccordionTrigger>
-                  </AccordionHeader>
-                  <AccordionPanel>
-                    <div className="border-t border-line-soft px-5 py-5">
-                      <EditableTable headers={['Descripción', 'Tipo', 'Superficie (m²)', `Previsión real (${powerUnit})`, `P prevista (${powerUnit})`, '']} rows={locals.map((row, i) => [<div key="label" className="grid gap-1"><span className="text-sm font-medium">{localRowLabel(row, i)}</span><Input aria-label={`Nombre (opcional) · ${localRowLabel(row, i)}`} type="text" maxLength={ROOM_NAME_MAX_LENGTH} placeholder="Nombre (opcional)" className="h-8 w-40 px-2 text-xs" value={row.customName ?? ''} onChange={e => setLocals(ls => ls.map((x, j) => j === i ? { ...x, customName: e.target.value } : x))} /></div>, <ChoiceSelect key="type" label={`Tipo · ${row.name}`} value={row.type} onChange={value => setLocals(ls => ls.map((x, j) => j === i ? { ...x, type: value as LocalRow['type'] } : x))} items={['Comercial/oficina', 'Industria']} />, <Input key="a" aria-label={`Superficie (m²) · ${row.name}`} className="w-24" type="number" min="0" value={row.area || ''} onChange={e => setLocals(ls => ls.map((x, j) => j === i ? { ...x, area: Number(e.target.value) } : x))} />, <Input key="b" aria-label={`Previsión real (${powerUnit}) · ${row.name}`} className="w-28" type="number" min="0" step={powerUnit === 'kW' ? '0.01' : '1'} value={powerFieldValue(row.real, powerUnit) || ''} onChange={e => setLocals(ls => ls.map((x, j) => j === i ? { ...x, real: storePower(Number(e.target.value), powerUnit) } : x))} />, <strong key="c" className="tabular-nums">{powerValue(previewLocalPower(row, settings))}</strong>, <Button key="d" type="button" variant="ghost" size="icon" aria-label={`Eliminar ${row.name}`} onClick={() => setLocals(ls => ls.filter((_, j) => j !== i))}><Trash2 data-icon="inline-start" /></Button>])} />{locals.length === 0 && <p className="py-4 text-center text-sm text-ink-faint">No hay locales añadidos.</p>}<div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto sm:flex-1" onClick={() => setLocals(ls => [...ls, { id: createRowId(), name: `Local ${ls.length + 1}`, type: 'Comercial/oficina', area: 0, real: 0 }])}><Plus data-icon="inline-start" /> Añadir local</Button><Metric label="P3 · Locales y oficinas" value={`${power(result.p3)}`} accent /></div><DocumentationToggles group="p3" documentation={documentation} onChange={patch => setDocumentation(current => ({ ...current, ...patch }))} powerUnit={powerUnit} />
-            {settings.showSourceNotes && <SourceNote label="ITC-BT-10 §3.3 y §4.2">ITC-BT-10 §3.3 para locales comerciales y oficinas (100 W/m² y planta, mínimo 3.450 W por local) y §4.2 «Edificios destinados a concentración de industrias» (125 W/m² y planta, mínimo 10.350 W), ambos con CS = 1. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}</div></AccordionPanel></AccordionItem>
-                <AccordionItem value="p4" className="border-b border-line">
-                  <AccordionHeader>
-                    <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
-                      <span className="flex items-center gap-2">
-                        <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">P4</span>
-                        Garajes
-                      </span>
-                      <span className="ml-auto mr-2 text-xs font-normal tabular-nums text-ink-faint">{power(result.p4)}</span>
-                    </AccordionTrigger>
-                  </AccordionHeader>
-                  <AccordionPanel>
-                    <div className="border-t border-line-soft px-5 py-5">
-                      <EditableTable headers={['Descripción', 'Ventilación', 'Plazas', 'Superficie (m²)', `P prevista (${powerUnit})`, '']} rows={garages.map((row, i) => [row.name, <ChoiceSelect key="a" label={`Ventilación · ${row.name}`} value={row.ventilation} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, ventilation: e as GarageRow['ventilation'] } : x))} items={['Forzada', 'Natural']} />, <Input key="p" aria-label={`Plazas · ${row.name}`} className="w-20" type="number" min="0" step="1" value={row.plazas || ''} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, plazas: Number(e.target.value) } : x))} />, <Input key="b" aria-label={`Superficie (m²) · ${row.name}`} className="w-24" type="number" min="0" value={row.area || ''} onChange={e => setGarages(gs => gs.map((x, j) => j === i ? { ...x, area: Number(e.target.value) } : x))} />, <strong key="c" className="tabular-nums">{powerValue(previewGaragePower(row, settings))}</strong>, <Button key="d" type="button" variant="ghost" size="icon" aria-label={`Eliminar ${row.name}`} onClick={() => setGarages(gs => gs.filter((_, j) => j !== i))}><Trash2 data-icon="inline-start" /></Button>])} />{garages.length === 0 && <p className="py-4 text-center text-sm text-ink-faint">No hay garajes añadidos.</p>}<div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto sm:flex-1" onClick={() => setGarages(gs => [...gs, { id: createRowId(), name: `Garaje ${gs.length + 1}`, ventilation: 'Forzada', area: 0, plazas: 0 }])}><Plus data-icon="inline-start" /> Añadir garaje</Button><div className="flex flex-wrap items-end gap-3"><Metric label="Plazas en estacionamientos · informativo" value={fmt(garageParkingSpaces)} /><Metric label="P4 · Garajes" value={`${power(result.p4)}`} accent /></div></div>{settings.showSourceNotes && <SourceNote label="ITC-BT-10 §3.4">ITC-BT-10 §3.4: 10 W/m² y planta con ventilación natural y 20 W/m² con ventilación forzada, con un mínimo de 3.450 W por garaje y CS = 1. El número de plazas de cada garaje es informativo: no interviene en P4, que se calcula por superficie; su total es el que la ITC-BT-10 §5.2 usa en el mínimo del 10 % de IRVE. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}</div></AccordionPanel></AccordionItem>
-                <AccordionItem value="p5">
-                  <AccordionHeader>
-                    <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
-                      <span className="flex items-center gap-2">
-                        <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">P5</span>
-                        Recarga de vehículos eléctricos
-                      </span>
-                      <span className="ml-auto mr-2 text-xs font-normal tabular-nums text-ink-faint">{power(result.p5)}</span>
-                    </AccordionTrigger>
-                  </AccordionHeader>
-                  <AccordionPanel>
-                    <div className="border-t border-line-soft px-5 py-5">
-                      <div className="grid gap-3 sm:grid-cols-[180px_1fr]"><LabeledInput label="Plazas de aparcamiento" value={parking === 0 ? '' : String(parking)} suffix="uds." onChange={e => setParking(Number(e.target.value))} /><FieldSet><FieldLegend className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Opción de cálculo</FieldLegend><RadioGroup value={irveOption} onValueChange={value => setIrveOption(Number(value))}>{IRVE_OPTION_LABELS.map((name, i) => <FieldLabel key={name} htmlFor={`irve-${i + 1}`} onClick={() => setIrveOption(i + 1)} className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm ${irveOption === i + 1 ? 'border-brand-mark bg-brand-soft' : 'border-line'}`}><RadioGroupItem id={`irve-${i + 1}`} value={i + 1} />{name}<span className="ml-auto text-xs text-ink-faint">Cs {i === 1 ? '0,3' : '1'}</span></FieldLabel>)}</RadioGroup></FieldSet></div><div className="mt-4 flex justify-end"><Metric label={`P5 · IRVE · ${result.plazas} plazas consideradas${irveOption === IRVE_OPTIONS.legalMinimum ? ' · 10 % al alza (criterio del programa)' : ''}`} value={`${power(result.p5)}`} accent /></div><DocumentationToggles group="p5" documentation={documentation} onChange={patch => setDocumentation(current => ({ ...current, ...patch }))} />
-            {settings.showSourceNotes && <SourceNote label="ITC-BT-10 §5.2 y Guía-BT-52">ITC-BT-10 §5.2, incorporado por la disposición final 4.ª del RD 1053/2014 (en vigor desde el 30/06/2015): 3.680 W por el 10 % del total de las plazas de aparcamiento construidas, multiplicado por el factor de simultaneidad que corresponda según el esquema de la instalación y la disponibilidad de protección de la LGA, que fija la ITC-BT-52 (1 sin SPL, 0,3 con SPL: criterio que reproduce la Guía-BT-52, Anexo 2). La instrucción no publica regla de redondeo: redondear el 10 % hacia arriba es un criterio de este programa, y sin plazas declaradas la previsión es cero. Es previsión de potencia, no la preinstalación de conductos, que fija el CTE (DB-HE 6: 100 % de las plazas en residencial privado). Las opciones «todas las plazas» son una previsión ampliada. <BoeLink href={GUIA_BT_52} label="Guía-BT-52 · Anexo 2" /> · <BoeLink href={BOE_ITC_BT_52} label="RD 1053/2014 · BOE-A-2014-13681" /></SourceNote>}</div></AccordionPanel></AccordionItem>
-              </Accordion>
-            </section>
-          </div>
-          <DocumentationPanel documentation={documentation} onChange={patch => setDocumentation(current => ({ ...current, ...patch }))} />
-        {explanationMode === 'didactic' && <CalculationSteps steps={loadExplanation.steps as ExplanationStep[]} />}
+            <CargasTab
+              housing={housing}
+              setHousing={setHousing}
+              updateHousingLevel={updateHousingLevel}
+              updateHousingArea={updateHousingArea}
+              setDwellingName={setDwellingName}
+              firstDwellingNumber={firstDwellingNumber}
+              nonConformingHousing={nonConformingHousing}
+              dwellingArea={dwellingArea}
+              power={power}
+              powerValue={powerValue}
+              powerUnit={powerUnit}
+              result={result}
+              settings={settings}
+              locals={locals}
+              setLocals={setLocals}
+              garages={garages}
+              setGarages={setGarages}
+              garageParkingSpaces={garageParkingSpaces}
+              elevators={elevators}
+              setElevators={setElevators}
+              motors={motors}
+              setMotors={setMotors}
+              otherLoads={otherLoads}
+              setOtherLoads={setOtherLoads}
+              lighting={lighting}
+              setLighting={setLighting}
+              parking={parking}
+              setParking={setParking}
+              irveOption={irveOption}
+              setIrveOption={setIrveOption}
+              documentation={documentation}
+              setDocumentation={setDocumentation}
+              openReferenceTable={openReferenceTable}
+              explanationMode={explanationMode}
+              loadExplanation={loadExplanation}
+            />
           </TabsContent>
           <TabsContent value="lga" className="tab-panel">
-            <MeterCenterCard center={meterCenter} onChange={updateMeterCenter} suggestedMeters={suggestedMeters} evaluation={meterEvaluation} explanation={meterExplanation} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} allowIndividual={result.homes <= 1} />
-            {installationType === 'single-user'
-              ? <p className="mt-6 rounded-card border border-line bg-brand-soft p-4 text-sm leading-6 text-brand-ink"><b>Único usuario sin línea general.</b> La medida es individual: no hay LGA. El supuesto y la centralización se gestionan en la card de arriba.</p>
-              : <LgaPanel state={lga} onChange={updateLga} onOpenTables={openLineTables} showSourceNotes={settings.showSourceNotes} installationType={installationType} explanationMode={explanationMode} powerMode={lgaPowerMode} onPowerModeChange={changeLgaPowerMode} loadTotal={result.total} powerUnit={powerUnit} />}
+            <LgaTab
+              meterCenter={meterCenter}
+              updateMeterCenter={updateMeterCenter}
+              suggestedMeters={suggestedMeters}
+              meterEvaluation={meterEvaluation}
+              meterExplanation={meterExplanation}
+              explanationMode={explanationMode}
+              showSourceNotes={settings.showSourceNotes}
+              allowIndividual={result.homes <= 1}
+              installationType={installationType}
+              lga={lga}
+              updateLga={updateLga}
+              openLineTables={openLineTables}
+              lgaPowerMode={lgaPowerMode}
+              changeLgaPowerMode={changeLgaPowerMode}
+              loadTotal={result.total}
+              powerUnit={powerUnit}
+            />
           </TabsContent>
           <TabsContent value="di" className="tab-panel">
-            <section className="mb-6 rounded-card border border-line bg-paper p-5 shadow-card">
-              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <h3 className="flex items-center gap-2 font-bold"><span aria-hidden="true" className="size-2 rounded-full bg-tab-di" />Derivaciones del proyecto</h3>
-                  <p className="mt-1 text-sm text-ink-faint">Una DI por consumidor. Se generan desde la previsión y se dimensionan con su propia potencia.</p>
-                </div>
-                <Button type="button" variant="outline" className="h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={generateDerivations}><Plus data-icon="inline-start" /> Generar desde previsión</Button>
-              </div>
-              {calculatedDerivations.length === 0 ? (
-                <p className="py-4 text-sm text-ink-faint">Todavía no hay derivaciones. Generarlas desde la previsión para ver la lista.</p>
-              ) : (
-                <>
-                  <div className="overflow-x-auto">
-                    <Table className="text-xs">
-                      <TableHeader>
-                        <TableRow className="border-b border-line text-left text-ink-faint">
-                          <TableHead className="pb-2">Tipo</TableHead>
-                          <TableHead className="pb-2">Elemento</TableHead>
-                          <TableHead className="pb-2">Sistema</TableHead>
-                          <TableHead className="pb-2 text-right">Potencia</TableHead>
-                          <TableHead className="pb-2">Longitud</TableHead>
-                          <TableHead className="pb-2 text-right">Sección</TableHead>
-                          <TableHead className="pb-2 text-right">Caída</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {calculatedDerivations.map(derivation => (
-                          <TableRow key={derivation.id} className={`cursor-pointer border-b border-line-soft ${selectedDerivationId === derivation.id ? 'bg-brand-soft' : ''}`} onClick={() => setSelectedDerivationId(derivation.id)}>
-                            <TableCell className="py-2">{DERIVATION_LABELS[derivation.kind]}</TableCell>
-                            <TableCell className="py-2 font-medium"><Button type="button" variant="link" aria-pressed={selectedDerivationId === derivation.id} className="h-auto whitespace-normal p-0 text-left font-medium text-ink underline-offset-4 hover:underline" onClick={() => setSelectedDerivationId(derivation.id)}>{derivation.label}</Button></TableCell>
-                            <TableCell className="py-2">{derivation.system === 'three-phase' ? 'Trifásica' : 'Monofásica'}</TableCell>
-                            <TableCell className="py-2 text-right tabular-nums">{power(derivation.powerW)}</TableCell>
-                            <TableCell className="py-2"><Input aria-label={`Longitud · ${derivation.label}`} className="w-20" type="number" min="0" value={derivation.lengthM} onChange={event => updateDerivation(derivation.id, { lengthM: Math.max(0, Number(event.target.value)) })} /></TableCell>
-                            <TableCell className="py-2 text-right tabular-nums">{(derivation.result.effectiveSection ?? derivation.result.finalSection) == null ? '—' : `${fmt(derivation.result.effectiveSection ?? derivation.result.finalSection)} mm²`}</TableCell>
-                            <TableCell className="py-2 text-right tabular-nums">{derivation.result.dropPercent == null ? '—' : `${fmt(derivation.result.dropPercent, 2)} %`}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  <p className="mt-3 text-xs text-ink-faint">{project.summary.derivationCount} derivaciones · {power(project.summary.derivationPower)} instalados. La LGA se calcula aparte con la simultaneidad del edificio.</p>
-                  {project.summary.warnings.length > 0 && (
-                    <div role="status" aria-live="polite" className="mt-3 rounded-lg bg-warning-soft p-3 text-xs leading-5 text-warning-ink">
-                      <p className="mb-1 font-semibold">Revisá estos puntos</p>
-                      <ul className="list-disc space-y-1 pl-4">
-                        {project.summary.warnings.map(warning => <li key={warning}>{warning}</li>)}
-                      </ul>
-                    </div>
-                  )}
-                </>
-              )}
-            </section>
-            <DiPanel state={selectedState} onChange={updateSelectedDerivation} onOpenTables={openLineTables} showSourceNotes={settings.showSourceNotes} installationType={installationType} explanationMode={explanationMode} system={selectedSystem} editingLabel={selectedDerivation?.label} deviceLabel={selectedDerivation == null ? 'IGA' : deviceLabelFor(selectedDerivation.kind)} powerUnit={powerUnit} powerReadOnly={selectedDerivation != null && selectedDerivation.sourceKey != null} onEditPower={() => setActiveTab('cargas')} derivationIndex={selectedDerivationIndex} derivationCount={derivations.length} onNavigateDerivation={navigateDerivation} recommendedProtection={diRecommendedProtection} />
+            <DiTab
+              generateDerivations={generateDerivations}
+              derivations={derivations}
+              calculatedDerivations={calculatedDerivations}
+              selectedDerivationId={selectedDerivationId}
+              setSelectedDerivationId={setSelectedDerivationId}
+              power={power}
+              updateDerivation={updateDerivation}
+              projectSummary={project.summary}
+              selectedDerivation={selectedDerivation}
+              selectedState={selectedState}
+              updateSelectedDerivation={updateSelectedDerivation}
+              openLineTables={openLineTables}
+              showSourceNotes={settings.showSourceNotes}
+              installationType={installationType}
+              explanationMode={explanationMode}
+              selectedSystem={selectedSystem}
+              powerUnit={powerUnit}
+              onEditPower={() => setActiveTab('cargas')}
+              selectedDerivationIndex={selectedDerivationIndex}
+              navigateDerivation={navigateDerivation}
+              diRecommendedProtection={diRecommendedProtection}
+            />
           </TabsContent>
           <TabsContent value="interiores" className="tab-panel">
-            <div className="flex flex-col gap-6">
-              <InteriorPanel dwellings={interiorDwellings} selectedId={effectiveDwellingId} onSelect={setSelectedDwellingId} onChange={updateDerivationInterior} onChangeIga={(id, value) => updateDerivation(id, { protectionA: value })} onViewElec3={setElec3DwellingId} onViewElec2={setElec2DwellingId} interiorConductor={interiorConductor} onInteriorConductorChange={setInteriorConductor} onOpenConductorTable={() => openReferenceTable('BT26')} powerUnit={powerUnit} hasIrve={parking > 0} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} onOpenTables={() => openReferenceTable('T25-A')} />
-              <InteriorCircuitsPanel supplies={circuitSupplies} selectedId={effectiveSupplyId} onSelect={setSelectedSupplyId} onChange={updateDerivationCircuits} powerUnit={powerUnit} explanationMode={explanationMode} showSourceNotes={settings.showSourceNotes} />
-            </div>
+            <InterioresTab
+              dwellings={interiorDwellings}
+              selectedId={effectiveDwellingId}
+              onSelectDwelling={setSelectedDwellingId}
+              onChangeInterior={updateDerivationInterior}
+              onChangeIga={(id, value) => updateDerivation(id, { protectionA: value })}
+              onViewElec3={setElec3DwellingId}
+              onViewElec2={setElec2DwellingId}
+              interiorConductor={interiorConductor}
+              onInteriorConductorChange={setInteriorConductor}
+              openReferenceTable={openReferenceTable}
+              powerUnit={powerUnit}
+              hasIrve={parking > 0}
+              explanationMode={explanationMode}
+              showSourceNotes={settings.showSourceNotes}
+              supplies={circuitSupplies}
+              selectedSupplyId={effectiveSupplyId}
+              onSelectSupply={setSelectedSupplyId}
+              onChangeCircuits={updateDerivationCircuits}
+            />
           </TabsContent>
           <TabsContent value="esquema" className="tab-panel">
-            <UnifilarPanel
-              lga={{ ...lga, result: lgaResult }}
+            <EsquemaTab
+              lga={lga}
+              lgaResult={lgaResult}
               derivations={calculatedDerivations}
               installationType={installationType}
-              onGenerateDerivations={generateDerivations}
+              generateDerivations={generateDerivations}
               onOpenDerivations={() => setActiveTab('di')}
             />
           </TabsContent>
           <TabsContent value="administrativos" className="tab-panel">
-            <AdministrativePanel info={projectInfo} onChange={updateProjectInfo} />
-            {/* Los datos de cada instalación van después de la cabecera del documento
-                (A4) y se navegan por su propia vivienda (A1). */}
-            <InteriorAdministrativeCard dwellings={interiorDwellings} selectedId={effectiveAdministrativeDwellingId} onSelect={setSelectedAdministrativeDwellingId} onChange={updateDerivationAdministrative} powerUnit={powerUnit} projectTitular={projectInfo.titularName ?? ''} onViewElec3={setElec3DwellingId} onOpenTables={() => openReferenceTable('T25-A')} />
+            <AdministrativosTab
+              projectInfo={projectInfo}
+              updateProjectInfo={updateProjectInfo}
+              dwellings={interiorDwellings}
+              selectedId={effectiveAdministrativeDwellingId}
+              onSelectDwelling={setSelectedAdministrativeDwellingId}
+              onChangeAdministrative={updateDerivationAdministrative}
+              powerUnit={powerUnit}
+              onViewElec3={setElec3DwellingId}
+              onOpenTables={() => openReferenceTable('T25-A')}
+            />
           </TabsContent>
 
             </div>
@@ -1259,61 +1139,6 @@ function ModeBackdrop() {
       <span className="mode-blob mode-blob-c" />
     </div>
   )
-}
-
-function SectionTitle({ code, title, subtitle }: { code: string; title: string; subtitle: string }) { return <div className="mb-5"><h3 className="flex items-center gap-2 font-bold"><span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">{code}</span>{' '}{title}</h3><p className="mt-1 text-sm text-ink-faint">{subtitle}</p></div> }
-function Metric({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) { return <div className={`rounded-control p-3 ${accent ? 'bg-brand-soft' : 'bg-surface-muted'}`}><p className="text-xs text-ink-faint">{label}</p><p className={`mt-1 font-bold tabular-nums ${accent ? 'text-brand' : ''}`}>{value}</p></div> }
-/** Un campo de nombre por vivienda del grupo, sin partir el grupo en filas. */
-function DwellingNamesField({ names, firstNumber, count, onChange }: { names?: string[]; firstNumber: number; count: number; onChange: (slot: number, value: string) => void }) {
-  if (count <= 0) return null
-  return <div className="grid gap-1">{Array.from({ length: count }, (_, slot) => {
-    const number = firstNumber + slot
-    // La etiqueta numerada sigue a la vista mientras se escribe, como en las estancias.
-    const label = unitLabel(`Vivienda ${number}`, names?.[slot])
-    return <div key={slot} className="flex items-center gap-1.5">
-      <Input aria-label={`Nombre (opcional) · Vivienda ${number}`} type="text" maxLength={ROOM_NAME_MAX_LENGTH} placeholder="Nombre (opcional)" className="h-8 w-28 px-2 text-xs" value={names?.[slot] ?? ''} onChange={event => onChange(slot, event.target.value)} />
-      <span title={label} className="max-w-28 truncate text-xs text-ink-faint">{label}</span>
-    </div>
-  })}</div>
-}
-function LabeledInput({ label, value, suffix, onChange }: { label: string; value: string; suffix: string; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void }) { return <label><span className="label">{label}</span><span className="relative block"><Input className="w-full pr-12" value={value} onChange={onChange} type={onChange ? 'number' : 'text'} readOnly={!onChange} /><span className="pointer-events-none absolute right-3 top-2.5 text-xs text-ink-faint">{suffix}</span></span></label> }
-function LightingTable({ rows, settings, onChange }: { rows: LightingRow[]; settings: CalculationSettings; onChange: (updater: (current: LightingRow[]) => LightingRow[]) => void }) {
-  const update = (id: LightingId, patch: Partial<LightingRow>) => onChange(current => current.map(row => row.id === id ? { ...row, ...patch } : row))
-  const tableRows = rows.map(row => [
-    <span key="label" className="text-sm font-medium">{LIGHTING_LABELS[row.id]}</span>,
-    <ChoiceSelect key="lamp" label={`Tipo de lámpara · ${LIGHTING_LABELS[row.id]}`} value={row.lamp} onChange={value => update(row.id, { lamp: value as LightingRow['lamp'] })} items={['Incandescencia', 'Fluorescencia/LED']} />,
-    row.id === 'known' ? <span key="area" className="text-sm text-ink-ghost">—</span> : <Input key="area" aria-label={`Superficie (m²) · ${LIGHTING_LABELS[row.id]}`} className="w-24" type="number" min="0" value={row.area || ''} onChange={event => update(row.id, { area: Number(event.target.value) })} />,
-    <Input key="power" aria-label={`Potencia directa (${settings.powerUnit}) · ${LIGHTING_LABELS[row.id]}`} className="w-28" type="number" min="0" step={settings.powerUnit === 'kW' ? '0.01' : '1'} value={powerFieldValue(row.power, settings.powerUnit) || ''} onChange={event => update(row.id, { power: storePower(Number(event.target.value), settings.powerUnit) })} />,
-    <strong key="total" className="tabular-nums">{formatPowerValue(previewLightingPower(row, settings), settings.powerUnit)}</strong>,
-  ])
-  return <div>
-    <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold text-ink-muted">Alumbrado</h4><span className="text-xs text-ink-faint">×{fmtDec(settings.dischargeLampCoefficient)} solo en lámparas de descarga</span></div>
-    <EditableTable headers={['Concepto', 'Tipo de lámpara', 'Superficie (m²)', `Potencia directa (${settings.powerUnit})`, `P prevista (${settings.powerUnit})`]} rows={tableRows} />
-    <div className="mt-3 flex items-center justify-between rounded-lg bg-surface-muted px-3 py-2 text-sm"><span className="text-ink-faint">Subtotal alumbrado</span><strong className="tabular-nums">{formatPower(sumLightingPowers(rows, settings), settings.powerUnit)}</strong></div>
-  </div>
-}
-function ServiceTable({ title, addLabel, onAdd, headers, rows }: { title: string; addLabel: string; onAdd: () => void; headers: string[]; rows: React.ReactNode[][] }) { return <div><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold text-ink-muted">{title}</h4><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-3 py-2 text-xs font-semibold sm:w-auto" onClick={onAdd}><Plus data-icon="inline-start" /> {addLabel}</Button></div><EditableTable headers={headers} rows={rows} />{rows.length === 0 && <p className="py-3 text-center text-sm text-ink-faint">No hay elementos añadidos.</p>}</div> }
-function EditableTable({ headers, rows }: { headers: string[]; rows: React.ReactNode[][] }) {
-  return <>
-    <div className="grid gap-3 md:hidden">
-      {rows.map((row, rowIndex) => <article key={`mobile-row-${rowIndex}`} className="rounded-control border border-line bg-paper p-3">
-        <div className="grid gap-3">
-          {row.map((cell, columnIndex) => {
-            const header = headers[columnIndex]
-            return header
-              ? <div key={`${header}-${columnIndex}`} className="grid gap-1"><span className="text-xs font-semibold text-ink-faint">{header}</span><div className="min-w-0">{cell}</div></div>
-              : <div key={`action-${columnIndex}`} className="flex justify-end">{cell}</div>
-          })}
-        </div>
-      </article>)}
-    </div>
-    <div className="hidden min-w-0 overflow-x-auto md:block">
-      <Table className="w-full min-w-[580px] text-left text-sm">
-        <TableHeader><TableRow className="border-b border-line text-xs uppercase tracking-wide text-ink-faint">{headers.map((header, index) => <TableHead scope="col" key={`${header}-${index}`} className="pb-3">{header}</TableHead>)}</TableRow></TableHeader>
-        <TableBody>{rows.map((row, rowIndex) => <TableRow key={rowIndex} className="border-b border-line-soft">{row.map((cell, columnIndex) => <TableCell key={columnIndex} className="py-3">{cell}</TableCell>)}</TableRow>)}</TableBody>
-      </Table>
-    </div>
-  </>
 }
 
 export default LoadCalculator

@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+const calc = readFileSync(path.join(root, 'components/cargas-tab.tsx'), 'utf8')
 const settingsDialog = readFileSync(path.join(root, 'components/calculation-settings-dialog.tsx'), 'utf8')
 const settingsDefault = readFileSync(path.join(root, 'lib/calculation-settings.ts'), 'utf8')
 
@@ -81,7 +81,9 @@ test('source notes can be switched off from the calculation settings', () => {
 })
 
 test('the line modules cite their own norm and follow the same toggle', () => {
-  const lines = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
+  const panels = readFileSync(path.join(root, 'components/line-panels.tsx'), 'utf8')
+  const tables = readFileSync(path.join(root, 'components/line-tables-dialog.tsx'), 'utf8')
+  const lines = `${panels}\n${tables}`
   const notes = [...lines.matchAll(/<SourceNote\b([\s\S]*?)<\/SourceNote>/g)].map(match => match[1])
   const panelNotes = notes.slice(0, 2)
 
@@ -91,23 +93,23 @@ test('the line modules cite their own norm and follow the same toggle', () => {
   assert.match(notes[1], /ITC-BT-15 §3/, 'DI cites ITC-BT-15')
   assert.match(notes[1], /0,5 %[\s\S]*1 %[\s\S]*1,5 %/, 'DI cites all three drop limits')
   for (const note of panelNotes) assert.match(note, /BoeLink/, 'each panel note links to the BOE')
-  assert.match(lines, /<SourceNote label=\{table\.doc\.split\('\.'\)\[0\]\}/, 'each guide table cites its source')
+  assert.match(tables, /<SourceNote label=\{table\.doc\.split\('\.'\)\[0\]\}/, 'each guide table cites its source')
 
   assert.equal(
-    [...lines.matchAll(/\{showSourceNotes && <SourceNote\b/g)].length,
+    [...panels.matchAll(/\{showSourceNotes && <SourceNote\b/g)].length,
     2,
     'both panel notes are behind the settings toggle',
   )
-  assert.match(lines, /showSourceNotes\?: boolean/, 'the panels accept the toggle as a prop')
+  assert.match(panels, /showSourceNotes\?: boolean/, 'the panels accept the toggle as a prop')
 })
 
 test('the on-screen note is only the short reference; the detail lives in the hover card', () => {
-  const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
-  const lines = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
+  const calc = readFileSync(path.join(root, 'components/cargas-tab.tsx'), 'utf8')
+  const panels = readFileSync(path.join(root, 'components/line-panels.tsx'), 'utf8')
   const shared = readFileSync(path.join(root, 'components/source-note.tsx'), 'utf8')
 
   const labels = ['ITC-BT-25 tabla A e ITC-BT-10 §3.1', 'ITC-BT-10 §3.2', 'ITC-BT-10 §3.3 y §4.2', 'ITC-BT-10 §3.4', 'ITC-BT-10 §5.2 y Guía-BT-52', 'Guía-BT-52 · Anexo 2', 'ITC-BT-14 §3', 'ITC-BT-15 §3']
-  for (const label of labels) assert.ok(`${calc}\n${lines}`.includes(`label="${label}"`), `short label present: ${label}`)
+  for (const label of labels) assert.ok(`${calc}\n${panels}`.includes(`label="${label}"`), `short label present: ${label}`)
 
   assert.match(shared, /<HoverCard>/, 'the note uses the shadcn hover card')
   assert.match(shared, /<HoverCardTrigger/, 'the trigger carries the short reference')

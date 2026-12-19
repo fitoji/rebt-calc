@@ -47,7 +47,7 @@ test('la calculadora usa la regla del módulo, no una copia propia', () => {
 })
 
 test('la interfaz declara que el redondeo del 10 % es criterio del programa', () => {
-  const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
-  assert.match(calc, /plazas consideradas/, 'el número de plazas se muestra junto a P5')
-  assert.match(calc, /10 % al alza/, 'el redondeo se declara donde se lee el resultado')
+  const cargas = readFileSync(path.join(root, 'components/cargas-tab.tsx'), 'utf8')
+  assert.match(cargas, /plazas consideradas/, 'el número de plazas se muestra junto a P5')
+  assert.match(cargas, /10 % al alza/, 'el redondeo se declara donde se lee el resultado')
 })

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { ITA_POWER_KW, itaPowerW, largestMotorIncrement, sumServiceGeneralPowers } from '../lib/service-loads.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+const calc = readFileSync(path.join(root, 'components/cargas-tab.tsx'), 'utf8')
 const forecast = readFileSync(path.join(root, 'lib/load-forecast.ts'), 'utf8')
 
 const settings = { elevatorCoefficient: 1.3, motorCoefficient: 1.25 }

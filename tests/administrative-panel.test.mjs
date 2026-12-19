@@ -20,6 +20,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(path.join(root, p), 'utf8')
 
 const calc = read('components/load-calculator.tsx')
+const administrativeTab = read('components/administrativos-tab.tsx')
 const projectDialog = read('components/project-info-dialog.tsx')
 const panel = read('components/administrative-panel.tsx')
 const storage = read('lib/calculator-storage.ts')
@@ -57,21 +58,24 @@ test('S2: Administrativos es del proyecto, no de un cálculo, y se ve siempre', 
 })
 
 test('T3: el panel monta los dos grupos, cada uno con su título', () => {
-  assert.match(calc, /<AdministrativePanel\b/, 'the tab body renders the panel')
+  assert.match(administrativeTab, /<AdministrativePanel\b/, 'the tab body renders the panel')
   assert.match(panel, /Empresa instaladora/)
   assert.match(panel, /Datos del proyecto/)
 })
 
 test('T4: la pestaña también monta la card de datos administrativos por vivienda', () => {
-  const body = calc.slice(contentAt('administrativos'), calc.indexOf('</TabsContent>', contentAt('administrativos')))
+  const body = administrativeTab
 
   assert.match(body, /<InteriorAdministrativeCard\b/, 'la card por vivienda vive en esta pestaña')
   assert.ok(body.indexOf('<AdministrativePanel') < body.indexOf('<InteriorAdministrativeCard'), 'va después de los bloques del proyecto (A4)')
-  assert.match(body, /dwellings=\{interiorDwellings\}/, 'recibe las mismas viviendas que Cuadros')
-  assert.match(body, /onChange=\{updateDerivationAdministrative\}/, 'escribe el bloque de la derivación, no ProjectInfo')
+  assert.match(body, /dwellings=\{dwellings\}/, 'la pestaña recibe las viviendas y las pasa a la card')
+  assert.match(body, /onChange=\{onChangeAdministrative\}/, 'escribe el bloque de la derivación, no ProjectInfo')
   assert.match(body, /powerUnit=\{powerUnit\}/, 'lee las potencias en la unidad elegida')
   assert.match(body, /projectTitular=\{projectInfo\.titularName \?\? ''\}/, 'sólo lee el titular del proyecto para explicar la herencia')
-  assert.match(body, /onViewElec3=\{setElec3DwellingId\}/, 'el atajo abre la hoja 2 de esa vivienda')
+  assert.match(body, /onViewElec3=\{onViewElec3\}/, 'el atajo abre la hoja 2 de esa vivienda')
+  for (const prop of ['dwellings={interiorDwellings}', 'onChangeAdministrative={updateDerivationAdministrative}', 'powerUnit={powerUnit}', 'onViewElec3={setElec3DwellingId}']) {
+    assert.ok(calc.includes(prop), `la calculadora cablea ${prop}`)
+  }
 })
 
 test('S7: el texto del panel manda a la pestaña Administrativos, no a Cuadros', () => {

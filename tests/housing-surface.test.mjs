@@ -3,9 +3,10 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readCalculatorUi } from './calculator-source.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+const calc = readCalculatorUi()
 const forecast = readFileSync(path.join(root, 'lib/load-forecast.ts'), 'utf8')
 
 test('P1 keeps its own formula: the dwelling surface never enters the power', () => {

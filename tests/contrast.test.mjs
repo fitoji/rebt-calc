@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readAppCss } from './css-source.mjs'
+import { readCalculatorUi } from './calculator-source.mjs'
 
 /**
  * WCAG 2.x contrast guard.
@@ -163,8 +164,10 @@ for (const [name, cascade] of themes) {
 }
 
 test('faint ink is reserved for decorative marks, never for informative text', () => {
-  const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
-  const lines = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
+  const calc = readCalculatorUi()
+  const lines = ['line-fields', 'line-results', 'line-panels', 'line-tables-dialog']
+    .map(file => readFileSync(path.join(root, `components/${file}.tsx`), 'utf8'))
+    .join('\n')
   const usages = [...`${calc}\n${lines}`.matchAll(/text-ink-ghost[^"`]*/g)].map(match => match[0])
 
   assert.equal(usages.length, 1, 'only the empty-cell dash may use the faintest ink')
@@ -180,7 +183,7 @@ test('no focus ring is rendered at half opacity', () => {
 })
 
 test('every editable table control carries a programmatic name', () => {
-  const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+  const calc = readCalculatorUi()
   const settingsDialog = readFileSync(path.join(root, 'components/calculation-settings-dialog.tsx'), 'utf8')
   const expected = [
     'aria-label={`Superficie (m²) · ${row.name}`}',

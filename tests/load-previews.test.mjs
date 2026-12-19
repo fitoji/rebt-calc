@@ -13,7 +13,7 @@ import {
 } from '../lib/load-previews.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+const calc = readFileSync(path.join(root, 'components/cargas-tab.tsx'), 'utf8')
 const forecast = readFileSync(path.join(root, 'lib/load-forecast.ts'), 'utf8')
 
 const defaults = {

@@ -105,9 +105,9 @@ test('S7: las explicaciones de la vivienda evalúan con el IGA efectivo', () => 
 /* S1/S4 · el calibre se rotula IGA y el 0 sigue siendo el valor recomendado. */
 
 test('S1/S4: el campo de la DI se rotula IGA; la LGA conserva su «Protección de la línea»', () => {
-  const modules = read('components/line-modules.tsx')
-  assert.match(modules, /<ProtectionSelect\n\s*id="di-protection"/, 'la derivación individual elige su calibre en el selector, rotulado según su clase')
-  assert.match(modules, /id="lga-protection" label="Protección de la línea \(In\) · 0 = automática"/, 'la LGA no tiene IGA de vivienda y conserva su rótulo')
+  const panels = read('components/line-panels.tsx')
+  assert.match(panels, /<ProtectionSelect\n\s*id="di-protection"/, 'la derivación individual elige su calibre en el selector, rotulado según su clase')
+  assert.match(panels, /id="lga-protection" label="Protección de la línea \(In\) · 0 = automática"/, 'la LGA no tiene IGA de vivienda y conserva su rótulo')
 })
 
 /* S2/S3 · un solo valor guardado, editable desde las dos pestañas.          */

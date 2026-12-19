@@ -94,12 +94,13 @@ test('la sección que se imprime arrastra neutro y PE', () => {
 })
 
 test('el panel ofrece el select en LGA y DI con la recomendada marcada', () => {
-  const modules = read('components/line-modules.tsx')
-  assert.match(modules, /<LineSectionField role="lga"/, 'LGA tiene el control')
-  assert.match(modules, /<LineSectionField role="di"/, 'DI tiene el control')
-  assert.match(modules, /import \{ LineSectionSelect \} from '@\/components\/line-section-select'/, 'el select compartido se importa')
-  assert.match(modules, /lineSectionWarning/, 'el panel explica el motivo del fallo')
-  assert.match(modules, /role="alert"/, 'el aviso se anuncia como alerta')
+  const panels = read('components/line-panels.tsx')
+  const fields = read('components/line-fields.tsx')
+  assert.match(panels, /<LineSectionField role="lga"/, 'LGA tiene el control')
+  assert.match(panels, /<LineSectionField role="di"/, 'DI tiene el control')
+  assert.match(fields, /import \{ LineSectionSelect \} from '@\/components\/line-section-select'/, 'el select compartido se importa')
+  assert.match(fields, /lineSectionWarning/, 'el panel explica el motivo del fallo')
+  assert.match(fields, /role="alert"/, 'el aviso se anuncia como alerta')
 
   const select = read('components/line-section-select.tsx')
   assert.match(select, /from '@ui-sdk\/react\/select'/, 'usa el Select de UI SDK')

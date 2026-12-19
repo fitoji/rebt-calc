@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
-const calc = read('components/load-calculator.tsx')
-const modules = read('components/line-modules.tsx')
+const diTab = read('components/di-tab.tsx')
+const fields = read('components/line-fields.tsx')
+const panels = read('components/line-panels.tsx')
 
 // La card resumen de la pestaña DI: desde su título hasta el panel de la derivación.
-const card = calc.slice(calc.indexOf('Derivaciones del proyecto'), calc.indexOf('<DiPanel'))
+const card = diTab.slice(diTab.indexOf('Derivaciones del proyecto'), diTab.indexOf('<DiPanel'))
 
 test('la card de derivaciones del proyecto no muestra la columna Método', () => {
   assert.ok(card.length > 0, 'la card existe en la pestaña DI')
@@ -43,14 +44,14 @@ test('la card de derivaciones del proyecto no tiene columna de calibre ni input 
 })
 
 test('el método sigue presente y editable en la card individual de la derivación', () => {
-  assert.match(modules, /label="Método de instalación"/, 'el panel de la DI expone el método')
-  assert.match(modules, /options=\{METHODS\.map/, 'el método se elige con un select de METHODS')
+  assert.match(fields, /label="Método de instalación"/, 'el panel de la DI expone el método')
+  assert.match(fields, /options=\{METHODS\.map/, 'el método se elige con un select de METHODS')
 })
 
 // S1 (L8): el campo del calibre abre el bloque «Cables» junto a la potencia
 // prevista, antes del factor de potencia.
 test('el calibre de la DI va inmediatamente después de la potencia prevista', () => {
-  const di = modules.slice(modules.indexOf('export function DiPanel'), modules.indexOf('function SimpleTable'))
+  const di = panels.slice(panels.indexOf('export function DiPanel'))
   assert.ok(di.length > 0, 'el panel de la DI existe')
 
   const power = di.indexOf('id="di-power"')

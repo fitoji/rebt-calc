@@ -20,12 +20,19 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = relative => readFileSync(path.join(root, relative), 'utf8')
 const calc = read('components/load-calculator.tsx')
 const resultPath = 'components/rail-result.tsx'
-const modulesPath = 'components/line-modules.tsx'
+// Las piezas del panel de línea viven repartidas por responsabilidad; la
+// tarjeta se fija contra todo el panel, no contra un archivo suelto.
+const panelFiles = [
+  'components/line-fields.tsx',
+  'components/line-results.tsx',
+  'components/line-panels.tsx',
+  'components/line-tables-dialog.tsx',
+]
 
 // Lectura perezosa: sin el componente, cada test falla por su propio motivo en
 // vez de tumbar el archivo entero en tiempo de carga.
 const railResult = () => read(resultPath)
-const lineModules = () => read(modulesPath)
+const lineModules = () => panelFiles.map(read).join('\n')
 
 const asideAt = calc.indexOf('<aside ')
 const tabsAt = calc.indexOf('<Tabs ')

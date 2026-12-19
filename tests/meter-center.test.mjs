@@ -186,8 +186,9 @@ test('the card offers the meter forms and their requirements', () => {
 test('the card reaches the LGA tab, the report and the help', () => {
   const read = file => readFileSync(path.join(root, file), 'utf8')
   const calc = read('components/load-calculator.tsx')
+  const lgaTab = read('components/lga-tab.tsx')
   const report = read('lib/load-report.ts')
-  assert.match(calc, /<MeterCenterCard/, 'the card is rendered')
+  assert.match(lgaTab, /<MeterCenterCard/, 'the card is rendered')
   assert.match(report, /title: '6\. Centralización de contadores \(ITC-BT-16\)'/, 'the report has its own section')
   assert.match(calc, /meterEvaluation/, 'the report reads the same evaluation as the card')
   assert.match(read('components/help-doc.tsx'), /id="contadores"/, 'the help explains the block')
@@ -195,8 +196,8 @@ test('the card reaches the LGA tab, the report and the help', () => {
 
 test('the card lives first in the LGA tab, even in the single-user scenario', () => {
   const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
-  const lgaTab = calc.slice(calc.indexOf('<TabsContent value="lga"'), calc.indexOf('<TabsContent value="di"'))
-  const diTab = calc.slice(calc.indexOf('<TabsContent value="di"'))
+  const lgaTab = readFileSync(path.join(root, 'components/lga-tab.tsx'), 'utf8')
+  const diTab = readFileSync(path.join(root, 'components/di-tab.tsx'), 'utf8')
 
   assert.match(lgaTab, /<MeterCenterCard/, 'the LGA tab renders the card')
   assert.doesNotMatch(diTab, /<MeterCenterCard/, 'the DI tab does not duplicate it')
@@ -208,11 +209,12 @@ test('the card lives first in the LGA tab, even in the single-user scenario', ()
 test('the didactic mode explains the meter centre', () => {
   const card = readFileSync(path.join(root, 'components/meter-center-card.tsx'), 'utf8')
   const calc = readFileSync(path.join(root, 'components/load-calculator.tsx'), 'utf8')
+  const lgaTab = readFileSync(path.join(root, 'components/lga-tab.tsx'), 'utf8')
   const pdf = readFileSync(path.join(root, 'lib/load-report-pdf.ts'), 'utf8')
 
   assert.match(card, /explanationMode === 'didactic' && <CalculationSteps/, 'the card renders the steps in didactic mode')
   assert.match(calc, /explainMeterCenter\(effectiveMeterCenter, meterEvaluation\)/, 'the explanation comes from the shared module')
-  assert.match(calc, /explanation=\{meterExplanation\}/, 'the card receives the same steps as the PDF')
+  assert.match(lgaTab, /explanation=\{meterExplanation\}/, 'the card receives the same steps as the PDF')
   assert.match(pdf, /addExplanationPage\('6\.1 Desarrollo del cálculo · Contadores'/, 'the PDF has its didactic page')
 })
 

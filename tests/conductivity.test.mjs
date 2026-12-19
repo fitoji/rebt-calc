@@ -130,12 +130,13 @@ test('the didactic step cites the anexo and the temperature of each insulation',
 })
 
 test('the DI offers the conductivity as a select and the LGA keeps the guide value', () => {
-  const modules = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
+  const panels = readFileSync(path.join(root, 'components/line-panels.tsx'), 'utf8')
+  const fields = readFileSync(path.join(root, 'components/line-fields.tsx'), 'utf8')
 
-  assert.match(modules, /<ConductivityField idPrefix="di" state=\{state\} role="di" onChange=\{onChange\} \/>/, 'the DI wires the change handler')
-  assert.match(modules, /<ConductivityField idPrefix="lga" state=\{state\} role="lga" \/>/, 'the LGA stays informative')
-  assert.match(modules, /<LineConductivitySelect/, 'the DI uses the shared select')
-  assert.match(modules, /recommendedGammaFor\(/, 'the panel knows the recommended value')
+  assert.match(panels, /<ConductivityField idPrefix="di" state=\{state\} role="di" onChange=\{onChange\} \/>/, 'the DI wires the change handler')
+  assert.match(panels, /<ConductivityField idPrefix="lga" state=\{state\} role="lga" \/>/, 'the LGA stays informative')
+  assert.match(fields, /<LineConductivitySelect/, 'the DI uses the shared select')
+  assert.match(fields, /recommendedGammaFor\(/, 'the panel knows the recommended value')
 })
 
 test('the conductivity select lists the three anexo 2 values and marks the recommended one', () => {
@@ -148,12 +149,13 @@ test('the conductivity select lists the three anexo 2 values and marks the recom
 })
 
 test('the symbols keep their case inside the uppercased labels', () => {
-  const modules = readFileSync(path.join(root, 'components/line-modules.tsx'), 'utf8')
+  const fields = readFileSync(path.join(root, 'components/line-fields.tsx'), 'utf8')
+  const panels = readFileSync(path.join(root, 'components/line-panels.tsx'), 'utf8')
   const css = readAppCss()
 
   assert.match(css, /\.label-symbol \{\s*text-transform: none;/, 'the symbol is exempt from the uppercase label')
-  assert.match(modules, /Conductividad \(<span className="label-symbol">γ<\/span>\)/, 'gamma stays lowercase, not Γ')
-  assert.equal([...modules.matchAll(/<span className="label-symbol">φ<\/span>/g)].length, 2, 'both cos φ labels')
+  assert.match(fields, /Conductividad \(<span className="label-symbol">γ<\/span>\)/, 'gamma stays lowercase, not Γ')
+  assert.equal([...panels.matchAll(/<span className="label-symbol">φ<\/span>/g)].length, 2, 'both cos φ labels')
 })
 
 test('the anexo 2 PDF is tracked next to the other guides', () => {
