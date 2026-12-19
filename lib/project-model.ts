@@ -9,9 +9,12 @@
  */
 
 import { sizeLine } from './line-sizing.ts'
+import type { LineSizingResult } from './line-sizing.ts'
 import { lineInputFromState } from './line-state.ts'
 import { igaForHousingPower } from './housing-supply.ts'
 import { issue } from './project-warnings.ts'
+import type { ProjectIssue } from './project-warnings.ts'
+import type { LineState } from '../components/line-modules.tsx'
 
 /** Cifras hexadecimales del id de fila, en orden. */
 const HEX_DIGITS = '0123456789abcdef'
@@ -35,9 +38,8 @@ const ROW_ID_BYTES = 6
  * contexto seguro, y un despliegue `http://` lo usaba para lanzar dentro de la
  * migración, con la app leyendo el fallo como «no hay proyecto guardado» (L8).
  *
- * @returns {string}
  */
-export function createRowId() {
+export function createRowId(): string {
   const bytes = new Uint8Array(ROW_ID_BYTES)
   const source = globalThis.crypto
   if (source != null && typeof source.getRandomValues === 'function') source.getRandomValues(bytes)
@@ -61,11 +63,8 @@ const UNIT_LABEL_SEPARATOR = ' · '
  *
  * El nombre es metadato descriptivo: no cambia el uso, la categoría ni ningún
  * dato de cálculo de la unidad que lo lleva.
- *
- * @param {unknown} value
- * @returns {string | null}
  */
-export function unitName(value) {
+export function unitName(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
   return trimmed === '' ? null : trimmed
@@ -74,11 +73,10 @@ export function unitName(value) {
 /**
  * Etiqueta visible de una unidad: el número siempre, el nombre propio detrás.
  *
- * @param {string} base etiqueta numerada de la unidad, como `Local 1` o `Vivienda 3`
- * @param {unknown} name nombre propio opcional
- * @returns {string}
+ * base: etiqueta numerada de la unidad, como `Local 1` o `Vivienda 3`.
+ * name: nombre propio opcional.
  */
-export function unitLabel(base, name) {
+export function unitLabel(base: string, name: unknown): string {
   const custom = unitName(name)
   return custom == null ? base : `${base}${UNIT_LABEL_SEPARATOR}${custom}`
 }
@@ -87,12 +85,8 @@ export function unitLabel(base, name) {
  * Etiqueta numerada de una fila de locales. La fila guarda su rótulo en `name`
  * desde antes de los nombres propios; si viene vacío, responde el número de su
  * posición para que ninguna DI quede sin etiqueta.
- *
- * @param {{ name?: unknown }} row
- * @param {number} index
- * @returns {string}
  */
-export function localRowLabel(row, index) {
+export function localRowLabel(row: { name?: unknown } | null | undefined, index: number): string {
   return unitName(row?.name) ?? `Local ${index + 1}`
 }
 
@@ -101,11 +95,8 @@ export function localRowLabel(row, index) {
  * una vivienda (ITC-BT-25 §1.1); en un local, en los servicios generales, en un
  * garaje, en la recarga de vehículos o en una derivación declarada a mano la
  * ITC-BT-19/22 y la ITC-BT-28 hablan de interruptor general.
- *
- * @param {string} [kind]
- * @returns {'IGA' | 'Interruptor general'}
  */
-export function deviceLabelFor(kind) {
+export function deviceLabelFor(kind?: string): 'IGA' | 'Interruptor general' {
   return kind === 'dwelling' ? 'IGA' : 'Interruptor general'
 }
 
@@ -113,11 +104,8 @@ export function deviceLabelFor(kind) {
  * Encabezado de la columna del calibre en la tabla de derivaciones. La tabla
  * mezcla clases, así que sólo puede rotularse IGA cuando todas sus filas son
  * viviendas; en cualquier otro caso usa «Calibre», que vale para todas.
- *
- * @param {Array<{ kind?: string }>} [derivations]
- * @returns {'IGA' | 'Calibre'}
  */
-export function diDeviceColumnLabel(derivations = []) {
+export function diDeviceColumnLabel(derivations: ReadonlyArray<{ kind?: string }> = []): 'IGA' | 'Calibre' {
   return derivations.every(derivation => deviceLabelFor(derivation?.kind) === 'IGA') ? 'IGA' : 'Calibre'
 }
 
@@ -129,12 +117,15 @@ export function diDeviceColumnLabel(derivations = []) {
  * Una sola regla para la pestaña DI y la card de Cuadros. `null` cuando no hay
  * ni escalón ni sugerencia: el selector sigue funcionando y sólo ofrece la
  * serie normalizada, sin opción recomendada.
- *
- * @param {{ kind?: string, housingIgaA?: number | null, result?: { suggestedProtection?: { rating?: number | null } | null } | null } | null | undefined} derivation
- * @returns {number | null}
  */
-export function recommendedProtectionFor(derivation) {
-  const positive = value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null)
+export interface RecommendedProtectionInput {
+  kind?: string
+  housingIgaA?: number | null
+  result?: { suggestedProtection?: { rating?: number | null } | null } | null
+}
+
+export function recommendedProtectionFor(derivation: RecommendedProtectionInput | null | undefined): number | null {
+  const positive = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null)
   if (derivation?.kind === 'dwelling') {
     const step = positive(derivation.housingIgaA)
     if (step != null) return step
@@ -142,7 +133,86 @@ export function recommendedProtectionFor(derivation) {
   return positive(derivation?.result?.suggestedProtection?.rating)
 }
 
-function createDerivation({ id, kind, label, sourceKey, system, powerW, housingAreaM2, housingDeclaredGrade, defaults }) {
+export type DerivationKind = 'dwelling' | 'local' | 'common-services' | 'garage' | 'irve' | 'custom'
+
+export interface RowWithId {
+  id?: unknown
+}
+
+export interface HousingForecastRow {
+  id?: unknown
+  level?: 'Básica' | 'Elevada'
+  power: number
+  homes: number
+  area: number
+  dwellingNames?: Array<string | null | undefined>
+}
+
+export interface LocalForecastRow {
+  id?: unknown
+  name?: unknown
+  customName?: unknown
+  type?: string
+}
+
+export interface GarageForecastRow {
+  id?: unknown
+  name: string
+}
+
+export interface LoadForecastInput {
+  housing?: readonly HousingForecastRow[]
+  locals?: readonly LocalForecastRow[]
+  garages?: readonly GarageForecastRow[]
+  /** No lo usa la generación de derivaciones; completa la forma de la previsión. */
+  parking?: unknown
+  irveOption?: unknown
+}
+
+export interface LoadForecastResult {
+  p2?: number
+  p5?: number
+  localPowers?: readonly number[]
+  garagePowers?: readonly number[]
+}
+
+export type DerivationDefaults = Pick<LineState,
+  'cosPhi' | 'lengthM' | 'maxDropPercent' | 'method' | 'insulation' | 'neutralSection'
+  | 'peSection' | 'controlSection' | 'tubeDiameter' | 'installation' | 'layout' | 'layers' | 'tubes'>
+
+export interface DerivationState extends LineState {
+  id: string
+  kind: DerivationKind
+  label: string
+  sourceKey: string | null
+  system: 'single-phase' | 'three-phase'
+  housingAreaM2?: number
+  housingDeclaredGrade?: 'Básica' | 'Elevada'
+}
+
+export interface GeneratedDerivation extends LineState {
+  id: string
+  kind: DerivationKind
+  label: string
+  sourceKey: string
+  system: 'single-phase' | 'three-phase'
+  housingAreaM2?: number
+  housingDeclaredGrade?: 'Básica' | 'Elevada'
+}
+
+interface NewDerivationInput {
+  id: string
+  kind: DerivationKind
+  label: string
+  sourceKey: string
+  system: 'single-phase' | 'three-phase'
+  powerW: number
+  housingAreaM2?: number
+  housingDeclaredGrade?: 'Básica' | 'Elevada'
+  defaults: DerivationDefaults
+}
+
+function createDerivation({ id, kind, label, sourceKey, system, powerW, housingAreaM2, housingDeclaredGrade, defaults }: NewDerivationInput): GeneratedDerivation {
   // The housing power step fixes its IGA; a local or a garage has no step.
   const housingIga = kind === 'dwelling' ? igaForHousingPower(powerW) : null
 
@@ -183,11 +253,8 @@ function createDerivation({ id, kind, label, sourceKey, system, powerW, housingA
  * que editar una parcheaba la otra. La posición de una fila sin id salta los
  * huecos que ya ocupa el id escrito a mano de otra fila de la misma lista, para
  * no arrebatarle un id que por S2 le pertenece.
- *
- * @param {Array<{ id?: unknown }>} rows
- * @returns {string[]}
  */
-function derivationKeys(rows) {
+function derivationKeys(rows: readonly RowWithId[]): string[] {
   const taken = new Set(rows.filter(hasRowId).map(row => row.id))
   let next = 0
   return rows.map(row => {
@@ -203,12 +270,12 @@ function derivationKeys(rows) {
 /**
  * Build one derivation per consumer from the load forecast.
  *
- * @param {object} load load forecast inputs (housing, locals, garages, ...)
- * @param {object} loadResult output of the load memo (p2, p5, localPowers, ...)
- * @param {object} defaults line inputs used for every generated derivation (usually the current DI state)
+ * load: load forecast inputs (housing, locals, garages, ...).
+ * loadResult: output of the load memo (p2, p5, localPowers, ...).
+ * defaults: line inputs used for every generated derivation (usually the current DI state).
  */
-export function buildDerivations(load, loadResult, defaults) {
-  const derivations = []
+export function buildDerivations(load: LoadForecastInput, loadResult: LoadForecastResult, defaults: DerivationDefaults): GeneratedDerivation[] {
+  const derivations: GeneratedDerivation[] = []
   let dwellingNumber = 0
 
   const housing = load.housing ?? []
@@ -254,14 +321,15 @@ export function buildDerivations(load, loadResult, defaults) {
   // línea de 0 W no se dimensiona y solo ensucia la lista de derivaciones.
   // buildDerivations se re-ejecuta al generar desde la previsión, así que la
   // línea aparece en cuanto el bloque deja de estar en cero.
-  if ((loadResult.p2 ?? 0) > 0) {
+  const p2 = loadResult.p2 ?? 0
+  if (p2 > 0) {
     derivations.push(createDerivation({
       id: 'common-services',
       kind: 'common-services',
       label: 'Servicios generales',
       sourceKey: 'common-services',
       system: 'three-phase',
-      powerW: loadResult.p2,
+      powerW: p2,
       defaults,
     }))
   }
@@ -282,14 +350,15 @@ export function buildDerivations(load, loadResult, defaults) {
     }))
   }
 
-  if ((loadResult.p5 ?? 0) > 0) {
+  const p5 = loadResult.p5 ?? 0
+  if (p5 > 0) {
     derivations.push(createDerivation({
       id: 'irve',
       kind: 'irve',
       label: 'Recarga de vehículos eléctricos',
       sourceKey: 'irve',
       system: 'three-phase',
-      powerW: loadResult.p5,
+      powerW: p5,
       defaults,
     }))
   }
@@ -297,11 +366,26 @@ export function buildDerivations(load, loadResult, defaults) {
   return derivations
 }
 
-/**
- * @param {{ loadTotal: number, lga: object, lgaPowerMode?: 'auto' | 'manual', derivations?: object[], hasLga?: boolean }} project
- */
-export function calculateProject({ loadTotal, lga, lgaPowerMode = 'auto', derivations = [], hasLga = true }) {
-  const lgaState = {
+export interface ProjectCalculationInput {
+  loadTotal: number
+  lga: LineState
+  lgaPowerMode?: 'auto' | 'manual'
+  derivations?: readonly DerivationState[]
+  hasLga?: boolean
+}
+
+export interface CalculatedDerivation extends DerivationState {
+  result: LineSizingResult
+}
+
+export interface ProjectCalculation {
+  lga: LineState & { result: LineSizingResult }
+  derivations: CalculatedDerivation[]
+  summary: ProjectSummary
+}
+
+export function calculateProject({ loadTotal, lga, lgaPowerMode = 'auto', derivations = [], hasLga = true }: ProjectCalculationInput): ProjectCalculation {
+  const lgaState: LineState = {
     ...lga,
     powerW: lgaPowerMode === 'manual' ? lga.powerW : loadTotal,
   }
@@ -318,7 +402,7 @@ export function calculateProject({ loadTotal, lga, lgaPowerMode = 'auto', deriva
   }
 }
 
-function sourceIndex(sourceKey, prefix) {
+function sourceIndex(sourceKey: string | null | undefined, prefix: string): number | null {
   if (!sourceKey?.startsWith(`${prefix}:`)) return null
   const index = Number(sourceKey.slice(prefix.length + 1))
   return Number.isInteger(index) ? index : null
@@ -328,7 +412,7 @@ function sourceIndex(sourceKey, prefix) {
  * Refresh the generated powers when the load forecast changes.
  * Custom derivations are left untouched.
  */
-export function syncDerivationPowers(derivations, load, loadResult) {
+export function syncDerivationPowers(derivations: DerivationState[], load: LoadForecastInput, loadResult: LoadForecastResult): DerivationState[] {
   let changed = false
   const next = derivations.map(derivation => {
     let powerW = derivation.powerW
@@ -340,7 +424,7 @@ export function syncDerivationPowers(derivations, load, loadResult) {
 
     if (derivation.sourceKey?.startsWith('housing:')) {
       const index = sourceIndex(derivation.sourceKey, 'housing')
-      const row = load.housing?.[index]
+      const row = index == null ? undefined : load.housing?.[index]
       if (row) {
         powerW = row.power
         housingIgaA = igaForHousingPower(row.power) ?? housingIgaA
@@ -349,7 +433,7 @@ export function syncDerivationPowers(derivations, load, loadResult) {
       }
     } else if (derivation.sourceKey?.startsWith('local:')) {
       const index = sourceIndex(derivation.sourceKey, 'local')
-      const row = load.locals?.[index]
+      const row = index == null ? undefined : load.locals?.[index]
       if (row) {
         system = row.type === 'Industria' ? 'three-phase' : 'single-phase'
         voltageV = system === 'three-phase' ? 400 : 230
@@ -372,15 +456,35 @@ export function syncDerivationPowers(derivations, load, loadResult) {
   return changed ? next : derivations
 }
 
-export function buildProjectSummary({ loadTotal, lgaResult, derivations, hasLga = true }) {
+export interface SummaryDerivation extends DerivationState {
+  result?: { protection?: number | null } | null
+}
+
+export interface ProjectSummaryInput {
+  loadTotal: number
+  lgaResult?: { protection?: number | null; effectiveSection?: number | null; finalSection?: number | null } | null
+  derivations: readonly SummaryDerivation[]
+  hasLga?: boolean
+}
+
+export interface ProjectSummary {
+  loadTotal: number
+  lgaSection: number | null
+  derivationCount: number
+  derivationPower: number
+  warnings: string[]
+  issues: ProjectIssue[]
+}
+
+export function buildProjectSummary({ loadTotal, lgaResult, derivations, hasLga = true }: ProjectSummaryInput): ProjectSummary {
   const derivationPower = derivations.reduce((sum, derivation) => sum + Math.max(0, derivation.powerW), 0)
   const largestProtection = derivations.reduce(
     (max, derivation) => Math.max(max, derivation.result?.protection ?? 0),
     0,
   )
-  const warnings = []
-  const issues = []
-  const warn = (code, message, source, subject) => {
+  const warnings: string[] = []
+  const issues: ProjectIssue[] = []
+  const warn = (code: string, message: string, source: string, subject?: string) => {
     warnings.push(message)
     issues.push(issue({ code, message, source, targetTab: 'di', ...(subject == null ? {} : { subject }) }))
   }
@@ -437,26 +541,23 @@ const USER_EDITED_DERIVATION_FIELDS = [
  * hecho: una derivación que sigue existiendo conserva lo que el usuario editó
  * —su cuadro, sus circuitos, su longitud, su sección— y solo toma de la
  * previsión lo que es derivado. Las que ya no existen salen, las nuevas entran.
- *
- * @param {object[]} [previousDerivations]
- * @param {object[]} [nextDerivations]
- * @returns {object[]}
  */
-export function mergeDerivations(previousDerivations = [], nextDerivations = []) {
-  const byId = new Map(previousDerivations.map(derivation => [derivation.id, derivation]))
+export function mergeDerivations<T extends { id: string }>(previousDerivations: readonly T[] = [], nextDerivations: readonly T[] = []): T[] {
+  const byId = new Map<string, T>(previousDerivations.map(derivation => [derivation.id, derivation]))
   return nextDerivations.map(fresh => {
     const previous = byId.get(fresh.id)
     if (!previous) return fresh
-    const kept = {}
+    const kept: Record<string, unknown> = {}
     for (const field of USER_EDITED_DERIVATION_FIELDS) {
-      if (previous[field] !== undefined) kept[field] = previous[field]
+      const value = (previous as Record<string, unknown>)[field]
+      if (value !== undefined) kept[field] = value
     }
-    return { ...fresh, ...kept }
+    return { ...fresh, ...kept } as T
   })
 }
 
 /** Las tres listas de filas de la previsión que generan derivación. */
-const PREVISION_ROW_LISTS = [
+const PREVISION_ROW_LISTS: ReadonlyArray<readonly [string, 'dwelling' | 'local' | 'garage']> = [
   ['housing', 'dwelling'],
   ['locals', 'local'],
   ['garages', 'garage'],
@@ -467,14 +568,14 @@ const PREVISION_ROW_LISTS = [
  * fila en su lista, no su identidad. Sólo esos ids se renombran; uno declarado a
  * mano, uno fijo o uno que ya nombra a su fila se deja como está.
  */
-const LEGACY_DERIVATION_ID = {
+const LEGACY_DERIVATION_ID: Record<string, RegExp> = {
   dwelling: /^dwelling-(\d+)-(\d+)$/,
   local: /^local-(\d+)$/,
   garage: /^garage-(\d+)$/,
 }
 
-/** Un id de fila válido es texto no vacío. @param {{ id?: unknown } | null | undefined} row */
-function hasRowId(row) {
+/** Un id de fila válido es texto no vacío. */
+function hasRowId(row: RowWithId | null | undefined): row is { id: string } {
   return row != null && typeof row.id === 'string' && row.id !== ''
 }
 
@@ -488,11 +589,8 @@ function hasRowId(row) {
  * esquema viejo. Un id generado desde una fila —los ids de fila arrancan con
  * `r`— no encaja en ese patrón y se devuelve como está.
  *
- * @param {{ id?: unknown, kind?: string }} derivation
- * @param {Record<string, Array<{ id?: unknown }>>} rows
- * @returns {object | null}
  */
-function migrateDerivationId(derivation, rows) {
+function migrateDerivationId(derivation: { id?: unknown; kind?: string }, rows: Record<string, RowWithId[]>): { id?: unknown; kind?: string } | null {
   const pattern = LEGACY_DERIVATION_ID[derivation.kind ?? '']
   if (pattern == null || typeof derivation.id !== 'string') return derivation
 
@@ -534,7 +632,7 @@ const ROW_ID_ATTEMPTS = 8
  * @param {() => string} createId
  * @returns {string}
  */
-function takeRowId(used, createId) {
+function takeRowId(used: Set<unknown>, createId: () => string): string {
   for (let attempt = 0; attempt < ROW_ID_ATTEMPTS; attempt += 1) {
     const id = createId()
     if (used.has(id)) continue
@@ -572,20 +670,20 @@ function takeRowId(used, createId) {
  * @param {() => string} [createId] generador de ids; las pruebas pasan uno determinista
  * @returns {T}
  */
-export function migrateProjectInputs(inputs, createId = createRowId) {
+export function migrateProjectInputs<T extends object>(inputs: T, createId: () => string = createRowId): T {
   if (typeof inputs !== 'object' || inputs === null) return inputs
 
-  const lists = /** @type {Record<string, Array<{ id?: unknown }>>} */ (inputs)
-  const used = new Set()
+  type DerivationLike = { id?: unknown; kind?: string }
+  const lists = inputs as Record<string, RowWithId[] | DerivationLike[] | undefined>
+  const used = new Set<unknown>()
   for (const [field] of PREVISION_ROW_LISTS) {
-    for (const row of lists[field] ?? []) if (hasRowId(row)) used.add(row.id)
+    for (const row of (lists[field] as RowWithId[] | undefined) ?? []) if (hasRowId(row)) used.add(row.id)
   }
 
   let changed = false
-  /** @type {Record<string, Array<{ id?: unknown }>>} */
-  const rows = {}
+  const rows: Record<string, RowWithId[]> = {}
   for (const [field] of PREVISION_ROW_LISTS) {
-    const list = lists[field]
+    const list = lists[field] as RowWithId[] | undefined
     if (!Array.isArray(list)) continue
     const migrated = list.map(row => {
       if (hasRowId(row)) return row
@@ -595,10 +693,10 @@ export function migrateProjectInputs(inputs, createId = createRowId) {
     rows[field] = migrated
   }
 
-  const derivations = /** @type {{ derivations?: Array<{ id?: unknown, kind?: string }> }} */ (inputs).derivations
-  let migratedDerivations = derivations
+  const derivations = (inputs as { derivations?: DerivationLike[] }).derivations
+  let migratedDerivations: DerivationLike[] | undefined = derivations
   if (Array.isArray(derivations)) {
-    const next = []
+    const next: DerivationLike[] = []
     for (const derivation of derivations) {
       const migrated = migrateDerivationId(derivation, rows)
       if (migrated === null) {
@@ -613,14 +711,14 @@ export function migrateProjectInputs(inputs, createId = createRowId) {
 
   if (!changed) return inputs
 
-  const result = { .../** @type {Record<string, unknown>} */ (inputs) }
+  const result: Record<string, unknown> = { ...(inputs as Record<string, unknown>) }
   for (const [field] of PREVISION_ROW_LISTS) {
     const original = lists[field]
     const migrated = rows[field]
     if (Array.isArray(original) && migrated.some((row, index) => row !== original[index])) result[field] = migrated
   }
   if (Array.isArray(derivations) && migratedDerivations != null) result.derivations = migratedDerivations
-  return /** @type {T} */ (result)
+  return result as T
 }
 
 

@@ -34,7 +34,7 @@ import {
   truncateLabel,
   unifilarIssueCounts,
   unifilarSvgTokenNames,
-} from '../lib/unifilar.mjs'
+} from '../lib/unifilar.ts'
 import { igaForDerivation } from '../lib/housing-supply.ts'
 
 /** Lo que la lámina necesita del resultado de una línea ya dimensionada. */

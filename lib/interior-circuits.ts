@@ -8,7 +8,13 @@
  */
 
 import { sizeLine } from './line-sizing.ts'
+import type { LineGroupingLayout, LineInput, LineSizingResult } from './line-sizing.ts'
 import { COPPER_CONDUCTIVITY, INTERIOR_VOLTAGE_DROP_LIMITS } from './normative-tables.ts'
+
+export type InteriorCircuitUse = 'alumbrado' | 'otros'
+export type CircuitSupplySystem = 'single-phase' | 'three-phase'
+export type CircuitSupplyInsulation = 'PVC' | 'XLPE'
+export type CircuitSupplyInstallation = 'air' | 'buried'
 
 /** Drop limits of an interior circuit, ITC-BT-19 §2.2.2. */
 export const INTERIOR_DROP_LIMITS = { alumbrado: INTERIOR_VOLTAGE_DROP_LIMITS.lighting, otros: INTERIOR_VOLTAGE_DROP_LIMITS.other }
@@ -16,34 +22,43 @@ export const INTERIOR_DROP_LIMITS = { alumbrado: INTERIOR_VOLTAGE_DROP_LIMITS.li
 /** Same limits for an industry fed at high voltage with its own transformer. */
 export const INTERIOR_DROP_LIMITS_OWN_TRANSFORMER = { alumbrado: INTERIOR_VOLTAGE_DROP_LIMITS.industryOwnTransformerLighting, otros: INTERIOR_VOLTAGE_DROP_LIMITS.industryOwnTransformerOther }
 
-/** @type {Array<'alumbrado' | 'otros'>} */
-export const CIRCUIT_USES = ['alumbrado', 'otros']
+export const CIRCUIT_USES: InteriorCircuitUse[] = ['alumbrado', 'otros']
 
 export const CIRCUIT_USE_LABELS = { alumbrado: `Alumbrado · ${INTERIOR_DROP_LIMITS.alumbrado} %`, otros: `Otros usos · ${INTERIOR_DROP_LIMITS.otros} %` }
 
 /** General board switch series. */
 export const BOARD_SERIES = [10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320, 400]
 
-/**
- * @typedef {{ id: string, description: string, use: 'alumbrado' | 'otros', powerW: number, lengthM: number }} InteriorCircuit
- * @typedef {{ id: string, label: string, system: 'single-phase' | 'three-phase', powerW: number, method: string, insulation: 'PVC' | 'XLPE', installation: 'air' | 'buried', layout: string }} CircuitSupply
- */
+export interface InteriorCircuit {
+  id: string
+  description: string
+  use: InteriorCircuitUse
+  powerW: number
+  lengthM: number
+}
 
-/** @type {InteriorCircuit} */
-export const DEFAULT_CIRCUIT = { id: '', description: '', use: 'otros', powerW: 0, lengthM: 0 }
+export interface CircuitSupply {
+  id: string
+  label: string
+  system: CircuitSupplySystem
+  powerW: number
+  method: string
+  insulation: CircuitSupplyInsulation
+  installation: CircuitSupplyInstallation
+  layout: string
+}
+
+export const DEFAULT_CIRCUIT: InteriorCircuit = { id: '', description: '', use: 'otros', powerW: 0, lengthM: 0 }
 
 /**
  * Line input of one interior circuit. The method, insulation and installation
  * come from the supply's derivation, so the board cannot drift from it.
- *
- * @param {InteriorCircuit} circuit
- * @param {CircuitSupply} supply
  */
-export function circuitInput(circuit, supply) {
+export function circuitInput(circuit: InteriorCircuit, supply: CircuitSupply): LineInput {
   const threePhase = supply.system === 'three-phase'
 
   return {
-    role: /** @type {'interior'} */ ('interior'),
+    role: 'interior',
     system: supply.system,
     powerW: circuit.powerW,
     voltageV: threePhase ? 400 : 230,
@@ -53,45 +68,47 @@ export function circuitInput(circuit, supply) {
     gamma: COPPER_CONDUCTIVITY[supply.insulation === 'XLPE' ? 90 : 70],
     variant: {
       method: supply.method,
-      loadedConductors: /** @type {2 | 3} */ (threePhase ? 3 : 2),
+      loadedConductors: threePhase ? 3 : 2,
       insulation: supply.insulation,
     },
     installation: supply.installation,
     grouping: supply.installation === 'buried'
       ? { kind: 'buried-cables', cables: 2, spacing: 0 }
-      : { layout: supply.layout, circuits: 1, layers: 1 },
+      : { layout: supply.layout as LineGroupingLayout | 'tubes-air', circuits: 1, layers: 1 },
     circuits: 1,
     protectionA: null,
-    material: /** @type {'copper'} */ ('copper'),
+    material: 'copper',
   }
 }
 
-/**
- * @param {InteriorCircuit} circuit
- * @param {CircuitSupply} supply
- */
-export function sizeInteriorCircuit(circuit, supply) {
+export function sizeInteriorCircuit(circuit: InteriorCircuit, supply: CircuitSupply): LineSizingResult {
   return sizeLine(circuitInput(circuit, supply))
 }
 
 /**
  * General switch of the board: the first rating that covers the design current.
- *
- * @param {number} currentA
- * @returns {number | null}
  */
-export function generalSwitchFor(currentA) {
+export function generalSwitchFor(currentA: number): number | null {
   return BOARD_SERIES.find(rating => rating >= Math.max(0, currentA)) ?? null
+}
+
+export interface BoardEvaluation {
+  totalPowerW: number
+  ib: number
+  switchA: number | null
+  supplyIb: number
+  supplySwitchA: number | null
+  supplyMaxPowerW: number | null
+  differentials: number
+  sensitivityMa: number
+  problems: string[]
+  requirements: string[]
 }
 
 /**
  * Board summary and checks.
- *
- * @param {InteriorCircuit[]} circuits
- * @param {CircuitSupply & { powerW: number }} supply
- * @returns {{ totalPowerW: number, ib: number, switchA: number | null, supplyIb: number, supplySwitchA: number | null, supplyMaxPowerW: number | null, differentials: number, sensitivityMa: number, problems: string[], requirements: string[] }}
  */
-export function evaluateBoard(circuits, supply) {
+export function evaluateBoard(circuits: InteriorCircuit[] | null | undefined, supply: CircuitSupply): BoardEvaluation {
   const list = circuits ?? []
   const threePhase = supply.system === 'three-phase'
   const voltage = threePhase ? 400 : 230
@@ -102,7 +119,7 @@ export function evaluateBoard(circuits, supply) {
   const supplyIb = Math.max(0, supply.powerW || 0) / (factor * voltage)
   const supplySwitchA = generalSwitchFor(supplyIb)
   const supplyMaxPowerW = supplySwitchA == null ? null : supplySwitchA * factor * voltage
-  const problems = []
+  const problems: string[] = []
 
   if (list.length === 0) problems.push('El cuadro no tiene circuitos definidos.')
   if (supply.powerW > 0 && totalPowerW > supply.powerW) {

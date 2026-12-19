@@ -10,7 +10,7 @@ import {
   evaluateBoard,
   generalSwitchFor,
   sizeInteriorCircuit,
-} from '../lib/interior-circuits.mjs'
+} from '../lib/interior-circuits.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

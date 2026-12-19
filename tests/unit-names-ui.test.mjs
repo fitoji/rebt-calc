@@ -32,6 +32,6 @@ test('cada vivienda del grupo tiene su propio campo, sin partir el grupo', () =>
 })
 
 test('las etiquetas de la previsión salen del módulo de proyecto, no del componente', () => {
-  assert.match(calculator, /import \{[^}]*localRowLabel[^}]*\} from '\.\.\/lib\/project-model\.mjs'/)
-  assert.match(calculator, /import \{[^}]*unitLabel[^}]*\} from '\.\.\/lib\/project-model\.mjs'/)
+  assert.match(calculator, /import \{[^}]*localRowLabel[^}]*\} from '\.\.\/lib\/project-model\.ts'/)
+  assert.match(calculator, /import \{[^}]*unitLabel[^}]*\} from '\.\.\/lib\/project-model\.ts'/)
 })

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { svgStyleBlock, unifilarSvgTokenNames } from '../lib/unifilar.mjs'
+import { svgStyleBlock, unifilarSvgTokenNames } from '../lib/unifilar.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const diagram = readFileSync(path.join(root, 'components/unifilar-diagram.tsx'), 'utf8')

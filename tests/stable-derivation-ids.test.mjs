@@ -15,7 +15,7 @@ import {
   createRowId,
   mergeDerivations,
   migrateProjectInputs,
-} from '../lib/project-model.mjs'
+} from '../lib/project-model.ts'
 
 /**
  * Identidad estable de las filas de la previsión y de sus derivaciones (S1-S8).
@@ -758,7 +758,7 @@ test('PRESERVE: un proyecto ya identificado se guarda y se restaura tal cual', (
 test('S1: los botones de añadir y el edificio de ejemplo crean la fila con su id', () => {
   const component = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
 
-  assert.match(component, /import \{[^}]*createRowId[^}]*\} from '\.\.\/lib\/project-model\.mjs'/, 'la calculadora usa el generador de ids')
+  assert.match(component, /import \{[^}]*createRowId[^}]*\} from '\.\.\/lib\/project-model\.ts'/, 'la calculadora usa el generador de ids')
   for (const label of ['Añadir vivienda', 'Añadir local', 'Añadir garaje']) {
     const at = component.indexOf(`> Añadir ${label.split(' ')[1]}`)
     assert.ok(at > 0, `existe el botón «${label}»`)

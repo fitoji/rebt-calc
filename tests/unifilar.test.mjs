@@ -13,7 +13,7 @@ import {
   polesFor,
   shortCable,
   truncateLabel,
-} from '../lib/unifilar.mjs'
+} from '../lib/unifilar.ts'
 
 test('the cable is labelled with the designation the reader knows', () => {
   assert.equal(shortCable('RZ1-K 0,6/1 kV'), 'RZ1-K', 'the LGA keeps only its family')

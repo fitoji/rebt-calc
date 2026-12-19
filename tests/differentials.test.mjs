@@ -7,7 +7,7 @@ import { DIFFERENTIAL_RATED_CURRENTS_A, DIFFERENTIAL_TRIP_TIMES, DIFFERENTIAL_TY
 import { housingCircuitsFor } from '../lib/housing-circuits.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { buildDwellingDocument } from '../lib/elec3.ts'
-import { differentialDevicesFor } from '../lib/unifilar.mjs'
+import { differentialDevicesFor } from '../lib/unifilar.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

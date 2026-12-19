@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { CIRCUIT_USES, CIRCUIT_USE_LABELS, INTERIOR_DROP_LIMITS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.mjs'
+import { CIRCUIT_USES, CIRCUIT_USE_LABELS, INTERIOR_DROP_LIMITS, evaluateBoard, sizeInteriorCircuit } from '../lib/interior-circuits.ts'
 import { formatPower, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { explainInteriorCircuits } from '../lib/calculation-explanations.ts'
 

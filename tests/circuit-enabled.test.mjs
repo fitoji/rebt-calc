@@ -54,7 +54,7 @@ test('la ayuda describe el check de uso', () => {
 test('ELEC-2, ELEC-3 y el informe filtran con la misma lista', () => {
   const calc = read('components/load-calculator.tsx')
   assert.equal((calc.match(/disabledCircuits: dwelling\.interior\?\.disabledCircuits \?\? \[\]/g) ?? []).length, 2, 'documento e informe')
-  const unifilar = read('lib/unifilar.mjs')
+  const unifilar = read('lib/unifilar.ts')
   assert.match(unifilar, /disabledCircuits: interior\.disabledCircuits \?\? \[\]/, 'el esquema unifilar usa la misma lista')
   const explanation = read('lib/dwelling-explanation.ts')
   assert.match(explanation, /disabledCircuits/, 'y la explicación también')

@@ -7,7 +7,7 @@ import { c4BranchPoints, c4Branches, housingCircuitLength, housingCircuitsFor } 
 import { circuitsForDifferentials, evaluateInterior } from '../lib/interior-installation.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
 import { buildDwellingDocument } from '../lib/elec3.ts'
-import { differentialsFor as unifilarDifferentials } from '../lib/unifilar.mjs'
+import { differentialsFor as unifilarDifferentials } from '../lib/unifilar.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')

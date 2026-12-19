@@ -348,14 +348,14 @@ Reglas:
 | `housing-supply.ts` | Escalones de potencia de vivienda: IGA y potencia máxima admisible |
 | `meter-center.ts` | Centralización de contadores: selecciones de la ITC-BT-16 y sus verificaciones |
 | `interior-installation.ts` | DGMP de la vivienda: IGA, ICP y diferenciales de la ITC-BT-25 |
-| `interior-circuits.mjs` | Cuadro interior de locales y servicios generales: circuitos libres de la ITC-BT-19 |
+| `interior-circuits.ts` | Cuadro interior de locales y servicios generales: circuitos libres de la ITC-BT-19 |
 | `project-documentation.ts` | Clasificación ITC-BT-04 §3 y §4: ¿proyecto o memoria técnica de diseño? |
 | `housing-circuits.ts` | Circuitos de la vivienda por grado, tabla 1 de la ITC-BT-25 |
 | `housing-points.ts` | Puntos de utilización mínimos por estancia, tabla 2 de la ITC-BT-25 |
 | `cable-tables.ts` | Intensidades admisibles y factores de corrección |
 | `export-formats.ts` | Informe en Markdown y texto simple |
 | `pdf-theme.ts` | Paleta del PDF (equivalente a los tokens de color) |
-| `unifilar.mjs` | Categorías, rótulos, diferenciales y geometría del esquema unifilar |
+| `unifilar.ts` | Categorías, rótulos, diferenciales y geometría del esquema unifilar |
 | `calculator-storage.mjs` | Persistencia versionada con validación por fila |
 
 La regla es una sola: **ninguna fórmula se duplica**. Si una regla aparece en la fila, en el subtotal y en el PDF, vive en `lib/` y los tres la llaman.

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { igaForDerivation } from '../lib/housing-supply.ts'
 import { dwellingDocumentInput } from '../lib/elec3-dwelling.ts'
-import { differentialDevicesFor, differentialsFor } from '../lib/unifilar.mjs'
+import { differentialDevicesFor, differentialsFor } from '../lib/unifilar.ts'
 import { sizeLine } from '../lib/line-sizing.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -70,7 +70,7 @@ test('S7: el ELEC-3 imprime el IGA declarado y evalúa la vivienda con él', () 
 })
 
 test('S7: el esquema unifilar resuelve sus diferenciales con el IGA efectivo', () => {
-  const source = read('lib/unifilar.mjs')
+  const source = read('lib/unifilar.ts')
   assert.equal((source.match(/igaA: igaForDerivation\(derivation\)/g) ?? []).length, 2, 'differentialsFor y differentialDevicesFor leen el calibre efectivo')
   assert.match(source, /protectionA\?: number/, 'los dos typedefs declaran el campo que comparten las dos pestañas')
 

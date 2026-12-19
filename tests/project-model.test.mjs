@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildDerivations, buildProjectSummary, calculateProject, mergeDerivations, syncDerivationPowers, unitLabel, unitName } from '../lib/project-model.mjs'
+import { buildDerivations, buildProjectSummary, calculateProject, mergeDerivations, syncDerivationPowers, unitLabel, unitName } from '../lib/project-model.ts'
 
 const near = (actual, expected, tolerance, label) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ~${expected}, got ${actual}`)

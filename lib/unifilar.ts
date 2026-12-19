@@ -16,9 +16,49 @@
  */
 
 import { DIFFERENTIAL_SENSITIVITY_MA, evaluateInterior, resolveInterior } from './interior-installation.ts'
+import type { InteriorInputs } from './interior-installation.ts'
 import { housingCircuitsFor, resolveC4Split } from './housing-circuits.ts'
 import { normalizeDifferentials } from './differentials.ts'
+import type { DifferentialDevice } from './differentials.ts'
 import { igaForDerivation } from './housing-supply.ts'
+
+export type UnifilarKind = 'dwelling' | 'local' | 'common-services' | 'garage' | 'irve' | 'custom'
+
+export interface UnifilarKindStyle {
+  label: string
+  line: string
+  ink: string
+}
+
+export interface UnifilarDerivationInput {
+  id?: string
+  kind?: string
+  powerW?: number
+  protectionA?: number | null
+  housingIgaA?: number | null
+  interior?: Partial<InteriorInputs> | null
+}
+
+interface InteriorWithDifferentials extends InteriorInputs {
+  differentials?: unknown
+}
+
+export interface UnifilarNode {
+  id: string
+  role: string
+  selectable: boolean
+  index: number | null
+  derivationId?: string
+  box: { x: number; y: number; width: number; height: number }
+}
+
+export interface UnifilarScene {
+  singleUser: boolean
+  width: number
+  height: number
+  bus: { x1: number; y1: number; x2: number; y2: number }
+  nodes: UnifilarNode[]
+}
 
 /**
  * Cómo se rotula y colorea cada tipo de derivación.
@@ -28,7 +68,7 @@ import { igaForDerivation } from './housing-supply.ts'
  * categórico, pero un rótulo de 9 px necesita la variante oscura del mismo tono
  * para llegar a AA sobre el papel.
  */
-export const UNIFILAR_KINDS = {
+export const UNIFILAR_KINDS: Record<UnifilarKind, UnifilarKindStyle> = {
   dwelling: { label: 'Vivienda', line: 'var(--kind-dwelling)', ink: 'var(--kind-dwelling-ink)' },
   local: { label: 'Local', line: 'var(--kind-local)', ink: 'var(--kind-local-ink)' },
   'common-services': { label: 'Servicios generales', line: 'var(--kind-common)', ink: 'var(--kind-common-ink)' },
@@ -37,26 +77,26 @@ export const UNIFILAR_KINDS = {
   custom: { label: 'Manual', line: 'var(--kind-custom)', ink: 'var(--kind-custom-ink)' },
 }
 
-export function kindFor(kind) {
-  return UNIFILAR_KINDS[kind] ?? UNIFILAR_KINDS.custom
+export function kindFor(kind: string | null | undefined): UnifilarKindStyle {
+  return (kind == null ? undefined : UNIFILAR_KINDS[kind as UnifilarKind]) ?? UNIFILAR_KINDS.custom
 }
 
-export function kindLabel(kind) {
+export function kindLabel(kind: string | null | undefined): string {
   return kindFor(kind).label
 }
 
 /** Color del trazo: conductor, aparato y punto de la leyenda. */
-export function kindColor(kind) {
+export function kindColor(kind: string | null | undefined): string {
   return kindFor(kind).line
 }
 
 /** Color del rótulo, elegido para contrastar sobre el papel. */
-export function kindInk(kind) {
+export function kindInk(kind: string | null | undefined): string {
   return kindFor(kind).ink
 }
 
 /** `RZ1-K` o `ES07Z1-K`: la designación que se rotula junto al conductor. */
-export function shortCable(cable) {
+export function shortCable(cable: unknown): string {
   const text = String(cable ?? '')
   if (text.includes('RZ1')) return 'RZ1-K'
   if (text.includes('ES07')) return 'ES07Z1-K'
@@ -64,7 +104,7 @@ export function shortCable(cable) {
 }
 
 /** Polos del aparato: fase + neutro, o tres fases + neutro. */
-export function polesFor(system) {
+export function polesFor(system: string): string {
   return system === 'three-phase' ? '4P' : '2P'
 }
 
@@ -73,7 +113,7 @@ export function polesFor(system) {
  * 16 caracteres se sale del hueco y pisa la columna siguiente. El nombre
  * completo queda en el `<title>` del símbolo.
  */
-export function truncateLabel(label, max = 16) {
+export function truncateLabel(label: unknown, max = 16): string {
   const text = String(label ?? '').trim()
   if (text.length <= max) return text
   return `${text.slice(0, Math.max(1, max - 1)).trimEnd()}…`
@@ -83,11 +123,8 @@ export function truncateLabel(label, max = 16) {
  * Diferenciales que pide el cuadro del abonado. La vivienda los cuenta por sus
  * circuitos; cualquier otro suministro lleva la protección de 30 mA que exige la
  * ITC-BT-24 para contactos indirectos.
- *
- * @param {{ kind?: string, powerW?: number, housingIgaA?: number, protectionA?: number, interior?: object | null }} derivation
- * @returns {{ differentials: number, sensitivityMa: number }}
  */
-export function differentialsFor(derivation) {
+export function differentialsFor(derivation: UnifilarDerivationInput | null | undefined): { differentials: number; sensitivityMa: number } {
   if (derivation?.kind === 'dwelling') {
     const interior = resolveInterior(derivation.powerW ?? 0, derivation.interior)
     const evaluation = evaluateInterior({
@@ -105,11 +142,8 @@ export function differentialsFor(derivation) {
  * Differential devices of a dwelling, with their wave type and circuit groups.
  * The count stays in `differentialsFor` so existing consumers keep working;
  * the diagram uses this array to identify every declared device.
- *
- * @param {{ kind?: string, powerW?: number, housingIgaA?: number, protectionA?: number, interior?: object | null }} derivation
- * @returns {import('./differentials.ts').DifferentialDevice[]}
  */
-export function differentialDevicesFor(derivation) {
+export function differentialDevicesFor(derivation: UnifilarDerivationInput | null | undefined): DifferentialDevice[] {
   if (derivation?.kind !== 'dwelling') {
     return normalizeDifferentials({ circuitIds: [], minimum: 1 }).devices
   }
@@ -121,7 +155,7 @@ export function differentialDevicesFor(derivation) {
   })
   const { c4Mode, c4Pair } = resolveC4Split(interior)
   return normalizeDifferentials({
-    differentials: interior.differentials,
+    differentials: (interior as InteriorWithDifferentials).differentials,
     differentialType: interior.differentialType,
     circuitIds: housingCircuitsFor(derivation.powerW ?? 0, { c4Mode, c4Pair, disabledCircuits: interior.disabledCircuits ?? [] }).map(circuit => circuit.id),
     minimum: evaluation.differentials,
@@ -143,12 +177,12 @@ export const UNIFILAR_LAYOUT = Object.freeze({
 })
 
 /** x de la columna `index` (0 = primera derivación). */
-export function columnX(index) {
+export function columnX(index: number): number {
   return UNIFILAR_LAYOUT.firstColumn + Math.max(0, Math.trunc(index)) * UNIFILAR_LAYOUT.colWidth
 }
 
 /** Ancho total de la lámina para `count` derivaciones. */
-export function diagramWidth(count) {
+export function diagramWidth(count: number): number {
   const columns = Math.max(0, Math.trunc(count))
   return Math.max(
     UNIFILAR_LAYOUT.firstColumn + columns * UNIFILAR_LAYOUT.colWidth + UNIFILAR_LAYOUT.rightPadding,
@@ -157,7 +191,7 @@ export function diagramWidth(count) {
 }
 
 /** x donde termina el embarrado: la última toma, o un muñón si no hay ninguna. */
-export function busEndX(count) {
+export function busEndX(count: number): number {
   const columns = Math.max(0, Math.trunc(count))
   if (columns === 0) return UNIFILAR_LAYOUT.lgaX + 18
   return columnX(columns - 1) + 12
@@ -169,11 +203,8 @@ export function busEndX(count) {
  * Vivían dentro de `DerivationColumn`; suben acá para que el dibujo, el detalle
  * del elemento seleccionado y —más adelante— las marcas de incumplimiento y el
  * export lean la misma geometría.
- *
- * @param {{ result?: object | null, interior?: object | null }} derivation
- * @returns {{ meterY: number, inY: number, rcdY: number, loadY: number, devices: number }}
  */
-export function derivationSlots(derivation = {}) {
+export function derivationSlots(derivation: UnifilarDerivationInput = {}): { meterY: number; inY: number; rcdY: number; loadY: number; devices: number } {
   const meterY = UNIFILAR_LAYOUT.busY + 40
   const inY = meterY + 44
   const rcdY = inY + 40
@@ -201,20 +232,21 @@ export function derivationSlots(derivation = {}) {
  * la acometida con su LGA, la protección de cada derivación y su receptor. El
  * contador, el diferencial y el embarrado se declaran igual —el export y las
  * marcas los necesitan— pero no se seleccionan.
- *
- * @param {{ lga?: object, derivations?: object[], installationType?: 'centralized' | 'partial' | 'single-user' }} [input]
- * @returns {{ singleUser: boolean, width: number, height: number, bus: { x1: number, y1: number, x2: number, y2: number }, nodes: Array<{ id: string, role: string, selectable: boolean, index: number | null, derivationId?: string, box: { x: number, y: number, width: number, height: number } }> }}
  */
-export function buildUnifilarScene({ derivations = [], installationType = 'centralized' } = {}) {
+export function buildUnifilarScene({ derivations = [], installationType = 'centralized' }: {
+  lga?: unknown
+  derivations?: readonly UnifilarDerivationInput[]
+  installationType?: 'centralized' | 'partial' | 'single-user'
+} = {}): UnifilarScene {
   const singleUser = installationType === 'single-user'
   const list = Array.isArray(derivations) ? derivations : []
   const count = list.length
   const half = 14
 
   /** Un símbolo cuadrado centrado en el conductor. */
-  const symbolBox = (x, y, size = half * 2) => ({ x: x - size / 2, y: y - size / 2, width: size, height: size })
+  const symbolBox = (x: number, y: number, size: number = half * 2): { x: number; y: number; width: number; height: number } => ({ x: x - size / 2, y: y - size / 2, width: size, height: size })
 
-  const nodes = [
+  const nodes: UnifilarNode[] = [
     {
       id: 'origin',
       role: 'origin',
@@ -289,7 +321,7 @@ export const UNIFILAR_ZOOM = Object.freeze({ min: 1, max: 3, step: 0.25 })
  * @param {number} delta escalones a sumar (negativo aleja)
  * @returns {number}
  */
-export function stepZoom(current, delta = 1) {
+export function stepZoom(current: number, delta = 1): number {
   const { min, max, step } = UNIFILAR_ZOOM
   const base = Number.isFinite(current) ? current : min
   const steps = Number.isFinite(delta) ? Math.trunc(delta) : 0
@@ -311,7 +343,7 @@ const SVG_BASE_TOKENS = ['--paper', '--ink', '--ink-subtle', '--ink-muted', '--i
  *
  * @returns {string[]}
  */
-export function unifilarSvgTokenNames() {
+export function unifilarSvgTokenNames(): string[] {
   const fromKinds = Object.values(UNIFILAR_KINDS).flatMap(kind => [kind.line, kind.ink])
     .map(value => String(value).replace(/^var\(/, '').replace(/\)$/, ''))
   return [...new Set([...SVG_BASE_TOKENS, ...fromKinds])]
@@ -323,7 +355,7 @@ export function unifilarSvgTokenNames() {
  * @param {Record<string, string | undefined | null>} values valor de cada token
  * @returns {string} bloque listo para insertar, o cadena vacía si no hay valores
  */
-export function svgStyleBlock(values) {
+export function svgStyleBlock(values: Record<string, string | null | undefined> | null | undefined): string {
   const declarations = Object.entries(values ?? {})
     .filter(([name, value]) => /^--[\w-]+$/.test(name) && typeof value === 'string' && value.trim() !== '')
     .map(([name, value]) => `${name}:${String(value).replace(/[<>{};]/g, '').trim()}`)
@@ -347,12 +379,14 @@ export function svgStyleBlock(values) {
  * @param {Array<{ elementId?: string }>} issues
  * @returns {Record<string, number>} cantidad de avisos por id de nodo
  */
-export function unifilarIssueCounts(scene, issues = []) {
-  const counts = {}
+export function unifilarIssueCounts(
+  scene: { nodes?: ReadonlyArray<{ id: string; role?: string; derivationId?: string }> } | null | undefined,
+  issues: ReadonlyArray<{ elementId?: string } | null | undefined> = [],
+): Record<string, number> {
+  const counts: Record<string, number> = {}
   const ids = new Set((scene?.nodes ?? []).map(node => node.id))
 
-  /** @param {string} id */
-  const bump = id => {
+  const bump = (id: string) => {
     if (!ids.has(id)) return
     counts[id] = (counts[id] ?? 0) + 1
   }

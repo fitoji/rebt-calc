@@ -7,7 +7,7 @@ import {
   columnX,
   derivationSlots,
   diagramWidth,
-} from '../lib/unifilar.mjs'
+} from '../lib/unifilar.ts'
 
 /**
  * El esquema unifilar se inspecciona seleccionando elementos, así que la

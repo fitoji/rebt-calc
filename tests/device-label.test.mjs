@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { deviceLabelFor, diDeviceColumnLabel } from '../lib/project-model.mjs'
+import { deviceLabelFor, diDeviceColumnLabel } from '../lib/project-model.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
