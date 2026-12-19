@@ -76,10 +76,137 @@ export type InteriorCircuitsSectionProps = {
   onOpenDifferentialTypes: () => void
 }
 
+function DifferentialsSection({ evaluation, differentialDevices, differentialWarnings, unassignedCircuits, circuitIds, dragOverDevice, startCircuitDrag, setDifferentials, onOpenDifferentialTypes }: {
+  evaluation: InteriorEvaluation
+  differentialDevices: DifferentialDevice[]
+  differentialWarnings: string[]
+  unassignedCircuits: string[]
+  circuitIds: string[]
+  dragOverDevice: string | null
+  startCircuitDrag: (event: ReactPointerEvent<HTMLSpanElement>, circuitId: string) => void
+  setDifferentials: (devices: DifferentialDevice[]) => void
+  onOpenDifferentialTypes: () => void
+}) {
+  const circuitIdSet = new Set(circuitIds)
+  return (
+    <div className="mt-2 rounded-control border border-line bg-paper p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h5 className="text-xs font-semibold text-ink-muted">Diferenciales · protección y agrupación</h5>
+        <span className="text-[11px] text-ink-faint">mínimo {evaluation.differentials} · instalados {differentialDevices.length}</span>
+      </div>
+      {unassignedCircuits.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          <span className="mr-1 text-[11px] text-ink-faint">Circuitos sin asignar · arrastrá a un diferencial:</span>
+          {unassignedCircuits.map(id => (
+            <span
+              key={id}
+              aria-hidden="true"
+              title={`Arrastrar ${id} a un diferencial; también podés usar «Añadir circuito» en cada fila`}
+              onPointerDown={event => startCircuitDrag(event, id)}
+              className={`cursor-grab touch-none rounded-control border border-line px-1.5 py-0.5 text-[11px] font-semibold select-none active:cursor-grabbing ${CIRCUIT_ROW_TINT[id] ?? 'bg-brand-soft'}`}
+            >
+              {id}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="mt-2 overflow-x-auto">
+        <Table aria-label="Diferenciales de la vivienda" className="w-full text-left text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-line uppercase tracking-wide text-ink-faint">
+              <TableHead scope="col" className="py-2 pr-2">Diferencial</TableHead>
+              <TableHead scope="col" className="py-2 pr-2">Tipo <TableButton ariaLabel="Ver tipos de diferenciales" onOpen={onOpenDifferentialTypes} /></TableHead>
+              <TableHead scope="col" className="py-2 pr-2">Corriente asignada</TableHead>
+              <TableHead scope="col" className="py-2 pr-2">Sensibilidad</TableHead>
+              <TableHead scope="col" className="py-2 pr-2">Selectivo</TableHead>
+              <TableHead scope="col" className="py-2 pr-2">RDC-DD</TableHead>
+              <TableHead scope="col" className="py-2 pr-2">Circuitos asignados</TableHead>
+              <TableHead scope="col" className="py-2"><span className="sr-only">Acciones</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {differentialDevices.map(device => (
+              <TableRow key={device.id} data-differential-target={device.id} className={`border-b border-line-soft ${dragOverDevice === device.id ? 'bg-brand-soft' : ''}`}>
+                <TableCell className="py-2 pr-2 font-semibold">{device.id}</TableCell>
+                <TableCell className="py-2 pr-2">
+                  <Select value={device.type ?? ''} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, type: value == null || value === '' ? null : value as DifferentialType } : entry))}>
+                    <SelectTrigger aria-label={`Tipo · ${device.id}`} className="h-8 w-36"><SelectValue>{(selected: string | null) => DIFFERENTIAL_TYPE_ITEMS.find(item => item.value === (selected ?? ''))?.label ?? 'Sin declarar'}</SelectValue></SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      {DIFFERENTIAL_TYPE_ITEMS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell className="py-2 pr-2">
+                  <Select value={device.inA == null ? '' : String(device.inA)} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, inA: value == null || value === '' ? null : Number(value) } : entry))}>
+                    <SelectTrigger aria-label={`Corriente asignada · ${device.id}`} className="h-8 w-28"><SelectValue>{device.inA == null ? 'Sin declarar' : `${device.inA} A`}</SelectValue></SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      {DIFFERENTIAL_RATED_CURRENTS_A.map(value => <SelectItem key={value} value={String(value)}>{value} A</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell className="py-2 pr-2">
+                  <Select value={String(device.sensitivityMa)} disabled={!device.selective} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, sensitivityMa: Number(value) } : entry))}>
+                    <SelectTrigger aria-label={`Sensibilidad · ${device.id}`} className="h-8 w-24"><SelectValue /></SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      <SelectItem value={String(DIFFERENTIAL_SENSITIVITY_MA)}>{DIFFERENTIAL_SENSITIVITY_MA} mA</SelectItem>
+                      <SelectItem value={String(UPSTREAM_SENSITIVITY_MA)}>{UPSTREAM_SENSITIVITY_MA} mA · cabecera selectiva</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell className="py-2 pr-2">
+                  <Checkbox aria-label={`Selectivo · ${device.id}`} checked={device.selective} onCheckedChange={checked => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, selective: checked === true, sensitivityMa: checked === true ? entry.sensitivityMa : 30 } : entry))} />
+                </TableCell>
+                <TableCell className="py-2 pr-2">
+                  {device.type === 'A' && circuitIdSet.has('C13')
+                    ? <Checkbox aria-label={`RDC-DD · ${device.id}`} checked={device.rdcDd} onCheckedChange={checked => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, rdcDd: checked === true } : entry))} />
+                    : <span className="text-ink-faint">—</span>}
+                </TableCell>
+                <TableCell className="py-2 pr-2">
+                  {device.sensitivityMa > DIFFERENTIAL_SENSITIVITY_MA ? (
+                    <span className="text-[11px] text-ink-faint">Cabecera selectiva · sin circuitos</span>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-1">
+                      {device.circuits.map(id => (
+                        <span
+                          key={id}
+                          title={`Arrastrar ${id} a otro diferencial`}
+                          onPointerDown={event => startCircuitDrag(event, id)}
+                          className={`inline-flex cursor-grab touch-none items-center gap-1 rounded-control px-1.5 py-0.5 font-semibold select-none active:cursor-grabbing ${CIRCUIT_ROW_TINT[id] ?? 'bg-brand-soft'}`}
+                        >
+                          {id}
+                          <button type="button" aria-label={`Quitar ${id} de ${device.id}`} className="cursor-pointer leading-none" onPointerDown={event => event.stopPropagation()} onClick={() => setDifferentials(removeCircuit(differentialDevices, id))}>×</button>
+                        </span>
+                      ))}
+                      <Select value="" onValueChange={value => { if (value != null && value !== '') setDifferentials(assignCircuit(differentialDevices, device.id, value)) }}>
+                        <SelectTrigger aria-label={`Añadir circuito a ${device.id}`} className="h-7 w-32"><SelectValue>Añadir circuito</SelectValue></SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                          {unassignedCircuits.map(id => <SelectItem key={id} value={id}>{id}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell className="py-2">
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Eliminar ${device.id}`} onClick={() => setDifferentials(removeDifferential(differentialDevices, device.id))}><Trash2 /></Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => setDifferentials(addDifferential(differentialDevices))}><Plus data-icon="inline-start" /> Añadir diferencial</Button>
+        <div className="flex flex-col gap-1">
+          {differentialWarnings.map(warning => <p key={warning} className="flex items-start gap-1 text-[11px] leading-4 text-ink-faint"><TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />{warning}</p>)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Tabla de circuitos de la vivienda y diferenciales declarados (ITC-BT-25). */
 export function InteriorCircuitsSection({ circuits, inputs, grade, c12Base, rooms, labels, pointsFor, minimumFor, isOverridden, pointBreakdownFor, c4Points, declaredWarnings, limitWarnings, declaredByRooms, effectivePoints, c4Mode, c4Pair, powerUnit, showSourceNotes, evaluation, differentialDevices, differentialWarnings, unassignedCircuits, circuitIds, dragOverDevice, startCircuitDrag, setInput, setLength, setCircuitEnabled, setSectionOverride, setPointOverride, setCircuitPowerOverride, setDifferentials, onOpenCircuitTable, onOpenDifferentialTypes }: InteriorCircuitsSectionProps) {
   const disabledCircuitSet = new Set(inputs.disabledCircuits)
-  const circuitIdSet = new Set(circuitIds)
   const declaredByRoomsSet = new Set(declaredByRooms)
   return (
     <div className="mt-5">
@@ -309,118 +436,17 @@ export function InteriorCircuitsSection({ circuits, inputs, grade, c12Base, room
           </div>
         )}
       </div>
-      <div className="mt-2 rounded-control border border-line bg-paper p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h5 className="text-xs font-semibold text-ink-muted">Diferenciales · protección y agrupación</h5>
-          <span className="text-[11px] text-ink-faint">mínimo {evaluation.differentials} · instalados {differentialDevices.length}</span>
-        </div>
-        {unassignedCircuits.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1">
-            <span className="mr-1 text-[11px] text-ink-faint">Circuitos sin asignar · arrastrá a un diferencial:</span>
-            {unassignedCircuits.map(id => (
-              <span
-                key={id}
-                aria-hidden="true"
-                title={`Arrastrar ${id} a un diferencial; también podés usar «Añadir circuito» en cada fila`}
-                onPointerDown={event => startCircuitDrag(event, id)}
-                className={`cursor-grab touch-none rounded-control border border-line px-1.5 py-0.5 text-[11px] font-semibold select-none active:cursor-grabbing ${CIRCUIT_ROW_TINT[id] ?? 'bg-brand-soft'}`}
-              >
-                {id}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="mt-2 overflow-x-auto">
-          <Table aria-label="Diferenciales de la vivienda" className="w-full text-left text-xs">
-            <TableHeader>
-              <TableRow className="border-b border-line uppercase tracking-wide text-ink-faint">
-                <TableHead scope="col" className="py-2 pr-2">Diferencial</TableHead>
-                <TableHead scope="col" className="py-2 pr-2">Tipo <TableButton ariaLabel="Ver tipos de diferenciales" onOpen={onOpenDifferentialTypes} /></TableHead>
-                <TableHead scope="col" className="py-2 pr-2">Corriente asignada</TableHead>
-                <TableHead scope="col" className="py-2 pr-2">Sensibilidad</TableHead>
-                <TableHead scope="col" className="py-2 pr-2">Selectivo</TableHead>
-                <TableHead scope="col" className="py-2 pr-2">RDC-DD</TableHead>
-                <TableHead scope="col" className="py-2 pr-2">Circuitos asignados</TableHead>
-                <TableHead scope="col" className="py-2"><span className="sr-only">Acciones</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {differentialDevices.map(device => (
-                <TableRow key={device.id} data-differential-target={device.id} className={`border-b border-line-soft ${dragOverDevice === device.id ? 'bg-brand-soft' : ''}`}>
-                  <TableCell className="py-2 pr-2 font-semibold">{device.id}</TableCell>
-                  <TableCell className="py-2 pr-2">
-                    <Select value={device.type ?? ''} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, type: value == null || value === '' ? null : value as DifferentialType } : entry))}>
-                      <SelectTrigger aria-label={`Tipo · ${device.id}`} className="h-8 w-36"><SelectValue>{(selected: string | null) => DIFFERENTIAL_TYPE_ITEMS.find(item => item.value === (selected ?? ''))?.label ?? 'Sin declarar'}</SelectValue></SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false}>
-                        {DIFFERENTIAL_TYPE_ITEMS.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="py-2 pr-2">
-                    <Select value={device.inA == null ? '' : String(device.inA)} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, inA: value == null || value === '' ? null : Number(value) } : entry))}>
-                      <SelectTrigger aria-label={`Corriente asignada · ${device.id}`} className="h-8 w-28"><SelectValue>{device.inA == null ? 'Sin declarar' : `${device.inA} A`}</SelectValue></SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false}>
-                        {DIFFERENTIAL_RATED_CURRENTS_A.map(value => <SelectItem key={value} value={String(value)}>{value} A</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="py-2 pr-2">
-                    <Select value={String(device.sensitivityMa)} disabled={!device.selective} onValueChange={value => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, sensitivityMa: Number(value) } : entry))}>
-                      <SelectTrigger aria-label={`Sensibilidad · ${device.id}`} className="h-8 w-24"><SelectValue /></SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false}>
-                        <SelectItem value={String(DIFFERENTIAL_SENSITIVITY_MA)}>{DIFFERENTIAL_SENSITIVITY_MA} mA</SelectItem>
-                        <SelectItem value={String(UPSTREAM_SENSITIVITY_MA)}>{UPSTREAM_SENSITIVITY_MA} mA · cabecera selectiva</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="py-2 pr-2">
-                    <Checkbox aria-label={`Selectivo · ${device.id}`} checked={device.selective} onCheckedChange={checked => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, selective: checked === true, sensitivityMa: checked === true ? entry.sensitivityMa : 30 } : entry))} />
-                  </TableCell>
-                  <TableCell className="py-2 pr-2">
-                    {device.type === 'A' && circuitIdSet.has('C13')
-                      ? <Checkbox aria-label={`RDC-DD · ${device.id}`} checked={device.rdcDd} onCheckedChange={checked => setDifferentials(differentialDevices.map(entry => entry.id === device.id ? { ...entry, rdcDd: checked === true } : entry))} />
-                      : <span className="text-ink-faint">—</span>}
-                  </TableCell>
-                  <TableCell className="py-2 pr-2">
-                    {device.sensitivityMa > DIFFERENTIAL_SENSITIVITY_MA ? (
-                      <span className="text-[11px] text-ink-faint">Cabecera selectiva · sin circuitos</span>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-1">
-                        {device.circuits.map(id => (
-                          <span
-                            key={id}
-                            title={`Arrastrar ${id} a otro diferencial`}
-                            onPointerDown={event => startCircuitDrag(event, id)}
-                            className={`inline-flex cursor-grab touch-none items-center gap-1 rounded-control px-1.5 py-0.5 font-semibold select-none active:cursor-grabbing ${CIRCUIT_ROW_TINT[id] ?? 'bg-brand-soft'}`}
-                          >
-                            {id}
-                            <button type="button" aria-label={`Quitar ${id} de ${device.id}`} className="cursor-pointer leading-none" onPointerDown={event => event.stopPropagation()} onClick={() => setDifferentials(removeCircuit(differentialDevices, id))}>×</button>
-                          </span>
-                        ))}
-                        <Select value="" onValueChange={value => { if (value != null && value !== '') setDifferentials(assignCircuit(differentialDevices, device.id, value)) }}>
-                          <SelectTrigger aria-label={`Añadir circuito a ${device.id}`} className="h-7 w-32"><SelectValue>Añadir circuito</SelectValue></SelectTrigger>
-                          <SelectContent alignItemWithTrigger={false}>
-                            {unassignedCircuits.map(id => <SelectItem key={id} value={id}>{id}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="py-2">
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Eliminar ${device.id}`} onClick={() => setDifferentials(removeDifferential(differentialDevices, device.id))}><Trash2 /></Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setDifferentials(addDifferential(differentialDevices))}><Plus data-icon="inline-start" /> Añadir diferencial</Button>
-          <div className="flex flex-col gap-1">
-            {differentialWarnings.map(warning => <p key={warning} className="flex items-start gap-1 text-[11px] leading-4 text-ink-faint"><TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />{warning}</p>)}
-          </div>
-        </div>
-      </div>
+      <DifferentialsSection
+        evaluation={evaluation}
+        differentialDevices={differentialDevices}
+        differentialWarnings={differentialWarnings}
+        unassignedCircuits={unassignedCircuits}
+        circuitIds={circuitIds}
+        dragOverDevice={dragOverDevice}
+        startCircuitDrag={startCircuitDrag}
+        setDifferentials={setDifferentials}
+        onOpenDifferentialTypes={onOpenDifferentialTypes}
+      />
       {POINT_CIRCUITS.some(circuit => (effectivePoints.requiredCircuits[circuit] ?? 1) > 1) && (
         <p className="mt-2 text-[11px] leading-4 text-ink-faint">Con los puntos declarados: {POINT_CIRCUITS.filter(circuit => (effectivePoints.requiredCircuits[circuit] ?? 1) > 1).map(circuit => `${circuit} necesita ${effectivePoints.requiredCircuits[circuit]} circuitos`).join(' · ')}.</p>
       )}
