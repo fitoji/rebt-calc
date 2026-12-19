@@ -1,9 +1,9 @@
 # Plan de refactor — `react-doctor/no-high-complexity-react-function` (9)
 
-Estado: pendiente.  
-Origen: React Doctor reporta 9 funciones React/hook con complejidad por encima del umbral (cyclomatic o cognitive > 15).
+Estado: **pases 1–7 y 9 cerrados; pase 8 fuera de scope**.  
+Origen: React Doctor reportaba 9 funciones React/hook con complejidad por encima del umbral (cyclomatic o cognitive > 15).
 
-Métricas de esta tabla: scan del **2026-12-19**, posterior al paso 0. Re-medir antes de ejecutar cada pase.
+Resultado del último scan: **68/100, 65 issues**; queda **1** finding en la regla: `data/memoria_tecnica/src/components/Elec3Sheet.tsx` (otro sub-proyecto).
 
 ## Objetivo
 
@@ -26,21 +26,21 @@ Reordenar el mismo JSX o mover lógica a un callback anidado **no** cambia el n�
 
 Resuelto: merge de `origin/fase5-refactor-ui` en `main` (`54b8750`). Conflictos: `package.json` (se conserva `0.8.2`) y `components/line-modules.tsx` (queda como barrel de re-exports). Los fixes de React Doctor que vivían en el `line-modules` viejo se re-aplicaron en los archivos nuevos: `PERCENT_FORMAT` en `components/line-fields.tsx` y deps de `powerUnit` en `components/line-panels.tsx`.
 
-Resultado del re-scan: **68/100, 73 issues**; `LoadCalculator` bajó de 74/74 a **52/53** (`components/load-calculator.tsx:116`). El resto de las funciones no cambió.
+Resultado del re-scan: `LoadCalculator` bajó de 74/74 a 52/53; el resto no cambió.
 
-## Orden recomendado (de menor a mayor riesgo)
+## Pases
 
-| Pase | Archivo / función | Métrica actual | Riesgo | Qué extraer (concreto) |
+| Pase | Archivo / función | Métrica inicial | Estado | Cómo se resolvió |
 |---|---|---:|---|---|
-| 1 | `app/requisitos/page.tsx` · `RequisitosPage` | 13 / 24 / prof. 3 | Bajo | Ya tiene `useRequisitosState` y `useRequisitosDerived` (bajó de 16/27, sigue sobre umbral). Siguiente corte: componentes de presentación `RequisitosVerdict`, `RequisitosWhy`, `RequisitosInspectionTable`, `RequisitosSource` — mapean a las secciones `veredicto-title`, `porque-title`, `tabla-title`, `fuente-title`. JSX puro con datos ya calculados. La página queda como orquestación. |
-| 2 | `components/project-summary.tsx` · `ProjectSummary` | 16 / 15 / 1 | Bajo | Extraer bloques de UI: `SummaryDocumentKind` (section "Tipo de documento exigible"), `SummaryLoads`, `SummaryDetail` (section "Detalle del proyecto"). El estado local (`selected`, `openPanels`, `openMetric`) queda en `ProjectSummary`; los bloques reciben props. Sin hooks nuevos. |
-| 3 | `components/meter-center-card.tsx` · `MeterCenterCard` | 18 / 20 / 2 | Bajo | Extraer `useMeterCenterForm(center, allowIndividual, suggestedMeters)` para `effective/individual/assemblyItems/choosePlacement/limits`. Separar render en `MeterCenterPlacementFields` y `MeterCenterResult`. Mantener `onChange` como única salida. |
-| 4 | `components/interior-panel-settings.tsx` · `InteriorSettingsSections` | 16 / 16 / 2 | Bajo | La complejidad viene de ternarios inline en el JSX. Extraer subcomponentes por sección: `ContractingSection`, `GeneralProtectionSection`, `SurgeProtectionSection`, y la de canalización/conductor. Props explícitas, sin estado nuevo. |
-| 5 | `components/elec2-preview.tsx` · `Elec2PreviewDialog` | 26 / 32 / 3 | Medio | Extraer `useElec2PdfExport({ sheet, label, fontScale, rotated, hideCajetin })`: toda la lógica de `downloadPdf` (fetch de plantilla, composición SVG, canvas, recorte, rotación, jsPDF). Extraer controles a `Elec2PreviewToolbar`. El diálogo queda como composición. Cuidado con refs y el estado `busy`. |
-| 6 | `components/elec3-preview.tsx` · `Elec3PreviewDialog` | 17 / 21 / 2 | Medio | Mismo patrón que ELEC-2: `useElec3PdfExport(document, locale, ...)` y separar cabecera/acciones de la tabla. No mezclar con `Elec3Sheet` (responsabilidades distintas). |
-| 7 | `components/unifilar-diagram.tsx` · `NodeDetail` | 21 / 22 / 2 | Medio | Extraer `buildNodeDetailRows({ node, line, res, derivation })` (función pura, fuera del componente) para armar `rows/issues/devices`. `NodeDetail` queda como render de tabla/lista. No tocar el cálculo de `unifilar`; solo presentación. Re-medir después del paso 0. |
-| 8 | `data/memoria_tecnica/src/components/Elec3Sheet.tsx` · `Elec3Sheet` | 20 / 28 / 2 | Medio | **Ojo: no es la app Next.** Es otro sub-proyecto (Vite, UI en catalán, su propio `App.tsx`, solo se importa a sí mismo). Decidir primero si entra en el scope. Si entra: separar por bloques de hoja (cabecera, tabla principal, pie) y mover condicionales de celdas a helpers puros (`formatCell`, `rowSections`). |
-| 9 | `components/load-calculator.tsx` · `LoadCalculator` | 52 / 53 / 2 | Alto | El merge de T5/T8 ya lo bajó de 74/74 a 52/53, pero sigue muy por encima del umbral. Cortes verticales, un commit por corte: (1) `useLoadCalculatorDerived(...)` (los `useMemo` de resultados y rail); (2) `useLoadCalculatorActions(...)` (handlers: load/save/example/reset/navigate); (3) extraer el rail inline `<aside id="project-rail">` a un componente `CalculatorRail` (hoy la lógica vive en `RailResult` + `RailGroup` de `components/rail-result`); (4) extraer el contenedor de pestañas. Requisito: mantener la forma del estado y las props que consume `useProjectPersistence`. |
+| 1 | `app/requisitos/page.tsx` · `RequisitosPage` | 13 / 24 / 3 | ✅ `6e7da83` | Componentes locales: `RequisitosIntro`, `RequisitosMissing`, `RequisitosVerdict`, `RequisitosWhy`, `RequisitosInspection` (+ `…Verdict`/`…Deciding`/`…Table`), `RequisitosGroupsTable`, `RequisitosSource`. |
+| 2 | `components/project-summary.tsx` · `ProjectSummary` | 16 / 15 / 1 | ✅ `ea7a090` | `SummaryDocumentKind`, `SummaryMetrics`, `SummaryPowerDistribution`, `SummaryLgaDetail`, `SummaryDerivationsDetail`, `SummaryReviewPanel`, `SummaryDocumentationRows`, `SummaryDeclaredCriteria`, `SummaryDetail`. Estado (`selected`, `openPanels`) queda en `ProjectSummary`. |
+| 3 | `components/meter-center-card.tsx` · `MeterCenterCard` | 18 / 20 / 2 | ✅ `a9a99b0` | Hook `useMeterCenterForm` + `MeterCenterHeader`, `MeterCenterPlacementFields`, `MeterCenterProblems`, `MeterCenterResult`, `MeterCenterEvaluationNotes`, `MeterCenterSource`. |
+| 4 | `components/interior-panel-settings.tsx` · `InteriorSettingsSections` | 16 / 16 / 2 | ✅ `d969af8` | `ContractingSection`, `GeneralProtectionSection`, `SurgeProtectionSection`, `ConduitSection`. |
+| 5 | `components/elec2-preview.tsx` · `Elec2PreviewDialog` | 26 / 32 / 3 | ✅ `0e466dc` | `useElec2PdfExport`, `Elec2SurgeWarning`, `Elec2PreviewToolbar`, `Elec2SheetStage`. `Elec2SheetStage` seguía sobre umbral (13/20) → estilos a `stageFrameStyle` / `sheetLayerStyle`. |
+| 6 | `components/elec3-preview.tsx` · `Elec3PreviewDialog` | 17 / 21 / 2 | ✅ `c791aca` | `useElec3Exports`, `Elec3PreviewHeader`, `Elec3PreviewTable`, `Elec3PreviewNotes`. |
+| 7 | `components/unifilar-diagram.tsx` · `NodeDetail` | 21 / 22 / 2 | ✅ `1896d22` | `nodeDetailRows`, `nodeDetailTitle` y constantes de clase fuera del componente. |
+| 8 | `data/memoria_tecnica/src/components/Elec3Sheet.tsx` · `Elec3Sheet` | 20 / 28 / 2 | ⏸ fuera de scope | **No es la app Next:** es otro sub-proyecto (Vite, UI en catalán, su propio `App.tsx`, solo se importa a sí mismo). Si algún día entra: separar por bloques de hoja (cabecera, tabla principal, pie) y mover condicionales de celdas a helpers puros (`formatCell`, `rowSections`). |
+| 9 | `components/load-calculator.tsx` · `LoadCalculator` | 52 / 53 / 2 | ✅ `3474c06` | `LoadCalculatorHeader`, `LoadCalculatorSaveStatus`, `LoadCalculatorTabBar`, `LoadCalculatorRail`, `LoadCalculatorDialogs`; ramas sueltas del cuerpo a helpers puros (`resolveEffectiveId`, `resolveDerivationSelection`, `resolveDiReport`, `resolveLgaSections`, `railTabValue`). |
 
 ## Criterios de aceptación por pase
 
@@ -50,6 +50,15 @@ Resultado del re-scan: **68/100, 73 issues**; `LoadCalculator` bajó de 74/74 a 
 - Sin cambios de comportamiento visibles: mismos textos, mismos handlers, mismo orden de render.
 - No mover estado hacia arriba/abajo “porque sí”; solo extraer lo que ya es una unidad clara.
 - Un commit por pase (o por subcorte en el 9).
+
+## Nota sobre los tests
+
+La suite fija estructura de código con regex y slices de archivo (`read('components/load-calculator.tsx')` y similares). Al extraer JSX a componentes hay tests que necesitan actualizar sus anclas o reconocer que el bloque se movió a un componente del mismo archivo. Pasó en:
+
+- Merge del paso 0 (`54b8750`): `tests/clear-reset.test.mjs`, `tests/project-info-dialog.test.mjs` (aserciones sobre `useState(defaultLineState(...))` y `reader.onload`).
+- Pase 9 (`3474c06`): `tests/project-rail.test.mjs`, `tests/rail-result.test.mjs`, `tests/rail-toggle.test.mjs`, `tests/width-toggle.test.mjs`, `tests/import-json-project.test.mjs`, `tests/interior-administrative.test.mjs`.
+
+Se preservó la intención de cada aserción (p.ej. rail dentro de `<Tabs>` después de los paneles, control fuera del tablist), cambiando solo el ancla. Ver `docs/nota-tests-fuente.md` para el análisis y el follow-up.
 
 ## Verificación mínima por tipo
 
@@ -69,7 +78,5 @@ Resultado del re-scan: **68/100, 73 issues**; `LoadCalculator` bajó de 74/74 a 
 ## Estimación honesta
 
 - Paso 0: hecho.
-- Pases 1–4, 7: chicos (1 sesión corta).
-- Pases 5–6: medianos (cuidado con export PDF).
-- Pase 8: mediano, y con decisión de scope previa.
-- Pase 9: grande; en 3–4 commits tipo PR, no en uno.
+- Pases 1–4, 7, 9: hechos.
+- Pase 8: pendiente de decisión de scope.
