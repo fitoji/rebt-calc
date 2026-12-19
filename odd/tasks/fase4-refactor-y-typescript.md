@@ -95,7 +95,7 @@ plan por omisión del listado.
 | T7 · Capa L2: `calculation-explanations`, `differentials`, `elec2-sheet`, `elec3`, `electrification-grade`, `line-sizing` | S2, S5, S6, S9 | inline | a867b5f, a39c2d0 |
 | T8 · Capa L3: `dwelling-explanation`, `elec3-doc`, `elec3-dwelling`, `interior-circuits`, `project-model`, `unifilar` | S2, S5, S6, S9 | inline | b6d98ba, 896e563 |
 | T9 · Capa L4: `calculator-storage`, `elec3-xlsx` | S2, S5, S6, S9 | inline | 47f85e1 |
-| T10 · Estrechar los tipos laxos de `elec3-doc` (`doc-codec`, formas `Record<string, unknown>`), `elec3-pdf` (`jspdf`) y `elec3-xlsx` (`xlsx`), sin renombrar ni mover | S6, S2 | inline | — |
+| T10 · Estrechar los tipos laxos de `elec3-doc` (`doc-codec`, formas `Record<string, unknown>`), `elec3-pdf` (`jspdf`) y `elec3-xlsx` (`xlsx`), sin renombrar ni mover | S6, S2 | inline | 3aa1c99 |
 | T11 · Extraer los constructores de filas (`load-calculator.tsx:932-973`: `housingCircuitReportRows`, `housingRoomReportRows`, `housingPointReportRows`) a `lib/load-report-rows.ts` con tests propios; re-anclar `housing-circuit-power:207-210`, `housing-points:103-105`, `housing-room-names:204`, `interior-circuits:99-100`, `meter-center:190`, `dwelling-explanation:45-46` | S3, S5, S8 | inline | — |
 | T12 · Extraer `buildReport` + Markdown/Texto + PDF (`:975-1368`) a módulos TS en `lib/` con tests propios; precondición: medir el cierre real de `buildReport` y del bloque PDF antes de extraer (`:1368-1370` no está verificado); el componente conserva diálogos y descarga; re-anclar las positivas **y** las negativas de `tests/design-tokens.test.mjs` (`:63` `doesNotMatch(calc, /set(?:Fill\|Text\|Draw)Color\(\d/)` y `:64` `match(calc, /PDF_COLORS\./)` dejan de tener sentido sobre `calc`); si se reescribe una llamada al motor, diferencial de fixtures | S3, S5, S8 | inline | — |
 | T13 · Extraer la composición de la previsión (`useMemo` `:495-512`), `housingPowerItems`, `fmt`/`fmtDec` y los fixtures de ejemplo a `lib/load-forecast.ts` / `lib/number-format.ts` con tests propios; actualizar `service-loads:53-56`, `load-previews:190-194`, `irve-forecast:45-52`, `power-units:52-60` | S3, S5, S8 | inline | — |
@@ -263,3 +263,11 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   cumple. `calculator-storage.ts` amplía `LineState` con `gammaOverride?`/`housingIgaA?` (ya
   validados por `isLineState`); `elec3-xlsx.ts` usa tipos estructurales mínimos hasta T10. Gate
   verde: typecheck, 1161/1161 tests, `next build`. Siguiente: T10 (estrechar tipos).
+- L20 · T10 ejecutada el 2026-12-19 (`3aa1c99`): `elec3-doc` reemplaza `Record<string, unknown>` por
+  bloques tipados (`DocRun`/`DocParagraph`/`DocCell`/`DocTable`/`DocBlock`) y exporta
+  `Elec3DocDocument`/`Elec3DocAdministrative`; `elec3-pdf` deja de duplicar esos tipos y usa los
+  compartidos; `elec3-xlsx` deriva `XlsxRow` de `Elec3Row` (`Partial<Record<keyof Elec3Row, …>>` +
+  `powerTerms`), `XlsxAdministrative`/`XlsxDifferential` de `elec3-doc` y `valueCell` deja de
+  aceptar `unknown`. Queda un único `as unknown as WritableDocContent` como frontera con
+  `doc-codec`. Gate verde: typecheck, 1161/1161 tests, `next build`. Siguiente: T11 (extraer
+  constructores de filas).
