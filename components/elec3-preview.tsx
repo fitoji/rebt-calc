@@ -97,25 +97,11 @@ function Cell({ row, column }: { row: Elec3Row; column: (typeof ELEC3_COLUMNS)[n
   return <Value value={row[column.key]} />
 }
 
-export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel, locale = DEFAULT_ELEC3_LOCALE }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  document: Elec3Document | null
-  /** El nombre de la vivienda a la que pertenece el documento. */
-  dwellingLabel?: string | null
-  /** Idioma del impreso: castellano por defecto, catalán disponible para futuras descargas. */
-  locale?: Elec3Locale
-}) {
-  const text = ELEC3_TEXT[locale]
-  const label = dwellingLabel?.trim() || null
-  const rows = document?.files ?? []
-  const beyondModel = document?.circuitsBeyondModel ?? 0
+type Elec3Text = (typeof ELEC3_TEXT)[Elec3Locale]
+
+function useElec3Exports({ document, text, label }: { document: Elec3Document | null; text: Elec3Text; label: string | null }) {
   const [busyDoc, setBusyDoc] = useState(false)
   const [busyXlsx, setBusyXlsx] = useState(false)
-
-  const pendingInRows = document
-    ? PENDING_CELLS.filter(pending => rows.every(row => row[pending.key] == null))
-    : []
 
   /** El PDF sale del mismo documento que la vista: no hay una segunda fuente. */
   const downloadPdf = () => {
@@ -179,6 +165,131 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
     }
   }
 
+  return { busyDoc, busyXlsx, downloadPdf, downloadDoc, downloadXlsx }
+}
+
+function Elec3PreviewHeader({ text, label, document, busyDoc, busyXlsx, downloadPdf, downloadDoc, downloadXlsx }: {
+  text: Elec3Text
+  label: string | null
+  document: Elec3Document | null
+  busyDoc: boolean
+  busyXlsx: boolean
+  downloadPdf: () => void
+  downloadDoc: () => Promise<void>
+  downloadXlsx: () => Promise<void>
+}) {
+  return (
+    <div className="mb-4 flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <DialogTitle id="elec3-title" className="text-xl font-bold text-ink">{text.title}</DialogTitle>
+          {label && <span className="rounded-control bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-ink">{label}</span>}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyDoc} onClick={downloadDoc}>
+          <FileDown className="size-3.5" aria-hidden="true" /> Descargar .doc
+        </Button>
+        <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyXlsx} onClick={downloadXlsx}>
+          <Sheet className="size-3.5" aria-hidden="true" /> Descargar .xlsx
+        </Button>
+        <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null} onClick={downloadPdf}>
+          <Download className="size-3.5" aria-hidden="true" /> Descargar PDF
+        </Button>
+        <DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar vista ELEC-3" />}><X /></DialogClose>
+      </div>
+    </div>
+  )
+}
+
+function Elec3PreviewTable({ text, label, rows }: { text: Elec3Text; label: string | null; rows: Elec3Row[] }) {
+  return (
+    <div className="overflow-x-auto rounded-card border border-line">
+      <table className="w-full min-w-max border-collapse text-xs leading-tight">
+        <caption className="sr-only">{text.caption.replace('{dwelling}', label ? ` de ${label}` : '').replace('{count}', String(rows.length))}</caption>
+        <thead>
+          <tr className="bg-surface-muted text-left align-middle">
+            {ELEC3_HEADER_GROUPS.map(group => group.keys.length === 1
+              ? <th key={group.key} scope="col" rowSpan={2} className="whitespace-nowrap border-b border-line px-3 py-2 text-left font-semibold text-ink-soft">{text.groups[group.key as keyof typeof text.groups]}</th>
+              : <th key={group.key} scope="colgroup" colSpan={group.keys.length} className="whitespace-nowrap border-b border-line px-3 py-1.5 text-center font-semibold text-ink-soft">{text.groups[group.key as keyof typeof text.groups]}</th>)}
+          </tr>
+          <tr className="bg-surface-muted text-left align-bottom">
+            {ELEC3_HEADER_GROUPS.filter(group => group.keys.length > 1).flatMap(group => group.keys.map(key => {
+              const column = ELEC3_COLUMNS.find(entry => entry.key === key)
+              return <th key={key} scope="col" className={`whitespace-nowrap px-3 py-2 font-semibold text-ink-soft ${column?.numeric ? 'text-right' : ''}`}>{text.columns[key as keyof typeof text.columns] ?? key}</th>
+            }))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((row, index) => (
+            <tr key={String(row.id)} className="transition-colors hover:bg-surface-muted/60">
+              <th scope="row" title={text.rowLabels[index]} className="px-3 py-2 text-left font-medium text-ink">
+                {index === 1 && <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{text.derivacions}</span>}
+                <span className="block truncate">{String(row.nom ?? '—')}</span>
+              </th>
+              {ELEC3_COLUMNS.slice(1).map(column => (
+                <td key={column.key} className={`whitespace-nowrap px-3 py-2 ${column.numeric ? 'text-right tabular-nums' : ''} text-ink-subtle`}>
+                  <Cell row={row} column={column} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Elec3PreviewNotes({ text, rows, pendingInRows, beyondModel, document }: {
+  text: Elec3Text
+  rows: Elec3Row[]
+  pendingInRows: typeof PENDING_CELLS[number][]
+  beyondModel: number
+  document: Elec3Document
+}) {
+  return (
+    <>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-faint">
+        <p>{rows.length} {rows.length === 1 ? 'línea' : 'líneas'}</p>
+        <p>
+          {pendingInRows.length === 0
+            ? text.noPending
+            : text.pending.replace('{labels}', pendingInRows.map(pending => pending.label).join(', '))}
+        </p>
+      </div>
+      {beyondModel > 0 && (
+        <p className="mt-2 text-xs leading-5 text-warning-ink">
+          {beyondModel === 1 ? text.beyondOne : text.beyondMany.replace('{count}', String(beyondModel))}
+        </p>
+      )}
+      <div className="mt-4 border-t border-line pt-3">
+        <p className="text-[11px] font-semibold text-ink">{text.observacions}</p>
+        <p className="mt-1 text-xs text-ink-subtle">{text.ip} <span className="tabular-nums"><Value value={document.ip ?? null} /></span></p>
+      </div>
+      <p className="mt-3 border-t border-line pt-3 text-[11px] leading-4 text-ink-faint">{text.footer}</p>
+    </>
+  )
+}
+
+export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel, locale = DEFAULT_ELEC3_LOCALE }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  document: Elec3Document | null
+  /** El nombre de la vivienda a la que pertenece el documento. */
+  dwellingLabel?: string | null
+  /** Idioma del impreso: castellano por defecto, catalán disponible para futuras descargas. */
+  locale?: Elec3Locale
+}) {
+  const text = ELEC3_TEXT[locale]
+  const label = dwellingLabel?.trim() || null
+  const rows = document?.files ?? []
+  const beyondModel = document?.circuitsBeyondModel ?? 0
+  const { busyDoc, busyXlsx, downloadPdf, downloadDoc, downloadXlsx } = useElec3Exports({ document, text, label })
+
+  const pendingInRows = document
+    ? PENDING_CELLS.filter(pending => rows.every(row => row[pending.key] == null))
+    : []
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -186,28 +297,9 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
         showCloseButton={false}
         className="max-h-[88dvh] w-full overflow-y-auto rounded-panel bg-paper p-6 shadow-panel ring-0 gap-0 sm:max-w-[min(1400px,95vw)]"
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <DialogTitle id="elec3-title" className="text-xl font-bold text-ink">{text.title}</DialogTitle>
-              {label && <span className="rounded-control bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-ink">{label}</span>}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyDoc} onClick={downloadDoc}>
-              <FileDown className="size-3.5" aria-hidden="true" /> Descargar .doc
-            </Button>
-            <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyXlsx} onClick={downloadXlsx}>
-              <Sheet className="size-3.5" aria-hidden="true" /> Descargar .xlsx
-            </Button>
-            <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null} onClick={downloadPdf}>
-              <Download className="size-3.5" aria-hidden="true" /> Descargar PDF
-            </Button>
-            <DialogClose render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar vista ELEC-3" />}><X /></DialogClose>
-          </div>
-        </div>
+        <Elec3PreviewHeader text={text} label={label} document={document} busyDoc={busyDoc} busyXlsx={busyXlsx} downloadPdf={downloadPdf} downloadDoc={downloadDoc} downloadXlsx={downloadXlsx} />
 
-        {rows.length === 0 ? (
+        {rows.length === 0 || document == null ? (
           <div className="rounded-card border border-dashed border-line bg-surface-muted/50 p-6">
             <p className="text-sm font-semibold text-ink">{text.emptyTitle}</p>
             <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-subtle">{text.emptyText}</p>
@@ -220,62 +312,13 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{text.modelTitle}</p>
                   <h3 className="text-base font-bold text-ink">{text.heading}{label ? ` · ${label}` : ''}</h3>
                 </div>
-                <p className="text-sm text-ink">{text.num} <span className="tabular-nums"><Value value={document?.num ?? null} /></span></p>
+                <p className="text-sm text-ink">{text.num} <span className="tabular-nums"><Value value={document.num ?? null} /></span></p>
               </div>
             </section>
 
-            <div className="overflow-x-auto rounded-card border border-line">
-              <table className="w-full min-w-max border-collapse text-xs leading-tight">
-                <caption className="sr-only">{text.caption.replace('{dwelling}', label ? ` de ${label}` : '').replace('{count}', String(rows.length))}</caption>
-                <thead>
-                  <tr className="bg-surface-muted text-left align-middle">
-                    {ELEC3_HEADER_GROUPS.map(group => group.keys.length === 1
-                      ? <th key={group.key} scope="col" rowSpan={2} className="whitespace-nowrap border-b border-line px-3 py-2 text-left font-semibold text-ink-soft">{text.groups[group.key as keyof typeof text.groups]}</th>
-                      : <th key={group.key} scope="colgroup" colSpan={group.keys.length} className="whitespace-nowrap border-b border-line px-3 py-1.5 text-center font-semibold text-ink-soft">{text.groups[group.key as keyof typeof text.groups]}</th>)}
-                  </tr>
-                  <tr className="bg-surface-muted text-left align-bottom">
-                    {ELEC3_HEADER_GROUPS.filter(group => group.keys.length > 1).flatMap(group => group.keys.map(key => {
-                      const column = ELEC3_COLUMNS.find(entry => entry.key === key)
-                      return <th key={key} scope="col" className={`whitespace-nowrap px-3 py-2 font-semibold text-ink-soft ${column?.numeric ? 'text-right' : ''}`}>{text.columns[key as keyof typeof text.columns] ?? key}</th>
-                    }))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {rows.map((row, index) => (
-                    <tr key={String(row.id)} className="transition-colors hover:bg-surface-muted/60">
-                      <th scope="row" title={text.rowLabels[index]} className="px-3 py-2 text-left font-medium text-ink">
-                        {index === 1 && <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{text.derivacions}</span>}
-                        <span className="block truncate">{String(row.nom ?? '—')}</span>
-                      </th>
-                      {ELEC3_COLUMNS.slice(1).map(column => (
-                        <td key={column.key} className={`whitespace-nowrap px-3 py-2 ${column.numeric ? 'text-right tabular-nums' : ''} text-ink-subtle`}>
-                          <Cell row={row} column={column} />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Elec3PreviewTable text={text} label={label} rows={rows} />
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-faint">
-              <p>{rows.length} {rows.length === 1 ? 'línea' : 'líneas'}</p>
-              <p>
-                {pendingInRows.length === 0
-                  ? text.noPending
-                  : text.pending.replace('{labels}', pendingInRows.map(pending => pending.label).join(', '))}
-              </p>
-            </div>
-            {beyondModel > 0 && (
-              <p className="mt-2 text-xs leading-5 text-warning-ink">
-                {beyondModel === 1 ? text.beyondOne : text.beyondMany.replace('{count}', String(beyondModel))}
-              </p>
-            )}
-            <div className="mt-4 border-t border-line pt-3">
-              <p className="text-[11px] font-semibold text-ink">{text.observacions}</p>
-              <p className="mt-1 text-xs text-ink-subtle">{text.ip} <span className="tabular-nums"><Value value={document?.ip ?? null} /></span></p>
-            </div>
-            <p className="mt-3 border-t border-line pt-3 text-[11px] leading-4 text-ink-faint">{text.footer}</p>
+            <Elec3PreviewNotes text={text} rows={rows} pendingInRows={pendingInRows} beyondModel={beyondModel} document={document} />
           </>
         )}
 
