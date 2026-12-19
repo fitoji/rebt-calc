@@ -438,25 +438,11 @@ export function UnifilarDiagram({
   )
 }
 
-/**
- * Detalle técnico del elemento seleccionado.
- *
- * No recalcula nada: lee el resultado que el motor de líneas ya resolvió para
- * esa línea y lo escribe con los mismos formatos que la lámina. Los avisos son
- * los que el motor emitió, con su mensaje.
- */
-function NodeDetail({
-  node, lga, derivation,
-}: { node: { role: string, index?: number | null }, lga: UnifilarLine, derivation: UnifilarDerivation | null }) {
-  const isOrigin = node.role === 'origin'
-  const line: UnifilarLine = isOrigin ? lga : derivation as UnifilarLine
-  if (line == null) return null
-
+function nodeDetailRows({ isOrigin, line, derivation }: { isOrigin: boolean; line: UnifilarLine; derivation: UnifilarDerivation | null }): Array<[string, string]> {
   const res = line.result
   const protection = res?.protection ?? line.protectionA
   const iga = derivation == null ? null : igaForDerivation(derivation)
   const devices = derivation == null ? [] : differentialDevicesFor(derivation)
-  const issues = res?.issues ?? []
 
   const rows: Array<[string, string]> = [
     ['Potencia', formatPower(line.powerW, 'kW')],
@@ -476,10 +462,29 @@ function NodeDetail({
       devices.length === 0 ? '—' : `${devices.length} · ${differentialsFor(derivation).sensitivityMa} mA`,
     ])
   }
+  return rows
+}
 
-  const title = isOrigin
+function nodeDetailTitle({ isOrigin, node, derivation }: { isOrigin: boolean; node: { role: string, index?: number | null }; derivation: UnifilarDerivation | null }): string {
+  return isOrigin
     ? 'Acometida y línea general de alimentación'
     : `DI-${(node.index ?? 0) + 1} · ${derivation?.label} · ${kindLabel(derivation?.kind)}`
+}
+
+const DETAIL_OK_CLASS = 'shrink-0 rounded-tab border px-2 py-0.5 text-[11px] font-semibold border-brand-line bg-brand-soft text-brand-ink'
+const DETAIL_WARN_CLASS = 'shrink-0 rounded-tab border px-2 py-0.5 text-[11px] font-semibold border-danger-line bg-danger-soft text-danger'
+
+function NodeDetail({
+  node, lga, derivation,
+}: { node: { role: string, index?: number | null }, lga: UnifilarLine, derivation: UnifilarDerivation | null }) {
+  const isOrigin = node.role === 'origin'
+  const line: UnifilarLine = isOrigin ? lga : derivation as UnifilarLine
+  if (line == null) return null
+
+  const res = line.result
+  const issues = res?.issues ?? []
+  const rows = nodeDetailRows({ isOrigin, line, derivation })
+  const title = nodeDetailTitle({ isOrigin, node, derivation })
 
   return (
     <section
@@ -489,7 +494,7 @@ function NodeDetail({
       <div className="flex items-start justify-between gap-3">
         <h4 id="unifilar-detail-title" className="text-sm font-bold text-ink">{title}</h4>
         {res && (
-          <span className={`shrink-0 rounded-tab border px-2 py-0.5 text-[11px] font-semibold ${res.ok ? 'border-brand-line bg-brand-soft text-brand-ink' : 'border-danger-line bg-danger-soft text-danger'}`}>
+          <span className={res.ok ? DETAIL_OK_CLASS : DETAIL_WARN_CLASS}>
             {res.ok ? 'Conforme' : 'Revisar'}
           </span>
         )}
