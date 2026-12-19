@@ -127,9 +127,9 @@
     "semantic_hash": ""
   },
   "components/interior-panel.tsx": {
-    "mtime": 1797703770.9916224,
-    "seen": 1797703861.696898,
-    "ast_hash": "3c78465c9bda45b07f417f71b29a4505",
+    "mtime": 1797703908.63604,
+    "seen": 1797703940.658546,
+    "ast_hash": "3097a3dd82071544ec7a84b8cafc7492",
     "semantic_hash": ""
   },
   "components/line-drop-select.tsx": {
@@ -575,8 +575,8 @@
     "semantic_hash": "2c6fc5563d08bb392831e3e3fab12e95"
   },
   "next-env.d.ts": {
-    "mtime": 1797703819.0779407,
-    "seen": 1797703861.6969972,
+    "mtime": 1797703926.1023228,
+    "seen": 1797703940.658643,
     "ast_hash": "aa94238a90e7d04b7a47ecc3145ba6a0",
     "semantic_hash": "aa94238a90e7d04b7a47ecc3145ba6a0"
   },
@@ -689,9 +689,9 @@
     "semantic_hash": ""
   },
   "tests/differentials.test.mjs": {
-    "mtime": 1797702202.6254163,
-    "seen": 1797703165.5395021,
-    "ast_hash": "16a808f3bbcf7a3ced7f9b1113c7e9e2",
+    "mtime": 1797703914.476412,
+    "seen": 1797703940.658666,
+    "ast_hash": "51b583810bb2d5f021118c5fb845b514",
     "semantic_hash": ""
   },
   "tests/documentation-format.test.mjs": {
@@ -2363,9 +2363,9 @@
     "semantic_hash": ""
   },
   "odd/tasks/fase5-refactor-ui.md": {
-    "mtime": 1797703855.0416694,
-    "seen": 1797703861.6971142,
-    "ast_hash": "7aa943d8359c28af43ca108c121c688e",
+    "mtime": 1797703945.9187155,
+    "seen": 1797703948.990266,
+    "ast_hash": "0b68edcf7a6871ed9c26ac5be75e329a",
     "semantic_hash": ""
   },
   "lib/interior-panel-inputs.ts": {
@@ -2378,6 +2378,12 @@
     "mtime": 1797703785.6960514,
     "seen": 1797703861.697052,
     "ast_hash": "ee4a054011c42478970ef225fe27bbf6",
+    "semantic_hash": ""
+  },
+  "components/use-differential-drag.ts": {
+    "mtime": 1797703901.850907,
+    "seen": 1797703940.658574,
+    "ast_hash": "fb15d8319fbd3c86d8052f4db4c5669f",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {
