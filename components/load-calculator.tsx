@@ -197,8 +197,7 @@ export function LoadCalculator() {
   const setDwellingName = (index: number, slot: number, value: string) => setHousing(current => current.map((house, position) => {
     if (position !== index) return house
     const length = Math.max(slot + 1, house.dwellingNames?.length ?? 0)
-    const names = Array.from({ length }, (_, at) => house.dwellingNames?.[at] ?? '')
-    names[slot] = value
+    const names = Array.from({ length }, (_, at) => (at === slot ? value : house.dwellingNames?.[at] ?? ''))
     return { ...house, dwellingNames: names }
   }))
   /** Las viviendas se numeran de corrido: esta es la primera de la fila. */
