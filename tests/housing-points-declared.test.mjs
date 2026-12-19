@@ -474,7 +474,7 @@ test('la columna Puntos se vuelve etiqueta cuando las estancias alimentan el cir
   const circuits = read('components/interior-circuits-section.tsx')
 
   assert.match(panel, /const declaredByRooms = points\.declaredCircuits/, 'la card lee del módulo compartido qué circuitos declaran las estancias')
-  assert.match(circuits, /declaredByRooms\.includes\(circuit\.id\) \? \(/, 'la celda elige entre etiqueta e input')
+  assert.match(circuits, /declaredByRooms(?:Set)?\.(?:includes|has)\(circuit\.id\) \? \(/, 'la celda elige entre etiqueta e input')
   assert.match(circuits, /Puntos declarados por las estancias · \$\{circuit\.id\} · \$\{circuit\.name\}/, 'la etiqueta se anuncia con su circuito y su nombre')
   assert.match(circuits, /aria-label=\{`Puntos · \$\{circuit\.id\} · \$\{circuit\.name\}`\} type="number" min="0" step="1"/, 'los circuitos sin declaraciones conservan el input de siempre')
   assert.match(circuits, /circuit\.baseId === 'C4' \? \(/, 'la rama de C4 sigue intacta')

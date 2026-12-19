@@ -80,6 +80,7 @@ export type InteriorCircuitsSectionProps = {
 export function InteriorCircuitsSection({ circuits, inputs, grade, c12Base, rooms, labels, pointsFor, minimumFor, isOverridden, pointBreakdownFor, c4Points, declaredWarnings, limitWarnings, declaredByRooms, effectivePoints, c4Mode, c4Pair, powerUnit, showSourceNotes, evaluation, differentialDevices, differentialWarnings, unassignedCircuits, circuitIds, dragOverDevice, startCircuitDrag, setInput, setLength, setCircuitEnabled, setSectionOverride, setPointOverride, setCircuitPowerOverride, setDifferentials, onOpenCircuitTable, onOpenDifferentialTypes }: InteriorCircuitsSectionProps) {
   const disabledCircuitSet = new Set(inputs.disabledCircuits)
   const circuitIdSet = new Set(circuitIds)
+  const declaredByRoomsSet = new Set(declaredByRooms)
   return (
     <div className="mt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -206,7 +207,7 @@ export function InteriorCircuitsSection({ circuits, inputs, grade, c12Base, room
                     ) : POINT_CIRCUIT_SET.has(circuit.id) ? (
                       <div className="group flex flex-col gap-0.5">
                         <div className="flex items-center gap-1">
-                          {declaredByRooms.includes(circuit.id) ? (
+                          {declaredByRoomsSet.has(circuit.id) ? (
                             <span className="w-16 tabular-nums">
                               <span className="sr-only">{`Puntos declarados por las estancias · ${circuit.id} · ${circuit.name}: `}</span>
                               {pointsFor(circuit.id)}

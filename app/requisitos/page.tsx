@@ -264,21 +264,27 @@ function RequisitosInspectionDeciding({ inspectionDeciding, powerUnit }: { inspe
   )
 }
 
+function RequisitosGroupsHead({ lastColumn }: { lastColumn: string }) {
+  return (
+    <thead className="border-b border-line bg-surface-muted text-xs font-semibold uppercase tracking-wide text-ink-faint">
+      <tr>
+        <th scope="col" className="px-4 py-3">Grupo</th>
+        <th scope="col" className="px-4 py-3">Instalación</th>
+        <th scope="col" className="px-4 py-3">¿Aplica?</th>
+        <th scope="col" className="px-4 py-3">Valor</th>
+        <th scope="col" className="px-4 py-3">Límite</th>
+        <th scope="col" className="px-4 py-3">{lastColumn}</th>
+      </tr>
+    </thead>
+  )
+}
+
 function RequisitosInspectionTable({ inspection, powerUnit }: { inspection: Inspection; powerUnit: PowerUnitValue }) {
   return (
     <div className="mt-4 overflow-x-auto rounded-card border border-line bg-paper shadow-card">
       <table className="w-full min-w-[48rem] text-left text-sm">
         <caption className="sr-only">Grupos de la ITC-BT-05 §4.1 evaluados sobre la previsión de cargas guardada</caption>
-        <thead className="border-b border-line bg-surface-muted text-xs font-semibold uppercase tracking-wide text-ink-faint">
-          <tr>
-            <th scope="col" className="px-4 py-3">Grupo</th>
-            <th scope="col" className="px-4 py-3">Instalación</th>
-            <th scope="col" className="px-4 py-3">¿Aplica?</th>
-            <th scope="col" className="px-4 py-3">Valor</th>
-            <th scope="col" className="px-4 py-3">Límite</th>
-            <th scope="col" className="px-4 py-3">Inspección</th>
-          </tr>
-        </thead>
+        <RequisitosGroupsHead lastColumn="Inspección" />
         <tbody>
           {inspection.groups.map(group => (
             <tr key={group.id} className="border-b border-line last:border-0">
@@ -323,16 +329,7 @@ function RequisitosGroupsTable({ classification, powerUnit }: { classification: 
       <div className="mt-4 overflow-x-auto rounded-card border border-line bg-paper shadow-card">
         <table className="w-full min-w-[52rem] text-left text-sm">
           <caption className="sr-only">Grupos de la ITC-BT-04 §3.1 evaluados sobre la previsión de cargas guardada</caption>
-          <thead className="border-b border-line bg-surface-muted text-xs font-semibold uppercase tracking-wide text-ink-faint">
-            <tr>
-              <th scope="col" className="px-4 py-3">Grupo</th>
-              <th scope="col" className="px-4 py-3">Instalación</th>
-              <th scope="col" className="px-4 py-3">¿Aplica?</th>
-              <th scope="col" className="px-4 py-3">Valor</th>
-              <th scope="col" className="px-4 py-3">Límite</th>
-              <th scope="col" className="px-4 py-3">Exige proyecto</th>
-            </tr>
-          </thead>
+          <RequisitosGroupsHead lastColumn="Exige proyecto" />
           <tbody>
             {classification.groups.map(group => (
               <tr key={group.id} className="border-b border-line last:border-0">
