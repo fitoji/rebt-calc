@@ -82,15 +82,13 @@ function Steps({ items }: { items: { title: string; body: ReactNode }[] }) {
   )
 }
 
-function Bullets({ items }: { items: ReactNode[] }) {
+function Bullets({ children }: { children: ReactNode }) {
   return (
-    <ul className="list-disc space-y-2 pl-5 marker:text-ink-faint">
-      {items.map((item, index) => <li key={index}>{item}</li>)}
-    </ul>
+    <ul className="list-disc space-y-2 pl-5 marker:text-ink-faint">{children}</ul>
   )
 }
 
-function DataTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+function DataTable({ head, rows }: { head: string[]; rows: Array<[string, ...ReactNode[]]> }) {
   return (
     <div className="overflow-x-auto rounded-card border border-line">
       <table className="w-full min-w-[520px] border-collapse text-left text-sm">
@@ -102,8 +100,8 @@ function DataTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <tr key={index} className="border-t border-line align-top">
+          {rows.map(row => (
+            <tr key={row[0]} className="border-t border-line align-top">
               {row.map((cell, cellIndex) => (
                 <td key={cellIndex} className="px-3 py-2 text-ink-subtle">{cell}</td>
               ))}
@@ -175,19 +173,19 @@ export function HelpDoc() {
                   Electro-cálculos es una calculadora para edificios de viviendas según el Reglamento Electrotécnico de Baja Tensión (RD 842/2002). Recorre la instalación completa: suma la potencia prevista del edificio (ITC-BT-10), dimensiona la línea general (ITC-BT-14) y cada derivación individual (ITC-BT-15), resuelve los cuadros de las viviendas (ITC-BT-25), dibuja el esquema unifilar y genera la memoria técnica ELEC-3.
                 </p>
                 <SubHeading>Lo que sí hace</SubHeading>
-                <Bullets items={[
-                  <>Previsión del edificio con los bloques P1 a P5 de la ITC-BT-10, cada uno con sus propios coeficientes.</>,
-                  <>Veredicto de documentación exigible (ITC-BT-04 §3 y §4): si la previsión pide <strong>proyecto</strong> o solo <strong>memoria técnica de diseño</strong>, con la tabla de los quince grupos del §3.1 para auditar el resultado.</>,
-                  <>Línea General de Alimentación (ITC-BT-14): sección, protección, caída de tensión y elementos de la instalación.</>,
-                  <>Una derivación individual (ITC-BT-15) por vivienda, local, garaje y servicios generales.</>,
-                  <>Memoria en PDF, JSON, Markdown y texto simple, con los mismos números que ves en pantalla.</>,
-                ]} />
+                <Bullets>
+                  <li>Previsión del edificio con los bloques P1 a P5 de la ITC-BT-10, cada uno con sus propios coeficientes.</li>
+                  <li>Veredicto de documentación exigible (ITC-BT-04 §3 y §4): si la previsión pide <strong>proyecto</strong> o solo <strong>memoria técnica de diseño</strong>, con la tabla de los quince grupos del §3.1 para auditar el resultado.</li>
+                  <li>Línea General de Alimentación (ITC-BT-14): sección, protección, caída de tensión y elementos de la instalación.</li>
+                  <li>Una derivación individual (ITC-BT-15) por vivienda, local, garaje y servicios generales.</li>
+                  <li>Memoria en PDF, JSON, Markdown y texto simple, con los mismos números que ves en pantalla.</li>
+                </Bullets>
                 <SubHeading>Lo que no hace</SubHeading>
-                <Bullets items={[
-                  <>No firma el proyecto ni sustituye al técnico competente: el resultado es una propuesta de cálculo que hay que revisar y validar.</>,
-                  <>No calcula cortocircuito, selectividad, protecciones diferenciales ni puesta a tierra.</>,
-                  <>No corrige la intensidad admisible por temperatura ambiente o del terreno. Está explicado en <a href="#limites" className={LINK}>Límites y criterios de uso</a>.</>,
-                ]} />
+                <Bullets>
+                  <li>No firma el proyecto ni sustituye al técnico competente: el resultado es una propuesta de cálculo que hay que revisar y validar.</li>
+                  <li>No calcula cortocircuito, selectividad, protecciones diferenciales ni puesta a tierra.</li>
+                  <li>No corrige la intensidad admisible por temperatura ambiente o del terreno. Está explicado en <a href="#limites" className={LINK}>Límites y criterios de uso</a>.</li>
+                </Bullets>
               </Section>
 
               <Section id="empezar" title="Empezar en cinco pasos">
@@ -245,12 +243,12 @@ export function HelpDoc() {
                 <p>
                   La tabla de viviendas es la base de todo el edificio. Cada fila tiene cinco campos: la descripción, el grado de electrificación, la potencia, la superficie de cada vivienda y el número de viviendas de ese tipo.
                 </p>
-                <Bullets items={[
-                  <><strong>Grado de electrificación y potencia.</strong> La tabla A prevé estos escalones: {housingPowerHelp()}</>,
-                  <><strong>Superficie (m²/viv.).</strong> Los metros cuadrados de una vivienda de ese tipo. No entra en la potencia de P1, y la tarjeta de superficie construida multiplica por el número de viviendas. Sí decide el grado: por encima de 160 m² la ITC-BT-25 §2.3.2 exige electrificación elevada, así que con grado básico aparece un aviso. El aviso no bloquea nada: la vivienda se sigue calculando con el grado que declares.</>,
-                  <><strong>Viviendas (uds.).</strong> Cuántas viviendas son de ese tipo. El subtotal de la fila es potencia × unidades.</>,
-                  <><strong>Coeficiente de simultaneidad.</strong> Se calcula solo, a partir del total de viviendas, y tiene su propia tabla en el botón de la derecha.</>,
-                ]} />
+                <Bullets>
+                  <li><strong>Grado de electrificación y potencia.</strong> La tabla A prevé estos escalones: {housingPowerHelp()}</li>
+                  <li><strong>Superficie (m²/viv.).</strong> Los metros cuadrados de una vivienda de ese tipo. No entra en la potencia de P1, y la tarjeta de superficie construida multiplica por el número de viviendas. Sí decide el grado: por encima de 160 m² la ITC-BT-25 §2.3.2 exige electrificación elevada, así que con grado básico aparece un aviso. El aviso no bloquea nada: la vivienda se sigue calculando con el grado que declares.</li>
+                  <li><strong>Viviendas (uds.).</strong> Cuántas viviendas son de ese tipo. El subtotal de la fila es potencia × unidades.</li>
+                  <li><strong>Coeficiente de simultaneidad.</strong> Se calcula solo, a partir del total de viviendas, y tiene su propia tabla en el botón de la derecha.</li>
+                </Bullets>
                 <Shot
                   id="viviendas"
                   alt="Tabla de viviendas con once filas, el grado de electrificación de cada una, su potencia en vatios, la superficie por vivienda, las unidades, el subtotal y las tarjetas de total de viviendas, potencia media, superficie construida y coeficiente de simultaneidad"
@@ -334,14 +332,14 @@ export function HelpDoc() {
                 <p>
                   El diálogo de parámetros reúne todos los valores que la app usa por defecto. Cambiarlos afecta a toda la previsión de golpe y se guarda en este navegador.
                 </p>
-                <Bullets items={[
-                  <><strong>Unidades de potencia.</strong> Vatios o kilovatios: cambia cómo se escriben y se ven las potencias, no el cálculo. El proyecto guardado y el JSON exportado siguen en vatios.</>,
-                  <><strong>Viviendas y suministros.</strong> Potencia de una vivienda básica y de una elevada.</>,
-                  <><strong>Locales, oficinas e industrias.</strong> Densidad por superficie y mínimo por abonado de cada tipo.</>,
-                  <><strong>Garajes.</strong> Densidad con ventilación forzada y con ventilación natural.</>,
-                  <><strong>Alumbrado de zonas comunes.</strong> Densidad de portal y escalera para incandescencia y para fluorescencia/LED, más el coeficiente de las lámparas de descarga.</>,
-                  <><strong>Leyendas de normativa.</strong> Muestra u oculta el pie de fuente de cada tarjeta.</>,
-                ]} />
+                <Bullets>
+                  <li><strong>Unidades de potencia.</strong> Vatios o kilovatios: cambia cómo se escriben y se ven las potencias, no el cálculo. El proyecto guardado y el JSON exportado siguen en vatios.</li>
+                  <li><strong>Viviendas y suministros.</strong> Potencia de una vivienda básica y de una elevada.</li>
+                  <li><strong>Locales, oficinas e industrias.</strong> Densidad por superficie y mínimo por abonado de cada tipo.</li>
+                  <li><strong>Garajes.</strong> Densidad con ventilación forzada y con ventilación natural.</li>
+                  <li><strong>Alumbrado de zonas comunes.</strong> Densidad de portal y escalera para incandescencia y para fluorescencia/LED, más el coeficiente de las lámparas de descarga.</li>
+                  <li><strong>Leyendas de normativa.</strong> Muestra u oculta el pie de fuente de cada tarjeta.</li>
+                </Bullets>
                 <p>
                   <code>Restaurar valores predeterminados</code> devuelve todos los parámetros a los del REBT sin tocar los datos del proyecto.
                 </p>
@@ -419,12 +417,12 @@ export function HelpDoc() {
                 <p>
                   Con la potencia P, la longitud L y la caída admisible ΔU, la sección por caída sale de <code>S = P · L / (γ · U · ΔU)</code> en trifásica y de <code>S = 2 · P · L / (γ · U · ΔU)</code> en monofásica. La app toma como sección la menor normalizada que cumple a la vez esa caída y la intensidad admisible corregida por el agrupamiento, así que el resultado nunca esconde un criterio incumplido detrás del escalón siguiente. En el bloque «Sección adoptada» del apartado Cables puedes fijar otra sección: el desplegable deja siempre marcada la automática y ofrece todas las secciones con intensidad admisible publicada. Una sección mayor se propaga al rail, al esquema unifilar, al informe y al ELEC-3; una menor queda en rojo con el motivo —mínimo de la instrucción, <code>Iz</code> menor que <code>Ib</code> o caída por encima del límite— y la memoria sigue imprimiendo la automática.
                 </p>
-                <Bullets items={[
-                  <><strong>Intensidad de cálculo (Ib) e intensidad admisible corregida (Iz).</strong> La corriente que la línea debe transportar y la que admite la sección elegida después de aplicar el agrupamiento, enfrentadas en la cabecera de la tarjeta.</>,
-                  <><strong>Sección de fase.</strong> La que propone el cálculo o la que fijes a mano; al cambiarla se recalculan todos los conductores.</>,
-                  <><strong>Conductores y caída de tensión.</strong> La sección de fase que pide la caída, la caída resultante frente al límite y el detalle de fase, neutro, protección y tubo.</>,
-                  <><strong>Protección de la línea (In).</strong> El interruptor automático de la serie normalizada que protege esa sección, con la verificación Ib ≤ In ≤ Iz. En una derivación de vivienda ese In es su IGA —el calibre que editas en DI y en Cuadros—; en la LGA no hay IGA. En ninguna de las dos es el ICP: es el dispositivo que garantiza que el conductor no se sobrecargue.</>,
-                ]} />
+                <Bullets>
+                  <li><strong>Intensidad de cálculo (Ib) e intensidad admisible corregida (Iz).</strong> La corriente que la línea debe transportar y la que admite la sección elegida después de aplicar el agrupamiento, enfrentadas en la cabecera de la tarjeta.</li>
+                  <li><strong>Sección de fase.</strong> La que propone el cálculo o la que fijes a mano; al cambiarla se recalculan todos los conductores.</li>
+                  <li><strong>Conductores y caída de tensión.</strong> La sección de fase que pide la caída, la caída resultante frente al límite y el detalle de fase, neutro, protección y tubo.</li>
+                  <li><strong>Protección de la línea (In).</strong> El interruptor automático de la serie normalizada que protege esa sección, con la verificación Ib ≤ In ≤ Iz. En una derivación de vivienda ese In es su IGA —el calibre que editas en DI y en Cuadros—; en la LGA no hay IGA. En ninguna de las dos es el ICP: es el dispositivo que garantiza que el conductor no se sobrecargue.</li>
+                </Bullets>
                 <Shot
                   id="lga"
                   alt="Pestaña de la Línea General de Alimentación con todos sus campos a la izquierda y la tarjeta de resultado a la derecha, encabezada por la intensidad nominal, la máxima admisible y la sección de fase editable"
@@ -447,15 +445,15 @@ export function HelpDoc() {
                 <p>
                   El panel sigue el orden de la ITC-BT-15: la instalación y su tubo (§2) y, debajo, los cables con la sección, el neutro, la protección y el hilo de mando (§3).
                 </p>
-                <Bullets items={[
-                  <><strong>Potencia y cos φ.</strong> La potencia sale de la previsión del suministro y se muestra como dato: el botón «Editar en Previsión» lleva a la pestaña que la posee. El cos φ sí se ajusta acá.</>,
-                  <><strong>Longitud y caída máxima.</strong> La caída se toma del supuesto de enlace; el desplegable ofrece los tres valores de la ITC-BT-15 §3 (0,5 %, 1 % y 1,5 %) y marca el del supuesto como recomendado.</>,
-                  <><strong>Aislamiento.</strong> PVC (70 °C) o XLPE/EPR (90 °C). Fija la temperatura máxima de servicio y, con ella, la conductividad recomendada del cálculo: 48 o 44 m/(Ω·mm²).</>,
-                  <><strong>Neutro y conductor de protección.</strong> Sección del neutro y del PE que acompañan a la fase.</>,
-                  <><strong>Hilo de mando.</strong> El conductor de mando para la discriminación horaria, con su sección.</>,
-                  <><strong>Diámetro del tubo protector.</strong> El tubo por el que discurre la derivación; en la LGA el mínimo sale de la tabla 1 de la ITC-BT-14 y por debajo se avisa.</>,
-                  <><strong>IGA de la derivación.</strong> El REBT sólo llama IGA al calibre de la derivación de una vivienda (ITC-BT-25 §1.1): en un local, en los servicios generales, en un garaje, en la recarga de vehículos o en una derivación manual ese calibre es el <strong>interruptor general</strong>, y el campo se rotula así. El calibre se elige con un desplegable de la serie normalizada de automáticos (de 6 a 1250 A), como los selectores de sección de conductor, con la opción <strong>recomendada</strong> marcada como tal: en una vivienda la recomendación es el IGA de su escalón de potencia (de 25 a 63 A) y en el resto es el calibre que sugiere Ib ≤ In ≤ Iz. Esa opción es la que se muestra mientras el campo guardado vale 0, y elegirla vuelve a guardar 0; elegir otro calibre lo declara. El campo vive en este panel, junto a la potencia prevista, y en la card de la vivienda en Cuadros: las dos pestañas escriben el mismo valor y comparten el mismo desplegable. La lista de derivaciones no lo repite; el informe impreso y la card de resumen sí lo imprimen. El IGA declarado es el In del dimensionado (Ib ≤ In ≤ Iz) y con él la potencia máxima admisible, <code>230 × IGA</code>. Si el declarado difiere del IGA del escalón de potencia, la lista de derivaciones lo avisa. El IGA no es el ICP: es el límite de diseño, no la potencia contratada.</>,
-                ]} />
+                <Bullets>
+                  <li><strong>Potencia y cos φ.</strong> La potencia sale de la previsión del suministro y se muestra como dato: el botón «Editar en Previsión» lleva a la pestaña que la posee. El cos φ sí se ajusta acá.</li>
+                  <li><strong>Longitud y caída máxima.</strong> La caída se toma del supuesto de enlace; el desplegable ofrece los tres valores de la ITC-BT-15 §3 (0,5 %, 1 % y 1,5 %) y marca el del supuesto como recomendado.</li>
+                  <li><strong>Aislamiento.</strong> PVC (70 °C) o XLPE/EPR (90 °C). Fija la temperatura máxima de servicio y, con ella, la conductividad recomendada del cálculo: 48 o 44 m/(Ω·mm²).</li>
+                  <li><strong>Neutro y conductor de protección.</strong> Sección del neutro y del PE que acompañan a la fase.</li>
+                  <li><strong>Hilo de mando.</strong> El conductor de mando para la discriminación horaria, con su sección.</li>
+                  <li><strong>Diámetro del tubo protector.</strong> El tubo por el que discurre la derivación; en la LGA el mínimo sale de la tabla 1 de la ITC-BT-14 y por debajo se avisa.</li>
+                  <li><strong>IGA de la derivación.</strong> El REBT sólo llama IGA al calibre de la derivación de una vivienda (ITC-BT-25 §1.1): en un local, en los servicios generales, en un garaje, en la recarga de vehículos o en una derivación manual ese calibre es el <strong>interruptor general</strong>, y el campo se rotula así. El calibre se elige con un desplegable de la serie normalizada de automáticos (de 6 a 1250 A), como los selectores de sección de conductor, con la opción <strong>recomendada</strong> marcada como tal: en una vivienda la recomendación es el IGA de su escalón de potencia (de 25 a 63 A) y en el resto es el calibre que sugiere Ib ≤ In ≤ Iz. Esa opción es la que se muestra mientras el campo guardado vale 0, y elegirla vuelve a guardar 0; elegir otro calibre lo declara. El campo vive en este panel, junto a la potencia prevista, y en la card de la vivienda en Cuadros: las dos pestañas escriben el mismo valor y comparten el mismo desplegable. La lista de derivaciones no lo repite; el informe impreso y la card de resumen sí lo imprimen. El IGA declarado es el In del dimensionado (Ib ≤ In ≤ Iz) y con él la potencia máxima admisible, <code>230 × IGA</code>. Si el declarado difiere del IGA del escalón de potencia, la lista de derivaciones lo avisa. El IGA no es el ICP: es el límite de diseño, no la potencia contratada.</li>
+                </Bullets>
                 <p>
                   El criterio de cálculo es el mismo que en la LGA, con los límites de la ITC-BT-15: sección mínima de 6 mm² tanto en monofásica como en trifásica, y la protección del cuadro de mando del abonado.
                 </p>
@@ -611,11 +609,11 @@ export function HelpDoc() {
                 <p>
                   Todo se guarda en tu navegador, en el almacenamiento local del propio equipo. No hay servidor, no hay cuenta y nada de lo que escribes se sube a ninguna parte.
                 </p>
-                <Bullets items={[
-                  <><strong>Cálculos.</strong> En la clave <code>electrocalc-inputs:v1</code>, en cada cambio.</>,
-                  <><strong>Datos del proyecto y membrete.</strong> En <code>electrocalc-project-info</code>.</>,
-                  <><strong>Preferencias.</strong> El tema en <code>electrocalc-theme</code> y el modo en <code>electrocalc-explanation-mode</code>.</>,
-                ]} />
+                <Bullets>
+                  <li><strong>Cálculos.</strong> En la clave <code>electrocalc-inputs:v1</code>, en cada cambio.</li>
+                  <li><strong>Datos del proyecto y membrete.</strong> En <code>electrocalc-project-info</code>.</li>
+                  <li><strong>Preferencias.</strong> El tema en <code>electrocalc-theme</code> y el modo en <code>electrocalc-explanation-mode</code>.</li>
+                </Bullets>
                 <p>
                   La consecuencia práctica es que el proyecto vive en ese navegador y en ese perfil: si cambias de equipo o borras los datos del navegador, se va con ellos. Para conservarlo, descarga el JSON o el PDF.
                 </p>
@@ -634,12 +632,12 @@ export function HelpDoc() {
                   La tabla A es solo de cobre. El aluminio aparece únicamente en la tabla D, para conductores enterrados bajo tubo con aislamiento XLPE.
                 </p>
                 <SubHeading>Lo que queda fuera del alcance</SubHeading>
-                <Bullets items={[
-                  'Cortocircuito y poder de corte de las protecciones.',
-                  'Selectividad entre la protección general y las de cada derivación.',
-                  'El dimensionado del sistema de puesta a tierra: la app imprime la resistencia declarada en la hoja 2 del ELEC-3, pero no calcula el electrodo ni la resistividad del terreno.',
-                  'Cualquier comprobación que dependa de la empresa distribuidora: la app calcula, no tramita.',
-                ]} />
+                <Bullets>
+                  <li>Cortocircuito y poder de corte de las protecciones.</li>
+                  <li>Selectividad entre la protección general y las de cada derivación.</li>
+                  <li>El dimensionado del sistema de puesta a tierra: la app imprime la resistencia declarada en la hoja 2 del ELEC-3, pero no calcula el electrodo ni la resistividad del terreno.</li>
+                  <li>Cualquier comprobación que dependa de la empresa distribuidora: la app calcula, no tramita.</li>
+                </Bullets>
                 <Note title="Diferenciales: qué sí calcula la app">
                   <p>El cuadro de la vivienda calcula cuántos diferenciales exige la ITC-BT-25 §2.1 —uno por cada cinco circuitos instalados, sin contar las ramas de C4 subdividido— y permite declarar cada dispositivo con su tipo de onda (AC, A, F o B), su sensibilidad, su carácter selectivo y el RDC-DD cuando el circuito C13 lo exige, además de asignarle los circuitos que protege. El ELEC-2 y la hoja 1 del ELEC-3 se arman con esos datos. Lo que queda fuera es el poder de corte y la selectividad entre protecciones, que están en la lista de arriba.</p>
                 </Note>
@@ -650,12 +648,12 @@ export function HelpDoc() {
 
               <Section id="fuentes" title="Normativa y fuentes">
                 <p>Las reglas que aplica la app salen de estos textos:</p>
-                <Bullets items={[
-                  <><a href={BOE_REBT} target="_blank" rel="noopener noreferrer" className={LINK}>RD 842/2002 · Reglamento Electrotécnico de Baja Tensión<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, con sus instrucciones técnicas complementarias ITC-BT-04 (documentación exigible: proyecto o memoria técnica de diseño), ITC-BT-10 (previsión de cargas), ITC-BT-14 (LGA), ITC-BT-15 (derivaciones individuales), ITC-BT-16 (centralización de contadores), ITC-BT-19 (intensidades admisibles) y ITC-BT-47 (motores).</>,
-                  <><a href={BOE_ITC_BT_52} target="_blank" rel="noopener noreferrer" className={LINK}>RD 1053/2014<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, cuya disposición final 4.ª añadió al REBT la infraestructura para la recarga del vehículo eléctrico (ITC-BT-52) y el apartado 5 de la ITC-BT-10, que es el que fija el 10 % de las plazas como previsión mínima.</>,
-                  <><a href={GUIA_BT_52} target="_blank" rel="noopener noreferrer" className={LINK}>Guía-BT-52, Anexo 2<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, guía de aplicación que reproduce el 10 % de las plazas construidas de la ITC-BT-10 §5.2.</>,
-                  <>Guía-BT-19 del Ministerio de Industria, Turismo y Comercio (febrero de 2009, revisión 2), que reproduce las tablas de la UNE 20460-5-523:2004 que la instrucción aplica.</>,
-                ]} />
+                <Bullets>
+                  <li><a href={BOE_REBT} target="_blank" rel="noopener noreferrer" className={LINK}>RD 842/2002 · Reglamento Electrotécnico de Baja Tensión<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, con sus instrucciones técnicas complementarias ITC-BT-04 (documentación exigible: proyecto o memoria técnica de diseño), ITC-BT-10 (previsión de cargas), ITC-BT-14 (LGA), ITC-BT-15 (derivaciones individuales), ITC-BT-16 (centralización de contadores), ITC-BT-19 (intensidades admisibles) y ITC-BT-47 (motores).</li>
+                  <li><a href={BOE_ITC_BT_52} target="_blank" rel="noopener noreferrer" className={LINK}>RD 1053/2014<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, cuya disposición final 4.ª añadió al REBT la infraestructura para la recarga del vehículo eléctrico (ITC-BT-52) y el apartado 5 de la ITC-BT-10, que es el que fija el 10 % de las plazas como previsión mínima.</li>
+                  <li><a href={GUIA_BT_52} target="_blank" rel="noopener noreferrer" className={LINK}>Guía-BT-52, Anexo 2<span className="sr-only"> (se abre en una pestaña nueva)</span></a>, guía de aplicación que reproduce el 10 % de las plazas construidas de la ITC-BT-10 §5.2.</li>
+                  <li>Guía-BT-19 del Ministerio de Industria, Turismo y Comercio (febrero de 2009, revisión 2), que reproduce las tablas de la UNE 20460-5-523:2004 que la instrucción aplica.</li>
+                </Bullets>
                 <p className="pt-2 text-sm text-ink-faint">
                   ¿Falta algo en esta guía o hay un número que no cuadra? Es el momento de decirlo: la guía se versiona con la app y las capturas se regeneran desde la aplicación real con <code>scripts/capture-help-shots.mjs</code>.
                 </p>
