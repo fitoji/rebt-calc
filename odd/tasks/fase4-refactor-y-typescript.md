@@ -99,7 +99,7 @@ plan por omisión del listado.
 | T11 · Extraer los constructores de filas (`load-calculator.tsx:932-973`: `housingCircuitReportRows`, `housingRoomReportRows`, `housingPointReportRows`) a `lib/load-report-rows.ts` con tests propios; re-anclar `housing-circuit-power:207-210`, `housing-points:103-105`, `housing-room-names:204`, `interior-circuits:99-100`, `meter-center:190`, `dwelling-explanation:45-46` | S3, S5, S8 | inline | 531afc5 |
 | T12 · Extraer `buildReport` + Markdown/Texto + PDF (`:975-1368`) a módulos TS en `lib/` con tests propios; precondición: medir el cierre real de `buildReport` y del bloque PDF antes de extraer (`:1368-1370` no está verificado); el componente conserva diálogos y descarga; re-anclar las positivas **y** las negativas de `tests/design-tokens.test.mjs` (`:63` `doesNotMatch(calc, /set(?:Fill\|Text\|Draw)Color\(\d/)` y `:64` `match(calc, /PDF_COLORS\./)` dejan de tener sentido sobre `calc`); si se reescribe una llamada al motor, diferencial de fixtures | S3, S5, S8 | inline | 6f76e34 |
 | T13 · Extraer la composición de la previsión (`useMemo` `:495-512`), `housingPowerItems`, `fmt`/`fmtDec` y los fixtures de ejemplo a `lib/load-forecast.ts` / `lib/number-format.ts` con tests propios; actualizar `service-loads:53-56`, `load-previews:190-194`, `irve-forecast:45-52`, `power-units:52-60` | S3, S5, S8 | inline | 334c61d |
-| T14 · Partir `load-calculator.tsx`: diálogo de parámetros, diálogo de datos del proyecto y bloque de descargas a subcomponentes; persistencia y clasificación de documentación (`:1398-1445`) a hooks/módulos con tests; `pnpm e2e` | S3, S7, S8 | inline | — |
+| T14 · Partir `load-calculator.tsx`: diálogo de parámetros, diálogo de datos del proyecto y bloque de descargas a subcomponentes; persistencia y clasificación de documentación (`:1398-1445`) a hooks/módulos con tests; `pnpm e2e` | S3, S7, S8 | inline | 1bf60b6 |
 
 Declaración de ruta: todas las tareas van inline. Las tandas de capa son estrictamente secuenciales
 (L(n) depende de los paths finales de L(n−1)) y los archivos de test son compartidos entre tandas,
@@ -296,3 +296,16 @@ testing (§10), PWA y uso sin conexión (§6.4) y perfiles documentales por comu
   project-documentation, service-loads, stable-derivation-ids). `load-calculator.tsx` queda en
   1523 líneas. Gate verde: typecheck, 1178/1178 tests, `next build`. Siguiente: T14 (partir el
   componente + e2e).
+- L24 · T14 ejecutada el 2026-12-19 (`1bf60b6`): diálogos de parámetros, datos del proyecto y
+  descargas a `components/calculation-settings-dialog.tsx`, `components/project-info-dialog.tsx` y
+  `components/download-dialog.tsx`; persistencia a `components/use-project-persistence.ts` (dos
+  hooks para conservar el orden exacto de efectos: `useProjectPersistence` y `useProjectAutosave`,
+  más helpers puros); clasificación documental a `lib/documentation-summary.ts`
+  (`summarizeDocumentation`, función pura llamada donde estaba, sin hook tras el return temprano).
+  `load-calculator.tsx` queda en 1318 líneas (desde 1978). 5 tests nuevos (24 casos:
+  calculation-settings-dialog, project-info-dialog, download-dialog, documentation-summary,
+  use-project-persistence) y 12 re-anclados. Gate: typecheck exit 0, 1202/1202 tests, `next build`
+  verde, `pnpm e2e` 12/12 en modo CI con `pnpm start` (había un `next dev` del usuario en el puerto
+  3000; no se tocó). Cierre: las 14 tareas y los 51 módulos de `lib/` migrados (0 `.mjs`, 52 `.ts`
+  con `utils.ts`); rama `fase4-refactor-typescript` lista para revisión humana. Push, PR y merge
+  quedan a decisión del usuario.
