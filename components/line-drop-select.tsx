@@ -1,8 +1,9 @@
 'use client'
 
-import { Check, ChevronDown } from 'lucide-react'
-import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { ChevronDown } from 'lucide-react'
+import { Select, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 
+import { SelectOptions } from '@/components/select-options'
 import { cn } from 'cn'
 
 export type DropOption = { value: number; label: string }
@@ -46,27 +47,7 @@ export function LineDropSelect({ id, role, value, options, recommended = null, o
         <SelectValue>{(state) => <span className="block truncate">{state.label}</span>}</SelectValue>
         <ChevronDown className="size-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
       </SelectTrigger>
-      <SelectContent className="max-h-72 w-[var(--anchor-width)] overflow-auto rounded-control border border-line bg-paper p-1 shadow-card">
-        {options.map(option => (
-          <SelectItem
-            key={option.value}
-            value={String(option.value)}
-            className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-xs outline-none data-[highlighted]:bg-brand-soft data-[selected]:font-semibold"
-          >
-            <span>{option.label}</span>
-            {recommended != null && option.value === recommended ? (
-              <span className="ml-auto flex items-center gap-1 text-[10px] uppercase tracking-wide text-ink-faint">
-                <Check className="size-3" aria-hidden="true" />
-                Recomendada
-              </span>
-            ) : (
-              <SelectItemIndicator className="ml-auto">
-                <Check className="size-3.5" aria-hidden="true" />
-              </SelectItemIndicator>
-            )}
-          </SelectItem>
-        ))}
-      </SelectContent>
+      <SelectOptions items={items} recommendedValue={recommended != null ? String(recommended) : null} />
     </Select>
   )
 }

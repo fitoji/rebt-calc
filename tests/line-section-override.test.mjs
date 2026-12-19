@@ -103,11 +103,13 @@ test('el panel ofrece el select en LGA y DI con la recomendada marcada', () => {
   assert.match(fields, /role="alert"/, 'el aviso se anuncia como alerta')
 
   const select = read('components/line-section-select.tsx')
+  const options = read('components/select-options.tsx')
   assert.match(select, /from '@ui-sdk\/react\/select'/, 'usa el Select de UI SDK')
   assert.match(select, /Automática ·/, 'la opción recomendada se distingue')
-  assert.match(select, /Recomendada/, 'la recomendada queda marcada siempre')
-  assert.match(select, /Check/, 'la marca es un check')
-  assert.match(select, /SelectItemIndicator/, 'el ítem seleccionado lleva su check')
+  assert.match(select, /<SelectOptions items=\{items\} recommendedValue="auto" \/>/, 'las opciones salen del select compartido')
+  assert.match(options, /Recomendada/, 'la recomendada queda marcada siempre')
+  assert.match(options, /Check/, 'la marca es un check')
+  assert.match(options, /SelectItemIndicator/, 'el ítem seleccionado lleva su check')
   assert.match(select, /text-danger/, 'la sección inválida se pinta en rojo')
 })
 

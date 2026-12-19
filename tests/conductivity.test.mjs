@@ -145,7 +145,8 @@ test('the conductivity select lists the three anexo 2 values and marks the recom
   assert.match(select, /20 °C/, 'the 20 °C value is offered')
   assert.match(select, /70 °C/, 'the 70 °C value is offered')
   assert.match(select, /90 °C/, 'the 90 °C value is offered')
-  assert.match(select, /Recomendada/, 'the recommended option keeps its mark')
+  assert.match(select, /<SelectOptions items=\{items\} recommendedValue="auto" \/>/, 'the options come from the shared select')
+  assert.match(readFileSync(path.join(root, 'components/select-options.tsx'), 'utf8'), /Recomendada/, 'the recommended option keeps its mark')
 })
 
 test('the symbols keep their case inside the uppercased labels', () => {

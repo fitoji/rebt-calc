@@ -1,14 +1,15 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Check, ChevronDown, Table2, TriangleAlert } from 'lucide-react'
-import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { ChevronDown, Table2, TriangleAlert } from 'lucide-react'
+import { Select, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LineSectionSelect } from '@/components/line-section-select'
 import { LineDropSelect } from '@/components/line-drop-select'
 import { LineConductivitySelect } from '@/components/line-conductivity-select'
+import { SelectOptions } from '@/components/select-options'
 import { formatPower } from '../lib/power-units.ts'
 import { PROTECTION_SERIES, lineSectionWarning, type sizeLine } from '@/lib/line-sizing.ts'
 import {
@@ -159,27 +160,7 @@ export function ProtectionSelect({ id, ariaLabel, recommended, value, onChange }
         <SelectValue>{(state) => <span className="block truncate">{state.label}</span>}</SelectValue>
         <ChevronDown className="size-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
       </SelectTrigger>
-      <SelectContent className="max-h-72 w-[var(--anchor-width)] overflow-auto rounded-control border border-line bg-paper p-1 shadow-card">
-        {items.map(item => (
-          <SelectItem
-            key={item.value}
-            value={item.value}
-            className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-xs outline-none data-[highlighted]:bg-brand-soft data-[selected]:font-semibold"
-          >
-            <span>{item.label}</span>
-            {item.value === 'recommended' ? (
-              <span className="ml-auto flex items-center gap-1 text-[10px] uppercase tracking-wide text-ink-faint">
-                <Check className="size-3" aria-hidden="true" />
-                Recomendada
-              </span>
-            ) : (
-              <SelectItemIndicator className="ml-auto">
-                <Check className="size-3.5" aria-hidden="true" />
-              </SelectItemIndicator>
-            )}
-          </SelectItem>
-        ))}
-      </SelectContent>
+      <SelectOptions items={items} recommendedValue={recommended == null ? null : 'recommended'} />
     </Select>
   )
 }

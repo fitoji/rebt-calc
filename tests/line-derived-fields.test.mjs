@@ -72,9 +72,11 @@ test('la caída se elige entre los valores de la instrucción y marca la recomen
   assert.ok(panels.includes('<DropField id="di-drop" role="di"'), 'la DI usa el desplegable')
   assert.doesNotMatch(`${fields}\n${panels}`, /<NumberField id="(lga|di)-drop"/, 'no queda un número libre')
 
+  const options = read('components/select-options.tsx')
   assert.match(select, /from '@ui-sdk\/react\/select'/, 'usa el Select de UI SDK, como Cuadros')
-  assert.match(select, /SelectItemIndicator/, 'el ítem seleccionado lleva su check')
-  assert.match(select, /Recomendada/, 'el valor del supuesto se marca como recomendado')
+  assert.match(select, /<SelectOptions items=\{items\}/, 'las opciones salen del select compartido')
+  assert.match(options, /SelectItemIndicator/, 'el ítem seleccionado lleva su check')
+  assert.match(options, /Recomendada/, 'el valor del supuesto se marca como recomendado')
 })
 
 test('el card de la DI navega entre derivaciones con flechas', () => {
