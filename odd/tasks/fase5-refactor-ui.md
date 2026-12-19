@@ -84,7 +84,7 @@ tipos de retorno explícitos en funciones exportadas de `lib/`.
 | T1 · `interior-panel.tsx`: tipos y helpers puros a `lib/` (`resolveInteriorInputs`, `stepLabel`, `pointCount`, `manualPower`, `roomLabel` + tipos); actualizar importadores (`interior-administrative-card.tsx:10-11`, `load-calculator.tsx:22`, `use-project-persistence.ts:25`) y las aserciones literales; tests unitarios propios; `pnpm e2e` | S1, S2, S8, S9, S10 | inline | 64d1b52 |
 | T2 · `interior-panel.tsx`: extraer el drag pointer-only de chips y diferenciales (`useEffect` de limpieza `:218-222`, handlers/handles `:268-317` tras T1) a un hook; sin cambio de gesto ni de `data-over`; `pnpm e2e` | S1, S2, S8 | inline | f076e9f |
 | T3 · `interior-panel.tsx`: partir `InteriorPanelBody` (`:211-1057` tras T2) en subcomponentes por sección (circuitos + diferenciales `:532-878`, estancias `:880-986`, diálogo `:988-1036`, secciones de contratación/protección/canalización `:425-530`); `pnpm e2e` | S1, S2, S8, S9 | inline | 2cc1e1d |
-| T4 · `line-modules.tsx`: mover tipos de dominio (`:38-130`) a `lib/line-state.ts` (o módulo de tipos nuevo); romper la inversión `lib → components` en `project-model`, `calculation-explanations`, `line-state` y `use-project-persistence`; actualizar tests; `pnpm e2e` | S1, S3, S8, S10 | inline | — |
+| T4 · `line-modules.tsx`: mover tipos de dominio (`:38-130`) a `lib/line-state.ts` (o módulo de tipos nuevo); romper la inversión `lib → components` en `project-model`, `calculation-explanations`, `line-state` y `use-project-persistence`; actualizar tests; `pnpm e2e` | S1, S3, S8, S10 | inline | 792c19e |
 | T5 · `line-modules.tsx`: partir primitivos de campo (`:131-412`, `:474-648`), resultados/conductores (`:413-473`: `ConductorList`, `lgaResultElements`, `diResultElements`), paneles `LgaPanel`/`DiPanel` (`:655-861`), y `SimpleTable` (`:862-891`) junto con `LineTablesDialog` (`:892-1064`); `computeLine` y `formatLimit` (`:649-654`) siguen como adaptador fino en el archivo de paneles; cada export consumido fuera (`ProtectionSelect` `:216`, `ConductorList` `:413`, `lgaResultElements` `:443`, `diResultElements` `:454`, `computeLine` `:649`) tiene dueño explícito; actualizar los 7 importadores no-test (`rail-result`, `load-calculator`, `use-project-persistence`, `interior-panel`, `lib/project-model`, `lib/calculation-explanations`, `lib/line-state`) y los 20 tests que mencionan `line-modules`, o dejar `line-modules.tsx` como fachada que re-exporta (recomendado: toca menos tests fuente-sensibles); `pnpm e2e` | S1, S3, S8, S9 | inline | — |
 | T6 · `app/globals.css`: partir a `app/styles/{tokens,base,components,motion,utilities}.css` dejando `globals.css` como entrada con `@import`, `@custom-variant dark` y `@source not`; actualizar los 12 tests que leen `app/globals.css` (8 con `read(...)`, 4 con `readFileSync`; 13 lo mencionan) — los de tokens como `contrast.test.mjs` y `design-tokens.test.mjs` deben leer `tokens.css`; `pnpm build` + `pnpm e2e` | S1, S4, S8 | inline | 31dc8d9 |
 | T7 · (opcional) `app/styles/tokens.css`: deduplicar los tokens repetidos en los 6 bloques de tema sin cambiar ningún valor computado; verificación de estilos computados + e2e | S4, S8 | inline | 31dc8d9 |
@@ -200,3 +200,15 @@ actualizan si el refactor invalida una referencia.
   `UI_POWER_FILES`, y `doesNotMatch` 218 antes/después (`doesNotMatch(calc` 34/34). Gate verde:
   typecheck 0, 1209/1209 tests, `next build`, `pnpm e2e` 12/12. Siguiente: T4 (tipos de
   `line-modules` a `lib/`).
+- L11 · T4 ejecutada el 2026-12-19 (`792c19e`): `lib/line-state.ts` pasa a 213 líneas y define
+  `InstallationMethod`, `Insulation`, `GroupingLayout`, `LineState` y `TableKey`; la constante
+  `CONDUCTOR_COLORS` con `ConductorColor` y `ResultElement` vive en `lib/line-conductor-colors.ts`
+  (29 líneas, con test propio `tests/line-conductor-colors.test.mjs`). `ExplanationMode` queda con
+  una sola definición en `lib/explanation-mode.ts` (se quitó la copia de `line-modules.tsx`, que la
+  re-exporta). `lib/project-model.ts`, `lib/calculation-explanations.ts`,
+  `lib/line-state.ts` y `components/use-project-persistence.ts` importan desde `lib/`; no quedan
+  imports `lib → components`. `components/line-modules.tsx` queda en 1005 líneas (era 1064) y
+  re-exporta los tipos para no romper a sus consumidores de UI. 2 tests re-anclados
+  (`line-modules.test.mjs`): la definición de colores lee el módulo nuevo y las claves de
+  `TableKey` leen `lib/line-state.ts`. `doesNotMatch` 218/34 sin cambios. Gate verde: typecheck 0,
+  1210/1210 tests, `next build`, `pnpm e2e` 12/12. Siguiente: T5 (partir `line-modules`).
