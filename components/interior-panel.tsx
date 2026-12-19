@@ -10,7 +10,8 @@ import { CalculationSteps, type ExplanationStep } from '@/components/calculation
 import { CircuitSectionSelect } from '@/components/circuit-section-select'
 import { ProtectionSelect } from '@/components/line-modules'
 import { DifferentialTypesDialog } from '@/components/differential-types-dialog'
-import { explainDwelling, resolveInteriorInputs as resolveInteriorInputsBase } from '../lib/dwelling-explanation.ts'
+import { explainDwelling } from '../lib/dwelling-explanation.ts'
+import { manualPower, pointCount, resolveInteriorInputs, roomLabel, stepLabel, type C12Base, type DeclaredCircuit, type DifferentialDevice, type DifferentialType, type InstallationType, type InteriorDwelling, type InteriorInputsState, type InteriorRoomRow, type SurgeType } from '../lib/interior-panel-inputs.ts'
 import { TableButton } from '@/components/table-button'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -25,29 +26,11 @@ import { DIFFERENTIAL_SENSITIVITY_MA, defaultCircuitsFor, evaluateInterior, reso
 import { DIFFERENTIAL_RATED_CURRENTS_A, UPSTREAM_SENSITIVITY_MA, addDifferential, assignCircuit, canAssignCircuit, normalizeDifferentials, removeCircuit, removeDifferential } from '../lib/differentials.ts'
 import { C4_PAIRS, C12_BASE_IDS, HOUSING_CIRCUIT_MAX_DROP, HOUSING_CIRCUIT_TABLE, HOUSING_CIRCUIT_TABLE_NOTES, c4BranchPoints, circuitPowerW, housingCircuitLength, housingCircuitFactor, housingCircuitForecastW, housingCircuitIb, housingCircuitSimultaneityPercent, housingCircuitSizing, housingCircuitsFor, housingGradeFor, resolveC12Base, resolveC4Split, sectionOverrideWarning } from '../lib/housing-circuits.ts'
 import { MAX_POINTS, POINT_CIRCUITS, POINT_CIRCUIT_LABELS, ROOM_LABELS, ROOM_NAME_MAX_LENGTH, ROOM_TYPES, applyPointOverrides, declarableCircuits, declaredPointsWarnings, declaredPointsWarningsByRoom, pointLimitWarnings, roomLabels, suggestedLengthFor, totalPoints } from '../lib/housing-points.ts'
-import { HOUSING_POWER_STEPS, ICP_RATINGS } from '../lib/normative-tables.ts'
+import { ICP_RATINGS } from '../lib/normative-tables.ts'
 import { declaredGradeOf, electrificationGradeWarning } from '../lib/electrification-grade.ts'
 import { formatPower, formatPowerValue, powerFieldValue, storePower } from '../lib/power-units.ts'
 import { INTERIOR_CONDUCTORS, type InteriorConductor } from '../lib/interior-conductors.ts'
 import { igaForDerivation } from '../lib/housing-supply.ts'
-
-/**
- * Los datos administrativos de una instalación (S5): número, piso, puerta,
- * superficie del local, resistencia de tierra y el titular cuando difiere del
- * proyecto. Viajan como texto declarado en `derivation.administrative`, dentro del
- * snapshot. El vacío significa «no declarado» y `lib/administrative.ts` resuelve
- * la herencia al imprimir la hoja 2: la card nunca copia ni convierte.
- */
-export type InteriorAdministrative = {
-  numero: string
-  piso: string
-  puerta: string
-  superficieLocalM2: string
-  resistenciaTierraOhm: string
-  titularName: string
-}
-
-export type InstallationType = 'sinTubo' | 'tuboEncastrado' | 'tuboSinEncastrar' | 'enterrado'
 
 const INSTALLATION_TYPE_ITEMS: Array<{ value: InstallationType; label: string }> = [
   { value: 'sinTubo', label: 'Sin tubo protector (sistema)' },
@@ -56,26 +39,11 @@ const INSTALLATION_TYPE_ITEMS: Array<{ value: InstallationType; label: string }>
   { value: 'enterrado', label: 'Conductor enterrado' },
 ]
 
-export type SurgeType = 'tipo1' | 'tipo2' | 'tipo3'
-
 const SURGE_TYPE_ITEMS: Array<{ value: SurgeType; label: string }> = [
   { value: 'tipo1', label: 'Tipo 1 · descargas atmosféricas' },
   { value: 'tipo2', label: 'Tipo 2 · sobretensiones por maniobras' },
   { value: 'tipo3', label: 'Tipo 3 · protección en el punto de utilización' },
 ]
-
-export type DifferentialType = 'AC' | 'A' | 'F' | 'B'
-
-/** Un diferencial declarado: tipo de onda, sensibilidad y circuitos que protege. */
-export type DifferentialDevice = {
-  id: string
-  type: DifferentialType | null
-  inA: number | null
-  sensitivityMa: number
-  selective: boolean
-  rdcDd: boolean
-  circuits: string[]
-}
 
 const DIFFERENTIAL_TYPE_ITEMS: Array<{ value: DifferentialType; label: string }> = [
   { value: 'AC', label: 'AC · corriente alterna sinusoidal' },
@@ -83,57 +51,6 @@ const DIFFERENTIAL_TYPE_ITEMS: Array<{ value: DifferentialType; label: string }>
   { value: 'F', label: 'F · frecuencia variable' },
   { value: 'B', label: 'B · continua y alterna' },
 ]
-
-/** El bloque de una instalación que todavía no declaró nada: las seis claves, vacías. */
-export const EMPTY_INTERIOR_ADMINISTRATIVE: InteriorAdministrative = { numero: '', piso: '', puerta: '', superficieLocalM2: '', resistenciaTierraOhm: '', titularName: '' }
-
-export type InteriorDwelling = {
-  id: string
-  label: string
-  powerW: number
-  housingIgaA?: number
-  /** IGA declarado para esta derivación; el mismo valor que edita la tabla de DI (0 = el recomendado). */
-  protectionA?: number
-  /** Calibre recomendado por su escalón de potencia; el selector lo marca y lo muestra con el campo en 0. */
-  recommendedProtection?: number | null
-  housingAreaM2?: number
-  /** Grado que la previsión de cargas declara para esta vivienda (ITC-BT-25 §2.3.2). */
-  housingDeclaredGrade?: 'Básica' | 'Elevada'
-  /** Lo que esta instalación declara para la hoja 2; lo que falte se hereda del proyecto. */
-  administrative?: Partial<InteriorAdministrative>
-  interior?: {
-    contractedPowerW: number
-    circuits: number
-    hasSurge: boolean
-    lengths?: Record<string, number>
-    rooms?: Array<{ id?: string; type: string; area: number; length: number; nombre?: string; C1?: number; C2?: number; C3?: number; C5?: number; C6?: number; C7?: number }>
-    hasHeating?: boolean
-    hasCooling?: boolean
-    hasDryer?: boolean
-    pointsOverride?: Record<string, number>
-    circuitPowerOverride?: Record<string, number>
-    /** Sección elegida por circuito; ausente = la calculada. */
-    sectionOverride?: Record<string, number>
-    /** Aislamiento de la instalación en kΩ: un valor para toda la vivienda. */
-    insulationKohm?: number
-    /** Qué columna de canalización del ELEC-3 se imprime para esta vivienda. */
-    installationType?: InstallationType
-    buriedDepthM?: number
-    surgeType?: SurgeType
-    hasDifferential?: boolean
-    differentialType?: DifferentialType
-    /** ITC-BT-25 tabla 1 nota (8): 1 circuito C4, 2 o 3 circuitos independientes. */
-    c4Mode?: 1 | 2 | 3
-    /** Par de aparatos que comparte circuito cuando `c4Mode` es 2. */
-    c4Pair?: string
-    /** Circuitos que el proyecto desactiva: no se listan ni se tienen en cuenta. */
-    disabledCircuits?: string[]
-    /** Qué circuito amplía C12 (C3, C4 o C5); sin declarar, C12 no hereda nada. */
-    c12Base?: C12Base
-    /** Diferenciales declarados con su tipo y agrupación de circuitos. */
-    differentials?: DifferentialDevice[]
-  }
-}
 
 const fmt = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(value)
 const fmtDec = (value: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
@@ -160,74 +77,11 @@ const CIRCUIT_ROW_TINT: Record<string, string> = {
 /** La serie sale del registro normativo: aquí solo se formatea para el texto. */
 const ICP_SERIES_TEXT = `${ICP_RATINGS.map(rating => fmtDec(rating)).join(' · ')} A`
 
-/** Puntos que una estancia declara además de su mínimo de la tabla 2 (S1). */
-export type DeclaredCircuit = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7'
-
-/** Circuito base que C12 puede ampliar (ITC-BT-25 tabla 1). */
-export type C12Base = 'C3' | 'C4' | 'C5'
-
 /** Opciones del selector de C12: el id del base y el nombre que publica la tabla 1. */
 const C12_BASE_ITEMS: Array<{ value: C12Base; label: string }> = C12_BASE_IDS.map(id => {
   const circuit = HOUSING_CIRCUIT_TABLE.find(row => row.id === id)
   return { value: id, label: circuit == null ? id : `${id} · ${circuit.name}` }
 })
-
-/**
- * Una estancia de la vivienda. Los seis campos de puntos son opcionales: una
- * estancia guardada sin ellos sigue siendo válida y cuenta sólo su mínimo (S6).
- * C6 y C7 sólo se ofrecen con electrificación elevada (S1). El nombre es
- * opcional y tampoco suma una columna: se edita dentro de la celda de tipo (S10).
- */
-export type InteriorRoomRow = { id: string; type: string; area: number; length: number; nombre?: string; C1?: number; C2?: number; C3?: number; C4?: number; C5?: number; C6?: number; C7?: number }
-
-export type InteriorInputsState = {
-  contractedPowerW: number
-  circuits: number
-  hasSurge: boolean
-  lengths: Record<string, number>
-  rooms: InteriorRoomRow[]
-  hasHeating: boolean
-  hasCooling: boolean
-  hasDryer: boolean
-  pointsOverride: Record<string, number>
-  circuitPowerOverride: Record<string, number>
-  sectionOverride: Record<string, number>
-  insulationKohm?: number
-  installationType?: InstallationType
-  buriedDepthM?: number
-  surgeType?: SurgeType
-  hasDifferential?: boolean
-  differentialType?: DifferentialType
-  c4Mode: 1 | 2 | 3
-  c4Pair: string
-  disabledCircuits: string[]
-  c12Base?: C12Base
-  differentials?: DifferentialDevice[]
-}
-
-export function resolveInteriorInputs(dwelling: InteriorDwelling): InteriorInputsState {
-  // `c12Base` no lo resuelve el módulo compartido: la declaración viaja tal cual
-  // en el interior de la derivación y la card la lee con `resolveC12Base`, la
-  // misma regla que usa el resto de la app (S1, S5).
-  return { ...(resolveInteriorInputsBase(dwelling) as InteriorInputsState), c12Base: dwelling.interior?.c12Base }
-}
-
-/** Points typed by the user: a whole, non-negative number, `0` when the field is empty. */
-function pointCount(raw: string) {
-  const parsed = Math.floor(Number(raw))
-  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0
-}
-
-/** Power typed by the user: a positive number of watts, `null` when the field is empty or not a power. */
-function manualPower(raw: string, unit: 'W' | 'kW') {
-  if (raw.trim() === '') return null
-  const watts = storePower(Number(raw), unit)
-  return Number.isFinite(watts) && watts > 0 ? watts : null
-}
-
-function roomLabel(type: string) {
-  return ROOM_LABELS[type as keyof typeof ROOM_LABELS] ?? type
-}
 
 /** Un aviso de S9, tal como lo emite el módulo compartido. */
 type RoomPointWarning = { room: string; label: string; circuit: string; minimum: number; declared: number; message: string }
@@ -262,11 +116,6 @@ function RoomPointField({ room, circuit, grade, roomIndex, warning, label, onPat
       {warning != null && <span id={descriptionId} className="sr-only">{warning.message}</span>}
     </>
   )
-}
-
-export function stepLabel(powerW: number, powerUnit: 'W' | 'kW') {
-  const step = HOUSING_POWER_STEPS.find(([, watts]) => Number(watts) === powerW)
-  return step ? `${step[0]} · ${formatPower(Number(step[1]), powerUnit)}` : `${formatPower(powerW, powerUnit)} · fuera de tabla`
 }
 
 /**

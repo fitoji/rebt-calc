@@ -22,7 +22,7 @@ import { isPowerUnit } from '../lib/power-units.ts'
 import { normalizeDocumentation, type Documentation } from '../lib/project-documentation.ts'
 import { TAB_ORDER_STORAGE_KEY, normalizeTabOrder } from '../lib/tab-order.ts'
 import { THEME_STORAGE_KEY, resolveInitialTheme, type Theme } from '../lib/theme.ts'
-import type { InteriorAdministrative } from './interior-panel.tsx'
+import type { InteriorAdministrative } from '../lib/interior-panel-inputs.ts'
 import type { LineState } from './line-modules.tsx'
 import type { ProjectInfo } from './project-info-dialog.tsx'
 

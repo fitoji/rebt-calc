@@ -29,10 +29,10 @@ test('los circuitos desactivados salen de la lista de la vivienda', () => {
 })
 
 test('el estado de la vivienda guarda qué circuitos están desactivados', () => {
-  const panel = read('components/interior-panel.tsx')
+  const inputs = read('lib/interior-panel-inputs.ts')
   const installation = read('lib/interior-installation.ts')
-  assert.match(panel, /disabledCircuits\?: string\[\]/, 'el tipo de la vivienda lo admite')
-  assert.match(panel, /disabledCircuits: string\[\]/, 'el estado del panel lo admite')
+  assert.match(inputs, /disabledCircuits\?: string\[\]/, 'el tipo de la vivienda lo admite')
+  assert.match(inputs, /disabledCircuits: string\[\]/, 'el estado del panel lo admite')
   assert.match(installation, /disabledCircuits: \[\]/, 'y el estado por defecto lo inicializa')
 })
 

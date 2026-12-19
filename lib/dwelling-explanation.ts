@@ -68,7 +68,7 @@ export interface NormalizedInteriorInputs {
 
 /**
  * El interior de una vivienda, normalizado. Misma forma que
- * `InteriorInputsState` del panel; el tipo fuerte se queda allí.
+ * `InteriorInputsState` de `lib/interior-panel-inputs.ts`; el tipo fuerte se queda allí.
  */
 export function resolveInteriorInputs(dwelling: DwellingExplanationInput): NormalizedInteriorInputs {
   const resolved = resolveInterior(dwelling.powerW, dwelling.interior) as ResolvedInterior

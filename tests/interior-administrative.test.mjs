@@ -118,8 +118,8 @@ test('S2 · los campos ya no se renderizan en la card de Cuadros y no quedan pro
 test('S8 · una sola definición de los campos: el bloque se extrae y lo consume la card nueva', () => {
   assert.match(card, /export function InteriorAdministrativeFields/, 'el bloque se exporta desde su archivo')
   assert.match(card, /^const ADMINISTRATIVE_FIELDS/m, 'la lista de campos vive en el archivo del bloque')
-  assert.match(card, /import type \{ InteriorAdministrative, InteriorDwelling \} from '@\/components\/interior-panel'/, 'los tipos se importan, no se mueven')
-  assert.match(card, /import \{ resolveInteriorInputs, stepLabel \} from '@\/components\/interior-panel'/, 'el rótulo del escalón y los insumos se reusan en vez de copiarse')
+  assert.match(card, /import type \{ InteriorAdministrative, InteriorDwelling \} from '\.\.\/lib\/interior-panel-inputs\.ts'/, 'los tipos se importan del módulo puro, no se duplican')
+  assert.match(card, /import \{ resolveInteriorInputs, stepLabel \} from '\.\.\/lib\/interior-panel-inputs\.ts'/, 'el rótulo del escalón y los insumos se reusan en vez de copiarse')
 })
 
 test('T4 · la card se monta en la pestaña Administrativos, después de los datos del proyecto', () => {

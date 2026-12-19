@@ -116,7 +116,7 @@ test('S2/S3: la tabla de DI y la card de Cuadros escriben el mismo `protectionA`
   const calc = read('components/load-calculator.tsx')
   const panel = read('components/interior-panel.tsx')
 
-  assert.match(panel, /protectionA\?: number/, 'la vivienda que pinta Cuadros lleva el valor guardado')
+  assert.match(read('lib/interior-panel-inputs.ts'), /protectionA\?: number/, 'la vivienda que pinta Cuadros lleva el valor guardado')
   assert.match(calc, /protectionA: derivation\.protectionA/, 'Cuadros recibe el campo de la derivación, no una copia')
   assert.match(calc, /onChangeIga=\{\(id, value\) => updateDerivation\(id, \{ protectionA: value \}\)\}/, 'Cuadros escribe el mismo campo que la tabla de DI')
   assert.doesNotMatch(calc, /updateDerivation\(derivation\.id, \{ protectionA: Math\.max\(0, Number\(event\.target\.value\)\) \}\)/, 'la tabla de DI ya no escribe el calibre: su input salió (L8)')
