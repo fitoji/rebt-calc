@@ -82,8 +82,8 @@ tipos de retorno explícitos en funciones exportadas de `lib/`.
 | Tarea | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 · `interior-panel.tsx`: tipos y helpers puros a `lib/` (`resolveInteriorInputs`, `stepLabel`, `pointCount`, `manualPower`, `roomLabel` + tipos); actualizar importadores (`interior-administrative-card.tsx:10-11`, `load-calculator.tsx:22`, `use-project-persistence.ts:25`) y las aserciones literales; tests unitarios propios; `pnpm e2e` | S1, S2, S8, S9, S10 | inline | 64d1b52 |
-| T2 · `interior-panel.tsx`: extraer el drag pointer-only de chips y diferenciales (`useEffect` de limpieza `:218-222`, handlers/handles `:268-317` tras T1) a un hook; sin cambio de gesto ni de `data-over`; `pnpm e2e` | S1, S2, S8 | inline | — |
-| T3 · `interior-panel.tsx`: partir `InteriorPanelBody` (`:211-1118` tras T1) en subcomponentes por sección (circuitos + diferenciales `:593-939`, estancias `:941-1047`, diálogo `:1049-1097`, secciones de contratación/protección/canalización `:486-592`); `pnpm e2e` | S1, S2, S8, S9 | inline | — |
+| T2 · `interior-panel.tsx`: extraer el drag pointer-only de chips y diferenciales (`useEffect` de limpieza `:218-222`, handlers/handles `:268-317` tras T1) a un hook; sin cambio de gesto ni de `data-over`; `pnpm e2e` | S1, S2, S8 | inline | f076e9f |
+| T3 · `interior-panel.tsx`: partir `InteriorPanelBody` (`:211-1057` tras T2) en subcomponentes por sección (circuitos + diferenciales `:532-878`, estancias `:880-986`, diálogo `:988-1036`, secciones de contratación/protección/canalización `:425-530`); `pnpm e2e` | S1, S2, S8, S9 | inline | — |
 | T4 · `line-modules.tsx`: mover tipos de dominio (`:38-130`) a `lib/line-state.ts` (o módulo de tipos nuevo); romper la inversión `lib → components` en `project-model`, `calculation-explanations`, `line-state` y `use-project-persistence`; actualizar tests; `pnpm e2e` | S1, S3, S8, S10 | inline | — |
 | T5 · `line-modules.tsx`: partir primitivos de campo (`:131-412`, `:474-648`), resultados/conductores (`:413-473`: `ConductorList`, `lgaResultElements`, `diResultElements`), paneles `LgaPanel`/`DiPanel` (`:655-861`), y `SimpleTable` (`:862-891`) junto con `LineTablesDialog` (`:892-1064`); `computeLine` y `formatLimit` (`:649-654`) siguen como adaptador fino en el archivo de paneles; cada export consumido fuera (`ProtectionSelect` `:216`, `ConductorList` `:413`, `lgaResultElements` `:443`, `diResultElements` `:454`, `computeLine` `:649`) tiene dueño explícito; actualizar los 7 importadores no-test (`rail-result`, `load-calculator`, `use-project-persistence`, `interior-panel`, `lib/project-model`, `lib/calculation-explanations`, `lib/line-state`) y los 20 tests que mencionan `line-modules`, o dejar `line-modules.tsx` como fachada que re-exporta (recomendado: toca menos tests fuente-sensibles); `pnpm e2e` | S1, S3, S8, S9 | inline | — |
 | T6 · `app/globals.css`: partir a `app/styles/{tokens,base,components,motion,utilities}.css` dejando `globals.css` como entrada con `@import`, `@custom-variant dark` y `@source not`; actualizar los 12 tests que leen `app/globals.css` (8 con `read(...)`, 4 con `readFileSync`; 13 lo mencionan) — los de tokens como `contrast.test.mjs` y `design-tokens.test.mjs` deben leer `tokens.css`; `pnpm build` + `pnpm e2e` | S1, S4, S8 | inline | 31dc8d9 |
@@ -178,3 +178,11 @@ actualizan si el refactor invalida una referencia.
   (7 tests). `doesNotMatch` 218 antes y después; `doesNotMatch(calc` 34 antes y después. Gate verde:
   typecheck 0, 1209/1209 tests, `next build`, `pnpm e2e` 12/12. Anclajes nuevos para T2/T3 en la
   tabla. Siguiente: T2 (hook de drag).
+- L9 · T2 ejecutada el 2026-12-19 (`f076e9f`): `components/use-differential-drag.ts` (87 líneas) con
+  el drag pointer-only; `components/interior-panel.tsx` baja de 1118 a 1057 líneas. El hook conserva
+  `bindDrag`/`bindDragPreview`/`dragThreshold`, `data-over` y la limpieza al desmontar; el panel
+  mantiene `startCircuitDrag` en los dos chips y `data-differential-target` en las filas. 1 test
+  re-anclado (`differentials.test.mjs:105-121`: las aserciones del gesto leen el hook; las de la
+  tabla/pool siguen en el panel). `doesNotMatch` 218/34 sin cambios. Gate verde: typecheck 0,
+  1209/1209 tests, `next build`, `pnpm e2e` 12/12. Anclajes nuevos para T3 en la tabla. Siguiente:
+  T3 (subcomponentes de secciones).
