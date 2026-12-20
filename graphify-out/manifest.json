@@ -151,9 +151,9 @@
     "semantic_hash": ""
   },
   "components/load-calculator.tsx": {
-    "mtime": 1797714865.3927438,
-    "seen": 1797715006.981641,
-    "ast_hash": "738217f21729d81ab62fda0f40f63181",
+    "mtime": 1797755814.8413994,
+    "seen": 1797755844.140574,
+    "ast_hash": "e1fecbc31ab25f42cc5c558d9dcbcd21",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -1757,9 +1757,9 @@
     "semantic_hash": ""
   },
   "e2e/width-toggle.spec.ts": {
-    "mtime": 1797714689.7347665,
-    "seen": 1797715006.981696,
-    "ast_hash": "d4c7cf1d5b02ebdb6b46ecc2fb9105f4",
+    "mtime": 1797755640.0239496,
+    "seen": 1797755844.140629,
+    "ast_hash": "9c7cd2d514b61da8504f4e8aa72513b8",
     "semantic_hash": ""
   },
   "playwright.config.ts": {
