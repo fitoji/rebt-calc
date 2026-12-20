@@ -38,7 +38,7 @@ Los ocho ejecutados el 2026-11-30: `pnpm typecheck` limpio, `pnpm test`
 | Plan | Título | Estado |
 |------|--------|--------|
 | [009](009-optional-unit-names.md) | Nombres opcionales para locales y viviendas | DONE (implementado en `f8296ca`; el plan quedó escrito contra el baseline anterior) |
-| [010](010-sqlite-browser-multi-proyecto.md) | SQLite en el navegador para cargar varios proyectos (sql.js + IndexedDB) | TODO (planificado en `769eb18`, 2026-12-20) |
+| [010](010-sqlite-browser-multi-proyecto.md) | SQLite en el navegador para cargar varios proyectos (sql.js + IndexedDB) | TODO (planificado en `2f40ced`, 2026-12-20; rama `feat/sqlite-browser-multi-proyecto`) |
 
 ## Ejecución
 

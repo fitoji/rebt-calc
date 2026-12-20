@@ -3,25 +3,36 @@
 > **Executor instructions**: leé el plan completo antes de tocar nada. Cada fase
 > (F0–F6) se cierra con su verificación al verde antes de pasar a la siguiente.
 > Si aparece alguna de las "STOP conditions", parar y reportar — no improvisar.
+> Antes de la primera escritura de código, crear el documento
+> `odd/tasks/<feature>.md` con las tareas y los commits por unidad de trabajo
+> (ODD), y recién después empezar F0.
 > Al terminar, actualizar la fila de este plan en `advisor-plans/README.md`.
 
 > **Drift check (correr primero)**:
-> `git diff --stat 769eb18 -- lib/calculator-storage.ts components/use-project-persistence.ts components/load-calculator.tsx next.config.mjs package.json pnpm-workspace.yaml`
-> Compara contra el **árbol de trabajo**, no contra HEAD: el plan se escribió con
-> `components/load-calculator.tsx` modificado sin commitear (+95/−26) en la rama
-> `feat/per-tab-primary-color`, y las líneas citadas en §3 son de ese árbol. Un
-> `769eb18..HEAD` daría vacío (HEAD *es* `769eb18`) y no protegería nada.
-> Si el resultado no coincide con "Estado actual de electro-cálculos", STOP.
+> ```
+> git rev-parse --short HEAD          # esperado: 2f40ced
+> git status --short -- lib/calculator-storage.ts components/use-project-persistence.ts components/load-calculator.tsx next.config.mjs package.json pnpm-workspace.yaml   # esperado: vacío
+> git diff --stat 2f40ced -- lib/calculator-storage.ts components/use-project-persistence.ts components/load-calculator.tsx next.config.mjs package.json pnpm-workspace.yaml
+> ```
+> Baseline: rama `feat/sqlite-browser-multi-proyecto`, HEAD `2f40ced`, árbol
+> limpio. El plan se escribió después de commitear el WIP que estaba suelto en
+> `feat/per-tab-primary-color` (`c28856c`, `3d41746`, `0489457`), así que §3 ya
+> no describe un árbol sucio. Si HEAD ≠ `2f40ced`, si `git status` no está
+> vacío, o si el `diff --stat` tiene líneas → leer el diff y STOP si cambia
+> alguna de las líneas citadas en §3.
 
 ## Status
 
 - **Priority**: P1
-- **Effort**: L (7 fases, ~600–900 líneas autoradas)
-- **Risk**: item 1 (migración de los datos guardados del usuario) y item 3
-  (`calculator-storage.ts` y `use-project-persistence.ts` los usa toda la app)
+- **Effort**: L (7 fases; ~600–900 líneas es una estimación sin medir)
+- **Risk**: item 1 (migración de los datos guardados del usuario), item 3
+  (`calculator-storage.ts` y `use-project-persistence.ts` los usa toda la app) e
+  item 5 (agrega dependencia `sql.js`, un paso `postinstall` y un prefijo en
+  `dev`/`build`)
 - **Depends on**: —
 - **Category**: feature
-- **Planned at**: commit `769eb18`, 2026-12-20
+- **Branch**: `feat/sqlite-browser-multi-proyecto`
+- **Planned at**: commit `2f40ced`, 2026-12-20
 
 ## 1. Por qué importa
 
@@ -105,18 +116,18 @@ referencia no tiene: persistir el binario de la base en IndexedDB.
   que consume `/requisitos`, `lib/calculator-storage.ts:898`). Las tres tienen
   que viajar con el proyecto: ver §4.1, §4.3 y F2. Globales, y por lo tanto fuera
   del proyecto: `electrocalc-settings`, el orden de pestañas y el tema.
-- `components/load-calculator.tsx`: ~30 `useState`; restore en un `useEffect` y
-  export/import JSON en `:893-910` / `:782-802`.
+- `components/load-calculator.tsx`: 41 `useState`; restore en un `useEffect` y
+  export/import JSON en `:892-910` / `:788-800`.
 - **No existe la noción de múltiples proyectos**: no hay lista, guardar como,
   renombrar, duplicar ni cambiar entre casos.
 - Tests: `pnpm test` = `node --test "tests/*.test.mjs"` con Node ≥22.18
   (stripping nativo de TS). Importan `lib/*.ts` directo — **sin bundler** — y
-  hay suites *source-pin* (~800 asserts sobre el código/markup).
+  hay suites *source-pin* (≈860 tests, 862/862 en `advisor-plans/README.md`).
 - `pnpm build` **no typechequea**; el gate es `pnpm typecheck`.
 - `pnpm-workspace.yaml` ya tiene `minimumReleaseAgeExclude` (hoy solo
   `@next/*`, `next`, los `@ui-sdk/*`) → sumar `sql.js@1.17.0` es inocuo; si hace
   falta o no, ver §6.
-- `next.config.mjs:29-36` no tiene ninguna config de wasm/turbopack.
+- `next.config.mjs:30-36` no tiene ninguna config de wasm/turbopack.
 - `e2e/` usa Playwright (`pnpm e2e`).
 
 ## 4. Decisión de arquitectura
@@ -203,11 +214,16 @@ rota, pero hay que verlo una vez.
 
 Pasos:
 1. `lib/projects-db.ts`: módulo puro (sin JSX, sin imports de Next, con
-   extensiones explícitas en los imports) con `openDatabase(bytes?: Uint8Array)`,
-   DDL de §4.3 y CRUD: `listProjects`, `getProject`, `createProject`,
-   `renameProject`, `duplicateProject`, `deleteProject`, `setActiveProject`,
-   `exportBytes`. Cada escritura de proyecto toca `payload`, `project_info` y
+   extensiones explícitas en los imports) con `openDatabase(bytes?: Uint8Array,
+   locateWasm: () => string)` — el cargador del wasm **entra por parámetro**
+   (browser: `/sql-wasm.wasm`; test Node:
+   `node_modules/sql.js/dist/sql-wasm.wasm`) — DDL de §4.3 y CRUD:
+   `listProjects`, `getProject`, `createProject`, `renameProject`,
+   `duplicateProject`, `deleteProject`, `setActiveProject`, `exportBytes`.
+   Cada escritura de proyecto toca `payload`, `project_info` y
    `documentation_snapshot` juntas, en una transacción.
+   Verificar de paso el efecto de `db.export()` sobre statements preparados:
+   si los libera, el código tiene que volver a prepararlos después de exportar.
 2. Persistencia detrás de una interfaz inyectable `ProjectStore`
    (`loadBytes(): Promise<Uint8Array | null>`, `saveBytes(b: Uint8Array):
    Promise<void>`) con implementación IndexedDB para browser y una en memoria
@@ -226,15 +242,20 @@ existentes.
 ### F2 · Migración del proyecto único actual
 
 Pasos:
-1. One-shot: si `app_meta.migrated_from_v1` no está, leer **las tres** claves de
-   alcance proyecto —`electrocalc-inputs:v1` con `loadCalculatorInputs`,
+1. One-shot: si `app_meta.migrated_from_v1` no está **y la DB no tiene
+   proyectos**, leer **las tres** claves de alcance proyecto
+   —`electrocalc-inputs:v1` con `loadCalculatorInputs`,
    `electrocalc-project-info` y `electrocalc-documentation-snapshot:v1` con
    `loadDocumentationSnapshot`— y, si las entradas son válidas, crear un proyecto
-   "Proyecto 1" con los tres slices y marcar la bandera.
+   "Proyecto 1" con los tres slices y marcar la bandera. Si ya hay proyectos, no
+   migrar: solo marcar la bandera.
 2. **No borrar ninguna de las tres claves de localStorage** hasta que F5 esté
    verde.
 3. Entradas inválidas o ausentes → no crear nada y marcar la bandera igual (para
    no reintentar en cada arranque).
+4. En el camino de *fallback* (sin IndexedDB, F5.2) no hay `app_meta` donde
+   persistir la bandera: ahí la migración se resuelve por la ausencia de clave
+   (si ya está en localStorage, el proyecto es el que hay) y no se toca nada.
 
 Verificación: test de migración (snapshot v6 → proyecto creado; snapshot
 corrupto → 0 proyectos, sin excepción).
@@ -249,6 +270,10 @@ Pasos:
    (`lib/calculator-storage.ts:1045`): esa función borra las tres claves globales,
    es decir el proyecto activo. El borrado pasa por `deleteProject` en la DB;
    `clearProjectData` queda solo para "vaciar el proyecto actual".
+   Si se borra el **proyecto activo**, el activo pasa al siguiente por `position`
+   (o al anterior si era el último de la lista); si se borra el último proyecto
+   que queda, la app arranca con un proyecto nuevo vacío (como el "abrir con
+   ejemplo" de hoy) — nunca con la lista vacía.
 4. Cambiar de proyecto activo remonta el calculator con el snapshot elegido
    (respetar el `loaded` flag previo a persistir, por StrictMode).
 5. `components/load-calculator.tsx` toma el payload del proyecto activo en lugar
@@ -274,8 +299,13 @@ Verificación: tests de round-trip `.db` y de rechazo de archivos inválidos
 Pasos:
 1. Reemplazar la escritura síncrona a localStorage de `useProjectAutosave` por
    escritura debounced a la DB + `saveBytes`, con flush en
-   `visibilitychange`/`pagehide`.
-2. Dejar el camino localStorage como *fallback* si IndexedDB no está disponible
+   `visibilitychange`/`pagehide`. **Ojo**: las escrituras a IndexedDB son
+   asíncronas y el navegador no garantiza que terminen al descargar la página;
+   mientras F5 no esté cerrada, mantener un espejo síncrono del proyecto activo
+   en localStorage, o declarar el riesgo de pérdida como aceptado.
+2. Conservar el contrato de `SaveStatus` (estado y mensaje de fallo, p. ej.
+   cuota): con escritura asíncrona hay que adaptar qué se reporta y cuándo.
+3. Dejar el camino localStorage como *fallback* si IndexedDB no está disponible
    (modo privado / cuota).
 
 Verificación: e2e — recargar la página y ver el proyecto intacto; dos proyectos
@@ -297,11 +327,10 @@ Verificación: `pnpm test` + `pnpm typecheck` + `pnpm e2e`.
   **no está verificado que sean necesarios**: probar sin ellos y agregarlos (como
   `.cjs`, ver F0.3) solo si el build falla.
 - **Gate de pnpm**: la referencia excluye `sql.js@1.17.0` de la ventana de
-  release-age. **Sin verificar en este repo**: nuestro `pnpm-workspace.yaml` tiene
-  la lista de exclusiones pero no `minimumReleaseAge`, y no hay `.npmrc` — puede
-  venir de la config global o ser un no-op. Correr `pnpm config get
-  minimumReleaseAge` antes de dar por hecho que hace falta; agregar la exclusión
-  es inocuo igual.
+  release-age. **Verificado en este entorno**: `pnpm config get
+  minimumReleaseAge` devuelve `undefined` (no hay `minimumReleaseAge` en el
+  workspace ni `.npmrc`), así que hoy no hay ventana activa; agregar la exclusión
+  a `pnpm-workspace.yaml` es inocuo y cubre el caso de que se configure después.
 - **StrictMode**: el doble montaje obliga a un `loaded` flag antes de persistir
   (ya es una regla conocida del repo, ver `use-project-persistence`).
 - **Suites source-pin**: hay ~800 asserts sobre el markup/código. Tocar
@@ -335,7 +364,9 @@ Verificación: `pnpm test` + `pnpm typecheck` + `pnpm e2e`.
 
 ## 7. STOP conditions
 
-- El drift check falla → STOP.
+- El drift check falla (HEAD ≠ `2f40ced`, árbol sucio en las rutas vigiladas, o
+  el `diff --stat` no está vacío y cambia una línea citada) → STOP.
+- La rama actual no es `feat/sqlite-browser-multi-proyecto` → STOP.
 - `pnpm typecheck` o `pnpm test` rojos en una fase → STOP y reportar (no
   debilitar asserts).
 - IndexedDB no disponible en el navegador de prueba → aplicar el fallback de
