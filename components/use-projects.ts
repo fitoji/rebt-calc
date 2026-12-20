@@ -20,7 +20,7 @@
  *   que la carga y la migración terminen.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CalculatorInputs, StorageLike } from '../lib/calculator-storage.ts'
 import {
   openDatabase,
@@ -412,9 +412,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
 }
 
 export function useProjects(options: UseProjectsOptions = {}): UseProjectsResult {
-  const sessionRef = useRef<ProjectsSession | null>(null)
-  if (sessionRef.current == null) sessionRef.current = createProjectsSession(options)
-  const session = sessionRef.current
+  const [session] = useState<ProjectsSession>(() => createProjectsSession(options))
   const [state, setState] = useState<ProjectsState>(() => session.getState())
 
   useEffect(() => {
