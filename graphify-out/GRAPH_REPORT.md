@@ -1,7 +1,7 @@
 # Graph Report - electro-calculos  (2026-12-20)
 
 ## Corpus Check
-- 329 files · ~364,471 words
+- 329 files · ~364,592 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: .css 14, (none) 7, .pptx 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e9771530`
+- Built from commit: `4dfe99a9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -124,7 +124,7 @@
 - help-page.test.mjs
 - load-forecast.test.mjs
 - Circuitos de vivienda · tabla 1 de la ITC-BT-25
-- housing-points-declared.test.mjs
+- line-modules.test.mjs
 - requisitos-page.test.mjs
 - elec3-xlsx.test.mjs
 - Tokens de movimiento (--ease-out, --ease-in-out, --ease-pop, --dur-fast/base/slow)
@@ -157,7 +157,7 @@
 - calculation-settings.ts
 - use-tab-reorder.ts
 - electrification-grade.mjs
-- line-modules.test.mjs
+- housing-points-declared.test.mjs
 - export-formats.ts
 - interior-panel-order.test.mjs
 - differential-trip-chart.tsx
@@ -175,8 +175,8 @@
 - housing-points.test.mjs
 - project-model.test.mjs
 - administrative-panel.test.mjs
-- di-card-columns.test.mjs
 - ref_node_fs
+- di-card-columns.test.mjs
 - totalPoints
 - circuit-length-hint.test.mjs
 - administrative-panel.test.mjs
@@ -584,9 +584,9 @@ Nodes (12): emptyLighting, ExampleGarageRow, exampleGarages(), ExampleHousingRow
 Cohesion: 0.18
 Nodes (9): ELEC-2 relleno · electrificación básica, ELEC-2 relleno · electrificación elevada, Figura A de la Guía-BT-25 · protector contra sobretensiones, housingDeclaredGrade en la derivación, requiredGradeFor(...), Circuitos de vivienda · tabla 1 de la ITC-BT-25, Cuadro interior de locales y servicios generales (ITC-BT-19), DGMP de la vivienda (IGA, ICP, diferenciales) (+1 more)
 
-### Community 115 - "housing-points-declared.test.mjs"
-Cohesion: 0.15
-Nodes (6): DECLARED_POINT_CIRCUITS, baseInterior, elevatedRooms, line, rooms, root
+### Community 115 - "line-modules.test.mjs"
+Cohesion: 0.11
+Nodes (15): calc, calculatorUi, colors, dialog, diTab, fields, lgaTab, lineState (+7 more)
 
 ### Community 116 - "requisitos-page.test.mjs"
 Cohesion: 0.18
@@ -704,9 +704,9 @@ Nodes (6): clamp(), Gesture, reorderFullOrder(), ReorderOptions, TAB_LABELS, use
 Cohesion: 0.11
 Nodes (24): BASIC_MAX_SURFACE_M2, ELECTRIFICATION_GRADE_SOURCE, ELECTRIFICATION_TRIGGERS, ElectrificationGradeConditions, ElectrificationGradeInput, ElectrificationGradeWarning, electrificationGradeWarning(), ElectrificationReason (+16 more)
 
-### Community 149 - "line-modules.test.mjs"
-Cohesion: 0.11
-Nodes (15): calc, calculatorUi, colors, dialog, diTab, fields, lgaTab, lineState (+7 more)
+### Community 149 - "housing-points-declared.test.mjs"
+Cohesion: 0.15
+Nodes (6): DECLARED_POINT_CIRCUITS, baseInterior, elevatedRooms, line, rooms, root
 
 ### Community 150 - "export-formats.ts"
 Cohesion: 0.31
@@ -776,13 +776,13 @@ Nodes (15): igaForHousingPower(), buildDerivations(), calculateProject(), create
 Cohesion: 0.19
 Nodes (12): applyVisibleOrder(), orderVisibleTabs(), TAB_ORDER_STORAGE_KEY, computeVisibleTabs(), cuadrosHasEdits(), resolveActiveTab(), TAB_ORDER, TabId (+4 more)
 
-### Community 167 - "di-card-columns.test.mjs"
-Cohesion: 0.29
-Nodes (5): card, diTab, fields, panels, root
-
-### Community 168 - "ref_node_fs"
+### Community 167 - "ref_node_fs"
 Cohesion: 0.08
 Nodes (13): { version }, fixture, fixtureConAviso, component, panel, root, card, elements (+5 more)
+
+### Community 168 - "di-card-columns.test.mjs"
+Cohesion: 0.29
+Nodes (5): card, diTab, fields, panels, root
 
 ### Community 169 - "totalPoints"
 Cohesion: 0.40
@@ -841,13 +841,13 @@ Nodes (3): PDF_COLORS, PdfColor, PdfPalette
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `@tanstack/react-table` connect `memoria_tecnica/package.json` to `MemoriaTramosTable.tsx`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
 - **What connects `EXCEL_PROJECTS_DIR`, `node`, `React Table Transformation scaffold` to the rest of the system?**
   _140 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Button` be split into smaller, more focused modules?**
   _Cohesion score 0.14893617021276595 - nodes in this community are weakly interconnected._
 - **Why does `ELEC3_COLUMNS` connect `elec3.test.mjs` to `elec3-doc.mjs`, `elec3-canalizacion.test.mjs`, `elec3-preview.tsx`, `lib/elec3.ts`, `elec3-xlsx.mjs`, `Elec3Sheet.tsx`, `elec3-xlsx.test.mjs`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `ref_node_fs` be split into smaller, more focused modules?**
   _Cohesion score 0.04651898734177215 - nodes in this community are weakly interconnected._
 - **Should `load-calculator.tsx` be split into smaller, more focused modules?**

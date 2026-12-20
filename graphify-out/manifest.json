@@ -151,9 +151,9 @@
     "semantic_hash": ""
   },
   "components/load-calculator.tsx": {
-    "mtime": 1797755814.8413994,
-    "seen": 1797755844.140574,
-    "ast_hash": "e1fecbc31ab25f42cc5c558d9dcbcd21",
+    "mtime": 1797758398.6881316,
+    "seen": 1797758426.173312,
+    "ast_hash": "a1a0b6e449e96564088fa9c78ca4b3b1",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -581,9 +581,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797713737.6768367,
-    "seen": 1797714222.14955,
-    "ast_hash": "9e797771516c197cfc62c9c74cc9b339",
+    "mtime": 1797755917.3516266,
+    "seen": 1797756184.70928,
+    "ast_hash": "e3844119ef3b2b719a68384a1f74ec69",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -1745,9 +1745,9 @@
     "semantic_hash": ""
   },
   "e2e/rail-toggle.spec.ts": {
-    "mtime": 1797711023.095578,
-    "seen": 1797714222.149497,
-    "ast_hash": "3184cb11123fd0be807537dffadb6b7d",
+    "mtime": 1797758285.286346,
+    "seen": 1797758298.451482,
+    "ast_hash": "ce46c2d225924810fe7635170770e0c2",
     "semantic_hash": ""
   },
   "e2e/unifilar.spec.ts": {
@@ -1757,9 +1757,9 @@
     "semantic_hash": ""
   },
   "e2e/width-toggle.spec.ts": {
-    "mtime": 1797755640.0239496,
-    "seen": 1797755844.140629,
-    "ast_hash": "9c7cd2d514b61da8504f4e8aa72513b8",
+    "mtime": 1797758285.2851896,
+    "seen": 1797758298.451485,
+    "ast_hash": "ab8e8e2d10574fe183619b8d3d2d7719",
     "semantic_hash": ""
   },
   "playwright.config.ts": {
@@ -1889,9 +1889,9 @@
     "semantic_hash": ""
   },
   "tests/width-toggle.test.mjs": {
-    "mtime": 1797710996.1808412,
-    "seen": 1797714222.1496398,
-    "ast_hash": "dc3e7eea6f142219c71b4e307721a49f",
+    "mtime": 1797758254.030309,
+    "seen": 1797758298.451628,
+    "ast_hash": "6995d736950627a0115d81260d1375c5",
     "semantic_hash": ""
   },
   "docs/auditoria-rebt-calc-pendiente.md": {
