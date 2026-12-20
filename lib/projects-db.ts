@@ -97,6 +97,8 @@ export interface CreateProjectInput extends ProjectContent {
 }
 
 export interface ProjectsDatabase {
+  getMeta(key: string): string | null
+  setMeta(key: string, value: string): void
   listProjects(): ProjectSummary[]
   getProject(id: string): ProjectRecord | null
   getActiveProjectId(): string | null
@@ -383,6 +385,16 @@ export async function openDatabase(bytes: Uint8Array | null, locateWasm: () => s
     return projectExists(db, value) ? value : null
   }
 
+  function getMeta(key: string): string | null {
+    return readMeta(db, key)
+  }
+
+  function setMeta(key: string, value: string): void {
+    runTransaction(db, () => {
+      writeMeta(db, key, value)
+    })
+  }
+
   function createProject(input: CreateProjectInput): ProjectRecord {
     const name = normalizeProjectName(input.name)
     const serialized = serializeProjectContent(input)
@@ -497,6 +509,8 @@ export async function openDatabase(bytes: Uint8Array | null, locateWasm: () => s
   }
 
   return {
+    getMeta,
+    setMeta,
     listProjects,
     getProject,
     getActiveProjectId,
