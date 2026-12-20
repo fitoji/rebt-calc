@@ -1,7 +1,7 @@
 # Design system — Electro-cálculos (REBT)
 
-Extraído de `app/globals.css`, `app/layout.tsx` y `components/ui/*`. Solo valores presentes en las fuentes.
-La app declara la paleta **cuatro veces**: `:root`/`.dark` (oklch) y los bloques `html[data-explanation-mode="calculation"|"didactic"]`, que sobrescriben con valores legacy. `app/layout.tsx:49` fija `data-explanation-mode="calculation"` siempre, así que **el modo por defecto es `calculation`** y los hex de este documento son los que se ven.
+Extraído de `app/globals.css`, `app/styles/*.css`, `app/layout.tsx` y `components/ui/*`. Solo valores presentes en las fuentes.
+La app declara la paleta **seis veces**: `:root`/`.dark` (oklch) y los bloques `html[data-explanation-mode="calculation"|"didactic"]` con sus variantes `.dark`, que sobrescriben con valores legacy. Los tokens viven en `app/styles/themes.css`. `app/layout.tsx:49` fija `data-explanation-mode="calculation"` siempre, así que **el modo por defecto es `calculation`** y los hex de este documento son los que se ven.
 
 ## Color — modo `calculation` (por defecto)
 
@@ -39,10 +39,10 @@ La app declara la paleta **cuatro veces**: `:root`/`.dark` (oklch) y los bloques
 ### Acción
 | Token | Valor | Uso | Fuente |
 | --- | --- | --- | --- |
-| `--primary` | `#d87943` | único botón primario (naranja) | `:583` |
-| `--primary-hover` | `#bd6533` | hover del primario | `:585` |
-| `--primary-foreground` | `#ffffff` | texto del primario | `:584` |
-| `--danger` | `#b91c1c` | acción destructiva (Limpiar) | `:625` |
+| `--primary` | `#d87943` | default neutro fuera de pestañas; dentro de la calculadora lo reemplaza la pestaña activa | `app/styles/themes.css` |
+| `--primary-hover` | `#bd6533` | hover del primario neutro | `app/styles/themes.css` |
+| `--primary-foreground` | `#ffffff` | texto del primario neutro | `app/styles/themes.css` |
+| `--danger` | `#b91c1c` | acción destructiva (Limpiar) | `app/styles/themes.css` |
 
 ### Panel de resultado (oscuro)
 | Token | Valor | Uso | Fuente |
@@ -53,12 +53,34 @@ La app declara la paleta **cuatro veces**: `:root`/`.dark` (oklch) y los bloques
 | `--panel-line` | `#222222` | separadores y pista de las barras | `:619` |
 | `--panel-edge` | `#333333` | pozo del aviso «sin cargas» | `:620` |
 
-### Acentos por pestaña
-| Token | Valor | Uso | Fuente |
-| --- | --- | --- | --- |
-| `--tab-lga` | `#527575` | punto y acento de LGA | `:628` |
-| `--tab-di` | `#d87943` | punto y acento de DI y Cuadros | `:631` |
-| `--tab-esquema` | `oklch(72% 0.15 70)` | punto ámbar de Esquema (no se sobrescribe en `calculation`) | `:244` |
+### Color por pestaña
+
+Cada pestaña declara el mismo trío en sus variantes clara y oscura (valores presentes en
+`app/styles/themes.css`, en los seis bloques). El efecto de `LoadCalculator` escribe
+`data-active-tab` en `<html>` y lo limpia al desmontar; las reglas
+`html[data-active-tab='<id>']` y `html.dark[data-active-tab='<id>']` del final de
+`themes.css` mapean `--primary`, `--primary-foreground`, `--primary-hover` y `--ring` a
+los tokens de esa pestaña.
+
+| Pestaña | `--tab-<id>` / `-primary` claro | `-primary-foreground` claro | `-primary-hover` claro | `-soft` claro | `-ink` claro |
+| --- | --- | --- | --- | --- | --- |
+| Resumen | `#0f766e` | `#ffffff` | `#0b5f59` | `#e6f4f1` | `#0b4a45` |
+| Cargas | `#2563eb` | `#ffffff` | `#1d4ed8` | `#e8f0ff` | `#1e3a8a` |
+| LGA | `#c2410c` | `#ffffff` | `#9a3412` | `#fff1e6` | `#7c2d12` |
+| DI | `#e11d48` | `#ffffff` | `#be123c` | `#ffe9ee` | `#881337` |
+| Cuadros (`interiores`) | `#c026d3` | `#ffffff` | `#a21caf` | `#fbe9ff` | `#701a75` |
+| Esquema | `#b45309` | `#ffffff` | `#92400e` | `#fff5db` | `#78350f` |
+| Administrativos | `#64748b` | `#ffffff` | `#475569` | `#eef1f5` | `#1e293b` |
+
+| Pestaña | `--tab-<id>` / `-primary` oscuro | `-primary-foreground` oscuro | `-primary-hover` oscuro | `-soft` oscuro | `-ink` oscuro |
+| --- | --- | --- | --- | --- | --- |
+| Resumen | `#5eead4` | `#000000` | `#99f6e4` | `#122b28` | `#99f6e4` |
+| Cargas | `#60a5fa` | `#000000` | `#93c5fd` | `#172554` | `#bfdbfe` |
+| LGA | `#fb923c` | `#000000` | `#fdba74` | `#3a2412` | `#fed7aa` |
+| DI | `#fa4d6a` | `#000000` | `#fb7185` | `#3b1219` | `#fecdd3` |
+| Cuadros (`interiores`) | `#e879f9` | `#000000` | `#f0abfc` | `#3d1a3f` | `#f5d0fe` |
+| Esquema | `#fbbf24` | `#000000` | `#fcd34d` | `#3a2c10` | `#fde68a` |
+| Administrativos | `#94a3b8` | `#000000` | `#cbd5e1` | `#1e293b` | `#cbd5e1` |
 
 ### Tablas normativas
 | Token | Valor | Fuente |
@@ -68,7 +90,7 @@ La app declara la paleta **cuatro veces**: `:root`/`.dark` (oklch) y los bloques
 | `--table-ita-head` | `#2563eb` | `:138` |
 
 ### Modo `.dark` (mismos roles, otra escala)
-`--surface-page #0c0d0e` `:674`, `--paper #121212` `:673`, `--surface-muted #222222` `:675`, `--line #222222` `:676`, `--ink #c1c1c1` `:678`, `--ink-muted #888888` `:681`, `--brand #5f8787` `:685`, `--primary #e78a53` `:659`, `--panel #121212` `:692`, `--tab-lga #5f8787` `:704`, `--tab-di #e78a53` `:707`.
+`--surface-page #0c0d0e`, `--paper #121212`, `--surface-muted #222222`, `--line #222222`, `--ink #c1c1c1`, `--ink-muted #888888`, `--brand #5f8787`, `--primary #e78a53`, `--panel #121212`; los tokens de pestaña oscuros están en la tabla **Color por pestaña**.
 
 ## Tipografía
 | Rol | Valor | Fuente |
@@ -102,7 +124,7 @@ Sin tokens propios: escala de Tailwind por defecto (4 px base). Patrones observa
 | `--control-lift` | inset `0 1px 2px ink@12%` + inset `0 -1px 0 paper@80%` | `:293-294` |
 
 ## Componentes
-- **`.tab-bar`** `app/globals.css:900-904`: `--tab-accent: var(--brand-mark)`, `--tab-accent-ink: var(--ink-strong)`, `box-shadow: var(--card-lift)`. Acento por pestaña: `[data-active-tab='lga'|'di'|'esquema']` reescribe `--tab-accent` (`:906,910,914`).
+- **`.tab-bar`** `app/styles/tabs.css`: `--tab-accent: var(--tab-cargas)`, `--tab-accent-ink: var(--ink-strong)`, `box-shadow: var(--card-lift)`. Cada una de las 7 pestañas reescribe `--tab-accent` con `[data-active-tab='<id>']`, y `.tab-menu` replica la misma paleta en móvil. Los puntos de `TAB_META` usan `bg-tab-<id>` (`components/load-calculator.tsx`).
 - **`.tab-indicator`** `:918-937`: `border-radius: var(--radius-tab)`, fondo `color-mix(in oklab, accent 18%, paper)`, `inset 0 0 0 1px color-mix(accent 46%, transparent)`, transición 320 ms `cubic-bezier(0.16,1,0.3,1)`. Geometría por JS (`--active-tab-width/height/left/top`): un mockup estático debe fijarla.
 - **`.tab-trigger`** `:939-957`: `color: var(--ink-muted)`, hover `ink` + `--control-hover`, activo `--tab-accent-ink`.
 - **`.tab-dot`** `:959-974`: `opacity .55`; activo `scale 1`, inactivo `scale .72`.

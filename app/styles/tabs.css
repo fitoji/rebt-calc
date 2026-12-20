@@ -8,7 +8,7 @@
    * solo por color (WCAG 1.4.1).
    */
   .tab-bar {
-    --tab-accent: var(--brand-mark);
+    --tab-accent: var(--tab-cargas);
     --tab-accent-ink: var(--ink-strong);
     box-shadow: var(--card-lift);
   }
@@ -28,6 +28,14 @@
     background: var(--surface-page);
   }
 
+  .tab-bar[data-active-tab='resumen'] {
+    --tab-accent: var(--tab-resumen);
+  }
+
+  .tab-bar[data-active-tab='cargas'] {
+    --tab-accent: var(--tab-cargas);
+  }
+
   .tab-bar[data-active-tab='lga'] {
     --tab-accent: var(--tab-lga);
   }
@@ -36,8 +44,16 @@
     --tab-accent: var(--tab-di);
   }
 
+  .tab-bar[data-active-tab='interiores'] {
+    --tab-accent: var(--tab-interiores);
+  }
+
   .tab-bar[data-active-tab='esquema'] {
     --tab-accent: var(--tab-esquema);
+  }
+
+  .tab-bar[data-active-tab='administrativos'] {
+    --tab-accent: var(--tab-administrativos);
   }
 
   /*
@@ -45,7 +61,15 @@
    * el módulo activo conserve su color y su relieve al cambiar de soporte.
    */
   .tab-menu {
-    --tab-accent: var(--brand-mark);
+    --tab-accent: var(--tab-cargas);
+  }
+
+  .tab-menu[data-active-tab='resumen'] {
+    --tab-accent: var(--tab-resumen);
+  }
+
+  .tab-menu[data-active-tab='cargas'] {
+    --tab-accent: var(--tab-cargas);
   }
 
   .tab-menu[data-active-tab='lga'] {
@@ -56,8 +80,16 @@
     --tab-accent: var(--tab-di);
   }
 
+  .tab-menu[data-active-tab='interiores'] {
+    --tab-accent: var(--tab-interiores);
+  }
+
   .tab-menu[data-active-tab='esquema'] {
     --tab-accent: var(--tab-esquema);
+  }
+
+  .tab-menu[data-active-tab='administrativos'] {
+    --tab-accent: var(--tab-administrativos);
   }
 
   .tab-menu-item {

@@ -31,11 +31,24 @@ function rawTokens(source) {
   return tokens
 }
 
+function rawTabMapping(id, dark = false) {
+  const selector = dark ? `html.dark[data-active-tab='${id}']` : `html[data-active-tab='${id}']`
+  const start = css.indexOf(selector)
+  assert.notEqual(start, -1, `${selector} block exists`)
+  const open = css.indexOf('{', start)
+  return rawTokens(css.slice(open, css.indexOf('\n}', open)))
+}
+
 function resolve(tokens, name) {
   let value = tokens.get(name)
   assert.ok(value, `--${name} is declared`)
-  if (value.startsWith('var(')) value = tokens.get(value.slice(6, -1))
-  assert.ok(value && (value.startsWith('oklch(') || value.startsWith('#')), `--${name} resolves to a colour`)
+  let hops = 0
+  while (value.startsWith('var(')) {
+    assert.ok(hops++ < 10, `--${name} does not loop`)
+    value = tokens.get(value.slice(6, -1))
+    assert.ok(value, `--${name} resolves through its var() chain`)
+  }
+  assert.ok(value.startsWith('oklch(') || value.startsWith('#'), `--${name} resolves to a colour`)
   return value
 }
 
@@ -161,6 +174,58 @@ for (const [name, cascade] of themes) {
       assert.ok(value >= 3, `${name}: ${fg} on ${bg} is ${value.toFixed(2)}:1, needs 3:1`)
     }
   })
+}
+
+const TAB_IDS = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
+
+test('every tab repoints primary, foreground, hover and ring in light and dark', () => {
+  for (const id of TAB_IDS) {
+    const expected = {
+      primary: `var(--tab-${id}-primary)`,
+      'primary-foreground': `var(--tab-${id}-primary-foreground)`,
+      'primary-hover': `var(--tab-${id}-primary-hover)`,
+      ring: `var(--tab-${id}-primary)`,
+    }
+    for (const dark of [false, true]) {
+      const mapping = rawTabMapping(id, dark)
+      for (const [role, value] of Object.entries(expected)) {
+        assert.equal(mapping.get(role), value, `${id} ${dark ? 'dark' : 'light'} maps --${role} to ${value}`)
+      }
+    }
+  }
+})
+
+for (const [name, cascade] of themes) {
+  const baseTokensForTheme = new Map(cascade.flatMap(layer => [...layer]))
+
+  for (const id of TAB_IDS) {
+    const tokens = new Map([...baseTokensForTheme, ...rawTabMapping(id)])
+
+    test(`${name} · ${id}: tab primary keeps AA contrast`, () => {
+      const textPairs = [
+        ['primary-foreground', 'primary'],
+        ['primary-foreground', 'primary-hover'],
+        ['primary', 'paper'],
+        [`tab-${id}-ink`, `tab-${id}-soft`],
+      ]
+      for (const [fg, bg] of textPairs) {
+        const value = ratio(resolve(tokens, fg), resolve(tokens, bg))
+        assert.ok(value >= 4.5, `${name} · ${id}: ${fg} on ${bg} is ${value.toFixed(2)}:1, needs 4.5:1`)
+      }
+
+      const paired = [
+        ['primary', 'background'],
+        ['ring', 'paper'],
+        ['ring', 'surface-page'],
+        ['ring', 'surface-muted'],
+        ['ring', 'panel'],
+      ]
+      for (const [fg, bg] of paired) {
+        const value = ratio(resolve(tokens, fg), resolve(tokens, bg))
+        assert.ok(value >= 3, `${name} · ${id}: ${fg} on ${bg} is ${value.toFixed(2)}:1, needs 3:1`)
+      }
+    })
+  }
 }
 
 test('faint ink is reserved for decorative marks, never for informative text', () => {

@@ -49,6 +49,7 @@ test('a stored dark theme is applied before the first paint', () => {
 test('the dark theme overrides every semantic token that changes in the dark palette', () => {
   const start = globals.indexOf('.dark {')
   const dark = globals.slice(start, globals.indexOf('\n}', start))
+  const tabIds = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
   const tokens = [
     'paper', 'surface-page', 'surface-muted', 'line', 'line-soft',
     'ink', 'ink-strong', 'ink-soft', 'ink-muted', 'ink-subtle', 'ink-faint', 'ink-ghost',
@@ -56,7 +57,7 @@ test('the dark theme overrides every semantic token that changes in the dark pal
     'panel', 'panel-foreground', 'panel-muted', 'panel-line', 'panel-edge',
     'warning-soft', 'warning-ink', 'danger',
     'note-sand', 'note-sand-ink',
-    'tab-lga', 'tab-lga-soft', 'tab-lga-ink', 'tab-di', 'tab-di-soft', 'tab-di-ink',
+    ...tabIds.flatMap(id => [`tab-${id}`, `tab-${id}-primary`, `tab-${id}-primary-foreground`, `tab-${id}-primary-hover`, `tab-${id}-soft`, `tab-${id}-ink`]),
   ]
 
   for (const token of tokens) {

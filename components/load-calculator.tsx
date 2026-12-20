@@ -92,13 +92,13 @@ const NORM_BY_TAB: Record<'resumen' | 'cargas' | 'lga' | 'di' | 'interiores' | '
 const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos'] as const
 type TabValue = (typeof TAB_ORDER)[number]
 const TAB_META: Record<TabValue, { label: string; dot: string }> = {
-  resumen: { label: 'Resumen', dot: 'bg-brand-mark' },
-  cargas: { label: 'Previsión de cargas', dot: 'bg-brand-mark' },
+  resumen: { label: 'Resumen', dot: 'bg-tab-resumen' },
+  cargas: { label: 'Previsión de cargas', dot: 'bg-tab-cargas' },
   lga: { label: 'LGA', dot: 'bg-tab-lga' },
   di: { label: 'DI', dot: 'bg-tab-di' },
-  interiores: { label: 'Cuadros', dot: 'bg-tab-di' },
+  interiores: { label: 'Cuadros', dot: 'bg-tab-interiores' },
   esquema: { label: 'Esquema', dot: 'bg-tab-esquema' },
-  administrativos: { label: 'Administrativos', dot: 'bg-brand-mark' },
+  administrativos: { label: 'Administrativos', dot: 'bg-tab-administrativos' },
 }
 /**
  * Agrupa las acciones del rail por lo que la persona reconoce —proyecto,
@@ -994,6 +994,13 @@ function useLoadCalculatorModel() {
 
   // Valor de la barra: incluye Datos administrativos, que no calcula nada.
   const activeTabValue = resolveActiveTab(activeTab, visibleTabs) as TabValue
+  // La pestaña activa tiñe el primary y el foco de toda la calculadora,
+  // incluidos los diálogos en portal; al desmontar se limpia para que /ayuda
+  // y /requisitos no hereden el color de la última pestaña.
+  useEffect(() => {
+    document.documentElement.dataset.activeTab = activeTabValue
+    return () => { delete document.documentElement.dataset.activeTab }
+  }, [activeTabValue])
   // El rail no tiene tarjeta administrativa ni de resumen (components/rail-result.tsx
   // no es superficie de este corte): en esas pestañas su tarjeta sigue resumiendo
   // la previsión de cargas.
