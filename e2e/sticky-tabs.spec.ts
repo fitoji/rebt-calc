@@ -28,6 +28,9 @@ test('la fila de pestañas y controles queda sticky al desplazar', async ({ page
 test('al ocultarse el header, Requisitos y Ayuda se suman a la barra sticky', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
   await page.goto('/')
+  // La pantalla de carga no tiene alto para scrollear: espera la hidratación
+  // antes de medir el comportamiento de la barra sticky.
+  await expect(page.getByRole('tablist')).toBeVisible()
 
   const toolbar = page.locator('.tab-toolbar')
   const requisitos = toolbar.getByRole('link', { name: 'Requisitos para proyecto o memoria técnica' })

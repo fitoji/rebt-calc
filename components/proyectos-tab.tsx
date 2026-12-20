@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type FormEvent, type RefObject } from 'react'
-import { Copy, Download, FileJson, Pencil, Plus, Save, Trash2, Upload } from 'lucide-react'
+import { Copy, Download, FileJson, Pencil, Plus, RotateCcw, Save, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ProjectStatusBanner } from '@/components/project-switcher'
@@ -32,6 +32,10 @@ export interface ProyectosTabProps {
   onImportDatabase: (bytes: Uint8Array) => Promise<boolean>
   onDownloadDatabase: () => void
   onExportJson: () => void
+  projectLoad: { kind: 'ok' | 'error'; message: string } | null
+  onReset: () => void
+  onClear: () => void
+  onShowDownload: () => void
 }
 
 type ActionStatus = { kind: 'ok' | 'error'; message: string } | null
@@ -78,6 +82,10 @@ export function ProyectosTab({
   onImportDatabase,
   onDownloadDatabase,
   onExportJson,
+  projectLoad,
+  onReset,
+  onClear,
+  onShowDownload,
 }: ProyectosTabProps) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [actionStatus, setActionStatus] = useState<ActionStatus>(null)
@@ -163,13 +171,10 @@ export function ProyectosTab({
         failureMessage={failureMessage}
         saveStatus={saveStatus}
         now={now}
-        fileInput={fileInput}
-        onPickFile={() => fileInput.current?.click()}
         onCreate={() => { void handleCreate() }}
         onSaveNow={() => { void handleSaveNow() }}
         onDownloadDatabase={onDownloadDatabase}
         onExportJson={onExportJson}
-        onFileChange={file => { void handleProjectFile(file) }}
       />
 
       {actionStatus != null && (
@@ -188,13 +193,79 @@ export function ProyectosTab({
         onDuplicate={handleDuplicate}
         onDelete={handleDelete}
       />
+
+      <ProjectOutputsSection
+        readOnly={readOnly}
+        fileInput={fileInput}
+        projectLoad={projectLoad}
+        onPickFile={() => fileInput.current?.click()}
+        onShowDownload={onShowDownload}
+        onReset={onReset}
+        onClear={onClear}
+        onFileChange={file => { void handleProjectFile(file) }}
+      />
     </div>
   )
 }
 
+function ProjectOutputsSection({
+  readOnly, fileInput, projectLoad, onPickFile, onShowDownload, onReset, onClear, onFileChange,
+}: {
+  readOnly: boolean
+  fileInput: RefObject<HTMLInputElement | null>
+  projectLoad: { kind: 'ok' | 'error'; message: string } | null
+  onPickFile: () => void
+  onShowDownload: () => void
+  onReset: () => void
+  onClear: () => void
+  onFileChange: (file: File | undefined) => void
+}) {
+  return (
+    <section aria-labelledby="proyectos-outputs-title" className="rounded-card border border-line bg-paper p-5 shadow-card">
+      <h3 id="proyectos-outputs-title" className="text-sm font-bold">Proyecto y salidas</h3>
+      <p className="mt-1 text-xs leading-5 text-ink-faint">Carga un proyecto, descarga los datos, empieza con el ejemplo o limpia los datos guardados.</p>
+      <div role="group" aria-label="Proyecto y salidas" className="mt-3 flex flex-wrap gap-2">
+        <Button type="button" variant="outline" className="h-auto rounded-control px-3 py-2 font-semibold" disabled={readOnly} onClick={onPickFile}>
+          <Upload aria-hidden="true" className="size-3.5" />
+          Cargar proyecto… (.db o .json)
+        </Button>
+        <Input
+          ref={fileInput}
+          type="file"
+          accept=".db,.json,application/json,application/vnd.sqlite3,application/octet-stream"
+          className="hidden"
+          aria-label="Cargar proyecto (.db o .json)"
+          onChange={event => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            onFileChange(file)
+          }}
+        />
+        <Button type="button" variant="outline" className="h-auto rounded-control px-3 py-2 font-semibold" onClick={onShowDownload}>
+          <Download aria-hidden="true" className="size-3.5" />
+          Descargar datos
+        </Button>
+        <Button type="button" variant="outline" className="h-auto rounded-control px-3 py-2 font-semibold" onClick={onReset}>
+          <RotateCcw aria-hidden="true" className="size-3.5" />
+          Cargar ejemplo
+        </Button>
+        <Button type="button" variant="destructive" className="h-auto rounded-control px-3 py-2 font-semibold" aria-label="Limpiar datos del proyecto y memoria técnica" disabled={readOnly} onClick={onClear}>
+          <Trash2 aria-hidden="true" className="size-3.5" />
+          Limpiar
+        </Button>
+      </div>
+      {projectLoad && (
+        <p role={projectLoad.kind === 'error' ? 'alert' : 'status'} className={`text-xs leading-5 ${projectLoad.kind === 'error' ? 'text-danger' : 'text-ink-faint'}`}>
+          {projectLoad.message}
+        </p>
+      )}
+    </section>
+  )
+}
+
 function ActiveProjectPanel({
-  activeName, activeSummary, projectCount, readOnly, failureMessage, saveStatus, now, fileInput,
-  onPickFile, onCreate, onSaveNow, onDownloadDatabase, onExportJson, onFileChange,
+  activeName, activeSummary, projectCount, readOnly, failureMessage, saveStatus, now,
+  onCreate, onSaveNow, onDownloadDatabase, onExportJson,
 }: {
   activeName: string
   activeSummary: ProjectSummary | null
@@ -203,13 +274,10 @@ function ActiveProjectPanel({
   failureMessage: string | null
   saveStatus: SaveStatus
   now: number
-  fileInput: RefObject<HTMLInputElement | null>
-  onPickFile: () => void
   onCreate: () => void
   onSaveNow: () => void
   onDownloadDatabase: () => void
   onExportJson: () => void
-  onFileChange: (file: File | undefined) => void
 }) {
   const saveTitle = saveStatus.state === 'guardado'
     ? `Guardado ${formatSavedAgo(activeSummary?.updatedAt ?? now, now)}`
@@ -281,10 +349,6 @@ function ActiveProjectPanel({
           <Save aria-hidden="true" className="size-3.5" />
           Guardar ahora
         </Button>
-        <Button type="button" variant="ghost" className={panelButtonClass()} disabled={readOnly} onClick={onPickFile}>
-          <Upload aria-hidden="true" className="size-3.5" />
-          Cargar proyecto… (.db o .json)
-        </Button>
         <Button type="button" variant="ghost" className={panelButtonClass()} disabled={activeSummary == null} onClick={onDownloadDatabase}>
           <Download aria-hidden="true" className="size-3.5" />
           Descargar copia (.db)
@@ -293,18 +357,6 @@ function ActiveProjectPanel({
           <FileJson aria-hidden="true" className="size-3.5" />
           Exportar JSON
         </Button>
-        <Input
-          ref={fileInput}
-          type="file"
-          accept=".db,.json,application/json,application/vnd.sqlite3,application/octet-stream"
-          className="hidden"
-          aria-label="Cargar proyecto (.db o .json)"
-          onChange={event => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            onFileChange(file)
-          }}
-        />
       </div>
     </section>
   )

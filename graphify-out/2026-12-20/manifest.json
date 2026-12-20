@@ -575,9 +575,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797761991.0997255,
-    "seen": 1797762646.064322,
-    "ast_hash": "9fc7455f4616e6edf2c8ebb91d29483a",
+    "mtime": 1797766144.8246744,
+    "seen": 1797768303.813011,
+    "ast_hash": "406da92cfbcaa7a14dc8c98b1e10fb4c",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -1583,9 +1583,9 @@
     "semantic_hash": ""
   },
   "advisor-plans/README.md": {
-    "mtime": 1797624972.2011335,
-    "seen": 1797703165.539565,
-    "ast_hash": "ce330b93c6d14862ab1a2bbdab0c491c",
+    "mtime": 1797766936.0138683,
+    "seen": 1797768303.813123,
+    "ast_hash": "8f46625cecc1422f054a6b0948772a15",
     "semantic_hash": ""
   },
   "graphify-out/memory/query_20261129_194656_035d69a1_por_que_la_di_de_una_vivienda_muestra_caida_parcia.md": {
@@ -2588,6 +2588,18 @@
     "mtime": 1797765794.4686046,
     "seen": 1797765819.4365172,
     "ast_hash": "1a6eb407e42ae0d2e000eccb068ca091",
+    "semantic_hash": ""
+  },
+  "advisor-plans/010-sqlite-browser-multi-proyecto.md": {
+    "mtime": 1797767533.316488,
+    "seen": 1797768303.813122,
+    "ast_hash": "c7e380a7e30cf474d343662dba6305d2",
+    "semantic_hash": ""
+  },
+  "odd/tasks/caracteristicas-por-local.md": {
+    "mtime": 1797766050.6910622,
+    "seen": 1797768303.813139,
+    "ast_hash": "9b48855f3304299736479b0c5bb9cdc5",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {

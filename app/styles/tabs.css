@@ -235,6 +235,17 @@
     }
   }
 
+  /*
+   * En pantallas angostas el asa de reorden no cabe con ocho módulos: la barra
+   * perdería ancho útil y desbordaría. Se oculta hasta lg; el teclado sigue
+   * permitiendo reordenar desde cada pestaña.
+   */
+  @media (max-width: 63.9375rem) {
+    .tab-grip {
+      display: none;
+    }
+  }
+
   .tab-grip:active {
     cursor: grabbing;
   }

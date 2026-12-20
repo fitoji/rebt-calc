@@ -140,6 +140,38 @@ test('el desarrollo de contadores se cita como apartado, no como página', () =>
   assert.match(helpDoc, /apartado 6\.1 del PDF/, 'se cita la sección del informe')
 })
 
+test('la guía documenta la pestaña Proyectos y la persistencia multi-proyecto', () => {
+  assert.deepEqual(HELP_SECTIONS.find(section => section.id === 'proyectos'), {
+    id: 'proyectos',
+    title: 'Tus proyectos',
+    group: 'Uso diario',
+  }, 'la sección se registra en el índice dentro de Uso diario')
+  assert.match(helpDoc, /<Section id="proyectos" title="Tus proyectos">/, 'la sección existe en la guía')
+  for (const copy of [
+    'Proyecto activo',
+    'Proyectos guardados',
+    'Nuevo proyecto',
+    'Guardar ahora',
+    'Cargar proyecto… (.db o .json)',
+    'Descargar copia (.db)',
+    'Exportar JSON',
+    'Abrir',
+    'Renombrar',
+    'Duplicar',
+    'Eliminar',
+    'Proyecto y salidas',
+    'Tomar control',
+  ]) {
+    assert.ok(helpDoc.includes(copy), `la guía nombra «${copy}»`)
+  }
+  assert.match(helpDoc, /IndexedDB/, 'explica que la base vive en IndexedDB')
+  assert.match(helpDoc, /localStorage/, 'explica el espejo en localStorage')
+  assert.match(helpDoc, /Invalido|inválido/i, 'explica el rechazo de un .db inválido')
+  assert.match(helpDoc, /versión más nueva/, 'explica el rechazo de un .db de versión futura')
+  assert.match(helpDoc, /solo lectura/, 'explica el modo de solo lectura entre pestañas')
+  assert.doesNotMatch(helpDoc, /Es el único formato que se puede volver a cargar en la app/, 'el .db también se puede volver a cargar')
+})
+
 test('la guía llama IGA al calibre de la derivación y deja de separarlo del In', () => {
   assert.match(helpDoc, /<strong>IGA de la derivación\.<\/strong>/, 'el campo de la DI se documenta como IGA')
   assert.match(helpDoc, /El IGA declarado es el In del dimensionado \(Ib ≤ In ≤ Iz\)/, 'la guía dice que el IGA declarado es el In del dimensionado')

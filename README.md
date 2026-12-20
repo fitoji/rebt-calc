@@ -2,7 +2,7 @@
 
 Calculadora web **open source** para calcular la **previsión de cargas eléctricas** de un edificio en **baja tensión** y dimensionar sus líneas, conforme al **REBT** (Reglamento Electrotécnico de Baja Tensión, España).
 
-Seis módulos en la misma app:
+Módulos en la misma app:
 
 - **Previsión de cargas** — ITC-BT-10, desglose P1–P5 y total del suministro.
 - **LGA** — Línea General de Alimentación, ITC-BT-14, con la centralización de contadores (ITC-BT-16).
@@ -10,6 +10,7 @@ Seis módulos en la misma app:
 - **Cuadros** — DGMP de la vivienda (ITC-BT-25) y cuadro interior de locales y servicios generales (ITC-BT-19).
 - **Esquema** — unifilar del edificio con los símbolos de la UNE-EN 60617, dibujado con los resultados ya calculados.
 - **Administrativos** — datos del instalador, del titular y del emplazamiento para el ELEC-3 (memòria tècnica). Lo que es de cada vivienda —número, piso, puerta, superficie y resistencia de tierra— se declara en **Cuadros**, junto a su cuadro, y cada vivienda hereda del proyecto sólo lo que no declara.
+- **Proyectos** — lista de proyectos guardados en este navegador (SQLite con sql.js en IndexedDB): crear, renombrar, duplicar, eliminar y cambiar el activo, con autoguardado, copia `.db` y carga de `.db` o JSON.
 
 Pensada para instaladores, ingenieros y proyectistas: cargás los datos del proyecto y obtenés potencias y secciones al instante, sin hojas de cálculo frágiles. Todo corre en el navegador: **ningún dato sale del equipo**.
 
@@ -61,7 +62,7 @@ Pensada para instaladores, ingenieros y proyectistas: cargás los datos del proy
 
 ## Interfaz
 
-- **Seis pestañas** con identidad de color propia: Previsión de cargas (marca), LGA (verde), DI (violeta), Cuadros (violeta), Esquema (ámbar) y Administrativos (marca). El color se repite en el borde de las cards y en el punto de la pestaña activa.
+- **Pestañas** con identidad de color propia: Resumen, Previsión de cargas (marca), LGA (verde), DI (violeta), Cuadros (violeta), Esquema (ámbar), Administrativos (marca) y Proyectos (marca). El color se repite en el borde de las cards y en el punto de la pestaña activa.
 - **Cabecera con referencia normativa dinámica**: muestra `ITC-BT-10`, `ITC-BT-14`, `ITC-BT-15`, `ITC-BT-25 / 19`, `ITC-BT-14 / 15 / 25` o `ITC-BT-03` según la pestaña abierta.
 - **Esquema unifilar**: la pestaña `Esquema` dibuja acometida, embarrado y una columna por derivación con los símbolos de la UNE-EN 60617, leyendo el resultado que ya calculó cada línea. La lámina se desplaza en horizontal y adapta sus colores al tema claro y oscuro.
 - **Panel de resultado** por módulo: en previsión, el total y el desglose P1–P5; en LGA y DI, la sección normalizada, la intensidad y los avisos de incumplimiento.
@@ -69,7 +70,7 @@ Pensada para instaladores, ingenieros y proyectistas: cargás los datos del proy
 - **Nota de fuente en cada card**: el apartado del BOE del que sale el criterio, con enlace al texto consolidado. Se puede ocultar desde *Parámetros de cálculo* («Leyendas en el pie de cada card»).
 - **Unidades de potencia**: vatios o kilovatios, desde *Parámetros de cálculo*. Cambia cómo se escriben y se ven las potencias (formularios, tarjetas, PDF e informes), no el cálculo: el proyecto guardado, el motor y el JSON exportado siguen en vatios, y las fórmulas del modo didáctico se escriben en vatios.
 - **Membrete del proyecto**: la card de datos de la memoria muestra en miniatura el logo y el nombre de empresa tal como saldrán en el PDF.
-- **Acciones**: cargar el ejemplo, limpiar los datos del proyecto y descargar en cuatro formatos.
+- **Proyectos**: la pestaña final administra los proyectos guardados en este navegador (Nuevo proyecto, Guardar ahora, Abrir, Renombrar, Duplicar, Eliminar, Descargar copia `.db`, Exportar JSON). La sección **Proyecto y salidas**, al pie de la pestaña, reúne Cargar proyecto (`.db` o `.json`), Cargar ejemplo, Descargar datos en cuatro formatos y Limpiar.
 - **Modo día/noche**: botón en la cabecera; la preferencia se guarda y se aplica antes del primer pintado, sin parpadeo. El sistema operativo no cambia el tema por su cuenta.
 - **Accesibilidad**: diálogos de [Base UI](https://base-ui.com/) con foco atrapado, cierre con `Escape`, etiquetas asociadas a cada control (incluidos los de las tablas) y contraste AA verificado por test.
 
@@ -251,32 +252,35 @@ La hoja 1 publica dos caídas por fila: la **parcial** del tramo y la **total**,
 
 ### Cargar un proyecto desde el JSON
 
-Debajo de **Limpiar**, el botón **Cargar proyecto** abre el selector de archivos y acepta el `.json` que escribió **Descargar datos**. Del archivo se restauran `projectInfo`, `inputs` (filas de previsión, supuesto de enlace, LGA, DI y derivaciones) y `settings` (parámetros de cálculo), así que el proyecto vuelve a calcular los mismos números que al exportarlo; `calculations`, `lines` y `project` se ignoran a propósito porque los recalcula el motor al cargar. Un archivo anterior a los parámetros no trae `settings` y conserva los de este navegador.
+En la sección **Proyecto y salidas** de la pestaña **Proyectos**, el botón **Cargar proyecto… (.db o .json)** abre el selector de archivos. Acepta el `.json` que escribió **Descargar datos** y también una copia `.db` de la base local. Del `.json` se restauran `projectInfo`, `inputs` (filas de previsión, supuesto de enlace, LGA, DI y derivaciones) y `settings` (parámetros de cálculo), así que el proyecto vuelve a calcular los mismos números que al exportarlo; `calculations`, `lines` y `project` se ignoran a propósito porque los recalcula el motor al cargar. Un archivo anterior a los parámetros no trae `settings` y conserva los de este navegador. Un `.db` válido reemplaza la base completa con todos los proyectos que contiene y guarda la base anterior como respaldo de un nivel.
 
 - La validación es **todo o nada**: el proyecto solo se reemplaza si el archivo entero es válido, incluidos los parámetros. Si no lo es (JSON roto, archivo vacío, filas o parámetros malformados) no se toca nada y el motivo aparece bajo el botón.
 - El archivo pasa por los mismos validadores que el snapshot de `localStorage` en el núcleo de la previsión, así que ambos caminos no pueden aceptar filas distintas. En los bloques opcionales la política difiere a propósito: un proyecto guardado sobrevive a un bloque ilegible (lo descarta), y un archivo importado no, porque su promesa es todo o nada.
 - Cargar un proyecto **reemplaza el proyecto actual** y no tiene deshacer: descargá el JSON del proyecto en curso antes si querés conservarlo.
 - La carga retira la marca de proyecto vaciado, así que recargar la página mantiene el proyecto importado en vez de reabrir el ejemplo.
+- Un `.db` inválido, dañado o de una versión posterior a la actual se rechaza sin tocar la base ni el respaldo, y el motivo queda a la vista.
 
 ---
 
 ## Persistencia
 
-Todo vive en `localStorage`, con claves propias y validación al leer:
+Los proyectos se guardan en una base **SQLite local** (sql.js) cuyo binario completo vive en **IndexedDB** (`electrocalc-projects`). Cada fila de `projects` guarda el payload del proyecto, su membrete y su instantánea de documentación; `app_meta` guarda la versión del esquema y el proyecto activo. El autoguardado escribe ~500 ms después del último cambio y mantiene además un espejo síncrono del proyecto activo en `localStorage` para no perder el último cambio si la pestaña se cierra de golpe.
 
 | Clave | Contenido |
 |-------|-----------|
-| `electrocalc-inputs:v1` | Filas de entrada, datos de documentación (ITC-BT-04), supuesto de enlace y estado de LGA/DI, en un snapshot versionado |
+| `electrocalc-inputs:v1` | Espejo del snapshot de entradas del proyecto activo (filas, datos de documentación, supuesto de enlace y estado de LGA/DI) |
 | `electrocalc-settings` | Parámetros de cálculo y preferencias de la interfaz |
-| `electrocalc-project-info` | Empresa, contacto, dirección de obra y logo |
+| `electrocalc-project-info` | Espejo del membrete del proyecto activo (empresa, contacto, dirección de obra y logo) |
+| `electrocalc-documentation-snapshot:v1` | Espejo de la instantánea derivada que lee `/requisitos` |
 | `electrocalc-theme` | `light` o `dark`, aplicado por el script de arranque antes de hidratar |
 | `electrocalc-new-project` | Marca de proyecto vaciado a propósito; distingue «Limpiar» de una primera visita |
 
 - El snapshot de entradas se valida fila por fila; un snapshot antiguo sin filas de alumbrado carga con los valores por defecto en vez de descartarse.
 - **La primera visita abre con el edificio de ejemplo.** Sin entradas guardadas y sin la marca de proyecto vaciado, la app carga el ejemplo en vez de una tabla de ceros.
-- **Limpiar** borra las entradas y los datos del proyecto, pero **conserva** los parámetros de cálculo. Deja además la marca `electrocalc-new-project`, así que una recarga mantiene el proyecto vacío; **Cargar ejemplo** retira esa marca.
-- **Cargar proyecto** reemplaza el proyecto en curso por el de un JSON exportado y también retira la marca `electrocalc-new-project`.
-- Nada se envía a un servidor: no hay backend ni base de datos.
+- **Limpiar** borra las entradas y los datos del proyecto activo, pero **conserva** los parámetros de cálculo. Deja además la marca `electrocalc-new-project`, así que una recarga mantiene el proyecto vacío; **Cargar ejemplo** retira esa marca.
+- **Cargar proyecto** reemplaza el proyecto en curso por el de un JSON exportado (o la base completa si es un `.db`) y también retira la marca `electrocalc-new-project`.
+- Si se abre otra pestaña, la primera conserva el lock de escritura y la segunda entra en solo lectura con el aviso «El proyecto está abierto en otra pestaña» y el botón «Tomar control»; sin Web Locks la app avisa y gana la última escritura.
+- Nada se envía a un servidor: no hay backend ni base de datos remota. Para llevarse los proyectos a otro equipo se descarga una copia `.db` o el JSON del activo.
 - **El guardado declara su estado.** `saveCalculatorInputs` y `saveDocumentationSnapshot` devuelven `{ ok: true }` o `{ ok: false, reason: 'quota' | 'unavailable', message }`, y la calculadora muestra «Guardado en este dispositivo» o, si el navegador rechaza la escritura, un aviso con la **descarga del JSON de emergencia** para no perder el proyecto. Un fallo de almacenamiento nunca se presenta como un guardado correcto.
 
 ---
@@ -344,7 +348,7 @@ Reglas:
 │   └── ui/                   # Primitivas shadcn/ui (Base UI)
 ├── lib/                      # Fórmulas y tablas, sin React
 ├── tests/                    # Suite node:test
-├── e2e/                      # Specs Playwright (rail, ancho, unifilar, pie)
+├── e2e/                      # Specs Playwright (rail, ancho, unifilar, pie, proyectos)
 ├── data/                     # Hoja original, guías del REBT, modelo ELEC-3 y subproyectos Vite (`memoria_tecnica`, `esquema-unifiliar`)
 ├── docs/                     # Fuentes normativas, plan de refactor de complejidad y nota de tests
 ├── public/                   # Iconos e imágenes

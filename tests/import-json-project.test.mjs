@@ -300,37 +300,49 @@ test('S6: a loaded project retires the mark and reloads instead of the example',
 })
 
 const component = readFileSync(new URL('../components/load-calculator.tsx', import.meta.url), 'utf8')
+const proyectosTab = readFileSync(new URL('../components/proyectos-tab.tsx', import.meta.url), 'utf8')
 const persistence = readFileSync(new URL('../components/use-project-persistence.ts', import.meta.url), 'utf8')
 const downloadDialog = readFileSync(new URL('../components/download-dialog.tsx', import.meta.url), 'utf8')
 
-test('S1: Cargar proyecto opens a JSON-only, single-file picker from the rail', () => {
+test('S1: Cargar proyecto opens a .db/.json, single-file picker from the Proyectos tab', () => {
   const railFnAt = component.indexOf('function LoadCalculatorRail(')
   const railFnEnd = component.indexOf('\nfunction ', railFnAt + 10)
   const rail = component.slice(railFnAt, railFnEnd < 0 ? undefined : railFnEnd)
-  const grupoAt = rail.indexOf('<RailGroup title="Proyecto">')
-  const grupo = rail.slice(grupoAt, rail.indexOf('</RailGroup>', grupoAt))
+  assert.doesNotMatch(rail, /Cargar proyecto/, 'la carga de proyecto salió del rail')
 
-  assert.ok(grupo, 'the load actions sit in the Proyecto group')
-  assert.match(grupo, /projectFileInput\.current\?\.click\(\)/, 'button opens the picker')
-  assert.ok(grupo.includes('Cargar ejemplo'), 'the example seed sits with the load actions')
+  const savedAt = proyectosTab.indexOf('<SavedProjectsSection')
+  const titleAt = proyectosTab.indexOf('Proyecto y salidas')
+  assert.ok(savedAt > 0 && titleAt > savedAt, 'la sección «Proyecto y salidas» va al pie de la pestaña')
+  const sectionAt = proyectosTab.lastIndexOf('<section', titleAt)
+  const sectionEnd = proyectosTab.indexOf('</section>', titleAt)
+  const bottom = proyectosTab.slice(sectionAt, sectionEnd)
+
+  assert.match(bottom, /Cargar proyecto/, 'el botón vive en la sección inferior de la pestaña')
+  assert.match(bottom, /onClick=\{onPickFile\}/, 'el botón abre el selector')
+  assert.match(proyectosTab, /onPickFile=\{\(\) => fileInput\.current\?\.click\(\)\}/, 'la pestaña conecta el botón con el input oculto')
+  assert.ok(bottom.includes('Cargar ejemplo'), 'el ejemplo vive junto a las acciones de la pestaña')
   assert.ok(
-    rail.indexOf('Cargar proyecto') < rail.lastIndexOf('Limpiar'),
-    'the destructive action stays last in the rail',
+    bottom.indexOf('Cargar proyecto') < bottom.indexOf('Limpiar'),
+    'la acción destructiva queda después de cargar proyecto',
   )
-  const field = component.match(/<Input ref=\{projectFileInput\}[^]*?\/>/)
+  const field = bottom.match(/<Input\s+ref=\{fileInput\}[^]*?\/>/)
   assert.ok(field, 'hidden file input bound to the ref')
   assert.match(field[0], /type="file"/)
-  assert.match(field[0], /accept="application\/json,\.json"/)
+  assert.match(field[0], /accept="\.db,\.json,application\/json,application\/vnd\.sqlite3,application\/octet-stream"/)
   assert.match(field[0], /className="hidden"/)
   assert.match(field[0], /event\.target\.value = ''/, 'same file can be picked again')
   assert.doesNotMatch(component, /<input\b/, 'no native input')
+
+  const panelAt = proyectosTab.indexOf('function ActiveProjectPanel(')
+  const panelEnd = proyectosTab.indexOf('\nfunction SavedProjectsSection(', panelAt)
+  assert.doesNotMatch(proyectosTab.slice(panelAt, panelEnd), /type="file"/, 'el panel no duplica el selector')
 })
 
 test('S3/S5: the handler guards before applying and announces both outcomes', () => {
   const handler = component.slice(component.indexOf('const loadProjectFile'), component.indexOf('const lgaResult'))
 
   assert.ok(handler.indexOf('if (!parsed.ok)') < handler.indexOf('applyProject(parsed.project.inputs'), 'rejection returns before applying')
-  assert.match(component, /role=\{projectLoad\.kind === 'error' \? 'alert' : 'status'\}/)
+  assert.match(proyectosTab, /role=\{projectLoad\.kind === 'error' \? 'alert' : 'status'\}/, 'el aviso de carga conserva su rol en la pestaña')
   assert.match(component, /Proyecto cargado desde \$\{file\.name\}\. Se reemplazó el proyecto anterior\./)
   assert.match(component, /message: parsed\.error/)
 })
@@ -352,6 +364,8 @@ test('S7/S8: the docs and the download hint name the load path', () => {
   assert.match(readme, /\*\*Cargar proyecto\*\* reemplaza el proyecto/)
   assert.match(help, /<Section id="exportar"/)
   assert.match(help, /Cargar proyecto/)
+  assert.match(help, /pestaña <code>Proyectos<\/code>/, 'la guía apunta las acciones a la pestaña Proyectos')
+  assert.doesNotMatch(help, /debajo de <code>Limpiar<\/code>/, 'la guía ya no ubica Cargar proyecto bajo Limpiar')
   assert.doesNotMatch(`${component}\n${downloadDialog}`, /para retomarlos/)
   assert.match(downloadDialog, /para volver a cargarlos con «Cargar proyecto»/)
 })

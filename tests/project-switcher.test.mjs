@@ -187,7 +187,9 @@ test('load-calculator integra useProjects, conserva el fallback localStorage y g
   assert.match(calc, /projects\.loaded/, 'la capa de proyectos espera su carga antes de sembrar el estado')
   assert.match(calc, /loadCalculatorInputs\(window\.localStorage\)/, 'el camino localStorage sigue disponible como fallback')
   assert.match(calc, /projects\.activeProject/, 'el proyecto activo alimenta el estado de la calculadora')
-  assert.match(calc, /saveActiveProject/, 'los cambios guardan la fila del proyecto activo')
+  assert.match(calc, /scheduleSaveActiveProject/, 'los cambios agendan el guardado debounced de la fila del proyecto activo')
+  assert.match(calc, /flushSaveActiveProject/, '«Guardar ahora» fuerza el flush inmediato del autosave')
+  assert.doesNotMatch(calc, /projects\.saveActiveProject\(/, 'ningún cambio guarda la fila de forma síncrona en cada render')
   assert.match(calc, /documentationSnapshot:/, 'la fila guarda la instantánea de documentación junto al payload')
   assert.match(calc, /cgpCount: meterCenter\.concentrations/)
   const liftingMatches = calc.match(/hasLiftingMachines: elevators\.length > 0 \|\| motors\.length > 0/g) ?? []
