@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Check, ChevronDown, ChevronRight, Download, FolderOpen, GripVertical, Menu as MenuIcon, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
 import { Menu } from '@base-ui/react/menu'
 import { HOUSING_POWER_STEPS } from '../lib/normative-tables.ts'
-import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, setClearedProjectMark } from '../lib/calculator-storage.ts'
+import { clearProjectData, loadCalculatorInputs, marksClearedProject, opensWithExample, readProjectExport, setClearedProjectMark, type CalculatorInputs, type DocumentationSnapshot, type ProjectInfo as StoredProjectInfo } from '../lib/calculator-storage.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 import { itaPowerW } from '../lib/service-loads.ts'
 import { computeLoadForecast } from '../lib/load-forecast.ts'
@@ -26,6 +26,8 @@ import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electr
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.ts'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
+import { ProjectStatusBanner, ProjectSwitcher } from '@/components/project-switcher'
+import { useProjects, type UseProjectsResult } from '@/components/use-projects'
 import { nextTheme, THEME_STORAGE_KEY, resolveInitialTheme, toggleLabel, type Theme } from '../lib/theme.ts'
 import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationMode } from '../lib/explanation-mode.ts'
 import { formatPower, formatPowerValue } from '../lib/power-units.ts'
@@ -154,6 +156,40 @@ function exampleElevators(): ElevatorRow[] {
 
 function exampleMotors(): MotorRow[] {
   return [{ name: 'Motor 1', power: 1, unit: 'CV' }]
+}
+
+function isProjectPayloadEmpty(inputs: CalculatorInputs): boolean {
+  return inputs.housing.length === 0
+    && inputs.locals.length === 0
+    && inputs.garages.length === 0
+    && inputs.elevators.length === 0
+    && inputs.motors.length === 0
+    && inputs.otherLoads.length === 0
+    && !(inputs.lighting ?? []).some(row => row.area > 0 || row.power > 0)
+    && inputs.parking === 0
+    && inputs.irveOption === 1
+    && (inputs.derivations ?? []).length === 0
+    && inputs.lga == null
+    && inputs.di == null
+}
+
+function toStoredProjectInfo(info: ProjectInfo): StoredProjectInfo {
+  return {
+    companyName: info.companyName ?? '',
+    companyNif: info.companyNif ?? '',
+    companyAddress: info.companyAddress ?? '',
+    workAddress: info.workAddress ?? '',
+    phone: info.phone ?? '',
+    email: info.email ?? '',
+    installerNumber: info.installerNumber ?? '',
+    logo: info.logo ?? '',
+    titularName: info.titularName ?? '',
+    uso: info.uso ?? '',
+    addressCity: info.addressCity ?? '',
+    addressPostalCode: info.addressPostalCode ?? '',
+    installType: info.installType ?? '',
+    distributorName: info.distributorName ?? '',
+  }
 }
 
 /** Todo lo que la previsión necesita para regenerar las derivaciones de la DI. */
@@ -296,6 +332,10 @@ function useLoadCalculatorModel() {
   const powerValue = (watts: number) => formatPowerValue(watts, powerUnit)
   const projectFileInput = useRef<HTMLInputElement>(null)
   const [projectLoad, setProjectLoad] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null)
+  const projects = useProjects()
+  const [hydratedProjectId, setHydratedProjectId] = useState<string | null>(null)
+  const appliedProjectSourceRef = useRef<string | null>(null)
+  const settingsRestoredRef = useRef<boolean>(false)
 
   // El edificio de ejemplo es el punto de partida de un proyecto nuevo: la primera
   // visita nunca se encuentra la calculadora en ceros. «Limpiar» deja una marca para
@@ -360,64 +400,6 @@ function useLoadCalculatorModel() {
     setExplanationMode(initial)
     document.documentElement.dataset.explanationMode = initial
   }, [setExplanationMode])
-
-  useEffect(() => {
-    let restored = false
-    try {
-      const savedInputs = loadCalculatorInputs(window.localStorage)
-      if (savedInputs) {
-        restored = true
-        setHousing(savedInputs.housing)
-        setLocals(savedInputs.locals)
-        setGarages(savedInputs.garages)
-        setElevators(savedInputs.elevators)
-        setMotors(savedInputs.motors)
-        setOtherLoads(savedInputs.otherLoads)
-        if (savedInputs.lighting) setLighting(savedInputs.lighting)
-        if (savedInputs.meterCenter) setMeterCenter(savedInputs.meterCenter)
-        else setMeterCenter(meterCenterFromInstallationType(savedInputs.installationType))
-        setParking(savedInputs.parking)
-        setIrveOption(savedInputs.irveOption)
-        if (savedInputs.interiorConductor) setInteriorConductor(savedInputs.interiorConductor)
-        setDocumentation(normalizeDocumentation(savedInputs.documentation))
-        if (savedInputs.lga) { setLgaState(savedInputs.lga as LineState); setLineTouched(true) }
-        if (savedInputs.lgaPowerMode) setLgaPowerMode(savedInputs.lgaPowerMode)
-        if (savedInputs.di) { setDi(savedInputs.di as LineState); setLineTouched(true) }
-        if (savedInputs.derivations) {
-          setDerivations(savedInputs.derivations as Derivation[])
-          setSelectedDerivationId((savedInputs.derivations as Derivation[])[0]?.id ?? null)
-        }
-      }
-    } catch { /* Local storage may be unavailable in private browsing. */ }
-
-    try {
-      const saved = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
-      if (saved) {
-        try {
-          setSettings(parseStoredSettings(saved))
-        } catch { window.localStorage.removeItem(SETTINGS_STORAGE_KEY) }
-      }
-    } catch { /* Keep default calculation parameters when storage is unavailable. */ }
-
-    try {
-      const savedProject = window.localStorage.getItem(PROJECT_INFO_STORAGE_KEY)
-      if (savedProject) {
-        try { setProjectInfo(parseStoredProjectInfo(savedProject)) } catch { window.localStorage.removeItem(PROJECT_INFO_STORAGE_KEY) }
-      }
-    } catch { /* Keep project information empty when storage is unavailable. */ }
-
-    // Sin proyecto guardado y sin un vaciado deliberado: se abre con el edificio de
-    // ejemplo, que es el documento de trabajo de referencia. Así la primera pantalla
-    // enseña números y citas reales en vez de una tabla de ceros.
-    if (opensWithExample(window.localStorage, restored)) seedExampleProject()
-
-    // El servidor no tiene `window`: el estado inicial tiene que ser `false` y la
-    // pantalla de carga tapa el primer render hasta leer localStorage. `useSyncExternalStore`
-    // cambiaría el orden restauración → autoguardado que protege el doble montaje.
-    // react-doctor-disable-next-line react-doctor/no-initialize-state
-    setStorageLoaded(true)
-  }, [])
-
 
   useProjectPersistence({ tabOrder, tabOrderLoaded, settings, projectInfo, storageLoaded })
 
@@ -802,6 +784,126 @@ function useLoadCalculatorModel() {
     reader.readAsText(file)
   }
 
+  // Restauración: con la base lista manda la fila activa; si la capa no está
+  // disponible, el camino localStorage de siempre. Espera a `projects.loaded` y
+  // marca el proyecto aplicado para no pisar ediciones en cada guardado.
+  useEffect(() => {
+    if (!projects.loaded) return
+    const active = projects.fallback.active ? null : projects.activeProject
+    const sourceKey = active != null ? `project:${active.id}` : 'local'
+    if (appliedProjectSourceRef.current === sourceKey) return
+    appliedProjectSourceRef.current = sourceKey
+
+    let restored = false
+    if (active != null) {
+      const info = active.projectInfo ?? { ...emptyProjectInfo }
+      setProjectInfo(info)
+      restored = !isProjectPayloadEmpty(active.payload)
+      if (!restored && opensWithExample(window.localStorage, false)) {
+        seedExampleProject()
+      } else {
+        const keepClearedMark = !restored && marksClearedProject(window.localStorage)
+        applyProject(active.payload, info, null)
+        if (keepClearedMark) setClearedProjectMark(window.localStorage, true)
+      }
+      setHydratedProjectId(active.id)
+    } else {
+      setHydratedProjectId(null)
+      try {
+        const savedInputs = loadCalculatorInputs(window.localStorage)
+        if (savedInputs) {
+          restored = true
+          setHousing(savedInputs.housing)
+          setLocals(savedInputs.locals)
+          setGarages(savedInputs.garages)
+          setElevators(savedInputs.elevators)
+          setMotors(savedInputs.motors)
+          setOtherLoads(savedInputs.otherLoads)
+          if (savedInputs.lighting) setLighting(savedInputs.lighting)
+          if (savedInputs.meterCenter) setMeterCenter(savedInputs.meterCenter)
+          else setMeterCenter(meterCenterFromInstallationType(savedInputs.installationType))
+          setParking(savedInputs.parking)
+          setIrveOption(savedInputs.irveOption)
+          if (savedInputs.interiorConductor) setInteriorConductor(savedInputs.interiorConductor)
+          setDocumentation(normalizeDocumentation(savedInputs.documentation))
+          if (savedInputs.lga) { setLgaState(savedInputs.lga as LineState); setLineTouched(true) }
+          if (savedInputs.lgaPowerMode) setLgaPowerMode(savedInputs.lgaPowerMode)
+          if (savedInputs.di) { setDi(savedInputs.di as LineState); setLineTouched(true) }
+          if (savedInputs.derivations) {
+            setDerivations(savedInputs.derivations as Derivation[])
+            setSelectedDerivationId((savedInputs.derivations as Derivation[])[0]?.id ?? null)
+          }
+        }
+      } catch { /* Local storage may be unavailable in private browsing. */ }
+    }
+
+    if (!settingsRestoredRef.current) {
+      settingsRestoredRef.current = true
+      try {
+        const saved = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
+        if (saved) {
+          try {
+            setSettings(parseStoredSettings(saved))
+          } catch { window.localStorage.removeItem(SETTINGS_STORAGE_KEY) }
+        }
+      } catch { /* Keep default calculation parameters when storage is unavailable. */ }
+    }
+
+    if (active == null) {
+      try {
+        const savedProject = window.localStorage.getItem(PROJECT_INFO_STORAGE_KEY)
+        if (savedProject) {
+          try { setProjectInfo(parseStoredProjectInfo(savedProject)) } catch { window.localStorage.removeItem(PROJECT_INFO_STORAGE_KEY) }
+        }
+      } catch { /* Keep project information empty when storage is unavailable. */ }
+      // Sin proyecto guardado y sin un vaciado deliberado: se abre con el edificio
+      // de ejemplo, que es el documento de trabajo de referencia. Así la primera pantalla
+      // enseña números y citas reales en vez de una tabla de ceros.
+      if (opensWithExample(window.localStorage, restored)) seedExampleProject()
+    }
+
+    // El servidor no tiene `window`: el estado inicial tiene que ser `false` y la
+    // pantalla de carga tapa el primer render hasta leer el almacenamiento.
+    // react-doctor-disable-next-line react-doctor/no-initialize-state
+    setStorageLoaded(true)
+    // applyProject cambia de identidad en cada render: la hidratación solo
+    // debe correr cuando cambia el proyecto origen, no en cada guardado.
+    // react-doctor-disable-next-line react-doctor/exhaustive-deps
+  }, [projects.loaded, projects.fallback.active, projects.activeProject])
+
+  const projectPayload = useMemo<CalculatorInputs>(() => ({
+    housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor,
+    lga: lineTouched ? lga : null,
+    lgaPowerMode,
+    di: lineTouched ? di : null,
+    derivations: derivations.length > 0 ? derivations : undefined,
+  }), [housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor, lga, lgaPowerMode, di, derivations, lineTouched])
+
+  const projectDocumentationSnapshot = useMemo<DocumentationSnapshot>(() => ({
+    totalW: result.total,
+    homes: result.homes,
+    localPowers: result.localPowers,
+    localTypes: locals.map(row => row.type),
+    garages: garages.map(row => ({ name: row.name, ventilation: row.ventilation, plazas: row.plazas })),
+    irvePowerW: result.p5,
+    cgpCount: meterCenter.concentrations,
+    hasLiftingMachines: elevators.length > 0 || motors.length > 0,
+  }), [result, locals, garages, meterCenter.concentrations, elevators.length, motors.length])
+
+  // Guarda la fila activa con payload, membrete e instantánea (D4/S5). Sin
+  // debounce todavía: F5 reemplaza este guardado por el autosave debounced.
+  useEffect(() => {
+    if (!storageLoaded) return
+    const activeId = projects.activeProjectId
+    if (activeId == null || hydratedProjectId !== activeId) return
+    if (projects.fallback.active || projects.readOnly) return
+    void projects.saveActiveProject({
+      payload: projectPayload,
+      projectInfo: toStoredProjectInfo(projectInfo),
+      documentationSnapshot: projectDocumentationSnapshot,
+    })
+  }, [storageLoaded, hydratedProjectId, projects.activeProjectId, projects.fallback.active, projects.readOnly, projects.saveActiveProject, projectPayload, projectInfo, projectDocumentationSnapshot])
+
   const lgaResult = useMemo(() => computeLine(lga, 'three-phase', 'lga'), [lga])
   const diResult = useMemo(() => computeLine(di, 'single-phase', 'di'), [di])
   // El informe imprime la misma derivación que la pantalla: con derivaciones
@@ -1035,7 +1137,7 @@ function useLoadCalculatorModel() {
     setWideLayout, railCollapsed, setRailCollapsed, showDownload, setShowDownload,
     elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
     setShowSettings, showProjectInfo, setShowProjectInfo, settings, setSettings,
-    projectInfo, projectLoad, storageLoaded,
+    projectInfo, projectLoad, storageLoaded, projects,
   }
 }
 
@@ -1072,7 +1174,7 @@ export function LoadCalculator() {
     setWideLayout, railCollapsed, setRailCollapsed, showDownload, setShowDownload,
     elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
     setShowSettings, showProjectInfo, setShowProjectInfo, settings, setSettings,
-    projectInfo, projectLoad, storageLoaded,
+    projectInfo, projectLoad, storageLoaded, projects,
   } = model
   return (
     <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode} data-wide={wideLayout ? 'true' : undefined}>
@@ -1083,8 +1185,15 @@ export function LoadCalculator() {
         theme={theme}
         onToggleTheme={toggleTheme}
         changeExplanationMode={changeExplanationMode}
+        projects={projects}
       />
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
+        <ProjectStatusBanner
+          readOnly={projects.readOnly}
+          notice={projects.lock.notice}
+          error={projects.error}
+          onTakeControl={projects.takeControl}
+        />
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
         <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={changeSettings} />
         <ProjectInfoDialog open={showProjectInfo} onOpenChange={setShowProjectInfo} projectInfo={projectInfo} onChange={updateProjectInfo} />
@@ -1322,16 +1431,17 @@ function ModeBackdrop() {
 
 export default LoadCalculator
 
-function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode }: {
+function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode, projects }: {
   activeTabValue: TabValue
   explanationMode: ExplanationMode
   theme: Theme
   onToggleTheme: () => void
   changeExplanationMode: (next: ExplanationMode) => void
+  projects: UseProjectsResult
 }) {
   return (
           <SiteHeader titleAs="h1">
-            <div className="flex items-center gap-2"><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold text-brand">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={onToggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
+            <div className="flex flex-wrap items-center justify-end gap-2"><ProjectSwitcher projects={projects.projects} activeProjectId={projects.activeProjectId} readOnly={projects.readOnly} error={projects.error} onCreate={projects.createProject} onRename={projects.renameProject} onDuplicate={projects.duplicateProject} onDelete={projects.deleteProject} onSelect={projects.setActiveProject} /><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold text-brand">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={onToggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
           </SiteHeader>
   )
 }

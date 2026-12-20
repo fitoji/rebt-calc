@@ -80,6 +80,7 @@ export interface ProjectsSession {
   duplicateProject(id: string, newName?: string): Promise<ProjectRecord | null>
   deleteProject(id: string): Promise<boolean>
   setActiveProject(id: string): Promise<boolean>
+  saveActiveProject(content: ProjectContent): Promise<ProjectRecord | null>
   takeControl(): Promise<void>
   dispose(): Promise<void>
 }
@@ -90,6 +91,7 @@ export interface UseProjectsResult extends ProjectsState {
   duplicateProject: ProjectsSession['duplicateProject']
   deleteProject: ProjectsSession['deleteProject']
   setActiveProject: ProjectsSession['setActiveProject']
+  saveActiveProject: ProjectsSession['saveActiveProject']
   takeControl: ProjectsSession['takeControl']
 }
 
@@ -359,6 +361,27 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     }
   }
 
+  async function saveActiveProject(content: ProjectContent): Promise<ProjectRecord | null> {
+    if (!canWrite() || db == null) return null
+    const id = db.getActiveProjectId()
+    if (id == null) return null
+    try {
+      const record = db.saveProject(id, {
+        payload: content.payload,
+        projectInfo: content.projectInfo ?? null,
+        documentationSnapshot: content.documentationSnapshot ?? null,
+      })
+      if (record == null) return null
+      await persist()
+      refreshFromDb()
+      update({ error: null })
+      return record
+    } catch (error) {
+      update({ error: errorMessage(error) })
+      return null
+    }
+  }
+
   async function takeControl(): Promise<void> {
     try {
       const lockState = await lock.takeControl()
@@ -406,6 +429,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     duplicateProject,
     deleteProject,
     setActiveProject,
+    saveActiveProject,
     takeControl,
     dispose,
   }
@@ -429,6 +453,7 @@ export function useProjects(options: UseProjectsOptions = {}): UseProjectsResult
     duplicateProject: session.duplicateProject,
     deleteProject: session.deleteProject,
     setActiveProject: session.setActiveProject,
+    saveActiveProject: session.saveActiveProject,
     takeControl: session.takeControl,
   }
 }
