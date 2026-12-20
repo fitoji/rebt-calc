@@ -1,0 +1,32 @@
+# Croquis del proyecto en la pestaña Administrativos
+
+Plan: `advisor-plans/011-croquis-administrativos.md` (commit `7b6498f`) · Rama: `feat/croquis-administrativos` · Baseline: `7b6498f` (main) · Runner: `pnpm test` + `pnpm typecheck` · Delivery: work-unit commits on the feature branch
+
+## Specs
+
+S1. Solicitud original (verbatim): «revisa @data/croquis/ es una app que genera un croquis de una vivienda ,con numero de casas , plantas , parking, parquin con vent forzada, locales y coche electrico, a ver como podemos adaptarlo a nuestra app para que en la pestaña de administrativos se vea un cuadro con el croquis del proyecto adaptado a nuestros datos, revisa y arma un plan». Aceptación: un cuadro con el croquis del proyecto en la pestaña Administrativos, generado desde nuestros datos (viviendas, plantas, parking, garajes, locales, IRVE, P total), según las fases C0–C3 del plan 011.
+
+S2. D1 (verbatim): «d1 usar plantas del edificio de nuestra ui». Aceptación: plantas = `meterCenter.buildingFloors` con fallback `Number.isInteger(n) && n >= 1 ? n : 1`.
+
+S3. D2 (verbatim): «d2,solo en pantalla». Aceptación: sin export a ELEC-3, PDF ni SVG descargable.
+
+S4. D3 (verbatim): «d3, garage natural dibujarlo como playa en superficie». Aceptación: garaje `Natural` → playa en superficie etiquetada; garaje `Forzada` → fosa subterránea con ventiladores/conducto/expulsión/rampa.
+
+S5. D4 (verbatim): «vamos con a». Aceptación: elevación arquitectónica (lámina) con tokens propios `--croquis-*` (mismos valores claros en `:root` y `.dark`, fuera del remape por `data-active-tab`), sin hex en el componente, sin fuentes externas; cajetín «Croquis orientativo · sin escala».
+
+S6. D5 (verbatim): «utilicemos c». Aceptación: un garaje se dibuja si `plazas > 0 || area > 0`; el rótulo muestra `N plazas` si hay plazas, si no la superficie en m²; la fila 0/0 no se dibuja.
+
+## Tasks
+
+- T1 — S1,S2,S4,S5,S6 — inline — pending — C0: `lib/croquis.ts` puro (`CroquisInputs` → `CroquisSpec`) + `tests/croquis.test.mjs`.
+- T2 — S1,S2 — inline — pending — C1: `lib/croquis-inputs.ts` (`croquisInputsFromProject`) + `tests/croquis-inputs.test.mjs`.
+- T3 — S1,S5 — inline — pending — C2: tokens `--croquis-*` en `app/styles/themes.css` + `design/system.md`; `components/croquis-elevation.tsx` + `tests/croquis-elevation.test.mjs`.
+- T4 — S1,S3,S5 — inline — pending — C3: `components/administrative-croquis-card.tsx`, props en `components/administrativos-tab.tsx` y cableado en `components/load-calculator.tsx`; pines; verificación final.
+
+## Log
+
+L1 (verbatim): «revisa @data/croquis/ es una app que genera un croquis de una vivienda ,con numero de casas , plantas , parking, parquin con vent forzada, locales y coche electrico, a ver como podemos adaptarlo a nuestra app para que en la pestaña de administrativos se vea un cuadro con el croquis del proyecto adaptado a nuestros datos, revisa y arma un plan»
+
+- 2026-12-20 — Revisión de `data/croquis/` (app Vite+React 18+TS, 665 líneas) y de la pestaña Administrativos; plan escrito en `advisor-plans/011-croquis-administrativos.md` (commit `7b6498f`, mergeado a main en `432f53e`).
+- 2026-12-20 — Decisiones del usuario: D1 `buildingFloors` de la UI; D2 solo en pantalla; D3 garaje natural en superficie; D4 A · lámina con tokens propios `--croquis-*` siempre claros; D5 C · garaje si `plazas > 0 || area > 0`.
+- 2026-12-20 — Usuario (verbatim): «empecemos a ejecutar el plan». Rama `feat/croquis-administrativos` creada desde `main` (`7b6498f`). Se arranca C0 (T1).
