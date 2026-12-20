@@ -1,7 +1,7 @@
 # Graph Report - electro-calculos  (2026-12-20)
 
 ## Corpus Check
-- 329 files · ~366,984 words
+- 329 files · ~367,160 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: .css 14, (none) 7, .pptx 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `12e91668`
+- Built from commit: `82936dbe`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -203,8 +203,8 @@
 6. `sizeLine()` - 35 edges
 7. `dwellingDocumentInput()` - 35 edges
 8. `Input()` - 34 edges
-9. `InteriorPanelBody()` - 33 edges
-10. `housingCircuitsFor()` - 33 edges
+9. `housingCircuitsFor()` - 33 edges
+10. `InteriorPanelBody()` - 33 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `DGMP de la vivienda (IGA, ICP, diferenciales)` --conceptually_related_to--> `Cuadros · DGMP de vivienda y cuadro interior`  [INFERRED]
@@ -866,6 +866,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `ref_node_fs` be split into smaller, more focused modules?**
   _Cohesion score 0.03801980198019802 - nodes in this community are weakly interconnected._
 - **Why does `ELEC3_COLUMNS` connect `Elec3Sheet.tsx` to `elec3-doc.mjs`, `dwellingDocumentInput`, `elec3-preview.tsx`, `lib/elec3.ts`, `elec3-xlsx.mjs`, `elec3-xlsx.test.mjs`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `load-calculator.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.0896551724137931 - nodes in this community are weakly interconnected._
