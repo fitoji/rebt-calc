@@ -100,6 +100,15 @@
   --brand-mark: oklch(71.5% 0.143 215.221);
   --brand-on-panel: oklch(86.5% 0.127 207.078);
 
+  /* Lámina del croquis (D4b): papel claro fijo dentro de la tarjeta, con los
+     valores del modo cálculo. Vive solo aquí: hereda en .dark y no lo toca el
+     remape por pestaña, así la lámina nunca se oscurece ni cambia de acento. */
+  --croquis-paper: #ffffff;
+  --croquis-ink: #111827;
+  --croquis-line: #e5e7eb;
+  --croquis-muted: #68707d;
+  --croquis-accent: #d87943;
+
   /* Semánticos · panel oscuro de resultados */
   --panel: oklch(12.9% 0.042 264.695);
   --panel-foreground: oklch(100% 0 0);
