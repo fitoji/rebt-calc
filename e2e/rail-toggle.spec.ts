@@ -37,7 +37,7 @@ test('el plegado anima el grid y respeta movimiento reducido', async ({ page }) 
   await expect.poll(async () => grid.evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s')
 })
 
-test('el control del rail vive debajo de las pestañas, al extremo derecho y fuera del tablist', async ({ page }) => {
+test('el control del rail comparte la fila de las pestañas, al extremo derecho y fuera del tablist', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
   await page.goto('/')
 
@@ -51,9 +51,10 @@ test('el control del rail vive debajo de las pestañas, al extremo derecho y fue
 
   const listBox = (await tablist.boundingBox())!
   const toggleBox = (await toggle.boundingBox())!
-  // Debajo de la fila de pestañas y al extremo derecho de la barra.
-  expect(toggleBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height)
-  const rowRight = await tablist.evaluate(el => el.parentElement!.getBoundingClientRect().right)
+  // En la misma fila que las pestañas y al extremo derecho de la barra.
+  const centerY = (box: { y: number; height: number }) => box.y + box.height / 2
+  expect(Math.abs(centerY(toggleBox) - centerY(listBox))).toBeLessThan(2)
+  const rowRight = await page.locator('.tab-toolbar').evaluate(el => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight))
   expect(Math.abs((toggleBox.x + toggleBox.width) - rowRight)).toBeLessThan(4)
 })
 
@@ -63,13 +64,16 @@ test('el control del rail es un disclosure accesible', async ({ page }) => {
   const toggle = page.getByRole('button', { name: 'Panel de proyecto' })
   await expect(toggle).toHaveAttribute('aria-controls', 'project-rail')
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  await expect(toggle).toHaveAttribute('title', 'Minimizar el panel de proyecto')
   await expect(toggle.locator('svg')).toHaveClass(/lucide-panel-right-close/)
+
+  await toggle.hover()
+  await expect(page.getByText('Panel de proyecto', { exact: true })).toBeVisible()
+  await expect(page.getByText('Minimizar el panel de proyecto')).toBeVisible()
 
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  await expect(toggle).toHaveAttribute('title', 'Mostrar el panel de proyecto')
   await expect(toggle.locator('svg')).toHaveClass(/lucide-panel-right-open/)
+  await expect(page.getByText('Mostrar el panel de proyecto')).toBeVisible()
   await toggle.click()
 })
 

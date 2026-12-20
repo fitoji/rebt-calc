@@ -30,6 +30,7 @@ import { nextTheme, THEME_STORAGE_KEY, resolveInitialTheme, toggleLabel, type Th
 import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationMode } from '../lib/explanation-mode.ts'
 import { formatPower, formatPowerValue } from '../lib/power-units.ts'
 import { Button } from '@/components/ui/button'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -1385,8 +1386,21 @@ function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, 
       shell.style.removeProperty('--sticky-tabs-height')
     }
   }, [])
+  // Cuando el header sale del viewport, sus accesos (Requisitos y Ayuda) se
+  // suman a la barra sticky para no tener que volver arriba a buscarlos.
+  const [headerHidden, setHeaderHidden] = useState(false)
+  useEffect(() => {
+    const header = document.querySelector('header')
+    if (!header) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setHeaderHidden(!entry.isIntersecting),
+      { threshold: 0 },
+    )
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [])
   return (
-              <div ref={toolbarRef} className="tab-toolbar -mx-5 flex flex-col gap-2 px-5 lg:-mx-8 lg:px-8">
+              <div ref={toolbarRef} className="tab-toolbar -mx-5 flex flex-col gap-2 px-5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-3 md:gap-y-2 lg:-mx-8 lg:px-8">
                 {/* En móvil la barra de pestañas no cabe: un botón burger abre
                     el menú de módulos. Desde md vuelve la barra con el reorden. */}
                 <div className="w-full md:hidden">
@@ -1416,31 +1430,86 @@ function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, 
                 </div>
                 {/* Controles de vista agrupados: siempre visibles en escritorio,
                     incluso con el rail minimizado, para poder restaurarlo. */}
-                <div className="hidden items-center justify-end gap-1 md:flex md:self-end">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-pressed={wideLayout}
-                    title={wideLayout ? 'Volver al ancho centrado' : 'Ocupar todo el ancho de la pantalla'}
-                    onClick={() => setWideLayout(current => !current)}
-                    className="gap-1.5"
-                  >
-                    {wideLayout ? <Minimize2 aria-hidden="true" className="size-3.5" /> : <Maximize2 aria-hidden="true" className="size-3.5" />}
-                    <span>Ancho completo</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Panel de proyecto"
-                    aria-expanded={!railCollapsed}
-                    aria-controls="project-rail"
-                    title={railCollapsed ? 'Mostrar el panel de proyecto' : 'Minimizar el panel de proyecto'}
-                    onClick={() => setRailCollapsed(current => !current)}
-                  >
-                    {railCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
-                  </Button>
+                <div className="hidden items-center justify-end gap-1 md:flex md:ml-auto">
+                  {headerHidden && (
+                    <span className="inline-flex items-center gap-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-200">
+                      <HoverCard>
+                        <HoverCardTrigger
+                          render={
+                            <Link
+                              href="/requisitos"
+                              aria-label="Requisitos para proyecto o memoria técnica"
+                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                            />
+                          }
+                        >
+                          <ClipboardCheck aria-hidden="true" className="size-4" />
+                        </HoverCardTrigger>
+                        <HoverCardContent side="bottom" align="end" className="w-64 rounded-panel border border-line bg-paper p-3 shadow-panel">
+                          <p className="text-xs font-semibold text-ink-strong">Requisitos</p>
+                          <p className="mt-1 text-xs leading-5 text-ink-faint">Requisitos para proyecto o memoria técnica</p>
+                        </HoverCardContent>
+                      </HoverCard>
+                      <HoverCard>
+                        <HoverCardTrigger
+                          render={
+                            <Link
+                              href="/ayuda"
+                              aria-label="Cómo usar la app"
+                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                            />
+                          }
+                        >
+                          <HelpCircle aria-hidden="true" className="size-4" />
+                        </HoverCardTrigger>
+                        <HoverCardContent side="bottom" align="end" className="w-64 rounded-panel border border-line bg-paper p-3 shadow-panel">
+                          <p className="text-xs font-semibold text-ink-strong">Ayuda</p>
+                          <p className="mt-1 text-xs leading-5 text-ink-faint">Cómo usar la app</p>
+                        </HoverCardContent>
+                      </HoverCard>
+                    </span>
+                  )}
+                  <HoverCard>
+                    <HoverCardTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          aria-pressed={wideLayout}
+                          aria-label="Ancho completo"
+                          onClick={() => setWideLayout(current => !current)}
+                        />
+                      }
+                    >
+                      {wideLayout ? <Minimize2 aria-hidden="true" className="size-3.5" /> : <Maximize2 aria-hidden="true" className="size-3.5" />}
+                    </HoverCardTrigger>
+                    <HoverCardContent side="bottom" align="end" className="w-64 rounded-panel border border-line bg-paper p-3 shadow-panel">
+                      <p className="text-xs font-semibold text-ink-strong">Ancho completo</p>
+                      <p className="mt-1 text-xs leading-5 text-ink-faint">{wideLayout ? 'Volver al ancho centrado' : 'Ocupar todo el ancho de la pantalla'}</p>
+                    </HoverCardContent>
+                  </HoverCard>
+                  <HoverCard>
+                    <HoverCardTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Panel de proyecto"
+                          aria-expanded={!railCollapsed}
+                          aria-controls="project-rail"
+                          onClick={() => setRailCollapsed(current => !current)}
+                        />
+                      }
+                    >
+                      {railCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
+                    </HoverCardTrigger>
+                    <HoverCardContent side="bottom" align="end" className="w-64 rounded-panel border border-line bg-paper p-3 shadow-panel">
+                      <p className="text-xs font-semibold text-ink-strong">Panel de proyecto</p>
+                      <p className="mt-1 text-xs leading-5 text-ink-faint">{railCollapsed ? 'Mostrar el panel de proyecto' : 'Minimizar el panel de proyecto'}</p>
+                    </HoverCardContent>
+                  </HoverCard>
                 </div>
               </div>
   )
