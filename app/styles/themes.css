@@ -827,12 +827,24 @@ html.dark[data-explanation-mode="calculation"] {
  * portal. Van al final, y en dos selectores: `html.dark[data-active-tab]`
  * empata en especificidad con `html.dark[data-explanation-mode]` y gana por
  * orden, mientras `html[data-active-tab]` empata con el modo claro.
+ *
+ * Los alias legacy `--brand*` siguen a la pestaña activa para que header, rail,
+ * chips y paneles cuenten la misma identidad de color. `--brand-on-panel` usa
+ * el valor brillante de la paleta oscura porque el panel es oscuro en los
+ * seis temas.
  */
 html[data-active-tab='resumen'] {
   --primary: var(--tab-resumen-primary);
   --primary-foreground: var(--tab-resumen-primary-foreground);
   --primary-hover: var(--tab-resumen-primary-hover);
   --ring: var(--tab-resumen-primary);
+  --brand: var(--tab-resumen-primary);
+  --brand-strong: var(--tab-resumen-primary-hover);
+  --brand-ink: var(--tab-resumen-ink);
+  --brand-soft: var(--tab-resumen-soft);
+  --brand-line: var(--tab-resumen-primary);
+  --brand-mark: var(--tab-resumen-primary);
+  --brand-on-panel: #5eead4;
 }
 
 html.dark[data-active-tab='resumen'] {
@@ -840,6 +852,13 @@ html.dark[data-active-tab='resumen'] {
   --primary-foreground: var(--tab-resumen-primary-foreground);
   --primary-hover: var(--tab-resumen-primary-hover);
   --ring: var(--tab-resumen-primary);
+  --brand: var(--tab-resumen-primary);
+  --brand-strong: var(--tab-resumen-primary-hover);
+  --brand-ink: var(--tab-resumen-ink);
+  --brand-soft: var(--tab-resumen-soft);
+  --brand-line: var(--tab-resumen-primary);
+  --brand-mark: var(--tab-resumen-primary);
+  --brand-on-panel: #5eead4;
 }
 
 html[data-active-tab='cargas'] {
@@ -847,6 +866,13 @@ html[data-active-tab='cargas'] {
   --primary-foreground: var(--tab-cargas-primary-foreground);
   --primary-hover: var(--tab-cargas-primary-hover);
   --ring: var(--tab-cargas-primary);
+  --brand: var(--tab-cargas-primary);
+  --brand-strong: var(--tab-cargas-primary-hover);
+  --brand-ink: var(--tab-cargas-ink);
+  --brand-soft: var(--tab-cargas-soft);
+  --brand-line: var(--tab-cargas-primary);
+  --brand-mark: var(--tab-cargas-primary);
+  --brand-on-panel: #60a5fa;
 }
 
 html.dark[data-active-tab='cargas'] {
@@ -854,6 +880,13 @@ html.dark[data-active-tab='cargas'] {
   --primary-foreground: var(--tab-cargas-primary-foreground);
   --primary-hover: var(--tab-cargas-primary-hover);
   --ring: var(--tab-cargas-primary);
+  --brand: var(--tab-cargas-primary);
+  --brand-strong: var(--tab-cargas-primary-hover);
+  --brand-ink: var(--tab-cargas-ink);
+  --brand-soft: var(--tab-cargas-soft);
+  --brand-line: var(--tab-cargas-primary);
+  --brand-mark: var(--tab-cargas-primary);
+  --brand-on-panel: #60a5fa;
 }
 
 html[data-active-tab='lga'] {
@@ -861,6 +894,13 @@ html[data-active-tab='lga'] {
   --primary-foreground: var(--tab-lga-primary-foreground);
   --primary-hover: var(--tab-lga-primary-hover);
   --ring: var(--tab-lga-primary);
+  --brand: var(--tab-lga-primary);
+  --brand-strong: var(--tab-lga-primary-hover);
+  --brand-ink: var(--tab-lga-ink);
+  --brand-soft: var(--tab-lga-soft);
+  --brand-line: var(--tab-lga-primary);
+  --brand-mark: var(--tab-lga-primary);
+  --brand-on-panel: #fb923c;
 }
 
 html.dark[data-active-tab='lga'] {
@@ -868,6 +908,13 @@ html.dark[data-active-tab='lga'] {
   --primary-foreground: var(--tab-lga-primary-foreground);
   --primary-hover: var(--tab-lga-primary-hover);
   --ring: var(--tab-lga-primary);
+  --brand: var(--tab-lga-primary);
+  --brand-strong: var(--tab-lga-primary-hover);
+  --brand-ink: var(--tab-lga-ink);
+  --brand-soft: var(--tab-lga-soft);
+  --brand-line: var(--tab-lga-primary);
+  --brand-mark: var(--tab-lga-primary);
+  --brand-on-panel: #fb923c;
 }
 
 html[data-active-tab='di'] {
@@ -875,6 +922,13 @@ html[data-active-tab='di'] {
   --primary-foreground: var(--tab-di-primary-foreground);
   --primary-hover: var(--tab-di-primary-hover);
   --ring: var(--tab-di-primary);
+  --brand: var(--tab-di-primary);
+  --brand-strong: var(--tab-di-primary-hover);
+  --brand-ink: var(--tab-di-ink);
+  --brand-soft: var(--tab-di-soft);
+  --brand-line: var(--tab-di-primary);
+  --brand-mark: var(--tab-di-primary);
+  --brand-on-panel: #fa4d6a;
 }
 
 html.dark[data-active-tab='di'] {
@@ -882,6 +936,13 @@ html.dark[data-active-tab='di'] {
   --primary-foreground: var(--tab-di-primary-foreground);
   --primary-hover: var(--tab-di-primary-hover);
   --ring: var(--tab-di-primary);
+  --brand: var(--tab-di-primary);
+  --brand-strong: var(--tab-di-primary-hover);
+  --brand-ink: var(--tab-di-ink);
+  --brand-soft: var(--tab-di-soft);
+  --brand-line: var(--tab-di-primary);
+  --brand-mark: var(--tab-di-primary);
+  --brand-on-panel: #fa4d6a;
 }
 
 html[data-active-tab='interiores'] {
@@ -889,6 +950,13 @@ html[data-active-tab='interiores'] {
   --primary-foreground: var(--tab-interiores-primary-foreground);
   --primary-hover: var(--tab-interiores-primary-hover);
   --ring: var(--tab-interiores-primary);
+  --brand: var(--tab-interiores-primary);
+  --brand-strong: var(--tab-interiores-primary-hover);
+  --brand-ink: var(--tab-interiores-ink);
+  --brand-soft: var(--tab-interiores-soft);
+  --brand-line: var(--tab-interiores-primary);
+  --brand-mark: var(--tab-interiores-primary);
+  --brand-on-panel: #e879f9;
 }
 
 html.dark[data-active-tab='interiores'] {
@@ -896,6 +964,13 @@ html.dark[data-active-tab='interiores'] {
   --primary-foreground: var(--tab-interiores-primary-foreground);
   --primary-hover: var(--tab-interiores-primary-hover);
   --ring: var(--tab-interiores-primary);
+  --brand: var(--tab-interiores-primary);
+  --brand-strong: var(--tab-interiores-primary-hover);
+  --brand-ink: var(--tab-interiores-ink);
+  --brand-soft: var(--tab-interiores-soft);
+  --brand-line: var(--tab-interiores-primary);
+  --brand-mark: var(--tab-interiores-primary);
+  --brand-on-panel: #e879f9;
 }
 
 html[data-active-tab='esquema'] {
@@ -903,6 +978,13 @@ html[data-active-tab='esquema'] {
   --primary-foreground: var(--tab-esquema-primary-foreground);
   --primary-hover: var(--tab-esquema-primary-hover);
   --ring: var(--tab-esquema-primary);
+  --brand: var(--tab-esquema-primary);
+  --brand-strong: var(--tab-esquema-primary-hover);
+  --brand-ink: var(--tab-esquema-ink);
+  --brand-soft: var(--tab-esquema-soft);
+  --brand-line: var(--tab-esquema-primary);
+  --brand-mark: var(--tab-esquema-primary);
+  --brand-on-panel: #fbbf24;
 }
 
 html.dark[data-active-tab='esquema'] {
@@ -910,6 +992,13 @@ html.dark[data-active-tab='esquema'] {
   --primary-foreground: var(--tab-esquema-primary-foreground);
   --primary-hover: var(--tab-esquema-primary-hover);
   --ring: var(--tab-esquema-primary);
+  --brand: var(--tab-esquema-primary);
+  --brand-strong: var(--tab-esquema-primary-hover);
+  --brand-ink: var(--tab-esquema-ink);
+  --brand-soft: var(--tab-esquema-soft);
+  --brand-line: var(--tab-esquema-primary);
+  --brand-mark: var(--tab-esquema-primary);
+  --brand-on-panel: #fbbf24;
 }
 
 html[data-active-tab='administrativos'] {
@@ -917,6 +1006,13 @@ html[data-active-tab='administrativos'] {
   --primary-foreground: var(--tab-administrativos-primary-foreground);
   --primary-hover: var(--tab-administrativos-primary-hover);
   --ring: var(--tab-administrativos-primary);
+  --brand: var(--tab-administrativos-primary);
+  --brand-strong: var(--tab-administrativos-primary-hover);
+  --brand-ink: var(--tab-administrativos-ink);
+  --brand-soft: var(--tab-administrativos-soft);
+  --brand-line: var(--tab-administrativos-primary);
+  --brand-mark: var(--tab-administrativos-primary);
+  --brand-on-panel: #94a3b8;
 }
 
 html.dark[data-active-tab='administrativos'] {
@@ -924,4 +1020,11 @@ html.dark[data-active-tab='administrativos'] {
   --primary-foreground: var(--tab-administrativos-primary-foreground);
   --primary-hover: var(--tab-administrativos-primary-hover);
   --ring: var(--tab-administrativos-primary);
+  --brand: var(--tab-administrativos-primary);
+  --brand-strong: var(--tab-administrativos-primary-hover);
+  --brand-ink: var(--tab-administrativos-ink);
+  --brand-soft: var(--tab-administrativos-soft);
+  --brand-line: var(--tab-administrativos-primary);
+  --brand-mark: var(--tab-administrativos-primary);
+  --brand-on-panel: #94a3b8;
 }

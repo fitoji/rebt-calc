@@ -124,6 +124,8 @@ function RailCard({ heading, figure, unit, caption, note, children }: {
 }) {
   return (
     <div className="overflow-hidden rounded-panel bg-panel text-panel-foreground shadow-panel">
+      {/* El filo superior pinta la pestaña activa: el rail también cuenta su identidad. */}
+      <div aria-hidden="true" className="h-1 w-full bg-brand-on-panel" />
       <div className="border-b border-panel-line p-6">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-on-panel">{heading}</p>
         <p className="mt-5 text-4xl font-bold tabular-nums tracking-tight">

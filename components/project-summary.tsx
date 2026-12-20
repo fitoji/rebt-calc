@@ -60,7 +60,7 @@ const TAB_LABEL: Record<string, string> = {
 const SEVERITY_MARK: Record<ProjectIssue['severity'], string> = {
   error: 'var(--danger)',
   warning: 'var(--warning-mark)',
-  info: 'var(--brand-mark)',
+  info: 'var(--tab-resumen)',
 }
 
 type SummaryMetric = { label: string; value: string; note: string; mark: string; tab: string }
@@ -425,7 +425,7 @@ function SummaryDetail({
           <AccordionHeader>
             <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
               <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-2 rounded-full" style={{ background: pending === 0 ? 'var(--tab-lga)' : 'var(--warning-mark)' }} />
+                <span aria-hidden="true" className="size-2 rounded-full" style={{ background: pending === 0 ? 'var(--tab-resumen)' : 'var(--warning-mark)' }} />
                 Revisión
                 <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-bold tabular-nums text-ink-soft">{pending}</span>
               </span>
@@ -506,14 +506,14 @@ export function ProjectSummary({
   }
 
   const metrics: SummaryMetric[] = [
-    { label: 'Potencia prevista', value: power(totalW), note: 'ITC-BT-10', mark: 'var(--brand-mark)', tab: 'cargas' },
+    { label: 'Potencia prevista', value: power(totalW), note: 'ITC-BT-10', mark: 'var(--tab-cargas)', tab: 'cargas' },
     { label: 'LGA adoptada', value: hasLga ? lgaSectionText : 'Sin LGA', note: hasLga ? 'Cobre · XLPE' : 'Único usuario', mark: 'var(--tab-lga)', tab: 'lga' },
     { label: 'Derivaciones', value: String(derivationCount), note: derivationCount > 0 ? 'Generadas desde la previsión' : 'Sin generar', mark: 'var(--tab-di)', tab: 'di' },
     {
       label: 'Revisión',
       value: `${pending} ${pending === 1 ? 'aviso' : 'avisos'}`,
       note: pending === 0 ? 'Sin avisos pendientes' : 'De todos los módulos',
-      mark: pending === 0 ? 'var(--tab-lga)' : 'var(--warning-mark)',
+      mark: pending === 0 ? 'var(--tab-resumen)' : 'var(--warning-mark)',
       tab: 'review',
     },
   ]

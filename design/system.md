@@ -36,6 +36,15 @@ La app declara la paleta **seis veces**: `:root`/`.dark` (oklch) y los bloques `
 | `--brand-mark` | `#d87943` | punto de la tab «Previsión de cargas» | `:614` |
 | `--brand-on-panel` | `#e78a53` | cifras y barras dentro del panel oscuro | `:615` |
 
+Dentro de la calculadora, las reglas `html[data-active-tab='<id>']` del final de
+`themes.css` reapuntan estos siete alias a los tokens de la pestaña activa:
+`--brand`/`--brand-line`/`--brand-mark` = `--tab-<id>-primary`, `--brand-strong` =
+`-primary-hover`, `--brand-ink` = `-ink`, `--brand-soft` = `-soft` y
+`--brand-on-panel` = el valor brillante de la paleta oscura de esa pestaña (el panel
+es oscuro en los seis temas). Así header, rail, chips, acordeones y tarjetas siguen
+el color de la pestaña. Fuera de una pestaña (`/ayuda`, `/requisitos`) valen los
+valores neutros de arriba.
+
 ### Acción
 | Token | Valor | Uso | Fuente |
 | --- | --- | --- | --- |
@@ -59,8 +68,8 @@ Cada pestaña declara el mismo trío en sus variantes clara y oscura (valores pr
 `app/styles/themes.css`, en los seis bloques). El efecto de `LoadCalculator` escribe
 `data-active-tab` en `<html>` y lo limpia al desmontar; las reglas
 `html[data-active-tab='<id>']` y `html.dark[data-active-tab='<id>']` del final de
-`themes.css` mapean `--primary`, `--primary-foreground`, `--primary-hover` y `--ring` a
-los tokens de esa pestaña.
+`themes.css` mapean `--primary`, `--primary-foreground`, `--primary-hover`, `--ring`
+y los alias `--brand*` a los tokens de esa pestaña.
 
 | Pestaña | `--tab-<id>` / `-primary` claro | `-primary-foreground` claro | `-primary-hover` claro | `-soft` claro | `-ink` claro |
 | --- | --- | --- | --- | --- | --- |
@@ -130,7 +139,7 @@ Sin tokens propios: escala de Tailwind por defecto (4 px base). Patrones observa
 - **`.tab-dot`** `:959-974`: `opacity .55`; activo `scale 1`, inactivo `scale .72`.
 - **Botón** `components/ui/button.tsx:6`: `rounded-control text-sm font-medium`, foco `ring-3`, activo `translate-y-px`; `default` = `bg-primary`, `outline` = `border-border bg-background`, `ghost` = hover suave; alturas `h-8` / `lg h-9` / `icon size-8`.
 - **Tarjeta** `load-calculator.tsx:1205,1241`: `rounded-card border border-line bg-paper p-5 shadow-card`. Clickable: `hover:border-brand-line hover:bg-brand-soft/40`.
-- **Panel de resultado** `:1246-1253`: `rounded-panel bg-panel p-6 shadow-panel`; cifra `text-4xl font-bold tabular-nums`; barras `h-1 rounded-full bg-panel-line` con relleno `bg-brand-on-panel/80`.
+- **Panel de resultado** `:1246-1253`: `rounded-panel bg-panel p-6 shadow-panel` con filo superior `h-1 bg-brand-on-panel` en el color de la pestaña activa; cifra `text-4xl font-bold tabular-nums`; barras `h-1 rounded-full bg-panel-line` con relleno `bg-brand-on-panel/80`.
 - **Metric** `:1414`: `rounded-control p-3`, `bg-surface-muted` o `bg-brand-soft` si es acento; label `text-xs text-ink-faint`; valor `font-bold tabular-nums`.
 - **Card-heading dot** `line-modules.tsx:614`: `size-2 rounded-full` en el acento de la tab.
 - **Fondo blueprint** `:801-828`: rejilla de 120 px mayores (`brand 22%`) y 24 px menores (`ink 7%`), con máscara vertical; solo en `calculation`. `main` necesita `isolation: isolate`.

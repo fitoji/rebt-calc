@@ -11,8 +11,8 @@ type RechartsModule = typeof import('recharts')
  * colores salen de los tokens del tema, no de una segunda paleta.
  */
 const chartConfig = {
-  general: { label: 'General · máximo permitido', color: 'var(--brand-mark)' },
-  sBand: { label: 'Tipo S · banda permitida', color: 'var(--brand)' },
+  general: { label: 'General · máximo permitido', color: 'var(--tab-di)' },
+  sBand: { label: 'Tipo S · banda permitida', color: 'var(--tab-resumen)' },
 } as const
 
 type SeriesKey = keyof typeof chartConfig

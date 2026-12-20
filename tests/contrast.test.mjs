@@ -177,14 +177,30 @@ for (const [name, cascade] of themes) {
 }
 
 const TAB_IDS = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
+const TAB_ON_PANEL = {
+  resumen: '#5eead4',
+  cargas: '#60a5fa',
+  lga: '#fb923c',
+  di: '#fa4d6a',
+  interiores: '#e879f9',
+  esquema: '#fbbf24',
+  administrativos: '#94a3b8',
+}
 
-test('every tab repoints primary, foreground, hover and ring in light and dark', () => {
+test('every tab repoints primary, foreground, hover, ring and legacy brand aliases in light and dark', () => {
   for (const id of TAB_IDS) {
     const expected = {
       primary: `var(--tab-${id}-primary)`,
       'primary-foreground': `var(--tab-${id}-primary-foreground)`,
       'primary-hover': `var(--tab-${id}-primary-hover)`,
       ring: `var(--tab-${id}-primary)`,
+      brand: `var(--tab-${id}-primary)`,
+      'brand-strong': `var(--tab-${id}-primary-hover)`,
+      'brand-ink': `var(--tab-${id}-ink)`,
+      'brand-soft': `var(--tab-${id}-soft)`,
+      'brand-line': `var(--tab-${id}-primary)`,
+      'brand-mark': `var(--tab-${id}-primary)`,
+      'brand-on-panel': TAB_ON_PANEL[id],
     }
     for (const dark of [false, true]) {
       const mapping = rawTabMapping(id, dark)
@@ -206,6 +222,10 @@ for (const [name, cascade] of themes) {
         ['primary-foreground', 'primary'],
         ['primary-foreground', 'primary-hover'],
         ['primary', 'paper'],
+        ['brand', 'paper'],
+        ['brand-strong', 'paper'],
+        ['brand-ink', 'brand-soft'],
+        ['brand-on-panel', 'panel'],
         [`tab-${id}-ink`, `tab-${id}-soft`],
       ]
       for (const [fg, bg] of textPairs) {
@@ -219,6 +239,7 @@ for (const [name, cascade] of themes) {
         ['ring', 'surface-page'],
         ['ring', 'surface-muted'],
         ['ring', 'panel'],
+        ['brand-line', 'paper'],
       ]
       for (const [fg, bg] of paired) {
         const value = ratio(resolve(tokens, fg), resolve(tokens, bg))
