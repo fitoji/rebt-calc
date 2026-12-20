@@ -64,7 +64,20 @@ test('hover emphasis is its own token, not a paler copy of the resting state', (
   assert.ok(button.includes('hover:border-control-hover-line'), 'outline buttons define their edge on hover')
   assert.ok(button.includes('hover:bg-primary-hover'), 'the brand fill steps away from its own text')
   assert.doesNotMatch(button, /hover:bg-muted|hover:bg-primary\/\d+/, 'no hover returns to muted or a transparent fill')
-  assert.match(globals, /\.tab-trigger:hover\s*\{[^}]*background: var\(--control-hover\)/, 'tabs speak the same hover language')
+  assert.doesNotMatch(button, /dark:hover:bg-input/, 'dark hover follows the tab tint, not the input grey')
+  assert.match(globals, /\.tab-trigger:hover\s*\{[^}]*background: color-mix\(in oklab, var\(--tab-accent\) 14%, transparent\)/, 'each tab hovers with its own primary')
+})
+
+test('every tab hover is tinted with its own primary, not the active one', () => {
+  const calc = read('components/load-calculator.tsx')
+  for (const id of ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']) {
+    assert.match(
+      globals,
+      new RegExp(`\\.tab-trigger\\[data-tab='${id}'\\],\\s*\\.tab-menu-item\\[data-tab='${id}'\\]\\s*\\{[^}]*--tab-accent: var\\(--tab-${id}\\)`),
+      `${id} keeps its accent on hover`,
+    )
+  }
+  assert.ok(calc.includes('data-tab={tab}'), 'triggers and menu items carry their module id')
 })
 
 test('the PDF keeps its colours in one module because jsPDF cannot read CSS', () => {

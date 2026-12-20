@@ -75,7 +75,7 @@ function SummaryDocumentKind({ documentKind, documentReason }: { documentKind: s
           {documentReason && <span className="text-sm text-ink-subtle">· {documentReason}</span>}
         </p>
       </div>
-      <Link href="/requisitos" className="inline-flex h-auto items-center gap-2 rounded-control border border-brand-line bg-paper px-3 py-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <Link href="/requisitos" className="inline-flex h-auto items-center gap-2 rounded-control border border-brand-line bg-paper px-3 py-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
         Ver requisitos
         <ArrowUpRight aria-hidden="true" className="size-3.5" />
       </Link>
@@ -94,7 +94,7 @@ function SummaryMetrics({ metrics, onOpenMetric }: { metrics: SummaryMetric[]; o
             onClick={() => onOpenMetric(metric.tab)}
             aria-label={`Ver ${metric.label.toLowerCase()}`}
             className={cn(
-              'p-5 text-left transition-colors hover:bg-surface-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:p-6',
+              'p-5 text-left transition-colors hover:bg-control-hover focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:p-6',
               index < 2 && 'border-b lg:border-b-0',
               index === 0 && 'border-r',
               index === 2 && 'border-r',
@@ -176,7 +176,7 @@ function SummaryPowerDistribution({ totalW, loads, power, cs, selected, active, 
                   onClick={() => onSelect(index)}
                   aria-pressed={selected === index}
                   className={cn(
-                    'flex w-full items-center justify-between gap-3 bg-paper px-4 py-3 text-left transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                    'flex w-full items-center justify-between gap-3 bg-paper px-4 py-3 text-left transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                     selected === index && 'bg-brand-soft',
                   )}
                 >

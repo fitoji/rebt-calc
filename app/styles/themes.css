@@ -85,6 +85,8 @@
    * aclara en vez de oscurecer, así que no hay una regla por tema.
    * El borde se densifica desde el borde real del control: el contorno se
    * define al acercarse, nunca se ilumina.
+   * Dentro de la calculadora, los selectores `html[data-active-tab]` del final
+   * los tiñen con el primary de la pestaña activa (14 % y borde al 45 %).
    */
   --control-hover: color-mix(in oklab, var(--ink) 10%, transparent);
   --control-hover-line: color-mix(in oklab, var(--border), var(--ink) 22%);
@@ -845,6 +847,8 @@ html[data-active-tab='resumen'] {
   --brand-line: var(--tab-resumen-primary);
   --brand-mark: var(--tab-resumen-primary);
   --brand-on-panel: #5eead4;
+  --control-hover: color-mix(in oklab, var(--tab-resumen-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-resumen-primary) 45%);
 }
 
 html.dark[data-active-tab='resumen'] {
@@ -859,6 +863,8 @@ html.dark[data-active-tab='resumen'] {
   --brand-line: var(--tab-resumen-primary);
   --brand-mark: var(--tab-resumen-primary);
   --brand-on-panel: #5eead4;
+  --control-hover: color-mix(in oklab, var(--tab-resumen-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-resumen-primary) 45%);
 }
 
 html[data-active-tab='cargas'] {
@@ -873,6 +879,8 @@ html[data-active-tab='cargas'] {
   --brand-line: var(--tab-cargas-primary);
   --brand-mark: var(--tab-cargas-primary);
   --brand-on-panel: #60a5fa;
+  --control-hover: color-mix(in oklab, var(--tab-cargas-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-cargas-primary) 45%);
 }
 
 html.dark[data-active-tab='cargas'] {
@@ -887,6 +895,8 @@ html.dark[data-active-tab='cargas'] {
   --brand-line: var(--tab-cargas-primary);
   --brand-mark: var(--tab-cargas-primary);
   --brand-on-panel: #60a5fa;
+  --control-hover: color-mix(in oklab, var(--tab-cargas-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-cargas-primary) 45%);
 }
 
 html[data-active-tab='lga'] {
@@ -901,6 +911,8 @@ html[data-active-tab='lga'] {
   --brand-line: var(--tab-lga-primary);
   --brand-mark: var(--tab-lga-primary);
   --brand-on-panel: #fb923c;
+  --control-hover: color-mix(in oklab, var(--tab-lga-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-lga-primary) 45%);
 }
 
 html.dark[data-active-tab='lga'] {
@@ -915,6 +927,8 @@ html.dark[data-active-tab='lga'] {
   --brand-line: var(--tab-lga-primary);
   --brand-mark: var(--tab-lga-primary);
   --brand-on-panel: #fb923c;
+  --control-hover: color-mix(in oklab, var(--tab-lga-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-lga-primary) 45%);
 }
 
 html[data-active-tab='di'] {
@@ -929,6 +943,8 @@ html[data-active-tab='di'] {
   --brand-line: var(--tab-di-primary);
   --brand-mark: var(--tab-di-primary);
   --brand-on-panel: #fa4d6a;
+  --control-hover: color-mix(in oklab, var(--tab-di-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-di-primary) 45%);
 }
 
 html.dark[data-active-tab='di'] {
@@ -943,6 +959,8 @@ html.dark[data-active-tab='di'] {
   --brand-line: var(--tab-di-primary);
   --brand-mark: var(--tab-di-primary);
   --brand-on-panel: #fa4d6a;
+  --control-hover: color-mix(in oklab, var(--tab-di-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-di-primary) 45%);
 }
 
 html[data-active-tab='interiores'] {
@@ -957,6 +975,8 @@ html[data-active-tab='interiores'] {
   --brand-line: var(--tab-interiores-primary);
   --brand-mark: var(--tab-interiores-primary);
   --brand-on-panel: #e879f9;
+  --control-hover: color-mix(in oklab, var(--tab-interiores-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-interiores-primary) 45%);
 }
 
 html.dark[data-active-tab='interiores'] {
@@ -971,6 +991,8 @@ html.dark[data-active-tab='interiores'] {
   --brand-line: var(--tab-interiores-primary);
   --brand-mark: var(--tab-interiores-primary);
   --brand-on-panel: #e879f9;
+  --control-hover: color-mix(in oklab, var(--tab-interiores-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-interiores-primary) 45%);
 }
 
 html[data-active-tab='esquema'] {
@@ -985,6 +1007,8 @@ html[data-active-tab='esquema'] {
   --brand-line: var(--tab-esquema-primary);
   --brand-mark: var(--tab-esquema-primary);
   --brand-on-panel: #fbbf24;
+  --control-hover: color-mix(in oklab, var(--tab-esquema-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-esquema-primary) 45%);
 }
 
 html.dark[data-active-tab='esquema'] {
@@ -999,6 +1023,8 @@ html.dark[data-active-tab='esquema'] {
   --brand-line: var(--tab-esquema-primary);
   --brand-mark: var(--tab-esquema-primary);
   --brand-on-panel: #fbbf24;
+  --control-hover: color-mix(in oklab, var(--tab-esquema-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-esquema-primary) 45%);
 }
 
 html[data-active-tab='administrativos'] {
@@ -1013,6 +1039,8 @@ html[data-active-tab='administrativos'] {
   --brand-line: var(--tab-administrativos-primary);
   --brand-mark: var(--tab-administrativos-primary);
   --brand-on-panel: #94a3b8;
+  --control-hover: color-mix(in oklab, var(--tab-administrativos-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-administrativos-primary) 45%);
 }
 
 html.dark[data-active-tab='administrativos'] {
@@ -1027,4 +1055,6 @@ html.dark[data-active-tab='administrativos'] {
   --brand-line: var(--tab-administrativos-primary);
   --brand-mark: var(--tab-administrativos-primary);
   --brand-on-panel: #94a3b8;
+  --control-hover: color-mix(in oklab, var(--tab-administrativos-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-administrativos-primary) 45%);
 }

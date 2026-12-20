@@ -207,6 +207,17 @@ test('every tab repoints primary, foreground, hover, ring and legacy brand alias
       for (const [role, value] of Object.entries(expected)) {
         assert.equal(mapping.get(role), value, `${id} ${dark ? 'dark' : 'light'} maps --${role} to ${value}`)
       }
+      const selector = dark ? `html.dark[data-active-tab='${id}']` : `html[data-active-tab='${id}']`
+      const open = css.indexOf('{', css.indexOf(selector))
+      const source = css.slice(open, css.indexOf('\n}', open))
+      assert.ok(
+        source.includes(`--control-hover: color-mix(in oklab, var(--tab-${id}-primary) 14%, transparent);`),
+        `${id} ${dark ? 'dark' : 'light'} tints control hover with --tab-${id}-primary`,
+      )
+      assert.ok(
+        source.includes(`--control-hover-line: color-mix(in oklab, var(--border), var(--tab-${id}-primary) 45%);`),
+        `${id} ${dark ? 'dark' : 'light'} tints control hover edge with --tab-${id}-primary`,
+      )
     }
   }
 })

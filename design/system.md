@@ -68,8 +68,10 @@ Cada pestaña declara el mismo trío en sus variantes clara y oscura (valores pr
 `app/styles/themes.css`, en los seis bloques). El efecto de `LoadCalculator` escribe
 `data-active-tab` en `<html>` y lo limpia al desmontar; las reglas
 `html[data-active-tab='<id>']` y `html.dark[data-active-tab='<id>']` del final de
-`themes.css` mapean `--primary`, `--primary-foreground`, `--primary-hover`, `--ring`
-y los alias `--brand*` a los tokens de esa pestaña.
+`themes.css` mapean `--primary`, `--primary-foreground`, `--primary-hover`, `--ring`,
+los alias `--brand*` y los velos de hover `--control-hover`/`--control-hover-line`
+a los tokens de esa pestaña (los velos toman el primary de la pestaña activa; el hover
+de cada tab de la barra usa el acento propio de ese tab).
 
 | Pestaña | `--tab-<id>` / `-primary` claro | `-primary-foreground` claro | `-primary-hover` claro | `-soft` claro | `-ink` claro |
 | --- | --- | --- | --- | --- | --- |
@@ -135,7 +137,7 @@ Sin tokens propios: escala de Tailwind por defecto (4 px base). Patrones observa
 ## Componentes
 - **`.tab-bar`** `app/styles/tabs.css`: `--tab-accent: var(--tab-cargas)`, `--tab-accent-ink: var(--ink-strong)`, `box-shadow: var(--card-lift)`. Cada una de las 7 pestañas reescribe `--tab-accent` con `[data-active-tab='<id>']`, y `.tab-menu` replica la misma paleta en móvil. Los puntos de `TAB_META` usan `bg-tab-<id>` (`components/load-calculator.tsx`).
 - **`.tab-indicator`** `:918-937`: `border-radius: var(--radius-tab)`, fondo `color-mix(in oklab, accent 18%, paper)`, `inset 0 0 0 1px color-mix(accent 46%, transparent)`, transición 320 ms `cubic-bezier(0.16,1,0.3,1)`. Geometría por JS (`--active-tab-width/height/left/top`): un mockup estático debe fijarla.
-- **`.tab-trigger`** `:939-957`: `color: var(--ink-muted)`, hover `ink` + `--control-hover`, activo `--tab-accent-ink`.
+- **`.tab-trigger`** `:939-957`: `color: var(--ink-muted)`, hover `ink` + `color-mix(tab accent 14%, transparent)` donde cada `[data-tab='<id>']` fija su propio `--tab-accent`, activo `--tab-accent-ink`. El menú móvil repite el mismo hover por pestaña.
 - **`.tab-dot`** `:959-974`: `opacity .55`; activo `scale 1`, inactivo `scale .72`.
 - **Botón** `components/ui/button.tsx:6`: `rounded-control text-sm font-medium`, foco `ring-3`, activo `translate-y-px`; `default` = `bg-primary`, `outline` = `border-border bg-background`, `ghost` = hover suave; alturas `h-8` / `lg h-9` / `icon size-8`.
 - **Tarjeta** `load-calculator.tsx:1205,1241`: `rounded-card border border-line bg-paper p-5 shadow-card`. Clickable: `hover:border-brand-line hover:bg-brand-soft/40`.
