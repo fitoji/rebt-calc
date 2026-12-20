@@ -11,8 +11,8 @@ const read = p => readFileSync(path.join(root, p), 'utf8')
 const css = readAppCss()
 
 /**
- * El control de ancho ensancha el shell completo. El comportamiento —que el
- * botón viva en la fila de pestañas fuera del tablist, que anuncie su estado y
+ * El control de ancho ensancha el shell completo. El comportamiento —que las pestañas
+ * ocupen su propia fila sin scroll, que el botón viva debajo y fuera del tablist, que anuncie su estado y
  * que header, contenido y footer midan lo mismo— se comprueba en
  * `e2e/width-toggle.spec.ts` contra el DOM real.
  */

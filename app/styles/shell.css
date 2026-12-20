@@ -9,7 +9,7 @@
   .mode-shell {
     --shell-max: 80rem;
     /*
-     * Alto real de la fila de pestañas sticky (tabs + controles, con su aire).
+     * Alto real de la barra sticky (pestañas y controles de vista, con su aire).
      * Lo consumen la barra de total en móvil y el rail para pegarse debajo.
      */
     --sticky-tabs-height: 3.5rem;
@@ -19,7 +19,8 @@
 
   @media (min-width: 40rem) {
     .mode-shell {
-      --sticky-tabs-height: 3.75rem;
+      /* Fallback hasta que el ResizeObserver publique el alto real de dos filas. */
+      --sticky-tabs-height: 6.25rem;
     }
   }
 

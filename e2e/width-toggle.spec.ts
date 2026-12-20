@@ -32,23 +32,46 @@ test('Ancho completo expande el shell y vuelve al ancho de lectura', async ({ pa
   await expect.poll(width).toBeLessThanOrEqual(1280)
 })
 
-test('el control de ancho vive en la fila de pestañas, fuera del tablist', async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/')
+test('las pestañas ocupan su fila sin scroll y los controles van debajo a la derecha', async ({ page }) => {
+  for (const width of [768, 1600]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
 
-  const toggle = page.getByRole('button', { name: 'Ancho completo' })
-  const tablist = page.getByRole('tablist')
-  await expect(toggle).toBeVisible()
-  await expect(tablist).toBeVisible()
+    const tablist = page.getByRole('tablist')
+    const toggle = page.getByRole('button', { name: 'Ancho completo' })
+    const railToggle = page.getByRole('button', { name: 'Panel de proyecto' })
+    await expect(tablist).toBeVisible()
+    await expect(toggle).toBeVisible()
+    await expect(railToggle).toBeVisible()
 
-  const inside = await toggle.evaluate(el => Boolean(el.closest('[role="tablist"]')))
-  expect(inside).toBe(false)
+    const inside = await toggle.evaluate(el => Boolean(el.closest('[role="tablist"]')))
+    expect(inside).toBe(false)
 
-  const listBox = (await tablist.boundingBox())!
-  const toggleBox = (await toggle.boundingBox())!
-  // Misma fila y a la derecha del tablist; nunca dentro de él.
-  expect(Math.abs((toggleBox.y + toggleBox.height / 2) - (listBox.y + listBox.height / 2))).toBeLessThan(40)
-  expect(toggleBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width - 1)
+    const fill = await tablist.evaluate(el => {
+      const parent = el.parentElement as HTMLElement
+      const list = el as HTMLElement
+      return {
+        parentW: parent.getBoundingClientRect().width,
+        listW: list.getBoundingClientRect().width,
+        overflow: list.scrollWidth - list.clientWidth,
+      }
+    })
+    // La fila completa queda asignada a las pestañas: la barra cabe sin scroll.
+    expect(fill.parentW).toBeGreaterThan(0)
+    expect(fill.listW).toBeLessThanOrEqual(fill.parentW + 1)
+    expect(fill.overflow).toBeLessThanOrEqual(1)
+
+    const listBox = (await tablist.boundingBox())!
+    const toggleBox = (await toggle.boundingBox())!
+    const railBox = (await railToggle.boundingBox())!
+    // Los controles de vista viven debajo de las pestañas, nunca en su fila.
+    expect(toggleBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height)
+    expect(railBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height)
+    // Agrupados al extremo derecho de la fila.
+    expect(toggleBox.x).toBeLessThan(railBox.x)
+    const rowRight = await tablist.evaluate(el => el.parentElement!.getBoundingClientRect().right)
+    expect(Math.abs((railBox.x + railBox.width) - rowRight)).toBeLessThan(4)
+  }
 })
 
 test('el control de ancho anuncia estado y acción', async ({ page }) => {

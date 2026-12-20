@@ -1379,23 +1379,25 @@ function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, 
     }
   }, [])
   return (
-              <div ref={toolbarRef} className="tab-toolbar -mx-5 flex items-end justify-between gap-3 px-5 lg:-mx-8 lg:px-8">
+              <div ref={toolbarRef} className="tab-toolbar -mx-5 flex flex-col gap-2 px-5 lg:-mx-8 lg:px-8">
                 {/* En móvil la barra de pestañas no cabe: un botón burger abre
                     el menú de módulos. Desde md vuelve la barra con el reorden. */}
                 <div className="w-full md:hidden">
                   <TabMenu activeTabValue={activeTabValue} orderedVisibleTabs={orderedVisibleTabs} onChangeTab={onChangeTab} />
                 </div>
-                {/* El control de ancho queda fuera del tablist: un tablist sólo
+                {/* La fila queda reservada para las pestañas, compactas y alineadas
+                    a la izquierda; los controles de vista van debajo, a la derecha.
+                    El control de ancho queda fuera del tablist: un tablist sólo
                     contiene tabs, y así el reorden mide únicamente las pestañas. */}
-                <div ref={tabListRef} className="hidden min-w-0 max-w-full flex-1 md:block">
-                  <TabsList data-active-tab={activeTabValue} className="tab-bar relative inline-flex h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
+                <div ref={tabListRef} className="hidden min-w-0 max-w-full md:block">
+                  <TabsList data-active-tab={activeTabValue} className="tab-bar relative flex h-auto w-fit max-w-full items-center justify-start gap-1 rounded-tab-track border border-line bg-paper p-1">
                     <TabsIndicator />
                     {orderedVisibleTabs.map(tab => (
                       <TabsTrigger
                         key={tab}
                         value={tab}
                         {...getTabProps(tab)}
-                        className="tab-trigger relative z-10 h-auto flex-none gap-1.5 whitespace-nowrap rounded-tab px-2 py-1.5 text-center text-xs font-semibold sm:px-2.5 sm:text-sm"
+                        className="tab-trigger relative z-10 h-auto flex-none gap-1.5 whitespace-nowrap rounded-tab px-2.5 py-1.5 text-center text-xs font-semibold sm:text-sm"
                       >
                         <span aria-hidden="true" {...getGripProps(tab)} className="tab-grip shrink-0"><GripVertical className="size-3.5" /></span>
                         <span aria-hidden="true" className={cn('tab-dot size-1.5 shrink-0 rounded-full', TAB_META[tab as TabValue].dot)} />
@@ -1406,7 +1408,7 @@ function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, 
                 </div>
                 {/* Controles de vista agrupados: siempre visibles en escritorio,
                     incluso con el rail minimizado, para poder restaurarlo. */}
-                <div className="hidden shrink-0 items-center gap-1 md:flex">
+                <div className="hidden items-center justify-end gap-1 md:flex md:self-end">
                   <Button
                     type="button"
                     variant="outline"

@@ -37,7 +37,7 @@ test('el plegado anima el grid y respeta movimiento reducido', async ({ page }) 
   await expect.poll(async () => grid.evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s')
 })
 
-test('el control del rail vive en la fila de pestañas, fuera del tablist', async ({ page }) => {
+test('el control del rail vive debajo de las pestañas, al extremo derecho y fuera del tablist', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
   await page.goto('/')
 
@@ -51,9 +51,10 @@ test('el control del rail vive en la fila de pestañas, fuera del tablist', asyn
 
   const listBox = (await tablist.boundingBox())!
   const toggleBox = (await toggle.boundingBox())!
-  // Misma fila y a la derecha del tablist.
-  expect(Math.abs((toggleBox.y + toggleBox.height / 2) - (listBox.y + listBox.height / 2))).toBeLessThan(40)
-  expect(toggleBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width - 1)
+  // Debajo de la fila de pestañas y al extremo derecho de la barra.
+  expect(toggleBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height)
+  const rowRight = await tablist.evaluate(el => el.parentElement!.getBoundingClientRect().right)
+  expect(Math.abs((toggleBox.x + toggleBox.width) - rowRight)).toBeLessThan(4)
 })
 
 test('el control del rail es un disclosure accesible', async ({ page }) => {
