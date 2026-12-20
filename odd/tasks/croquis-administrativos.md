@@ -19,7 +19,7 @@ S6. D5 (verbatim): «utilicemos c». Aceptación: un garaje se dibuja si `plazas
 ## Tasks
 
 - T1 — S1,S2,S4,S5,S6 — inline — done (`884264a`) — C0: `lib/croquis.ts` (constantes `CROQUIS_VIEW_W/H`, `CROQUIS_GROUND_Y`, `CROQUIS_PX_PER_METER`, `CROQUIS_SHEET_NOTE`; tipos `CroquisInputs`/`CroquisSpec`; `croquisSpec(inputs)` con tipología, `floorH` 40/56, anchos por tipo, ventanas `min(homes,6)`, garajes D5 C, `hasEv`, `isEmpty`, etiquetas y cajetín sin `ESC 1:100`) + `tests/croquis.test.mjs` 16/16. `tsconfig.json`: `data/croquis` al exclude (la app de referencia local rompía `pnpm typecheck` por incluirse en `**/*.ts`; `data/` ya está en `.gitignore`). `pnpm test` 1336/1336 y `pnpm typecheck` exit 0 tras el exclude.
-- T2 — S1,S2 — inline — pending — C1: `lib/croquis-inputs.ts` (`croquisInputsFromProject`) + `tests/croquis-inputs.test.mjs`.
+- T2 — S1,S2 — inline — done (`0b70ac4`) — C1: `lib/croquis-inputs.ts` (`croquisInputsFromProject(inputs, result)` → Σ `housing[].homes` redondeado, `buildingFloors` con fallback, `parking`, `garages`, `locals {count, area}`, `irveOption`, `powerW = result.total`) + `tests/croquis-inputs.test.mjs` 8/8. `pnpm test` 1344/1344, `pnpm typecheck` exit 0.
 - T3 — S1,S5 — inline — pending — C2: tokens `--croquis-*` en `app/styles/themes.css` + `design/system.md`; `components/croquis-elevation.tsx` + `tests/croquis-elevation.test.mjs`.
 - T4 — S1,S3,S5 — inline — pending — C3: `components/administrative-croquis-card.tsx`, props en `components/administrativos-tab.tsx` y cableado en `components/load-calculator.tsx`; pines; verificación final.
 
