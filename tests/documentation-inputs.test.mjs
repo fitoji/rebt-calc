@@ -314,14 +314,14 @@ test('S6: la elevación sale de la previsión, no de una casilla', () => {
   )
 })
 
-test('S6: el panel se explica y remite al veredicto de /requisitos', () => {
+test('S6: el panel se explica sin repetir la remisión al veredicto', () => {
   assert.ok(panel.includes('ITC-BT-04 §3'), 'el panel cita la instrucción')
   assert.ok(panel.includes('datos de documentación'), 'el panel dice qué son estos datos')
   assert.ok(panel.includes('no suman a P1–P5'), 'el panel dice que no suman a P1–P5')
   assert.ok(panel.includes('P1–P5'), 'el panel nombra las potencias que no cambia')
   assert.ok(panel.includes('los de recarga en P5'), 'el panel dice dónde vive cada categoría')
   assert.ok(panel.includes('los de servicios generales en P2'), 'el panel dice que P2 también pregunta sus criterios')
-  assert.match(panel, /href="\/requisitos"/, 'el veredicto vive en /requisitos y el panel enlaza allí')
+  assert.doesNotMatch(panel, /El veredicto —proyecto o memoria técnica de diseño—/, 'el panel no repite la remisión a Requisitos al final del tab')
 })
 
 test('S8: la potencia total prevista no lee el bloque de documentación', () => {

@@ -241,6 +241,8 @@
   --dur-fast: 160ms;                                /* press, hover, color */
   --dur-base: 200ms;                                /* tabs, selects, acordeón */
   --dur-slow: 240ms;                                /* modales, pasos */
+  --dur-accordion-open: 500ms;                      /* acordeón al abrir */
+  --dur-accordion-close: 400ms;                     /* acordeón al cerrar */
 }
 
 .dark {

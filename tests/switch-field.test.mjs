@@ -34,7 +34,8 @@ test('SwitchField conecta rótulo, descripción y card completa', () => {
 test('los dos switches de la app pasan por el nuevo patrón', () => {
   const docs = read('components/documentation-panel.tsx')
   assert.match(docs, /SwitchField/, 'las filas de documentación usan el field')
-  assert.match(docs, /description=\{toggle\.hint\}/, 'la pista se pasa como descripción')
+  assert.match(docs, /info=\{<InfoHint[^>]*>\{toggle\.hint\}<\/InfoHint>\}/, 'la pista se abre desde el icono de información')
+  assert.doesNotMatch(docs, /description=\{toggle\.hint\}/, 'la pista no ocupa texto visible en la card')
   assert.match(docs, /label=\{toggle\.label\}/, 'el rótulo se mantiene estable')
 
   const calc = read('components/load-calculator.tsx')
