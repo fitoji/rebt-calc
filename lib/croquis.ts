@@ -209,9 +209,14 @@ function garageSummary(rows: CroquisGarage[]): CroquisGarageData | null {
 /** Deriva el croquis completo (geometría, elementos activos y rótulos). */
 export function croquisSpec(inputs: CroquisInputs): CroquisSpec {
   const homes = toCount(inputs.homes)
-  // D1: entero ≥ 1, fallback 1 (0, 1.5, NaN, negativos o ausentes → 1).
-  const levels = Number.isInteger(inputs.floors) && inputs.floors >= 1 ? inputs.floors : 1
   const localsCount = toCount(inputs.locals?.count)
+  // D1: entero ≥ 1, fallback 1 (0, 1.5, NaN, negativos o ausentes → 1).
+  const declaredLevels = Number.isInteger(inputs.floors) && inputs.floors >= 1 ? inputs.floors : 1
+  // S7: con locales y viviendas, el local ocupa la planta baja y las viviendas
+  // van en las plantas superiores. Si lo declarado es una sola planta, se
+  // dibuja una planta de viviendas sobre el local (mínimo 2 niveles); si ya hay
+  // dos o más, las plantas declaradas incluyen la PB del local.
+  const levels = localsCount > 0 && homes > 0 ? Math.max(declaredLevels, 2) : declaredLevels
   const localsArea = toArea(inputs.locals?.area)
   const parking = toCount(inputs.parking)
   const powerW = toPower(inputs.powerW)

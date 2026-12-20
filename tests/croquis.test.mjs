@@ -264,6 +264,20 @@ test('cajetín y rótulos: sin escala gráfica, con nota orientativa y números 
   assert.match(spec.labels.subtitle, /11 VIVIENDAS/)
 })
 
+test('S7: con locales y viviendas, el local va en planta baja y las viviendas arriba', () => {
+  const oneFloor = croquisSpec(inputs({ homes: 11, floors: 1, locals: { count: 2, area: 80 } }))
+  assert.equal(oneFloor.geometry.levels, 2, 'el local ocupa la PB y hace falta una planta de viviendas arriba')
+  assert.match(oneFloor.labels.subtitle, /2 PLANTAS/)
+  assert.equal(oneFloor.labels.height, '≈ 6,00 m')
+  assert.equal(oneFloor.titleBlock.levels, 2)
+
+  const threeFloors = croquisSpec(inputs({ homes: 11, floors: 3, locals: { count: 2, area: 80 } }))
+  assert.equal(threeFloors.geometry.levels, 3, 'las plantas declaradas ya incluyen la PB del local')
+
+  const localsOnly = croquisSpec(inputs({ homes: 0, floors: 1, locals: { count: 1, area: 30 } }))
+  assert.equal(localsOnly.geometry.levels, 1, 'sin viviendas no se agrega planta de viviendas')
+})
+
 test('cotas aproximadas: 3 m por planta y ancho total en metros', () => {
   const aislada = croquisSpec(inputs({ homes: 1, floors: 2 }))
   assert.equal(aislada.labels.width, '≈ 7,20 m')
