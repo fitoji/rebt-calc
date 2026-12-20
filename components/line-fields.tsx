@@ -1,13 +1,13 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { ChevronDown, Table2, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Info, Table2, TriangleAlert } from 'lucide-react'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@ui-sdk/react/hover-card'
 import { Select, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LineSectionSelect } from '@/components/line-section-select'
-import { LineDropSelect } from '@/components/line-drop-select'
 import { LineConductivitySelect } from '@/components/line-conductivity-select'
 import { SelectOptions } from '@/components/select-options'
 import { formatPower } from '../lib/power-units.ts'
@@ -23,7 +23,6 @@ import {
   type LineState,
   type TableKey,
 } from '@/lib/line-state.ts'
-import { INSTALLATION_SCENARIOS } from '@/lib/installation-config.ts'
 import { GROUPING_LAYOUTS, METHODS } from '@/lib/cable-tables.ts'
 import { fmt } from './line-format'
 
@@ -138,7 +137,7 @@ export function ProtectionSelect({ id, ariaLabel, recommended, value, onChange }
       ? [{ value: 'none', label: 'Sin recomendación' }]
       : [{ value: 'recommended', label: `${fmt(recommended)} A · recomendado` }]),
     // Un calibre guardado fuera de la serie no se puede ocultar: se lee tal cual,
-    // como el valor del proyecto en los desplegables de sección y caída.
+    // como el valor del proyecto en el desplegable de sección.
     ...(stored > 0 && !PROTECTION_SERIES.includes(stored)
       ? [{ value: String(stored), label: `${fmt(stored)} A · valor del proyecto` }]
       : []),
@@ -257,42 +256,32 @@ function SelectField({ id, label, value, options, onChange, tables, onOpenTables
 }
 
 /**
- * Caída máxima admisible de una línea, según la instrucción y el supuesto de
- * enlace. La LGA publica 0,5 % y 1 % (ITC-BT-14 §3); la derivación, 0,5 %, 1 %
- * y 1,5 % (ITC-BT-15 §3). Los valores salen del registro normativo, no de
- * literales, y un proyecto viejo conserva su valor como opción.
+ * Caída máxima admisible de una línea. La fija el supuesto de enlace que
+ * deriva la card de contadores (ITC-BT-14 §3 para la LGA, ITC-BT-15 §3 para la
+ * derivación), así que se muestra como dato y no lleva selector propio.
  */
 const PERCENT_FORMAT = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
 
-function dropOptions(role: 'lga' | 'di', current: number) {
-  const pct = (number: number) => PERCENT_FORMAT.format(number)
-  const options = INSTALLATION_SCENARIOS
-    .map(scenario => ({ value: role === 'lga' ? scenario.lga : scenario.di, label: scenario.label }))
-    .filter((entry): entry is { value: number; label: string } => entry.value != null)
-    .map(entry => ({
-      value: entry.value,
-      label: `${pct(entry.value)} % · ${entry.label.charAt(0).toLowerCase()}${entry.label.slice(1)}`,
-    }))
-
-  if (!options.some(option => Math.abs(option.value - current) < 0.001)) {
-    options.push({ value: current, label: `${pct(current)} % · valor del proyecto` })
-  }
-
-  return options.sort((a, b) => a.value - b.value)
-}
-
-/** Caída máxima admisible con su etiqueta y el Select de UI SDK. */
-export function DropField({ id, role, value, recommended, onChange }: {
-  id: string
-  role: 'lga' | 'di'
-  value: number
-  recommended: number | null
-  onChange: (value: number) => void
-}) {
+export function DropField({ id, value, help }: { id: string; value: number; help?: string }) {
   return (
     <div className="block">
-      <label htmlFor={id} className="label mb-1 block">Caída máxima admisible</label>
-      <LineDropSelect id={id} role={role} value={value} options={dropOptions(role, value)} recommended={recommended} onChange={onChange} />
+      <span className="mb-1 flex items-center gap-1.5">
+        <span className="label mb-0">Caída máxima admisible</span>
+        {help && (
+          <HoverCard>
+            <HoverCardTrigger
+              render={<button type="button" aria-label="Ver detalle de la caída máxima admisible" className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />}
+            >
+              <Info aria-hidden="true" className="size-3.5" />
+            </HoverCardTrigger>
+            <HoverCardContent className="w-80 max-w-[90vw] rounded-panel bg-note-sand p-3 text-xs leading-5 text-note-sand-ink ring-line">
+              {help}
+            </HoverCardContent>
+          </HoverCard>
+        )}
+      </span>
+      <p id={id} className="rounded-control border border-line bg-surface-muted px-3 py-2 text-sm tabular-nums">{PERCENT_FORMAT.format(value)} %</p>
+      <p className="mt-1 text-xs leading-5 text-ink-faint">La fija el supuesto de enlace de la centralización de contadores.</p>
     </div>
   )
 }

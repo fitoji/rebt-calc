@@ -98,6 +98,6 @@ test('aislamiento y conductividad se leen juntos, uno al lado del otro', () => {
 
 test('el modo didáctico añade la lectura de cada apartado', () => {
   assert.match(panels, /const didactic = explanationMode === 'didactic'/, 'el panel conoce el modo')
-  assert.equal([...panels.matchAll(/note=\{didactic \?/g)].length, 2, 'la §2 explica su alcance sólo en didáctico')
-  assert.equal([...panels.matchAll(/\{didactic && '/g)].length, 2, 'la §3 añade el mínimo en didáctico')
+  assert.equal([...panels.matchAll(/note=\{didactic \?/g)].length, 3, 'la §2 y el mínimo de la DI explican su alcance sólo en didáctico')
+  assert.equal([...panels.matchAll(/\{didactic && '/g)].length, 1, 'la LGA añade su mínimo en didáctico')
 })

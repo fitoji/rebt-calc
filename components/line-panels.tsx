@@ -29,6 +29,9 @@ import {
 
 function formatLimit(value: number) { return `${value.toString().replace('.', ',')} %` }
 
+/** Detalle de la caída de la DI (ITC-BT-15 §3), que se lee en el hover card del campo. */
+const DI_DROP_HELP = 'Caída máxima: 0,5 % con contadores en más de un lugar, 1 % con contadores totalmente concentrados y 1,5 % en suministros de un único usuario sin LGA.'
+
 function InstallationField({ value, limit, configured }: { value: InstallationType; limit: number | null; configured: number }) {
   const mismatch = mismatchesLimit(limit, configured)
   const label = INSTALLATION_SCENARIOS.find(scenario => scenario.id === value)?.label ?? 'Supuesto de enlace'
@@ -109,7 +112,7 @@ export function LgaPanel({ state, onChange, onOpenTables, showSourceNotes = true
               conductividad: se leen juntos, en la misma fila. */}
           <LgaInsulationField />
           <ConductivityField idPrefix="lga" state={state} role="lga" />
-          <DropField id="lga-drop" role="lga" value={state.maxDropPercent} recommended={limits.lga} onChange={value => onChange({ maxDropPercent: value })} />
+          <DropField id="lga-drop" value={state.maxDropPercent} />
           <NumberField id="lga-protection" label="Protección de la línea (In) · 0 = automática" value={state.protectionA} suffix="A" onChange={value => onChange({ protectionA: Math.max(0, value) })} />
         </div>
       </PanelSection>
@@ -194,10 +197,7 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
         id="di-cables-title"
         title="Cables"
         clause="ITC-BT-15 §3"
-        note={<>
-          Caída máxima: 0,5 % con contadores en más de un lugar, 1 % con contadores totalmente concentrados y 1,5 % en suministros de un único usuario sin LGA.
-          {didactic && ' La sección mínima es de 6 mm² y el hilo de mando de 1,5 mm².'}
-        </>}
+        note={didactic ? 'La sección mínima es de 6 mm² y el hilo de mando de 1,5 mm².' : undefined}
       >
         <LineSectionField role="di" result={result} onChange={onChange} />
         <div className="wide-grid mt-4 grid gap-4 sm:grid-cols-2">
@@ -219,7 +219,7 @@ export function DiPanel({ state, onChange, onOpenTables, showSourceNotes = true,
           </div>
           <NumberField id="di-cosphi" label={<>Factor de potencia (cos <span className="label-symbol">φ</span>)</>} value={state.cosPhi} suffix="cos φ" step="0.01" onChange={value => onChange({ cosPhi: value })} />
           <NumberField id="di-length" label="Longitud de la línea" value={state.lengthM} suffix="m" onChange={value => onChange({ lengthM: value })} />
-          <DropField id="di-drop" role="di" value={state.maxDropPercent} recommended={limits.di} onChange={value => onChange({ maxDropPercent: value })} />
+          <DropField id="di-drop" value={state.maxDropPercent} help={DI_DROP_HELP} />
           {/* El aislamiento fija la temperatura de servicio y, con ella, la
               conductividad: se leen juntos, en la misma fila. */}
           <InsulationField idPrefix="di" state={state} onChange={onChange} onOpenTables={onOpenTables} />
