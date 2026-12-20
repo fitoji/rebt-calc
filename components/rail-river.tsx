@@ -69,27 +69,15 @@ const RAIL_PULSES: readonly Pulse[] = [
   { strand: 4, tone: 'a', dash: 10, dur: '7.1s', delay: '-5.5s', reverse: true },
 ]
 
-/** Corriente horizontal del footer: cruza todo el ancho con ondas cortas. */
+/** Corriente horizontal del footer: dos hileras que cruzan todo el ancho, sin ruido. */
 const FOOTER_STRANDS: readonly Strand[] = [
-  { d: 'M -40 16 C 140 2 260 32 420 16 C 580 0 700 32 860 16 C 1020 0 1120 30 1240 16', width: 1.1, opacity: 0.4, sway: '13s', delay: '-2.4s', amp: '2px', lean: '0.12deg' },
-  { d: 'M -40 34 C 120 22 240 46 400 34 C 560 22 680 48 840 34 C 1000 20 1100 46 1240 34', width: 1.3, opacity: 0.34, sway: '11.4s', delay: '-6.8s', amp: '2px', lean: '0.1deg' },
-  { d: 'M -40 48 C 160 62 280 34 440 48 C 600 62 720 34 880 48 C 1040 62 1140 36 1240 48', width: 0.9, opacity: 0.42, sway: '14.6s', delay: '-1.1s', amp: '2px', lean: '0.14deg' },
-  { d: 'M -40 66 C 130 52 250 78 410 66 C 570 54 690 80 850 66 C 1010 52 1110 78 1240 66', width: 1.2, opacity: 0.38, sway: '12.2s', delay: '-4.3s', amp: '2px', lean: '0.1deg' },
-  { d: 'M -40 80 C 150 94 270 66 430 80 C 590 94 710 66 870 80 C 1030 94 1130 68 1240 80', width: 1.0, opacity: 0.34, sway: '15s', delay: '-8.2s', amp: '2px', lean: '0.12deg' },
-  { d: 'M -40 96 C 140 82 260 108 420 96 C 580 84 700 110 860 96 C 1020 82 1120 108 1240 96', width: 1.3, opacity: 0.4, sway: '10.8s', delay: '-5.5s', amp: '2px', lean: '0.08deg' },
-  { d: 'M -40 108 C 160 118 280 94 440 108 C 600 120 720 94 880 108 C 1040 120 1140 98 1240 108', width: 0.9, opacity: 0.32, sway: '13.8s', delay: '-0.6s', amp: '2px', lean: '0.1deg' },
-  { d: 'M -40 10 C 180 40 320 80 480 60 C 640 40 760 100 920 78 C 1060 58 1150 30 1240 44', width: 1.0, opacity: 0.3, sway: '12.6s', delay: '-7.3s', amp: '3px', lean: '0.16deg', accent: true },
-  { d: 'M -40 52 C 160 20 300 92 460 70 C 620 48 760 18 920 52 C 1060 80 1160 100 1240 70', width: 1.0, opacity: 0.28, sway: '14.2s', delay: '-3.6s', amp: '3px', lean: '0.14deg', accent: true },
+  { d: 'M -40 40 C 140 26 260 56 420 40 C 580 24 700 58 860 40 C 1020 24 1120 54 1240 40', width: 1.0, opacity: 0.32, sway: '14s', delay: '-2.4s', amp: '2px', lean: '0.08deg' },
+  { d: 'M -40 82 C 150 68 270 96 430 82 C 590 68 710 98 870 82 C 1030 66 1130 94 1240 82', width: 0.9, opacity: 0.28, sway: '17s', delay: '-7.6s', amp: '2px', lean: '0.08deg' },
 ]
 
 const FOOTER_PULSES: readonly Pulse[] = [
-  { strand: 0, tone: 'a', dash: 6, dur: '9s', delay: '-2s' },
-  { strand: 2, tone: 'c', dash: 5, dur: '11s', delay: '-5.4s', reverse: true },
-  { strand: 3, tone: 'a', dash: 7, dur: '10s', delay: '-7.2s' },
-  { strand: 5, tone: 'b', dash: 5, dur: '8.4s', delay: '-1.1s', reverse: true },
-  { strand: 6, tone: 'c', dash: 6, dur: '12s', delay: '-8s' },
-  { strand: 7, tone: 'a', dash: 8, dur: '10.6s', delay: '-3.7s', reverse: true },
-  { strand: 1, tone: 'b', dash: 5, dur: '9.6s', delay: '-6.3s' },
+  { strand: 0, tone: 'a', dash: 6, dur: '13s', delay: '-2.5s' },
+  { strand: 1, tone: 'b', dash: 5, dur: '15s', delay: '-7s', reverse: true },
 ]
 
 const strandStyle = (strand: Strand) => ({

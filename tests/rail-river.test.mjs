@@ -64,6 +64,12 @@ test('el footer monta el río horizontal sin volver oscuro el papel', () => {
   assert.doesNotMatch(footer, /bg-panel/, 'the footer does not reuse the dark panel surface')
   assert.match(river(), /FOOTER_STRANDS/, 'the footer has its own horizontal strands')
   assert.match(river(), /viewBox=\{footer \? '0 0 1200 120' : '0 0 320 560'\}/, 'the footer uses a wide viewBox')
+
+  // El footer es discreto: sólo dos hileras y un pulso por hilera.
+  const footerStrands = river().slice(river().indexOf('const FOOTER_STRANDS'), river().indexOf('const FOOTER_PULSES'))
+  assert.equal((footerStrands.match(/d: 'M/g) ?? []).length, 2, 'the footer draws exactly two rows')
+  const footerPulses = river().slice(river().indexOf('const FOOTER_PULSES'), river().indexOf('const strandStyle'))
+  assert.equal((footerPulses.match(/\{ strand: \d+/g) ?? []).length, 2, 'the footer keeps one pulse per row')
 })
 
 test('la variante del footer usa la tinta del tema y los acentos normales', () => {
