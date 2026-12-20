@@ -29,27 +29,34 @@ test('el rail de proyecto vive fuera de los paneles y dentro de las tabs', () =>
   assert.match(calc, /<aside id="project-rail"/, 'the rail keeps its landmark')
 })
 
-// Las acciones se agrupan por lo que la persona reconoce, no por su origen.
-test('el rail agrupa las acciones por propósito', () => {
+// Tras mover las acciones de proyecto a la pestaña Proyectos, el rail conserva
+// sólo la configuración y las referencias.
+test('el rail conserva Configuración y Referencias, ya sin Proyecto ni Salida', () => {
   const rail = railSource
-  for (const group of ['Proyecto', 'Configuración', 'Salida', 'Referencias']) {
+  for (const group of ['Configuración', 'Referencias']) {
     assert.match(
       rail,
       new RegExp(`<RailGroup title="${group}"`),
       `the rail groups actions under «${group}»`,
     )
   }
+  for (const group of ['Proyecto', 'Salida']) {
+    assert.doesNotMatch(
+      rail,
+      new RegExp(`<RailGroup title="${group}"`),
+      `the rail no longer groups actions under «${group}»`,
+    )
+  }
 })
 
-// Una sola CTA primaria en el rail: descargar. El resto queda como secundaria.
-// Los botones dentro de un diálogo cuentan como primarios de su modal, no del
-// rail, así que se excluyen: acá se mide lo que compite a la vista.
-test('Descargar datos es la única acción primaria del rail', () => {
+test('las acciones de proyecto y descarga ya no se montan en el rail', () => {
   const rail = railSource
-  const visible = rail.replace(/<Dialog[\s\S]*?<\/Dialog>/g, '')
-  const primaries = visible.match(/variant="default"/g) ?? []
-  assert.equal(primaries.length, 1, 'exactly one primary button among the visible rail actions')
-  assert.match(visible, /variant="default"[^>]*onClick=\{\(\) => setShowDownload\(true\)\}/)
+  for (const action of ['Cargar proyecto', 'Cargar ejemplo', 'Descargar datos', 'Limpiar']) {
+    assert.ok(!rail.includes(action), `«${action}» salió del rail`)
+  }
+  assert.doesNotMatch(rail, /<DownloadDialog/, 'el diálogo de descargas tampoco vive en el rail')
+  assert.doesNotMatch(rail, /projectLoad/, 'el mensaje de carga vive en la pestaña Proyectos')
+  assert.doesNotMatch(rail, /projectFileInput|loadProjectFile|setShowDownload/)
 })
 
 // La memoria ELEC-3 dejó de ser una acción del rail: se abre desde la card
@@ -61,14 +68,9 @@ test('el diálogo ELEC-3 ya no vive en el rail', () => {
   assert.match(calc, /<Elec3PreviewDialog open=\{elec3DwellingId != null\}/, 'the dialog is mounted once, outside the rail')
 })
 
-// Lo destructivo se separa al final, después de las acciones de salida.
-test('Limpiar queda al final y separado de las acciones de salida', () => {
-  const rail = railSource
-  assert.ok(
-    rail.indexOf('Descargar datos') < rail.indexOf('Limpiar'),
-    'the destructive action follows the output actions',
-  )
-  assert.match(rail, /aria-label="Limpiar datos del proyecto y memoria técnica"/)
+// Lo destructivo ya no vive en el rail: se movió al pie de la pestaña Proyectos.
+test('Limpiar ya no vive en el rail', () => {
+  assert.doesNotMatch(railSource, /aria-label="Limpiar datos del proyecto y memoria técnica"/)
 })
 
 // El rail alto no debe cortar sus últimas acciones en pantallas bajas.

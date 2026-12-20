@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Check, ChevronDown, ChevronRight, Download, FolderOpen, GripVertical, Menu as MenuIcon, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, GripVertical, Menu as MenuIcon, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
 import { Menu } from '@base-ui/react/menu'
 import { HOUSING_POWER_STEPS } from '../lib/normative-tables.ts'
 import { clearProjectData, loadCalculatorInputs, marksClearedProject, opensWithExample, readProjectExport, setClearedProjectMark, type CalculatorInputs, type DocumentationSnapshot, type ProjectInfo as StoredProjectInfo } from '../lib/calculator-storage.ts'
@@ -34,7 +34,6 @@ import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationM
 import { formatPower, formatPowerValue } from '../lib/power-units.ts'
 import { Button } from '@/components/ui/button'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { computeLine, LineTablesDialog, diResultElements, lgaResultElements, type ExplanationMode, type LineState, type TableKey } from '@/components/line-modules'
@@ -333,7 +332,6 @@ function useLoadCalculatorModel() {
   const powerUnit = settings.powerUnit
   const power = (watts: number) => formatPower(watts, powerUnit)
   const powerValue = (watts: number) => formatPowerValue(watts, powerUnit)
-  const projectFileInput = useRef<HTMLInputElement>(null)
   const [projectLoad, setProjectLoad] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null)
   const projects = useProjects()
   const [hydratedProjectId, setHydratedProjectId] = useState<string | null>(null)
@@ -1155,7 +1153,7 @@ function useLoadCalculatorModel() {
     updateHousingLevel, updateHousingArea, setDwellingName, firstDwellingNumber, nonConformingHousing,
     tabListRef, openLineTables, openReferenceTable, updateLga, changeLgaPowerMode,
     toggleTheme, changeExplanationMode, powerUnit, power, powerValue,
-    projectFileInput, reset, updateProjectInfo, result, lga,
+    reset, updateProjectInfo, result, lga,
     derivations, suggestedMeters, installationType, meterEvaluation, meterExplanation,
     effectiveDwellingId, interiorDwellings, effectiveAdministrativeDwellingId, updateDerivationInterior, updateDerivationAdministrative,
     circuitSupplies, effectiveSupplyId, updateDerivationCircuits, updateMeterCenter, saveStatus,
@@ -1193,7 +1191,7 @@ export function LoadCalculator() {
     updateHousingLevel, updateHousingArea, setDwellingName, firstDwellingNumber, nonConformingHousing,
     tabListRef, openLineTables, openReferenceTable, updateLga, changeLgaPowerMode,
     toggleTheme, changeExplanationMode, powerUnit, power, powerValue,
-    projectFileInput, reset, updateProjectInfo, result, lga,
+    reset, updateProjectInfo, result, lga,
     derivations, suggestedMeters, installationType, meterEvaluation, meterExplanation,
     effectiveDwellingId, interiorDwellings, effectiveAdministrativeDwellingId, updateDerivationInterior, updateDerivationAdministrative,
     circuitSupplies, effectiveSupplyId, updateDerivationCircuits, updateMeterCenter, saveStatus,
@@ -1233,6 +1231,15 @@ export function LoadCalculator() {
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
         <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={changeSettings} />
         <ProjectInfoDialog open={showProjectInfo} onOpenChange={setShowProjectInfo} projectInfo={projectInfo} onChange={updateProjectInfo} />
+        <DownloadDialog
+          open={showDownload}
+          onOpenChange={setShowDownload}
+          documentKind={DOCUMENT_KIND}
+          onDownloadReport={downloadReport}
+          onDownloadJson={downloadJson}
+          onDownloadMarkdown={downloadMarkdown}
+          onDownloadText={downloadText}
+        />
         <LoadCalculatorSaveStatus saveStatus={saveStatus} onDownloadJson={downloadJson} />
         <Tabs value={activeTabValue} onValueChange={value => changeTab(value as TabValue)} className="gap-6">
           <LoadCalculatorTabBar
@@ -1419,6 +1426,10 @@ export function LoadCalculator() {
               onImportDatabase={importDatabaseFile}
               onDownloadDatabase={downloadDatabase}
               onExportJson={downloadJson}
+              projectLoad={projectLoad}
+              onReset={reset}
+              onClear={clear}
+              onShowDownload={() => setShowDownload(true)}
             />
           </TabsContent>
 
@@ -1437,21 +1448,9 @@ export function LoadCalculator() {
             railDwelling={railDwelling}
             openReferenceTable={openReferenceTable}
             openLineTables={openLineTables}
-            projectFileInput={projectFileInput}
-            loadProjectFile={loadProjectFile}
-            reset={reset}
             setShowSettings={setShowSettings}
             projectInfo={projectInfo}
             setShowProjectInfo={setShowProjectInfo}
-            showDownload={showDownload}
-            setShowDownload={setShowDownload}
-            documentKind={DOCUMENT_KIND}
-            downloadReport={downloadReport}
-            downloadJson={downloadJson}
-            downloadMarkdown={downloadMarkdown}
-            downloadText={downloadText}
-            clear={clear}
-            projectLoad={projectLoad}
           />
           </div>        </Tabs>
         <LoadCalculatorDialogs
@@ -1755,9 +1754,8 @@ function TabMenu({ activeTabValue, orderedVisibleTabs, onChangeTab }: {
 
 function LoadCalculatorRail({
   railCollapsed, effectiveActiveTab, powerUnit, result, installationType, project, railLga, calculatedDerivations,
-  railDerivationPowerW, railSelectedDerivation, railDwelling, openReferenceTable, openLineTables, projectFileInput,
-  loadProjectFile, reset, setShowSettings, projectInfo, setShowProjectInfo, showDownload, setShowDownload, documentKind,
-  downloadReport, downloadJson, downloadMarkdown, downloadText, clear, projectLoad,
+  railDerivationPowerW, railSelectedDerivation, railDwelling, openReferenceTable, openLineTables, setShowSettings,
+  projectInfo, setShowProjectInfo,
 }: {
   railCollapsed: boolean
   effectiveActiveTab: Exclude<TabValue, 'administrativos' | 'resumen' | 'proyectos'>
@@ -1772,21 +1770,9 @@ function LoadCalculatorRail({
   railDwelling: RailDwellingSummary | null
   openReferenceTable: (key: TableKey) => void
   openLineTables: (tables?: TableKey[]) => void
-  projectFileInput: RefObject<HTMLInputElement | null>
-  loadProjectFile: (file: File | undefined) => void
-  reset: () => void
   setShowSettings: (value: boolean) => void
   projectInfo: ProjectInfo
   setShowProjectInfo: (value: boolean) => void
-  showDownload: boolean
-  setShowDownload: (value: boolean) => void
-  documentKind: string
-  downloadReport: () => void
-  downloadJson: () => void
-  downloadMarkdown: () => void
-  downloadText: () => void
-  clear: () => void
-  projectLoad: { kind: 'ok' | 'error'; message: string } | null
 }) {
   return (
     <aside id="project-rail" data-collapsed={railCollapsed ? 'true' : undefined} aria-hidden={railCollapsed ? true : undefined} inert={railCollapsed} className="rail-panel flex min-w-0 flex-col gap-4 overflow-x-hidden [&>*]:shrink-0 xl:sticky xl:top-[var(--rail-sticky-top)] xl:max-h-[var(--rail-sticky-max)] xl:self-start xl:overflow-y-auto"><RailResult
@@ -1811,11 +1797,6 @@ function LoadCalculatorRail({
                 onOpenTables={() => openReferenceTable('T25-A')}
                 onOpenLineTables={openLineTables}
               />
-                            <RailGroup title="Proyecto">
-                  <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={() => projectFileInput.current?.click()}><FolderOpen data-icon="inline-start" /> Cargar proyecto</Button>
-                  <Input ref={projectFileInput} type="file" accept="application/json,.json" className="hidden" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; loadProjectFile(file) }} />
-                  <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={reset}><RotateCcw data-icon="inline-start" /> Cargar ejemplo</Button>
-                </RailGroup>
                 <RailGroup title="Configuración">
     <button type="button" className="grid w-full grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-card border border-line bg-paper p-5 text-left shadow-card transition-colors hover:border-brand-line hover:bg-brand-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => setShowSettings(true)}>
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><SlidersHorizontal className="size-4" /></span>
@@ -1829,29 +1810,11 @@ function LoadCalculatorRail({
                   <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold w-full" onClick={() => setShowProjectInfo(true)}><Building2 data-icon="inline-start" /> Editar datos del proyecto</Button>
                 </section>
                 </RailGroup>
-
-            
-                <DownloadDialog
-                  open={showDownload}
-                  onOpenChange={setShowDownload}
-                  documentKind={documentKind}
-                  onDownloadReport={downloadReport}
-                  onDownloadJson={downloadJson}
-                  onDownloadMarkdown={downloadMarkdown}
-                  onDownloadText={downloadText}
-                />
-                <RailGroup title="Salida">
-                  <Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold" onClick={() => setShowDownload(true)}><Download data-icon="inline-start" /> Descargar datos</Button>
-                </RailGroup>
                 <RailGroup title="Referencias">
     <button type="button" aria-haspopup="dialog" aria-controls="line-tables-dialog" className="flex w-full items-center justify-between rounded-control border border-line bg-paper px-4 py-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => openLineTables()}>
             <span>Tablas y referencias</span><span className="flex items-center gap-2 text-brand"><span className="text-xs">Ver tablas</span><Table2 className="size-4" /></span>
           </button>
                 </RailGroup>
-                <div className="flex flex-col gap-2 border-t border-line pt-4">
-                  <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold text-danger" aria-label="Limpiar datos del proyecto y memoria técnica" onClick={clear}><Trash2 data-icon="inline-start" /> Limpiar</Button>
-                  {projectLoad && <p role={projectLoad.kind === 'error' ? 'alert' : 'status'} className={`text-xs leading-5 ${projectLoad.kind === 'error' ? 'text-danger' : 'text-ink-faint'}`}>{projectLoad.message}</p>}
-                </div>
               </aside>
   )
 }

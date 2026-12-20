@@ -291,6 +291,52 @@ test('Proyectos conserva los textos y la confirmación en línea del artboard', 
   assert.match(tab, /lg:grid-cols-3/, 'grilla de tres columnas en pantalla ancha')
 })
 
+test('las acciones de proyecto y salidas viven al pie de la pestaña, después de la grilla', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const calc = read('components/load-calculator.tsx')
+  const savedAt = tab.indexOf('<SavedProjectsSection')
+  const titleAt = tab.indexOf('Proyecto y salidas')
+  assert.ok(savedAt > 0 && titleAt > savedAt, 'la sección «Proyecto y salidas» va después de los proyectos guardados')
+  const sectionAt = tab.lastIndexOf('<section', titleAt)
+  const sectionEnd = tab.indexOf('</section>', titleAt)
+  const bottom = tab.slice(sectionAt, sectionEnd)
+
+  for (const action of ['Cargar proyecto… (.db o .json)', 'Descargar datos', 'Cargar ejemplo', 'Limpiar']) {
+    assert.ok(bottom.includes(action), `la sección inferior incluye «${action}»`)
+  }
+  assert.ok(bottom.indexOf('Cargar proyecto') < bottom.indexOf('Descargar datos'), 'Cargar proyecto abre la sección')
+  assert.ok(bottom.indexOf('Descargar datos') < bottom.indexOf('Cargar ejemplo'), 'Descargar datos sigue a Cargar proyecto')
+  assert.ok(bottom.indexOf('Cargar ejemplo') < bottom.indexOf('Limpiar'), 'Limpiar queda al final')
+
+  const field = bottom.match(/<Input\s+ref=\{fileInput\}[^]*?\/>/)
+  assert.ok(field, 'el selector oculto se monta en la sección inferior')
+  assert.match(field[0], /type="file"/)
+  assert.match(field[0], /accept="\.db,\.json,application\/json,application\/vnd\.sqlite3,application\/octet-stream"/)
+  assert.match(field[0], /className="hidden"/)
+  assert.match(field[0], /event\.target\.value = ''/, 'el mismo archivo se puede volver a elegir')
+  assert.match(bottom, /aria-label="Limpiar datos del proyecto y memoria técnica"/)
+  assert.match(bottom, /variant="destructive"/, 'Limpiar usa la variante de peligro')
+  assert.match(bottom, /projectLoad\.kind === 'error' \? 'alert' : 'status'/, 'el aviso de carga conserva su rol')
+  assert.match(bottom, /disabled=\{readOnly\}/, 'las acciones respetan el modo de solo lectura')
+  assert.match(bottom, /onShowDownload/, 'Descargar datos abre el diálogo de descargas')
+  assert.match(bottom, /onReset/, 'Cargar ejemplo llama a reset')
+  assert.match(bottom, /onClear/, 'Limpiar llama a clear')
+
+  const panelAt = tab.indexOf('function ActiveProjectPanel(')
+  const panelEnd = tab.indexOf('\nfunction SavedProjectsSection(', panelAt)
+  const panel = tab.slice(panelAt, panelEnd)
+  assert.doesNotMatch(panel, /Cargar proyecto/, 'la fila de acciones del panel ya no duplica Cargar proyecto')
+  assert.doesNotMatch(panel, /type="file"/, 'el selector oculto salió del panel')
+  for (const action of ['Nuevo proyecto', 'Guardar ahora', 'Descargar copia (.db)', 'Exportar JSON']) {
+    assert.ok(panel.includes(action), `el panel conserva «${action}»`)
+  }
+
+  assert.match(calc, /onShowDownload=\{\(\) => setShowDownload\(true\)\}/, 'la pestaña abre el diálogo de la calculadora')
+  assert.match(calc, /onReset=\{reset\}/, 'la pestaña usa el reset de la calculadora')
+  assert.match(calc, /onClear=\{clear\}/, 'la pestaña usa el clear de la calculadora')
+  assert.match(calc, /projectLoad=\{projectLoad\}/, 'la pestaña recibe el aviso de carga')
+})
+
 test('el header ya no monta el switcher: la pestaña Proyectos lo reemplaza', () => {
   const calc = read('components/load-calculator.tsx')
   const switcher = read('components/project-switcher.tsx')
