@@ -463,7 +463,8 @@ El plan del refactor de complejidad (pasos 0–9) está en `docs/plan-refactor-c
 La versión que muestra el pie **sale del tag de git**, no de un número escrito a mano:
 
 - El workflow `.github/workflows/release.yml` corre `node scripts/release-tag.mjs --apply` en cada push a `main`.
-- El script lee los commits desde el último tag y calcula el salto con Conventional Commits: `feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` o `!` → major (en `0.x` sube minor), y `docs`/`chore`/`test`/`ci` no publican. **Sólo crea el tag**: no escribe `package.json` ni el lockfile, así que no hay commits automáticos que conflictúen con las ramas abiertas.
+- El script lee los commits desde el último tag y calcula el salto con Conventional Commits: `feat` → minor, `fix`/`perf`/`revert` → patch, `BREAKING CHANGE:` o `!` → major (en `0.x` sube minor), y `docs`/`chore`/`test`/`ci` no publican. **Sólo crea el tag**: no escribe `package.json` ni el lockfile, así que no hay commits automáticos en `main` que conflictúen con las ramas abiertas.
+- Al abrir o actualizar un **PR**, la versión de `package.json` se sube con el mismo cálculo (`lib/release-version.ts`) sobre los commits de la rama y se commitea ahí mismo como `chore(release): bump version to X.Y.Z`. Sólo se modifica `package.json`, nunca `pnpm-lock.yaml`.
 - `next.config.mjs` resuelve la versión con `git describe --tags --always --dirty` y la publica como `NEXT_PUBLIC_APP_VERSION`. Sin tags —o en un clon de Vercel sin etiquetas— cae a `v<package.json>+<commit>`.
 
 Para verlo sin tocar nada: `node scripts/release-tag.mjs` informa el próximo tag. Con `--apply`, lo crea y lo empuja.
@@ -489,6 +490,7 @@ Este proyecto es **código abierto** y las contribuciones son bienvenidas. Cualq
    - qué problema resuelve,
    - la referencia normativa (si aplica),
    - cómo lo has verificado.
+   Antes de abrirlo, sube la versión de `package.json` según los commits de la rama (ver [Versión y releases](#versión-y-releases)) y déjala en un commit `chore(release): bump version to X.Y.Z`.
 
 ### Directrices
 
