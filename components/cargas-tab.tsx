@@ -136,7 +136,7 @@ export function CargasTab({
           {settings.showSourceNotes && <SourceNote label="ITC-BT-25 tabla A e ITC-BT-10 §3.1">ITC-BT-25 tabla A (escalones de 5.750 y 7.360 W en electrificación básica; 9.200, 11.500 y 14.490 W en elevada) e ITC-BT-10 §3.1, que aplica la tabla 1 de coeficientes de simultaneidad sobre la potencia media por vivienda. La superficie por vivienda no interviene en la potencia de P1, pero la ITC-BT-25 §2.3.2 la usa para exigir electrificación elevada por encima de 160 m², y lo mismo hace con la calefacción eléctrica, el aire acondicionado y la secadora: el aviso lo muestra y no bloquea el dato. <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></SourceNote>}
         </section>
         <section className="rounded-card border border-line bg-paper shadow-card" aria-label="Bloques de previsión">
-          <Accordion multiple defaultValue={['p2']}>
+          <Accordion multiple defaultValue={['p2']} className="prevision-accordion">
             <AccordionItem value="p2" className="border-b border-line">
               <AccordionHeader>
                 <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
