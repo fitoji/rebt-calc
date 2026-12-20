@@ -18,7 +18,7 @@ S6. D5 (verbatim): «utilicemos c». Aceptación: un garaje se dibuja si `plazas
 
 ## Tasks
 
-- T1 — S1,S2,S4,S5,S6 — inline — pending — C0: `lib/croquis.ts` puro (`CroquisInputs` → `CroquisSpec`) + `tests/croquis.test.mjs`.
+- T1 — S1,S2,S4,S5,S6 — inline — done (`884264a`) — C0: `lib/croquis.ts` (constantes `CROQUIS_VIEW_W/H`, `CROQUIS_GROUND_Y`, `CROQUIS_PX_PER_METER`, `CROQUIS_SHEET_NOTE`; tipos `CroquisInputs`/`CroquisSpec`; `croquisSpec(inputs)` con tipología, `floorH` 40/56, anchos por tipo, ventanas `min(homes,6)`, garajes D5 C, `hasEv`, `isEmpty`, etiquetas y cajetín sin `ESC 1:100`) + `tests/croquis.test.mjs` 16/16. `tsconfig.json`: `data/croquis` al exclude (la app de referencia local rompía `pnpm typecheck` por incluirse en `**/*.ts`; `data/` ya está en `.gitignore`). `pnpm test` 1336/1336 y `pnpm typecheck` exit 0 tras el exclude.
 - T2 — S1,S2 — inline — pending — C1: `lib/croquis-inputs.ts` (`croquisInputsFromProject`) + `tests/croquis-inputs.test.mjs`.
 - T3 — S1,S5 — inline — pending — C2: tokens `--croquis-*` en `app/styles/themes.css` + `design/system.md`; `components/croquis-elevation.tsx` + `tests/croquis-elevation.test.mjs`.
 - T4 — S1,S3,S5 — inline — pending — C3: `components/administrative-croquis-card.tsx`, props en `components/administrativos-tab.tsx` y cableado en `components/load-calculator.tsx`; pines; verificación final.
@@ -30,3 +30,4 @@ L1 (verbatim): «revisa @data/croquis/ es una app que genera un croquis de una v
 - 2026-12-20 — Revisión de `data/croquis/` (app Vite+React 18+TS, 665 líneas) y de la pestaña Administrativos; plan escrito en `advisor-plans/011-croquis-administrativos.md` (commit `7b6498f`, mergeado a main en `432f53e`).
 - 2026-12-20 — Decisiones del usuario: D1 `buildingFloors` de la UI; D2 solo en pantalla; D3 garaje natural en superficie; D4 A · lámina con tokens propios `--croquis-*` siempre claros; D5 C · garaje si `plazas > 0 || area > 0`.
 - 2026-12-20 — Usuario (verbatim): «empecemos a ejecutar el plan». Rama `feat/croquis-administrativos` creada desde `main` (`7b6498f`). Se arranca C0 (T1).
+- 2026-12-20 — T1 (C0) en `884264a`: `lib/croquis.ts` puro + 16 tests (RED `ERR_MODULE_NOT_FOUND`, GREEN 16/16). El worker reportó `pnpm typecheck` rojo por la app de referencia local `data/croquis/` (ignorada por git pero incluida por `**/*.ts`); se agregó `"data/croquis"` al `exclude` de `tsconfig.json` → typecheck exit 0, `pnpm test` 1336/1336. Nota: el árbol de trabajo tiene cambios sucios de otra línea (README, app/globals.css, app/styles/*.css, components/load-calculator.tsx, tests de tema/contraste/proyectos) que no se tocaron.
