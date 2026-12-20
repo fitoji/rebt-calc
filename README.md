@@ -62,7 +62,7 @@ Pensada para instaladores, ingenieros y proyectistas: cargás los datos del proy
 
 ## Interfaz
 
-- **Pestañas** con identidad de color propia: Resumen, Previsión de cargas (marca), LGA (verde), DI (violeta), Cuadros (violeta), Esquema (ámbar), Administrativos (marca) y Proyectos (marca). El color se repite en el borde de las cards y en el punto de la pestaña activa.
+- **Pestañas** con identidad de color propia: Resumen, Previsión de cargas (marca), LGA (verde), DI (violeta), Cuadros (violeta), Esquema (ámbar), Administrativos (marca) y Proyectos (teal-600). El color se repite en el borde de las cards y en el punto de la pestaña activa.
 - **Cabecera con referencia normativa dinámica**: muestra `ITC-BT-10`, `ITC-BT-14`, `ITC-BT-15`, `ITC-BT-25 / 19`, `ITC-BT-14 / 15 / 25` o `ITC-BT-03` según la pestaña abierta.
 - **Esquema unifilar**: la pestaña `Esquema` dibuja acometida, embarrado y una columna por derivación con los símbolos de la UNE-EN 60617, leyendo el resultado que ya calculó cada línea. La lámina se desplaza en horizontal y adapta sus colores al tema claro y oscuro.
 - **Panel de resultado** por módulo: en previsión, el total y el desglose P1–P5; en LGA y DI, la sección normalizada, la intensidad y los avisos de incumplimiento.

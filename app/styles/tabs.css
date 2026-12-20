@@ -56,6 +56,10 @@
     --tab-accent: var(--tab-administrativos);
   }
 
+  .tab-bar[data-active-tab='proyectos'] {
+    --tab-accent: var(--tab-proyectos);
+  }
+
   /*
    * Menú de módulos en móvil: replica la paleta de acento de la barra para que
    * el módulo activo conserve su color y su relieve al cambiar de soporte.
@@ -90,6 +94,10 @@
 
   .tab-menu[data-active-tab='administrativos'] {
     --tab-accent: var(--tab-administrativos);
+  }
+
+  .tab-menu[data-active-tab='proyectos'] {
+    --tab-accent: var(--tab-proyectos);
   }
 
   /*
@@ -129,6 +137,11 @@
   .tab-trigger[data-tab='administrativos'],
   .tab-menu-item[data-tab='administrativos'] {
     --tab-accent: var(--tab-administrativos);
+  }
+
+  .tab-trigger[data-tab='proyectos'],
+  .tab-menu-item[data-tab='proyectos'] {
+    --tab-accent: var(--tab-proyectos);
   }
 
   .tab-menu-item {

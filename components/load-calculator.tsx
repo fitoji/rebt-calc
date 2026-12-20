@@ -103,7 +103,7 @@ const TAB_META: Record<TabValue, { label: string; dot: string }> = {
   interiores: { label: 'Cuadros', dot: 'bg-tab-interiores' },
   esquema: { label: 'Esquema', dot: 'bg-tab-esquema' },
   administrativos: { label: 'Administrativos', dot: 'bg-tab-administrativos' },
-  proyectos: { label: 'Proyectos', dot: 'bg-brand' },
+  proyectos: { label: 'Proyectos', dot: 'bg-tab-proyectos' },
 }
 /**
  * Agrupa las acciones del rail por lo que la persona reconoce —proyecto,

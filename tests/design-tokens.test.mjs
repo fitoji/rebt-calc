@@ -33,7 +33,7 @@ test('no component reaches for the raw Tailwind palette', () => {
 })
 
 test('every semantic token is declared in :root and exposed as a utility', () => {
-  const tabIds = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
+  const tabIds = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos']
   const groups = [
     ['surface-page', 'surface-muted'],
     ['line', 'line-soft'],
@@ -70,7 +70,7 @@ test('hover emphasis is its own token, not a paler copy of the resting state', (
 
 test('every tab hover is tinted with its own primary, not the active one', () => {
   const calc = read('components/load-calculator.tsx')
-  for (const id of ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']) {
+  for (const id of ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos']) {
     assert.match(
       globals,
       new RegExp(`\\.tab-trigger\\[data-tab='${id}'\\],\\s*\\.tab-menu-item\\[data-tab='${id}'\\]\\s*\\{[^}]*--tab-accent: var\\(--tab-${id}\\)`),
@@ -96,7 +96,7 @@ test('Tailwind does not scan the archived app or the skills documentation', () =
 
 test('the tab bar keeps each module accent and moves the active state, not just its colour', () => {
   const calc = read('components/load-calculator.tsx')
-  const tabIds = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
+  const tabIds = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos']
 
   // Cada módulo conserva su acento en el punto que lo identifica.
   for (const id of tabIds) {

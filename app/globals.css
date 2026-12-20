@@ -179,6 +179,12 @@
   --color-tab-administrativos-primary-hover: var(--tab-administrativos-primary-hover);
   --color-tab-administrativos-soft: var(--tab-administrativos-soft);
   --color-tab-administrativos-ink: var(--tab-administrativos-ink);
+  --color-tab-proyectos: var(--tab-proyectos);
+  --color-tab-proyectos-primary: var(--tab-proyectos-primary);
+  --color-tab-proyectos-primary-foreground: var(--tab-proyectos-primary-foreground);
+  --color-tab-proyectos-primary-hover: var(--tab-proyectos-primary-hover);
+  --color-tab-proyectos-soft: var(--tab-proyectos-soft);
+  --color-tab-proyectos-ink: var(--tab-proyectos-ink);
   /* Filas de circuitos de vivienda: un tinte por familia de circuito. */
   --color-circuit-yellow: var(--circuit-yellow);
   --color-circuit-red: var(--circuit-red);

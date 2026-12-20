@@ -176,7 +176,7 @@ for (const [name, cascade] of themes) {
   })
 }
 
-const TAB_IDS = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
+const TAB_IDS = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos']
 const TAB_ON_PANEL = {
   resumen: '#5eead4',
   cargas: '#60a5fa',
@@ -185,6 +185,7 @@ const TAB_ON_PANEL = {
   interiores: '#e879f9',
   esquema: '#fbbf24',
   administrativos: '#94a3b8',
+  proyectos: '#2dd4bf',
 }
 
 test('every tab repoints primary, foreground, hover, ring and legacy brand aliases in light and dark', () => {
