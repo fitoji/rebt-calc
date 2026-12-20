@@ -1,0 +1,28 @@
+{
+  "title": "Pestaña Proyectos: elegir, cargar, guardar y administrar los proyectos guardados en el navegador",
+  "brief": "Nueva pestaña Proyectos para la calculadora REBT Electro-cálculos: proyecto activo, lista de proyectos guardados con abrir/renombrar/duplicar/eliminar, acciones de base local (nuevo, guardar ahora, cargar .db o .json, descargar .db, exportar JSON), banner de solo lectura con «Tomar control», estados de guardado y estado vacío, en tres direcciones visuales distintas.",
+  "feature": "odd/tasks/sqlite-proyectos.md",
+  "artboards": [
+    {
+      "file": "01-tabla-acciones.html",
+      "title": "A · Tabla de proyectos con barra de acciones",
+      "tradeoff": "Máxima densidad para quien administra varias obras a la vez: estado y acciones de base de datos arriba y tabla de proyectos con acciones por fila; a cambio, el proyecto activo pesa menos que en las otras direcciones.",
+      "width": 1440,
+      "height": 1100
+    },
+    {
+      "file": "02-panel-activo-tarjetas.html",
+      "title": "B · Proyecto activo como panel oscuro + tarjetas",
+      "tradeoff": "Foco inmediato en lo que se está editando, con el peso visual del panel de resultado oscuro; a cambio ocupa más alto y muestra menos proyectos de un vistazo.",
+      "width": 1440,
+      "height": 1100
+    },
+    {
+      "file": "03-dos-paneles.html",
+      "title": "C · Lista a la izquierda, detalle y acciones a la derecha",
+      "tradeoff": "Separa claramente elegir de operar, con el detalle y las acciones del seleccionado siempre a la vista; a cambio el panel derecho repite datos de la lista y añade un clic para cambiar de proyecto.",
+      "width": 1440,
+      "height": 1100
+    }
+  ]
+}
