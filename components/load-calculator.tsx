@@ -58,6 +58,7 @@ import type { ProjectInfo } from '@/components/project-info-dialog'
 import { DownloadDialog } from '@/components/download-dialog'
 import { PROJECT_INFO_STORAGE_KEY, SETTINGS_STORAGE_KEY, emptyProjectInfo, parseStoredProjectInfo, parseStoredSettings, parseStoredTabOrder, useProjectAutosave, useProjectPersistence, type PersistedDerivation as Derivation, type SaveStatus } from '@/components/use-project-persistence'
 import { summarizeDocumentation } from '../lib/documentation-summary.ts'
+import { croquisInputsFromProject } from '../lib/croquis-inputs.ts'
 import { cn } from '@/lib/utils'
 import { flushSync } from 'react-dom'
 import { ResumenTab } from '@/components/resumen-tab'
@@ -1404,6 +1405,7 @@ export function LoadCalculator() {
               powerUnit={powerUnit}
               onViewElec3={setElec3DwellingId}
               onOpenTables={() => openReferenceTable('T25-A')}
+              croquisInputs={croquisInputsFromProject({ housing, locals, garages, parking, irveOption, meterCenter }, { total: result.total })}
             />
           </TabsContent>
           <TabsContent value="proyectos" className="tab-panel">
