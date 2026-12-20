@@ -1,0 +1,146 @@
+/*
+ * Río de luz del card de resultado (components/rail-river.tsx).
+ *
+ * Sólo existe en modo didáctico: la capa nace invisible y el atributo del
+ * documento la enciende con el mismo cruce que el fondo cálido de la página.
+ * El contenido del card queda por encima (z-index) y la máscara despeja la
+ * mitad izquierda, donde viven los rótulos y las cifras.
+ */
+
+@layer components {
+  .rail-river {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 520ms ease;
+    mask-image: linear-gradient(to right, transparent 28%, rgb(0 0 0 / 55%) 58%, #000 100%);
+  }
+
+  html[data-explanation-mode='didactic'] .rail-river {
+    opacity: 1;
+  }
+
+  .rail-river svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rail-river-path {
+    fill: none;
+    stroke: color-mix(in oklab, var(--panel-foreground) 42%, transparent);
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: rail-river-sway var(--river-sway-dur, 11s) ease-in-out var(--river-sway-delay, 0s) infinite alternate;
+    animation-play-state: paused;
+    will-change: transform;
+  }
+
+  .rail-river-path-accent {
+    stroke: color-mix(in oklab, var(--brand-on-panel) 52%, transparent);
+  }
+
+  .rail-river-pulse {
+    fill: none;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    stroke-width: 1.8;
+    stroke-opacity: 0.95;
+    stroke-dasharray: var(--pulse-dash, 8) calc(100 - var(--pulse-dash, 8));
+    animation: rail-river-flow var(--pulse-dur, 8s) linear var(--pulse-delay, 0s) infinite;
+    animation-play-state: paused;
+    will-change: stroke-dashoffset;
+  }
+
+  .rail-river-pulse-up {
+    animation-direction: reverse;
+  }
+
+  .rail-river-glow {
+    stroke-width: 6;
+    stroke-opacity: 0.18;
+  }
+
+  .rail-river-tone-a {
+    stroke: var(--brand-on-panel);
+  }
+
+  .rail-river-tone-b {
+    stroke: var(--secondary);
+  }
+
+  .rail-river-tone-c {
+    stroke: var(--accent);
+  }
+
+  /*
+   * Variante del footer: corre horizontal sobre el papel, sin volverlo oscuro.
+   * Las hebras se leen con la tinta del tema (negra en claro, clara en noche)
+   * y los pulsos usan el acento normal de la pestaña, no el brillo del panel.
+   */
+  .rail-river-footer {
+    mask-image: linear-gradient(to right, transparent 0, #000 5%, #000 95%, transparent 100%);
+  }
+
+  .rail-river-footer .rail-river-path {
+    stroke: color-mix(in oklab, var(--ink) 30%, transparent);
+    transform-origin: 50% 50%;
+  }
+
+  .rail-river-footer .rail-river-path-accent {
+    stroke: color-mix(in oklab, var(--brand) 45%, transparent);
+  }
+
+  .rail-river-footer .rail-river-tone-a {
+    stroke: var(--brand);
+  }
+
+  .rail-river-footer .rail-river-tone-b {
+    stroke: var(--secondary);
+  }
+
+  .rail-river-footer .rail-river-tone-c {
+    stroke: var(--accent);
+  }
+
+  html[data-explanation-mode='didactic'] .rail-river-path,
+  html[data-explanation-mode='didactic'] .rail-river-pulse {
+    animation-play-state: running;
+  }
+}
+
+@keyframes rail-river-sway {
+  from {
+    transform: translateX(calc(var(--river-sway-amp, 4px) * -1)) rotate(calc(var(--river-lean, 0.7deg) * -1));
+  }
+  to {
+    transform: translateX(var(--river-sway-amp, 4px)) rotate(var(--river-lean, 0.7deg));
+  }
+}
+
+@keyframes rail-river-flow {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-river-path,
+  .rail-river-pulse {
+    animation: none;
+  }
+
+  /* Sin movimiento, las hebras quedan como textura quieta y los pulsos se apagan. */
+  .rail-river-pulse {
+    opacity: 0;
+  }
+}

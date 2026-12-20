@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { INSTALLATION_SCENARIOS, type InstallationType } from '../lib/installation-config.ts'
 import { formatPower, formatPowerValue } from '../lib/power-units.ts'
 import { ConductorList, type ResultElement, type TableKey } from './line-modules'
+import { RailRiver } from './rail-river'
 import { TableButton } from './table-button'
 
 /**
@@ -123,10 +124,12 @@ function RailCard({ heading, figure, unit, caption, note, children }: {
   children?: ReactNode
 }) {
   return (
-    <div className="overflow-hidden rounded-panel bg-panel text-panel-foreground shadow-panel">
+    <div className="relative isolate overflow-hidden rounded-panel bg-panel text-panel-foreground shadow-panel">
+      {/* El río de luz sólo aparece en didáctico; en cálculo queda apagado. */}
+      <RailRiver />
       {/* El filo superior pinta la pestaña activa: el rail también cuenta su identidad. */}
-      <div aria-hidden="true" className="h-1 w-full bg-brand-on-panel" />
-      <div className="border-b border-panel-line p-6">
+      <div aria-hidden="true" className="relative z-10 h-1 w-full bg-brand-on-panel" />
+      <div className="relative z-10 border-b border-panel-line p-6">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-on-panel">{heading}</p>
         <p className="mt-5 text-4xl font-bold tabular-nums tracking-tight">
           {figure}
@@ -135,7 +138,7 @@ function RailCard({ heading, figure, unit, caption, note, children }: {
         <p className="mt-1 text-sm text-panel-muted">{caption}</p>
         {note && <p className="mt-3 rounded-lg bg-panel-edge/60 p-3 text-xs leading-5 text-panel-muted">{note}</p>}
       </div>
-      {children && <div className="flex flex-col gap-3 p-6">{children}</div>}
+      {children && <div className="relative z-10 flex flex-col gap-3 p-6">{children}</div>}
     </div>
   )
 }
