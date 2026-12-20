@@ -32,3 +32,6 @@ data/
 test-results/
 playwright-report/
 blob-report/
+
+# Binario WASM de sql.js copiado por scripts/sync-sqljs-wasm.mjs
+public/sql-wasm.wasm
