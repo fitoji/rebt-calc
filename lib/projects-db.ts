@@ -66,6 +66,12 @@ export interface ProjectSummary {
   schemaVersion: number
   position: number
   active: boolean
+  /** Titular del proyecto (`project_info.titularName`), vacío si no se declaró. */
+  titular: string
+  /** Emplazamiento legible: dirección de obra, código postal y localidad. */
+  emplazamiento: string
+  /** Número de derivaciones guardadas en el payload. */
+  derivations: number
 }
 
 export interface ProjectRecord {
@@ -113,6 +119,73 @@ export interface ProjectsDatabase {
 }
 
 export type DatabaseValidation = { ok: true } | { ok: false, error: string }
+
+const SHORT_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const
+
+/**
+ * Fecha de la última modificación para el panel y las tarjetas: «hoy 12:40»,
+ * «ayer 19:05» o «12 dic». `now` se inyecta para que las pruebas sean deterministas.
+ */
+export function formatProjectUpdatedAt(updatedAt: number, now: number = Date.now()): string {
+  const date = new Date(updatedAt)
+  const current = new Date(now)
+  const dayStart = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
+  const dayDiff = Math.round((dayStart(current) - dayStart(date)) / 86_400_000)
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  if (dayDiff === 0) return `hoy ${hours}:${minutes}`
+  if (dayDiff === 1) return `ayer ${hours}:${minutes}`
+  return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]}`
+}
+
+/** Siguiente nombre por defecto libre («Proyecto N»), sin repetir los existentes. */
+export function nextProjectName(existingNames: readonly string[]): string {
+  const used = new Set(existingNames)
+  for (let index = 1; index < 100_000; index += 1) {
+    const candidate = `Proyecto ${index}`
+    if (!used.has(candidate)) return candidate
+  }
+  return `Proyecto ${existingNames.length + 1}`
+}
+
+/** Nombre de archivo seguro para la copia descargada de la base local. */
+export function slugifyProjectName(name: string): string {
+  const slug = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return slug === '' ? 'proyecto' : slug
+}
+
+function readRecord(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  return value as Record<string, unknown>
+}
+
+function parseJsonRecord(text: unknown): Record<string, unknown> | null {
+  if (typeof text !== 'string') return null
+  try {
+    return readRecord(JSON.parse(text))
+  } catch {
+    return null
+  }
+}
+
+function summarizeRow(payloadText: unknown, projectInfoText: unknown): Pick<ProjectSummary, 'titular' | 'emplazamiento' | 'derivations'> {
+  const info = parseJsonRecord(projectInfoText)
+  const titular = typeof info?.titularName === 'string' ? info.titularName.trim() : ''
+  const workAddress = typeof info?.workAddress === 'string' ? info.workAddress.trim() : ''
+  const postalCode = typeof info?.addressPostalCode === 'string' ? info.addressPostalCode.trim() : ''
+  const city = typeof info?.addressCity === 'string' ? info.addressCity.trim() : ''
+  const locality = [postalCode, city].filter(Boolean).join(' ')
+  const emplazamiento = [workAddress, locality].filter(Boolean).join(', ')
+
+  const payload = parseJsonRecord(payloadText)
+  const derivations = Array.isArray(payload?.derivations) ? payload.derivations.length : 0
+  return { titular, emplazamiento, derivations }
+}
 
 function memoryStorage(entries: Record<string, string> = {}): StorageLike {
   const values = new Map(Object.entries(entries))
@@ -358,7 +431,7 @@ export async function openDatabase(bytes: Uint8Array | null, locateWasm: () => s
     const activeId = getActiveProjectId()
     return allRows(
       db,
-      'SELECT id, name, created_at, updated_at, schema_version, position FROM projects ORDER BY position ASC, created_at ASC, id ASC',
+      'SELECT id, name, created_at, updated_at, schema_version, position, payload, project_info FROM projects ORDER BY position ASC, created_at ASC, id ASC',
     ).map(row => ({
       id: String(row.id),
       name: String(row.name),
@@ -367,6 +440,7 @@ export async function openDatabase(bytes: Uint8Array | null, locateWasm: () => s
       schemaVersion: Number(row.schema_version),
       position: Number(row.position),
       active: String(row.id) === activeId,
+      ...summarizeRow(row.payload, row.project_info),
     }))
   }
 

@@ -6,6 +6,9 @@
 export interface ProjectStore {
   loadBytes(): Promise<Uint8Array | null>
   saveBytes(bytes: Uint8Array): Promise<void>
+  /** Respaldo de un nivel de la base anterior antes de importar otro .db. */
+  loadBackupBytes?(): Promise<Uint8Array | null>
+  saveBackupBytes?(bytes: Uint8Array): Promise<void>
 }
 
 function copyBytes(bytes: Uint8Array): Uint8Array {
@@ -18,6 +21,7 @@ function copyBytes(bytes: Uint8Array): Uint8Array {
  */
 export function createMemoryProjectStore(initial: Uint8Array | null = null): ProjectStore {
   let bytes = initial == null ? null : copyBytes(initial)
+  let backupBytes: Uint8Array | null = null
 
   return {
     async loadBytes() {
@@ -25,6 +29,12 @@ export function createMemoryProjectStore(initial: Uint8Array | null = null): Pro
     },
     async saveBytes(next) {
       bytes = copyBytes(next)
+    },
+    async loadBackupBytes() {
+      return backupBytes == null ? null : copyBytes(backupBytes)
+    },
+    async saveBackupBytes(next) {
+      backupBytes = copyBytes(next)
     },
   }
 }
@@ -70,30 +80,44 @@ export function createIndexedDbProjectStore(options: IndexedDbProjectStoreOption
     return databasePromise
   }
 
+  const backupKey = `${key}:backup`
+
+  function readAt(storageKey: string): Promise<Uint8Array | null> {
+    return open().then(database => new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, 'readonly')
+      const request = transaction.objectStore(storeName).get(storageKey)
+      request.onsuccess = () => {
+        const value: unknown = request.result
+        if (value instanceof Uint8Array) resolve(copyBytes(value))
+        else if (value instanceof ArrayBuffer) resolve(new Uint8Array(value))
+        else resolve(null)
+      }
+      request.onerror = () => reject(request.error ?? new Error('No se pudo leer la base de proyectos.'))
+    }))
+  }
+
+  function writeAt(storageKey: string, bytes: Uint8Array): Promise<void> {
+    return open().then(database => new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, 'readwrite')
+      transaction.objectStore(storeName).put(copyBytes(bytes), storageKey)
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error ?? new Error('No se pudo guardar la base de proyectos.'))
+      transaction.onabort = () => reject(transaction.error ?? new Error('Se canceló el guardado de la base de proyectos.'))
+    }))
+  }
+
   return {
-    async loadBytes() {
-      const database = await open()
-      return new Promise((resolve, reject) => {
-        const transaction = database.transaction(storeName, 'readonly')
-        const request = transaction.objectStore(storeName).get(key)
-        request.onsuccess = () => {
-          const value: unknown = request.result
-          if (value instanceof Uint8Array) resolve(copyBytes(value))
-          else if (value instanceof ArrayBuffer) resolve(new Uint8Array(value))
-          else resolve(null)
-        }
-        request.onerror = () => reject(request.error ?? new Error('No se pudo leer la base de proyectos.'))
-      })
+    loadBytes() {
+      return readAt(key)
     },
-    async saveBytes(bytes) {
-      const database = await open()
-      return new Promise((resolve, reject) => {
-        const transaction = database.transaction(storeName, 'readwrite')
-        transaction.objectStore(storeName).put(copyBytes(bytes), key)
-        transaction.oncomplete = () => resolve()
-        transaction.onerror = () => reject(transaction.error ?? new Error('No se pudo guardar la base de proyectos.'))
-        transaction.onabort = () => reject(transaction.error ?? new Error('Se canceló el guardado de la base de proyectos.'))
-      })
+    saveBytes(bytes) {
+      return writeAt(key, bytes)
+    },
+    loadBackupBytes() {
+      return readAt(backupKey)
+    },
+    saveBackupBytes(bytes) {
+      return writeAt(backupKey, bytes)
     },
   }
 }

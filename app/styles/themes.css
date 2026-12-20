@@ -1060,3 +1060,51 @@ html.dark[data-active-tab='administrativos'] {
   --control-hover: color-mix(in oklab, var(--tab-administrativos-primary) 14%, transparent);
   --control-hover-line: color-mix(in oklab, var(--border), var(--tab-administrativos-primary) 45%);
 }
+
+/*
+ * Proyectos no tiene token --tab-proyectos: usa el teal neutro de marca
+ * (--brand #527575 en claro, #5f8787 en oscuro) como acento de la pestaña.
+ * Sus valores salen de design/system.md.
+ */
+html[data-active-tab='proyectos'] {
+  --primary: #527575;
+  --primary-foreground: #ffffff;
+  --primary-hover: #527575;
+  --ring: #527575;
+  --brand: #527575;
+  --brand-strong: #527575;
+  --brand-ink: #111827;
+  --brand-soft: #eeeeee;
+  --brand-line: #527575;
+  --brand-mark: #527575;
+  --brand-on-panel: #e78a53;
+  --control-hover: color-mix(in oklab, #527575 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), #527575 45%);
+}
+
+html.dark[data-active-tab='proyectos'] {
+  --primary: #5f8787;
+  --primary-foreground: #121113;
+  --primary-hover: #5f8787;
+  --ring: #5f8787;
+  --brand: #5f8787;
+  --brand-strong: #5f8787;
+  --brand-ink: #c1c1c1;
+  --brand-soft: #333333;
+  --brand-line: #5f8787;
+  --brand-mark: #5f8787;
+  --brand-on-panel: #e78a53;
+  --control-hover: color-mix(in oklab, #5f8787 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), #5f8787 45%);
+}
+
+/* La barra y el menú móvil toman el mismo acento de marca para la pestaña Proyectos. */
+.tab-bar[data-active-tab='proyectos'],
+.tab-menu[data-active-tab='proyectos'] {
+  --tab-accent: var(--brand);
+}
+
+.tab-trigger[data-tab='proyectos'],
+.tab-menu-item[data-tab='proyectos'] {
+  --tab-accent: var(--brand);
+}

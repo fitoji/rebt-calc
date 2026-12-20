@@ -51,7 +51,8 @@ test('S2: Administrativos es del proyecto, no de un cálculo, y se ve siempre', 
 
   assert.ok(zero.includes('administrativos'), 'un proyecto de cero ya la muestra')
   assert.ok(started.includes('administrativos'), 'un proyecto avanzado también')
-  assert.equal(TAB_ORDER.at(-1), 'administrativos', 'cierra la barra, después de los tabs de cálculo')
+  assert.ok(TAB_ORDER.indexOf('administrativos') < TAB_ORDER.indexOf('proyectos'), 'va antes de Proyectos, que cierra la barra')
+  assert.ok(contentAt('administrativos') < contentAt('proyectos'), 'el panel de Administrativos va antes del de Proyectos')
   // El panel usa la misma lista que la barra: una sola fuente para el orden y
   // para la navegación con teclado que resuelve el componente de tabs.
   assert.match(calc, /orderedVisibleTabs = orderVisibleTabs\(visibleTabs, tabOrder\)/)
@@ -167,6 +168,6 @@ test('el rail conserva su tarjeta: Administrativos y Resumen no calculan nada', 
   // resumen y ese archivo no es superficie de este corte, así que el rail sigue
   // resumiendo la previsión de cargas en esas dos pestañas.
   assert.match(calc, /tab=\{effectiveActiveTab\}/, 'the rail keeps receiving the tab it knows')
-  assert.match(calc, /'administrativos' \|\| activeTabValue === 'resumen' \? 'cargas' : activeTabValue/, 'administrativos y resumen caen en la previsión')
+  assert.match(calc, /activeTabValue === 'administrativos' \|\| activeTabValue === 'resumen' \|\| activeTabValue === 'proyectos' \? 'cargas' : activeTabValue/, 'administrativos, resumen y proyectos caen en la previsión')
   assert.match(calc, /<Tabs value=\{activeTabValue\}/, 'la barra sí navega a esas pestañas')
 })

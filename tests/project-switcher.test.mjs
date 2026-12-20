@@ -141,22 +141,22 @@ test('no guarda el proyecto activo antes de estar cargado el almacén', async ()
   }
 })
 
-test('el selector del header lista proyectos, marca el activo y ofrece las cuatro acciones', () => {
+test('el switcher del header se retiró: la pestaña Proyectos ofrece las acciones', () => {
   const switcher = read('components/project-switcher.tsx')
+  const tab = read('components/proyectos-tab.tsx')
+  const calc = read('components/load-calculator.tsx')
 
-  assert.match(switcher, /export function ProjectSwitcher\(/)
   assert.match(switcher, /export function ProjectStatusBanner\(/)
-  assert.match(switcher, /Menu\.RadioGroup/)
-  assert.match(switcher, /Menu\.RadioItem/)
-  assert.match(switcher, /project\.id === activeProjectId/, 'el proyecto activo queda marcado en la lista')
-  for (const action of ['Nuevo proyecto', 'Renombrar proyecto', 'Duplicar proyecto', 'Eliminar proyecto']) {
-    assert.ok(switcher.includes(action), `el selector ofrece «${action}»`)
+  assert.doesNotMatch(switcher, /export function ProjectSwitcher\(/, 'sin código muerto del selector')
+  assert.doesNotMatch(calc, /<ProjectSwitcher/, 'el header ya no monta el selector')
+  assert.match(calc, /<ProyectosTab/, 'la pestaña Proyectos reemplaza al selector')
+  for (const action of ['Nuevo proyecto', 'Renombrar', 'Duplicar', 'Eliminar proyecto']) {
+    assert.ok(tab.includes(action), `la pestaña ofrece «${action}»`)
   }
-  assert.match(switcher, /Se eliminará/, 'eliminar pide confirmación explícita')
-  assert.match(switcher, /role="alert"/, 'los errores de la capa se anuncian')
-  assert.match(switcher, /error/, 'el error de la capa se muestra en el diálogo')
-  assert.doesNotMatch(switcher, /clearProjectData/, 'eliminar un proyecto no limpia las claves del proyecto activo')
-  assert.match(switcher, /á|é|í|ó|ú|ñ/i, 'los nombres accesibles están en español')
+  assert.match(tab, /Se borra de este navegador y no se puede deshacer/, 'eliminar pide confirmación explícita')
+  assert.match(tab, /'alert'/, 'los errores de la capa se anuncian')
+  assert.doesNotMatch(tab, /clearProjectData/, 'eliminar un proyecto no limpia las claves del proyecto activo')
+  assert.match(tab, /á|é|í|ó|ú|ñ/i, 'los nombres accesibles están en español')
 })
 
 test('el banner de solo lectura usa el texto del plan y llama a Tomar control', () => {
@@ -168,12 +168,12 @@ test('el banner de solo lectura usa el texto del plan y llama a Tomar control', 
   assert.match(switcher, /readOnly/, 'el banner depende del estado de solo lectura del lock')
 })
 
-test('el selector y el banner usan tokens semánticos, sin paleta cruda', () => {
+test('el banner usa tokens semánticos, sin paleta cruda', () => {
   const switcher = read('components/project-switcher.tsx')
   const rawPalette = /\b(?:bg|text|border(?:-[lrtb])?|ring|divide|from|to|via|fill|stroke|shadow)-(?:slate|cyan|emerald|violet|amber|red|white|black)(?:-\d{2,3})?(?:\/\d{1,3})?\b/
   assert.doesNotMatch(switcher, rawPalette)
   assert.doesNotMatch(switcher, /\b(?:bg|text|border|ring)-\[(?:#|rgb|hsl|oklch)/)
-  for (const token of ['bg-paper', 'border-line', 'text-ink', 'text-ink-faint', 'rounded-control']) {
+  for (const token of ['bg-warning-soft', 'border-line', 'text-warning-ink', 'text-ink-faint', 'rounded-card', 'rounded-control']) {
     assert.ok(switcher.includes(token), `usa el token semántico ${token}`)
   }
 })
@@ -193,8 +193,8 @@ test('load-calculator integra useProjects, conserva el fallback localStorage y g
   const liftingMatches = calc.match(/hasLiftingMachines: elevators\.length > 0 \|\| motors\.length > 0/g) ?? []
   assert.ok(liftingMatches.length >= 2, 'la instantánea de la fila repite el dato derivado de la previsión')
   assert.match(persistence, /saveDocumentationSnapshot\(window\.localStorage, \{/, 'el fallback conserva la instantánea en localStorage')
-  assert.match(calc, /<ProjectSwitcher/, 'el header monta el selector')
-  assert.match(calc, /<ProjectStatusBanner/, 'el banner de lock se monta en la vista')
+  assert.match(calc, /<ProyectosTab/, 'la pestaña Proyectos se monta en la vista')
+  assert.match(read('components/proyectos-tab.tsx'), /<ProjectStatusBanner/, 'el banner de lock se monta en la pestaña Proyectos')
   assert.match(calc, /projects\.takeControl/, 'Tomar control se conecta con la acción del hook')
   assert.equal((calc.match(/clearProjectData\(/g) ?? []).length, 1, 'Limpiar sigue siendo el único llamador de clearProjectData')
   const clearAt = calc.indexOf('const clear = () => {')

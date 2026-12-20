@@ -24,6 +24,7 @@ import { useEffect, useState } from 'react'
 import type { CalculatorInputs, StorageLike } from '../lib/calculator-storage.ts'
 import {
   openDatabase,
+  validateDatabaseFile,
   type ProjectContent,
   type ProjectRecord,
   type ProjectSummary,
@@ -81,6 +82,8 @@ export interface ProjectsSession {
   deleteProject(id: string): Promise<boolean>
   setActiveProject(id: string): Promise<boolean>
   saveActiveProject(content: ProjectContent): Promise<ProjectRecord | null>
+  importDatabase(bytes: Uint8Array): Promise<boolean>
+  exportDatabase(): Uint8Array | null
   takeControl(): Promise<void>
   dispose(): Promise<void>
 }
@@ -92,6 +95,8 @@ export interface UseProjectsResult extends ProjectsState {
   deleteProject: ProjectsSession['deleteProject']
   setActiveProject: ProjectsSession['setActiveProject']
   saveActiveProject: ProjectsSession['saveActiveProject']
+  importDatabase: ProjectsSession['importDatabase']
+  exportDatabase: ProjectsSession['exportDatabase']
   takeControl: ProjectsSession['takeControl']
 }
 
@@ -382,6 +387,48 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     }
   }
 
+  async function importDatabase(bytes: Uint8Array): Promise<boolean> {
+    if (!canWrite() || db == null || store == null) return false
+    try {
+      const validation = await validateDatabaseFile(bytes, locateWasm)
+      if (!validation.ok) {
+        update({ error: validation.error })
+        return false
+      }
+      const previousBytes = await store.loadBytes()
+      if (previousBytes != null && typeof store.saveBackupBytes === 'function') {
+        await store.saveBackupBytes(previousBytes)
+      }
+      const nextDb = await openDatabase(bytes, locateWasm)
+      const previous = db
+      db = nextDb
+      if (previous != null) {
+        try {
+          previous.close()
+        } catch {
+          // La base anterior ya no se usa tras reemplazarla.
+        }
+      }
+      ensureAtLeastOneProject()
+      await persist()
+      refreshFromDb()
+      update({ error: null })
+      return true
+    } catch (error) {
+      update({ error: errorMessage(error) })
+      return false
+    }
+  }
+
+  function exportDatabase(): Uint8Array | null {
+    if (db == null) return null
+    try {
+      return db.exportBytes()
+    } catch {
+      return null
+    }
+  }
+
   async function takeControl(): Promise<void> {
     try {
       const lockState = await lock.takeControl()
@@ -430,6 +477,8 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     deleteProject,
     setActiveProject,
     saveActiveProject,
+    importDatabase,
+    exportDatabase,
     takeControl,
     dispose,
   }
@@ -454,6 +503,8 @@ export function useProjects(options: UseProjectsOptions = {}): UseProjectsResult
     deleteProject: session.deleteProject,
     setActiveProject: session.setActiveProject,
     saveActiveProject: session.saveActiveProject,
+    importDatabase: session.importDatabase,
+    exportDatabase: session.exportDatabase,
     takeControl: session.takeControl,
   }
 }

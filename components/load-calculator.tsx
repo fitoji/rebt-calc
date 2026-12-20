@@ -26,8 +26,9 @@ import { BASIC_MAX_SURFACE_M2, electrificationGradeWarning } from '../lib/electr
 import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from '../lib/calculation-explanations.ts'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
-import { ProjectStatusBanner, ProjectSwitcher } from '@/components/project-switcher'
-import { useProjects, type UseProjectsResult } from '@/components/use-projects'
+import { ProyectosTab } from '@/components/proyectos-tab'
+import { useProjects } from '@/components/use-projects'
+import { slugifyProjectName } from '../lib/projects-db.ts'
 import { nextTheme, THEME_STORAGE_KEY, resolveInitialTheme, toggleLabel, type Theme } from '../lib/theme.ts'
 import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationMode } from '../lib/explanation-mode.ts'
 import { formatPower, formatPowerValue } from '../lib/power-units.ts'
@@ -89,10 +90,11 @@ function withViewTransition(update: () => void) {
 
 const defaultSettings: CalculationSettings = DEFAULT_CALCULATION_SETTINGS as CalculationSettings
 
-const NORM_BY_TAB: Record<'resumen' | 'cargas' | 'lga' | 'di' | 'interiores' | 'esquema' | 'administrativos', string> = { resumen: 'ITC-BT-10 / 14 / 15', cargas: 'ITC-BT-10', lga: 'ITC-BT-14', di: 'ITC-BT-15', interiores: 'ITC-BT-25 / 19', esquema: 'ITC-BT-14 / 15 / 25', administrativos: 'ITC-BT-03' }
+const NORM_BY_TAB: Record<'resumen' | 'cargas' | 'lga' | 'di' | 'interiores' | 'esquema' | 'administrativos' | 'proyectos', string> = { resumen: 'ITC-BT-10 / 14 / 15', cargas: 'ITC-BT-10', lga: 'ITC-BT-14', di: 'ITC-BT-15', interiores: 'ITC-BT-25 / 19', esquema: 'ITC-BT-14 / 15 / 25', administrativos: 'ITC-BT-03', proyectos: 'ITC-BT-04' }
 // Orden de los módulos: decide hacia dónde entra el panel al cambiar de pestaña.
-// Datos administrativos cierra la barra: son datos del proyecto, no de un cálculo.
-const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos'] as const
+// Datos administrativos va antes de Proyectos: el primero es del proyecto y el
+// segundo administra los proyectos guardados en este navegador.
+const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos'] as const
 type TabValue = (typeof TAB_ORDER)[number]
 const TAB_META: Record<TabValue, { label: string; dot: string }> = {
   resumen: { label: 'Resumen', dot: 'bg-tab-resumen' },
@@ -102,6 +104,7 @@ const TAB_META: Record<TabValue, { label: string; dot: string }> = {
   interiores: { label: 'Cuadros', dot: 'bg-tab-interiores' },
   esquema: { label: 'Esquema', dot: 'bg-tab-esquema' },
   administrativos: { label: 'Administrativos', dot: 'bg-tab-administrativos' },
+  proyectos: { label: 'Proyectos', dot: 'bg-brand' },
 }
 /**
  * Agrupa las acciones del rail por lo que la persona reconoce —proyecto,
@@ -146,8 +149,8 @@ function resolveLgaSections(lgaResult: ReturnType<typeof computeLine>, lga: Line
   return { lgaPrintedSection, lgaNeutral, lgaProtective }
 }
 
-function railTabValue(activeTabValue: TabValue): Exclude<TabValue, 'administrativos' | 'resumen'> {
-  return activeTabValue === 'administrativos' || activeTabValue === 'resumen' ? 'cargas' : activeTabValue
+function railTabValue(activeTabValue: TabValue): Exclude<TabValue, 'administrativos' | 'resumen' | 'proyectos'> {
+  return activeTabValue === 'administrativos' || activeTabValue === 'resumen' || activeTabValue === 'proyectos' ? 'cargas' : activeTabValue
 }
 
 function exampleElevators(): ElevatorRow[] {
@@ -768,20 +771,27 @@ function useLoadCalculatorModel() {
     }
   }
 
-  const loadProjectFile = (file: File | undefined) => {
-    if (!file) return
-    const reader = new FileReader()
-    reader.onerror = () => setProjectLoad({ kind: 'error', message: 'No se pudo leer el archivo.' })
-    reader.onload = () => {
-      const parsed = readProjectExport(String(reader.result ?? ''))
-      if (!parsed.ok) {
-        setProjectLoad({ kind: 'error', message: parsed.error })
-        return
+  const loadProjectFile = (file: File | undefined): Promise<boolean> => {
+    if (!file) return Promise.resolve(false)
+    return new Promise(resolve => {
+      const reader = new FileReader()
+      reader.onerror = () => {
+        setProjectLoad({ kind: 'error', message: 'No se pudo leer el archivo.' })
+        resolve(false)
       }
-      applyProject(parsed.project.inputs, parsed.project.projectInfo, parsed.project.settings as CalculationSettings | null)
-      setProjectLoad({ kind: 'ok', message: `Proyecto cargado desde ${file.name}. Se reemplazó el proyecto anterior.` })
-    }
-    reader.readAsText(file)
+      reader.onload = () => {
+        const parsed = readProjectExport(String(reader.result ?? ''))
+        if (!parsed.ok) {
+          setProjectLoad({ kind: 'error', message: parsed.error })
+          resolve(false)
+          return
+        }
+        applyProject(parsed.project.inputs, parsed.project.projectInfo, parsed.project.settings as CalculationSettings | null)
+        setProjectLoad({ kind: 'ok', message: `Proyecto cargado desde ${file.name}. Se reemplazó el proyecto anterior.` })
+        resolve(true)
+      }
+      reader.readAsText(file)
+    })
   }
 
   // Restauración: con la base lista manda la fila activa; si la capa no está
@@ -903,6 +913,33 @@ function useLoadCalculatorModel() {
       documentationSnapshot: projectDocumentationSnapshot,
     })
   }, [storageLoaded, hydratedProjectId, projects.activeProjectId, projects.fallback.active, projects.readOnly, projects.saveActiveProject, projectPayload, projectInfo, projectDocumentationSnapshot])
+
+  const saveProjectNow = async (): Promise<boolean> => {
+    if (projects.activeProjectId == null || projects.fallback.active || projects.readOnly) return false
+    const saved = await projects.saveActiveProject({
+      payload: projectPayload,
+      projectInfo: toStoredProjectInfo(projectInfo),
+      documentationSnapshot: projectDocumentationSnapshot,
+    })
+    return saved != null
+  }
+
+  const importDatabaseFile = (bytes: Uint8Array): Promise<boolean> => projects.importDatabase(bytes)
+
+  const downloadDatabase = () => {
+    const bytes = projects.exportDatabase()
+    if (bytes == null) return
+    const projectName = projects.activeProject?.name ?? 'proyecto'
+    const blob = new Blob([new Uint8Array(bytes)], { type: 'application/vnd.sqlite3' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `electrocalc-${slugifyProjectName(projectName)}.db`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
 
   const lgaResult = useMemo(() => computeLine(lga, 'three-phase', 'lga'), [lga])
   const diResult = useMemo(() => computeLine(di, 'single-phase', 'di'), [di])
@@ -1138,6 +1175,7 @@ function useLoadCalculatorModel() {
     elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
     setShowSettings, showProjectInfo, setShowProjectInfo, settings, setSettings,
     projectInfo, projectLoad, storageLoaded, projects,
+    saveProjectNow, importDatabaseFile, downloadDatabase,
   }
 }
 
@@ -1175,6 +1213,7 @@ export function LoadCalculator() {
     elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
     setShowSettings, showProjectInfo, setShowProjectInfo, settings, setSettings,
     projectInfo, projectLoad, storageLoaded, projects,
+    saveProjectNow, importDatabaseFile, downloadDatabase,
   } = model
   return (
     <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode} data-wide={wideLayout ? 'true' : undefined}>
@@ -1185,15 +1224,8 @@ export function LoadCalculator() {
         theme={theme}
         onToggleTheme={toggleTheme}
         changeExplanationMode={changeExplanationMode}
-        projects={projects}
       />
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
-        <ProjectStatusBanner
-          readOnly={projects.readOnly}
-          notice={projects.lock.notice}
-          error={projects.error}
-          onTakeControl={projects.takeControl}
-        />
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
         <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={changeSettings} />
         <ProjectInfoDialog open={showProjectInfo} onOpenChange={setShowProjectInfo} projectInfo={projectInfo} onChange={updateProjectInfo} />
@@ -1363,6 +1395,28 @@ export function LoadCalculator() {
               onOpenTables={() => openReferenceTable('T25-A')}
             />
           </TabsContent>
+          <TabsContent value="proyectos" className="tab-panel">
+            <ProyectosTab
+              projects={projects.projects}
+              activeProjectId={projects.activeProjectId}
+              activeProject={projects.activeProject}
+              readOnly={projects.readOnly}
+              notice={projects.lock.notice}
+              error={projects.error}
+              saveStatus={saveStatus}
+              onTakeControl={projects.takeControl}
+              onCreate={projects.createProject}
+              onRename={projects.renameProject}
+              onDuplicate={projects.duplicateProject}
+              onDelete={projects.deleteProject}
+              onSelect={projects.setActiveProject}
+              onSaveNow={saveProjectNow}
+              onImportJsonFile={loadProjectFile}
+              onImportDatabase={importDatabaseFile}
+              onDownloadDatabase={downloadDatabase}
+              onExportJson={downloadJson}
+            />
+          </TabsContent>
 
             </div>
 <LoadCalculatorRail
@@ -1431,17 +1485,16 @@ function ModeBackdrop() {
 
 export default LoadCalculator
 
-function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode, projects }: {
+function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode }: {
   activeTabValue: TabValue
   explanationMode: ExplanationMode
   theme: Theme
   onToggleTheme: () => void
   changeExplanationMode: (next: ExplanationMode) => void
-  projects: UseProjectsResult
 }) {
   return (
           <SiteHeader titleAs="h1">
-            <div className="flex flex-wrap items-center justify-end gap-2"><ProjectSwitcher projects={projects.projects} activeProjectId={projects.activeProjectId} readOnly={projects.readOnly} error={projects.error} onCreate={projects.createProject} onRename={projects.renameProject} onDuplicate={projects.duplicateProject} onDelete={projects.deleteProject} onSelect={projects.setActiveProject} /><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold text-brand">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={onToggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
+            <div className="flex flex-wrap items-center justify-end gap-2"><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold text-brand">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={onToggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
           </SiteHeader>
   )
 }
@@ -1703,7 +1756,7 @@ function LoadCalculatorRail({
   downloadReport, downloadJson, downloadMarkdown, downloadText, clear, projectLoad,
 }: {
   railCollapsed: boolean
-  effectiveActiveTab: Exclude<TabValue, 'administrativos' | 'resumen'>
+  effectiveActiveTab: Exclude<TabValue, 'administrativos' | 'resumen' | 'proyectos'>
   powerUnit: 'W' | 'kW'
   result: ReturnType<typeof computeLoadForecast>
   installationType: InstallationType
