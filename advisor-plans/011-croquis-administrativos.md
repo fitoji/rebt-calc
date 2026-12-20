@@ -161,6 +161,7 @@ Administrativos.
 | Garaje con ventilación forzada → fosa con ventiladores | alguna fila de `garages` con `ventilation === 'Forzada'` **y (`plazas > 0` o `area > 0`)** | `components/load-calculator-types.ts` |
 | Garaje natural → playa en superficie etiquetada | alguna fila de `garages` con `ventilation === 'Natural'` **y (`plazas > 0` o `area > 0`)** | ídem |
 | Local en planta baja | `locals.length > 0` (nº de locales; suma de áreas) | ídem |
+| Viviendas sobre el local (S7) | con locales y viviendas, el local ocupa la PB y las viviendas las plantas superiores; si `buildingFloors` = 1 → 2 niveles (PB local + 1 de viviendas) | `lib/croquis.ts` |
 | Poste EV + cable | `irveOption` 1–3 (etiqueta según opción de `lib/irve-forecast.ts:17-27`); se dibuja si hay plazas | `lib/calculator-storage.ts:566` |
 | Cajetín | P total (`result.total`), viviendas, plantas, plazas, garajes, locales | `lib/load-forecast.ts` |
 | Estado vacío | sin viviendas, sin locales, sin garajes con datos (`plazas > 0` o `area > 0`) y `parking === 0` | — |
