@@ -151,9 +151,9 @@
     "semantic_hash": ""
   },
   "components/load-calculator.tsx": {
-    "mtime": 1797758398.6881316,
-    "seen": 1797758426.173312,
-    "ast_hash": "a1a0b6e449e96564088fa9c78ca4b3b1",
+    "mtime": 1797760306.3232238,
+    "seen": 1797760942.8253498,
+    "ast_hash": "ca4a54999c6565738699296d84148334",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -163,15 +163,15 @@
     "semantic_hash": ""
   },
   "components/project-summary.tsx": {
-    "mtime": 1797714622.980703,
-    "seen": 1797715006.981644,
-    "ast_hash": "76cb28dc31af39fab2ba8ff223e57717",
+    "mtime": 1797760922.7217133,
+    "seen": 1797760942.825352,
+    "ast_hash": "90e11ecdc705b73241d28e21dc6cb7de",
     "semantic_hash": ""
   },
   "components/rail-result.tsx": {
-    "mtime": 1797702202.6003287,
-    "seen": 1797703165.539399,
-    "ast_hash": "9507398f31042af8a32a16cbf97daaf6",
+    "mtime": 1797760922.7137525,
+    "seen": 1797760942.825353,
+    "ast_hash": "209f0fa818897c1f9900046e1543e2ef",
     "semantic_hash": ""
   },
   "components/site-footer.tsx": {
@@ -581,9 +581,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797755917.3516266,
-    "seen": 1797756184.70928,
-    "ast_hash": "e3844119ef3b2b719a68384a1f74ec69",
+    "mtime": 1797758523.2187798,
+    "seen": 1797760942.8254452,
+    "ast_hash": "1a80b8ffdc30bdb0b867dea728959c0b",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -665,15 +665,15 @@
     "semantic_hash": ""
   },
   "tests/contrast.test.mjs": {
-    "mtime": 1797709683.582463,
-    "seen": 1797714222.149568,
-    "ast_hash": "47808973005c58556f1d4861e457a58e",
+    "mtime": 1797760916.9965878,
+    "seen": 1797760942.825462,
+    "ast_hash": "01c7113122c0f4eb360c13a7c51ecdd3",
     "semantic_hash": ""
   },
   "tests/design-tokens.test.mjs": {
-    "mtime": 1797709683.5827985,
-    "seen": 1797714222.149569,
-    "ast_hash": "005a3cf478b1c4b408c9c3b920506449",
+    "mtime": 1797760313.4610474,
+    "seen": 1797760942.825463,
+    "ast_hash": "8bc1715a4c67a63aa89c1eba438053a7",
     "semantic_hash": ""
   },
   "tests/dialog-a11y-regression.test.mjs": {
@@ -773,9 +773,9 @@
     "semantic_hash": ""
   },
   "tests/explanation-mode.test.mjs": {
-    "mtime": 1797709683.5843415,
-    "seen": 1797714222.149589,
-    "ast_hash": "a8faa7a00718714751830fb4f223e49c",
+    "mtime": 1797760313.4608798,
+    "seen": 1797760942.825484,
+    "ast_hash": "15229cd2185fa4ee5b1625d885c6666b",
     "semantic_hash": ""
   },
   "tests/export-formats.test.mjs": {
@@ -1061,9 +1061,9 @@
     "semantic_hash": ""
   },
   "tests/theme.test.mjs": {
-    "mtime": 1797703072.4902735,
-    "seen": 1797703165.53955,
-    "ast_hash": "823cc381e5aef567c4794568b7764849",
+    "mtime": 1797760313.4608972,
+    "seen": 1797760942.8255339,
+    "ast_hash": "00ab06a74de1760e796718a5ab530a41",
     "semantic_hash": ""
   },
   "tests/unifilar.test.mjs": {
@@ -1151,9 +1151,9 @@
     "semantic_hash": ""
   },
   "design/system.md": {
-    "mtime": 1794225892.630395,
-    "seen": 1795979974.183361,
-    "ast_hash": "a11ac5bc8512ccb26fda8019aadbf8c3",
+    "mtime": 1797760929.0772548,
+    "seen": 1797760942.825558,
+    "ast_hash": "102c2947024230b8d3f3f0ab5d90cb02",
     "semantic_hash": ""
   },
   "docs/fuentes-normativas.md": {
@@ -2525,9 +2525,9 @@
     "semantic_hash": ""
   },
   "components/differential-trip-chart.tsx": {
-    "mtime": 1797713146.159115,
-    "seen": 1797714222.149421,
-    "ast_hash": "3874255631fa8154f9186b1f61e0b8fc",
+    "mtime": 1797760922.7138884,
+    "seen": 1797760942.8253272,
+    "ast_hash": "17f1ae42d2d132ac1eb395a4d768e7f8",
     "semantic_hash": ""
   },
   "components/select-options.tsx": {
@@ -2582,6 +2582,12 @@
     "mtime": 1797714889.0093274,
     "seen": 1797715006.981694,
     "ast_hash": "ba60f4638a5489455cd3dd103d370040",
+    "semantic_hash": ""
+  },
+  "docs/plan-color-primary-por-tab.md": {
+    "mtime": 1797759966.2361684,
+    "seen": 1797760942.825561,
+    "ast_hash": "2b2f5745c7cec296f8b92dc080f9da8c",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {
