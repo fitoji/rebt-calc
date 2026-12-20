@@ -7,9 +7,9 @@
       "queued": true,
       "sentAt": "2026-12-20T16:47:32.791Z",
       "startedAt": "2026-12-20T16:47:33.771Z",
-      "implementedAt": "2026-12-20T17:02:13.220Z",
+      "implementedAt": "2026-12-20T22:27:40.183Z",
       "feature": "odd/tasks/sqlite-proyectos.md",
-      "note": "Pestaña Proyectos implementada en 763f399: panel oscuro del activo + tarjetas, acciones de base (.db/.json), banner de solo lectura. pnpm test 1304/1304, typecheck ok",
+      "note": "Pestaña Proyectos implementada (763f399) y ampliada: botones del aside movidos al pie (367d42b), autosave con debounce (7709580), guía /ayuda y e2e (acd5cdf), fix de barra a 768 px (021cdb6). Verificado: pnpm test 1314/1314, typecheck y build OK.",
       "previewUrl": "http://localhost:3000/"
     }
   }
