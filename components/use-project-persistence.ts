@@ -139,6 +139,8 @@ export function useProjectPersistence({
 }
 
 export type ProjectAutosaveOptions = {
+  /** El camino localStorage sólo persiste cuando la capa SQLite no está disponible. */
+  enabled?: boolean
   storageLoaded: boolean
   housing: HousingRow[]
   locals: LocalRow[]
@@ -165,8 +167,11 @@ export type ProjectAutosaveOptions = {
  * Guarda las entradas del proyecto y la instantánea de documentación en cada
  * cambio, y publica el estado real del guardado. Se llama donde estaba el
  * efecto original, después de la previsión, para no cambiar el orden de efectos.
+ * Cuando la capa de proyectos con IndexedDB está activa, el autosave debounced
+ * de la sesión es el que persiste y este efecto de fallback queda inactivo.
  */
 export function useProjectAutosave({
+  enabled = true,
   storageLoaded,
   housing,
   locals,
@@ -191,7 +196,7 @@ export function useProjectAutosave({
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ state: 'pendiente', message: '' })
 
   useEffect(() => {
-    if (!storageLoaded) return
+    if (!storageLoaded || !enabled) return
     const savedProject = saveCalculatorInputs(window.localStorage, {
       housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor,
       lga: lineTouched ? lga : null,
@@ -215,7 +220,7 @@ export function useProjectAutosave({
     setSaveStatus(failure
       ? { state: 'error', message: failure.message }
       : { state: 'guardado', message: '' })
-  }, [storageLoaded, housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor, lga, lgaPowerMode, di, derivations, lineTouched, result])
+  }, [enabled, storageLoaded, housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor, lga, lgaPowerMode, di, derivations, lineTouched, result])
 
   return saveStatus
 }

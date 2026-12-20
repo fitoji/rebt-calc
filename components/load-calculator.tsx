@@ -555,7 +555,8 @@ function useLoadCalculatorModel() {
     // centralización o por quedar el proyecto como unifamiliar.
   }
 
-  const saveStatus = useProjectAutosave({
+  const localSaveStatus = useProjectAutosave({
+    enabled: projects.fallback.active,
     storageLoaded,
     housing,
     locals,
@@ -577,6 +578,7 @@ function useLoadCalculatorModel() {
     lineTouched,
     result,
   })
+  const saveStatus: SaveStatus = projects.fallback.active ? localSaveStatus : projects.saveStatus
 
   // Recuento informativo: las plazas de los garajes no intervienen en P4.
   const garageParkingSpaces = garages.reduce((sum, row) => sum + Math.max(0, row.plazas || 0), 0)
@@ -900,28 +902,30 @@ function useLoadCalculatorModel() {
     hasLiftingMachines: elevators.length > 0 || motors.length > 0,
   }), [result, locals, garages, meterCenter.concentrations, elevators.length, motors.length])
 
-  // Guarda la fila activa con payload, membrete e instantánea (D4/S5). Sin
-  // debounce todavía: F5 reemplaza este guardado por el autosave debounced.
+  // Autosave debounced a la fila activa (F5/S5): los tres slices se guardan
+  // juntos ~500 ms después del último cambio. El flush y el espejo síncrono los
+  // protegen al cerrar la pestaña; una pestaña sin lock no agenda nada.
   useEffect(() => {
     if (!storageLoaded) return
     const activeId = projects.activeProjectId
     if (activeId == null || hydratedProjectId !== activeId) return
     if (projects.fallback.active || projects.readOnly) return
-    void projects.saveActiveProject({
+    projects.scheduleSaveActiveProject({
       payload: projectPayload,
       projectInfo: toStoredProjectInfo(projectInfo),
       documentationSnapshot: projectDocumentationSnapshot,
     })
-  }, [storageLoaded, hydratedProjectId, projects.activeProjectId, projects.fallback.active, projects.readOnly, projects.saveActiveProject, projectPayload, projectInfo, projectDocumentationSnapshot])
+  }, [storageLoaded, hydratedProjectId, projects.activeProjectId, projects.fallback.active, projects.readOnly, projects.scheduleSaveActiveProject, projectPayload, projectInfo, projectDocumentationSnapshot])
 
+  // «Guardar ahora» / «Reintentar guardado» fuerzan el flush del autosave: se
+  // cancela el temporizador pendiente y se escribe el estado actual al instante.
   const saveProjectNow = async (): Promise<boolean> => {
     if (projects.activeProjectId == null || projects.fallback.active || projects.readOnly) return false
-    const saved = await projects.saveActiveProject({
+    return projects.flushSaveActiveProject({
       payload: projectPayload,
       projectInfo: toStoredProjectInfo(projectInfo),
       documentationSnapshot: projectDocumentationSnapshot,
     })
-    return saved != null
   }
 
   const importDatabaseFile = (bytes: Uint8Array): Promise<boolean> => projects.importDatabase(bytes)

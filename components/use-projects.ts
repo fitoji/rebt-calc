@@ -21,7 +21,16 @@
  */
 
 import { useEffect, useState } from 'react'
-import type { CalculatorInputs, StorageLike } from '../lib/calculator-storage.ts'
+import {
+  loadCalculatorInputs,
+  loadDocumentationSnapshot,
+  readProjectExport,
+  saveCalculatorInputs,
+  saveDocumentationSnapshot,
+  type CalculatorInputs,
+  type StorageLike,
+} from '../lib/calculator-storage.ts'
+import type { SaveStatus } from './use-project-persistence.ts'
 import {
   openDatabase,
   validateDatabaseFile,
@@ -42,6 +51,21 @@ import { createIndexedDbProjectStore, type ProjectStore } from '../lib/project-s
 
 export const DEFAULT_PROJECT_NAME = 'Proyecto 1'
 export const BROWSER_WASM_PATH = '/sql-wasm.wasm'
+export const AUTOSAVE_DELAY_MS = 500
+/** Dueño del espejo síncrono: evita restaurar bajo el proyecto activo el espejo de otro. */
+export const MIRROR_OWNER_STORAGE_KEY = 'electrocalc-project-mirror-id'
+const MIRROR_PROJECT_INFO_STORAGE_KEY = 'electrocalc-project-info'
+
+export interface AutosaveTimers {
+  setTimeout(callback: () => void, delayMs: number): unknown
+  clearTimeout(handle: unknown): void
+}
+
+export interface AutosaveEventTarget {
+  addEventListener(type: string, listener: (event: unknown) => void): void
+  removeEventListener(type: string, listener: (event: unknown) => void): void
+  readonly visibilityState?: string
+}
 
 export interface ProjectsFallbackState {
   active: boolean
@@ -58,6 +82,7 @@ export interface ProjectsState {
   activeProject: ProjectRecord | null
   lock: ProjectLockState
   readOnly: boolean
+  saveStatus: SaveStatus
 }
 
 export interface UseProjectsOptions {
@@ -70,6 +95,15 @@ export interface UseProjectsOptions {
   broadcastChannelFactory?: BroadcastChannelFactory | null
   lockName?: string
   channelName?: string
+  /** Retardo del autosave a la base; por defecto 500 ms. */
+  autosaveDelayMs?: number
+  timers?: AutosaveTimers
+  setTimeout?: AutosaveTimers['setTimeout']
+  clearTimeout?: AutosaveTimers['clearTimeout']
+  documentTarget?: AutosaveEventTarget | null
+  windowTarget?: AutosaveEventTarget | null
+  /** Almacenamiento del espejo síncrono; por defecto el `storage` de la sesión. */
+  mirrorStorage?: StorageLike | null
 }
 
 export interface ProjectsSession {
@@ -82,6 +116,8 @@ export interface ProjectsSession {
   deleteProject(id: string): Promise<boolean>
   setActiveProject(id: string): Promise<boolean>
   saveActiveProject(content: ProjectContent): Promise<ProjectRecord | null>
+  scheduleSaveActiveProject(content: ProjectContent): void
+  flushSaveActiveProject(content?: ProjectContent): Promise<boolean>
   importDatabase(bytes: Uint8Array): Promise<boolean>
   exportDatabase(): Uint8Array | null
   takeControl(): Promise<void>
@@ -95,6 +131,8 @@ export interface UseProjectsResult extends ProjectsState {
   deleteProject: ProjectsSession['deleteProject']
   setActiveProject: ProjectsSession['setActiveProject']
   saveActiveProject: ProjectsSession['saveActiveProject']
+  scheduleSaveActiveProject: ProjectsSession['scheduleSaveActiveProject']
+  flushSaveActiveProject: ProjectsSession['flushSaveActiveProject']
   importDatabase: ProjectsSession['importDatabase']
   exportDatabase: ProjectsSession['exportDatabase']
   takeControl: ProjectsSession['takeControl']
@@ -131,6 +169,33 @@ function defaultStorage(): StorageLike | null {
   }
 }
 
+function resolveTimers(options: UseProjectsOptions): AutosaveTimers {
+  if (options.timers != null) return options.timers
+  const setTimeoutFn = options.setTimeout ?? ((callback: () => void, delayMs: number) => globalThis.setTimeout(callback, delayMs))
+  const clearTimeoutFn = options.clearTimeout ?? ((handle: unknown) => {
+    globalThis.clearTimeout(handle as ReturnType<typeof globalThis.setTimeout>)
+  })
+  return { setTimeout: setTimeoutFn, clearTimeout: clearTimeoutFn }
+}
+
+function resolveMirrorStorage(options: UseProjectsOptions): StorageLike | null {
+  if (options.mirrorStorage !== undefined) return options.mirrorStorage
+  if (options.storage !== undefined) return options.storage
+  return defaultStorage()
+}
+
+function resolveDocumentTarget(options: UseProjectsOptions): AutosaveEventTarget | null {
+  if (options.documentTarget !== undefined) return options.documentTarget
+  const doc = (globalThis as { document?: unknown }).document
+  return doc == null ? null : doc as AutosaveEventTarget
+}
+
+function resolveWindowTarget(options: UseProjectsOptions): AutosaveEventTarget | null {
+  if (options.windowTarget !== undefined) return options.windowTarget
+  const win = (globalThis as { window?: unknown }).window
+  return win == null ? null : win as AutosaveEventTarget
+}
+
 export function createProjectsSession(options: UseProjectsOptions = {}): ProjectsSession {
   const locateWasm = options.locateWasm ?? defaultLocateWasm
   const lock: ProjectLock = options.lock ?? createProjectLock({
@@ -139,6 +204,11 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     lockName: options.lockName,
     channelName: options.channelName,
   })
+  const autosaveDelayMs = options.autosaveDelayMs ?? AUTOSAVE_DELAY_MS
+  const timers = resolveTimers(options)
+  const mirrorStorage = resolveMirrorStorage(options)
+  const documentTarget = resolveDocumentTarget(options)
+  const windowTarget = resolveWindowTarget(options)
 
   let db: ProjectsDatabase | null = null
   let store: ProjectStore | null = null
@@ -156,7 +226,17 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     activeProject: null,
     lock: lock.getState(),
     readOnly: lock.getState().readOnly,
+    saveStatus: { state: 'pendiente', message: '' },
   }
+
+  let pendingSave: { projectId: string; content: ProjectContent; generation: number } | null = null
+  let autosaveTimer: unknown = null
+  let autosaveGeneration = 0
+  let eventsAttached = false
+  let detachVisibility: (() => void) | null = null
+  let detachPageHide: (() => void) | null = null
+  let skipNextMirrorSync = false
+  let disposed = false
 
   function notify(): void {
     for (const listener of listeners) listener()
@@ -172,6 +252,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
 
   const unsubscribeLock = lock.subscribe(lockState => {
     update({ lock: lockState, readOnly: lockState.readOnly })
+    if (lockState.readOnly) cancelPendingAutosave()
   })
 
   function refreshFromDb(): void {
@@ -193,12 +274,216 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
   }
 
   function canWrite(): boolean {
-    return db != null && store != null && state.loaded && !state.readOnly
+    return db != null && store != null && state.loaded && !state.readOnly && !disposed
   }
 
   async function persist(): Promise<void> {
     if (db == null || store == null || state.readOnly) return
     await store.saveBytes(db.exportBytes())
+  }
+
+  /**
+   * Espejo síncrono del proyecto activo en localStorage.
+   *
+   * Las escrituras a IndexedDB son asíncronas y el navegador no garantiza que
+   * terminen al cerrar o descargar la página. Guardar las tres claves del
+   * proyecto activo en el borde del debounce/flush conserva el último cambio si
+   * la pestaña se cierra de golpe; al recargar se reconcilia contra la fila.
+   * El dueño guardado junto al espejo impide restaurar el contenido de otro
+   * proyecto cuando cambia el activo.
+   */
+  function writeMirror(projectId: string, content: ProjectContent): void {
+    if (mirrorStorage == null || state.readOnly || db == null) return
+    if (db.getActiveProjectId() !== projectId) return
+    try {
+      saveCalculatorInputs(mirrorStorage, content.payload)
+      if (content.documentationSnapshot == null) saveDocumentationSnapshot(mirrorStorage, {})
+      else saveDocumentationSnapshot(mirrorStorage, content.documentationSnapshot)
+      const info = content.projectInfo ?? null
+      if (info == null || Object.values(info).every(value => !value)) {
+        mirrorStorage.removeItem(MIRROR_PROJECT_INFO_STORAGE_KEY)
+      } else {
+        mirrorStorage.setItem(MIRROR_PROJECT_INFO_STORAGE_KEY, JSON.stringify(info))
+      }
+      mirrorStorage.setItem(MIRROR_OWNER_STORAGE_KEY, projectId)
+    } catch {
+      // El espejo es best-effort: un localStorage lleno no cancela el guardado en la base.
+    }
+  }
+
+  function readMirror(projectId: string): ProjectContent | null {
+    if (mirrorStorage == null) return null
+    try {
+      if (mirrorStorage.getItem(MIRROR_OWNER_STORAGE_KEY) !== projectId) return null
+      const inputs = loadCalculatorInputs(mirrorStorage) ?? createEmptyProjectInputs()
+      const rawInfo = mirrorStorage.getItem(MIRROR_PROJECT_INFO_STORAGE_KEY)
+      let info: unknown = null
+      if (rawInfo != null && rawInfo !== '') {
+        try {
+          info = JSON.parse(rawInfo)
+        } catch {
+          info = null
+        }
+      }
+      const exported = readProjectExport(JSON.stringify({ inputs, projectInfo: info ?? undefined }))
+      if (!exported.ok) return null
+      return {
+        payload: exported.project.inputs,
+        projectInfo: info == null ? null : exported.project.projectInfo,
+        documentationSnapshot: loadDocumentationSnapshot(mirrorStorage),
+      }
+    } catch {
+      return null
+    }
+  }
+
+  function syncMirrorForActiveProject(): void {
+    if (db == null || mirrorStorage == null || state.readOnly) return
+    const activeId = db.getActiveProjectId()
+    if (activeId == null) return
+    const record = db.getProject(activeId)
+    if (record == null) return
+    writeMirror(activeId, {
+      payload: record.payload,
+      projectInfo: record.projectInfo,
+      documentationSnapshot: record.documentationSnapshot,
+    })
+  }
+
+  function sameProjectContent(record: ProjectRecord, content: ProjectContent): boolean {
+    return JSON.stringify(record.payload) === JSON.stringify(content.payload)
+      && JSON.stringify(record.projectInfo ?? null) === JSON.stringify(content.projectInfo ?? null)
+      && JSON.stringify(record.documentationSnapshot ?? null) === JSON.stringify(content.documentationSnapshot ?? null)
+  }
+
+  function clearAutosaveTimer(): void {
+    if (autosaveTimer != null) {
+      timers.clearTimeout(autosaveTimer)
+      autosaveTimer = null
+    }
+  }
+
+  function cancelPendingAutosave(): void {
+    clearAutosaveTimer()
+    pendingSave = null
+  }
+
+  async function saveActiveContent(
+    projectId: string,
+    content: ProjectContent,
+    generation: number,
+  ): Promise<ProjectRecord | null> {
+    if (!canWrite() || db == null) return null
+    try {
+      const record = db.saveProject(projectId, {
+        payload: content.payload,
+        projectInfo: content.projectInfo ?? null,
+        documentationSnapshot: content.documentationSnapshot ?? null,
+      })
+      if (record == null) return null
+      // El espejo se escribe de forma síncrona antes del await a IndexedDB.
+      writeMirror(projectId, content)
+      await persist()
+      refreshFromDb()
+      if (generation === autosaveGeneration) {
+        update({ error: null, saveStatus: { state: 'guardado', message: '' } })
+      } else {
+        update({ error: null })
+      }
+      return record
+    } catch (error) {
+      const message = errorMessage(error)
+      if (generation === autosaveGeneration) {
+        update({ error: message, saveStatus: { state: 'error', message } })
+      } else {
+        update({ error: message })
+      }
+      return null
+    }
+  }
+
+  async function flushPendingAutosave(): Promise<boolean> {
+    clearAutosaveTimer()
+    const entry = pendingSave
+    pendingSave = null
+    if (entry == null || !canWrite()) return false
+    const saved = await saveActiveContent(entry.projectId, entry.content, entry.generation)
+    return saved != null
+  }
+
+  function scheduleSaveActiveProject(content: ProjectContent): void {
+    if (!canWrite() || db == null) return
+    const projectId = db.getActiveProjectId()
+    if (projectId == null) return
+    const generation = autosaveGeneration + 1
+    autosaveGeneration = generation
+    pendingSave = { projectId, content, generation }
+    clearAutosaveTimer()
+    update({ saveStatus: { state: 'pendiente', message: '' } })
+    autosaveTimer = timers.setTimeout(() => {
+      autosaveTimer = null
+      void flushPendingAutosave()
+    }, autosaveDelayMs)
+  }
+
+  async function flushSaveActiveProject(content?: ProjectContent): Promise<boolean> {
+    if (!canWrite() || db == null) return false
+    if (content !== undefined) {
+      const projectId = db.getActiveProjectId()
+      if (projectId == null) return false
+      clearAutosaveTimer()
+      const generation = autosaveGeneration + 1
+      autosaveGeneration = generation
+      pendingSave = { projectId, content, generation }
+    }
+    return flushPendingAutosave()
+  }
+
+  function attachAutosaveEvents(): void {
+    if (eventsAttached) return
+    eventsAttached = true
+    if (documentTarget != null) {
+      const onVisibilityChange = () => {
+        if (documentTarget.visibilityState === 'hidden') void flushPendingAutosave()
+      }
+      try {
+        documentTarget.addEventListener('visibilitychange', onVisibilityChange)
+        detachVisibility = () => documentTarget.removeEventListener('visibilitychange', onVisibilityChange)
+      } catch {
+        detachVisibility = null
+      }
+    }
+    if (windowTarget != null) {
+      const onPageHide = () => {
+        void flushPendingAutosave()
+      }
+      try {
+        windowTarget.addEventListener('pagehide', onPageHide)
+        detachPageHide = () => windowTarget.removeEventListener('pagehide', onPageHide)
+      } catch {
+        detachPageHide = null
+      }
+    }
+  }
+
+  function detachAutosaveEvents(): void {
+    if (detachVisibility != null) {
+      try {
+        detachVisibility()
+      } catch {
+        // El target ya puede estar cerrado al descargar la pestaña.
+      }
+      detachVisibility = null
+    }
+    if (detachPageHide != null) {
+      try {
+        detachPageHide()
+      } catch {
+        // El target ya puede estar cerrado al descargar la pestaña.
+      }
+      detachPageHide = null
+    }
+    eventsAttached = false
   }
 
   function ensureAtLeastOneProject(): boolean {
@@ -227,16 +512,36 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     }
 
     let needsPersist = false
+    skipNextMirrorSync = false
     const storage = options.storage === undefined ? defaultStorage() : options.storage
     if (storage != null) {
       const migration = migrateLegacyProject(db, storage)
-      if (migration.status !== 'already-migrated') needsPersist = true
+      if (migration.status !== 'already-migrated') {
+        needsPersist = true
+        skipNextMirrorSync = true
+      }
     }
     if (ensureAtLeastOneProject()) needsPersist = true
+    const activeId = db.getActiveProjectId()
+    if (activeId != null && !state.readOnly) {
+      const mirror = readMirror(activeId)
+      if (mirror != null) {
+        const active = db.getProject(activeId)
+        if (active != null && !sameProjectContent(active, mirror)) {
+          db.saveProject(activeId, {
+            payload: mirror.payload,
+            projectInfo: mirror.projectInfo ?? null,
+            documentationSnapshot: mirror.documentationSnapshot ?? null,
+          })
+          needsPersist = true
+        }
+      }
+    }
     if (needsPersist && !state.readOnly) await persist()
   }
 
   async function runStart(): Promise<void> {
+    attachAutosaveEvents()
     update({ loading: true, error: null })
     try {
       const lockState = await lock.start()
@@ -250,7 +555,13 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     try {
       await loadFromStore()
       refreshFromDb()
-      update({ loading: false, loaded: true, error: null })
+      if (!state.readOnly && !skipNextMirrorSync) syncMirrorForActiveProject()
+      update({
+        loading: false,
+        loaded: true,
+        error: null,
+        saveStatus: { state: 'guardado', message: '' },
+      })
     } catch (error) {
       if (db != null) {
         try {
@@ -287,6 +598,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
   async function createProject(name: string, content: Partial<ProjectContent> = {}): Promise<ProjectRecord | null> {
     if (!canWrite() || db == null) return null
     try {
+      await flushPendingAutosave()
       const record = db.createProject({
         name,
         payload: content.payload ?? createEmptyProjectInputs(),
@@ -295,6 +607,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
       })
       await persist()
       refreshFromDb()
+      syncMirrorForActiveProject()
       update({ error: null })
       return record
     } catch (error) {
@@ -306,6 +619,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
   async function renameProject(id: string, name: string): Promise<ProjectRecord | null> {
     if (!canWrite() || db == null) return null
     try {
+      await flushPendingAutosave()
       const record = db.renameProject(id, name)
       if (record == null) return null
       await persist()
@@ -321,6 +635,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
   async function duplicateProject(id: string, newName?: string): Promise<ProjectRecord | null> {
     if (!canWrite() || db == null) return null
     try {
+      await flushPendingAutosave()
       const record = db.duplicateProject(id, newName)
       if (record == null) return null
       await persist()
@@ -336,6 +651,8 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
   async function deleteProject(id: string): Promise<boolean> {
     if (!canWrite() || db == null) return false
     try {
+      if (pendingSave?.projectId === id) cancelPendingAutosave()
+      else await flushPendingAutosave()
       const changed = db.deleteProject(id)
       if (!changed) return false
       if (ensureAtLeastOneProject()) {
@@ -343,6 +660,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
       }
       await persist()
       refreshFromDb()
+      syncMirrorForActiveProject()
       update({ error: null })
       return true
     } catch (error) {
@@ -354,10 +672,12 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
   async function setActiveProject(id: string): Promise<boolean> {
     if (!canWrite() || db == null) return false
     try {
+      await flushPendingAutosave()
       const changed = db.setActiveProject(id)
       if (!changed) return false
       await persist()
       refreshFromDb()
+      syncMirrorForActiveProject()
       update({ error: null })
       return true
     } catch (error) {
@@ -370,21 +690,15 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     if (!canWrite() || db == null) return null
     const id = db.getActiveProjectId()
     if (id == null) return null
-    try {
-      const record = db.saveProject(id, {
-        payload: content.payload,
-        projectInfo: content.projectInfo ?? null,
-        documentationSnapshot: content.documentationSnapshot ?? null,
-      })
-      if (record == null) return null
-      await persist()
-      refreshFromDb()
-      update({ error: null })
-      return record
-    } catch (error) {
-      update({ error: errorMessage(error) })
-      return null
+    cancelPendingAutosave()
+    const generation = autosaveGeneration + 1
+    autosaveGeneration = generation
+    const target = {
+      payload: content.payload,
+      projectInfo: content.projectInfo ?? null,
+      documentationSnapshot: content.documentationSnapshot ?? null,
     }
+    return saveActiveContent(id, target, generation)
   }
 
   async function importDatabase(bytes: Uint8Array): Promise<boolean> {
@@ -399,6 +713,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
       if (previousBytes != null && typeof store.saveBackupBytes === 'function') {
         await store.saveBackupBytes(previousBytes)
       }
+      cancelPendingAutosave()
       const nextDb = await openDatabase(bytes, locateWasm)
       const previous = db
       db = nextDb
@@ -412,6 +727,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
       ensureAtLeastOneProject()
       await persist()
       refreshFromDb()
+      syncMirrorForActiveProject()
       update({ error: null })
       return true
     } catch (error) {
@@ -436,6 +752,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
       if (lockState.readOnly || store == null) return
       await loadFromStore()
       refreshFromDb()
+      if (!skipNextMirrorSync) syncMirrorForActiveProject()
       update({ error: null })
     } catch (error) {
       update({ error: errorMessage(error) })
@@ -445,6 +762,9 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
   async function dispose(): Promise<void> {
     if (disposePromise != null) return disposePromise
     disposePromise = (async () => {
+      disposed = true
+      cancelPendingAutosave()
+      detachAutosaveEvents()
       unsubscribeLock()
       if (db != null) {
         try {
@@ -477,6 +797,8 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     deleteProject,
     setActiveProject,
     saveActiveProject,
+    scheduleSaveActiveProject,
+    flushSaveActiveProject,
     importDatabase,
     exportDatabase,
     takeControl,
@@ -503,6 +825,8 @@ export function useProjects(options: UseProjectsOptions = {}): UseProjectsResult
     deleteProject: session.deleteProject,
     setActiveProject: session.setActiveProject,
     saveActiveProject: session.saveActiveProject,
+    scheduleSaveActiveProject: session.scheduleSaveActiveProject,
+    flushSaveActiveProject: session.flushSaveActiveProject,
     importDatabase: session.importDatabase,
     exportDatabase: session.exportDatabase,
     takeControl: session.takeControl,
