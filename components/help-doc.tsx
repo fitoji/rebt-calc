@@ -547,6 +547,26 @@ function GuiaCierre() {
           Los dos temas usan la misma paleta de tokens y mantienen el contraste de texto y controles por encima del mínimo de las WCAG. Ningún cálculo depende del tema.
         </p>
       </Section>
+      <Section id="proyectos" title="Tus proyectos">
+        <p>
+          La pestaña <code>Proyectos</code> reúne todos los proyectos guardados en este navegador. El panel de <strong>Proyecto activo</strong> muestra el nombre del proyecto en curso, su titular, su emplazamiento, la última modificación y el número de derivaciones; debajo, <strong>Proyectos guardados</strong> lista cada proyecto en su tarjeta, ordenado por última modificación.
+        </p>
+        <p>
+          El panel del activo tiene las acciones de la base de datos. <code>Nuevo proyecto</code> crea uno nuevo con el edificio de ejemplo como punto de partida y lo deja activo. <code>Guardar ahora</code> fuerza el guardado sin esperar al autoguardado. <code>Descargar copia (.db)</code> descarga la base SQLite completa con todos los proyectos, y <code>Exportar JSON</code> descarga el proyecto activo en el formato de datos de siempre.
+        </p>
+        <p>
+          Cada tarjeta de <strong>Proyectos guardados</strong> tiene <code>Abrir</code>, <code>Renombrar</code>, <code>Duplicar</code> y <code>Eliminar</code>. <code>Abrir</code> cambia el proyecto activo y la calculadora carga sus entradas y su membrete. <code>Renombrar</code> edita el nombre en la misma tarjeta y <code>Duplicar</code> crea una copia con el sufijo «(copia)». <code>Eliminar</code> pide confirmación en la propia tarjeta —<code>Eliminar proyecto</code> o <code>Cancelar</code>— y nunca vacía las entradas del proyecto activo: solo quita el proyecto de la lista. Si borras el último que queda, la app crea un proyecto nuevo vacío.
+        </p>
+        <p>
+          Al pie de la pestaña está la sección <strong>Proyecto y salidas</strong>, donde viven ahora los botones que antes estaban en el panel lateral: <code>Cargar proyecto… (.db o .json)</code>, <code>Descargar datos</code>, <code>Cargar ejemplo</code> y <code>Limpiar</code>. <code>Cargar proyecto…</code> acepta un <code>.json</code> exportado o una copia <code>.db</code>: el JSON reemplaza el contenido del proyecto activo y el <code>.db</code> reemplaza la base completa, conservando la anterior como respaldo de un nivel. Un archivo <code>.db</code> inválido, dañado o de una versión más nueva se rechaza sin tocar los proyectos actuales, y el motivo queda a la vista bajo los botones.
+        </p>
+        <p>
+          El guardado es automático: los cambios se escriben en la base SQLite local (IndexedDB) unos 500 ms después del último cambio, y se fuerzan al cerrar o cambiar de pestaña y con <code>Guardar ahora</code>. Mientras tanto, el proyecto activo se copia también en <code>localStorage</code> como espejo síncrono, para que un cierre inesperado de la pestaña no pierda el último cambio. Todo queda en este navegador: no hay servidor ni cuenta, y nada se sube a ninguna parte.
+        </p>
+        <p>
+          Si abres la app en otra pestaña, la primera conserva el control de escritura y la segunda arranca en <strong>solo lectura</strong> con el aviso «El proyecto está abierto en otra pestaña». Sus cambios no se guardan hasta que pulsas <code>Tomar control</code>, que le pide a la pestaña dueña que suelte el bloqueo y pasa la escritura a la nueva. Si el navegador no ofrece Web Locks, la app avisa y deja ambas pestañas escribir a la vez: gana la última escritura.
+        </p>
+      </Section>
       <Section id="exportar" title="Exportar la memoria">
         <p>
           En la pestaña <code>Proyectos</code>, <code>Descargar datos</code> abre las cuatro salidas. Todas llevan los mismos números que ves en pantalla; cambia el formato, no el contenido.
@@ -555,29 +575,29 @@ function GuiaCierre() {
           head={['Formato', 'Para qué sirve']}
           rows={[
             ['PDF', 'Documento paginado —proyecto o memoria técnica de diseño, según el veredicto de requisitos—: previsión P1 a P5, parámetros y desarrollo de las líneas. Incluye el membrete si rellenaste los datos del proyecto.'],
-            ['JSON', 'Datos crudos del proyecto y de los cálculos. Es el único formato que se puede volver a cargar en la app.'],
+            ['JSON', 'Datos crudos del proyecto y de los cálculos. Se puede volver a cargar con Cargar proyecto.'],
             ['Markdown', 'Texto estructurado con tablas, para pegar en un issue, un README o el repositorio del proyecto.'],
             ['Texto simple', 'Notas de obra sin formato, para abrir en cualquier editor.'],
           ]}
         />
         <p>
-          <code>Cargar proyecto</code>, en la pestaña <code>Proyectos</code>, abre el selector de archivos y acepta ese JSON: restaura los datos del proyecto, la previsión, la LGA, la DI, las derivaciones y los parámetros de cálculo guardados en el archivo, así que el proyecto vuelve a calcular los mismos números que al exportarlo. Reemplaza el proyecto en curso y no tiene deshacer, así que descarga antes el JSON del que tengas abierto. Si el archivo no es válido no se carga nada y el motivo aparece bajo el botón. Un JSON anterior a los parámetros no los trae y conserva los de este navegador.
+          <code>Cargar proyecto… (.db o .json)</code>, en la pestaña <code>Proyectos</code>, abre el selector de archivos. Un JSON restaura los datos del proyecto activo —la previsión, la LGA, la DI, las derivaciones y los parámetros de cálculo guardados en el archivo—, así que vuelve a calcular los mismos números que al exportarlo; una copia <code>.db</code> reemplaza la base completa con todos los proyectos que contiene. En los dos casos se reemplaza lo que hubiera y no hay deshacer, así que descarga antes una copia. Si el archivo no es válido no se carga nada y el motivo aparece bajo el botón; un <code>.db</code> de una versión más nueva también se rechaza. Un JSON anterior a los parámetros no los trae y conserva los de este navegador.
         </p>
         <p>
-          El membrete del PDF se configura en <code>Datos de la memoria técnica → Editar datos del proyecto</code>: nombre de la empresa, logo y datos del proyecto. Ese botón también contiene la opción de limpiar los datos del proyecto.
+          El membrete del PDF se configura en <code>Datos de la memoria técnica → Editar datos del proyecto</code>: nombre de la empresa, logo y datos del proyecto. Para vaciar los datos del proyecto activo, usa <code>Limpiar</code> en la pestaña <code>Proyectos</code>.
         </p>
       </Section>
       <Section id="datos" title="Dónde se guardan los datos">
         <p>
-          Todo se guarda en tu navegador, en el almacenamiento local del propio equipo. No hay servidor, no hay cuenta y nada de lo que escribes se sube a ninguna parte.
+          Todo se guarda en tu navegador: no hay servidor, no hay cuenta y nada de lo que escribes se sube a ninguna parte.
         </p>
         <Bullets>
-          <li><strong>Cálculos.</strong> En la clave <code>electrocalc-inputs:v1</code>, en cada cambio.</li>
-          <li><strong>Datos del proyecto y membrete.</strong> En <code>electrocalc-project-info</code>.</li>
-          <li><strong>Preferencias.</strong> El tema en <code>electrocalc-theme</code> y el modo en <code>electrocalc-explanation-mode</code>.</li>
+          <li><strong>Proyectos.</strong> En una base SQLite local (sql.js) persistida en IndexedDB (<code>electrocalc-projects</code>), con una fila por proyecto y sus entradas, membrete e instantánea de documentación. El autoguardado escribe ~500 ms después del último cambio.</li>
+          <li><strong>Espejo del proyecto activo.</strong> En <code>localStorage</code>, en las claves <code>electrocalc-inputs:v1</code>, <code>electrocalc-project-info</code> y <code>electrocalc-documentation-snapshot:v1</code>, a la vez que en la base; sirve para recuperar el último cambio si la pestaña se cierra de golpe. Si IndexedDB no está disponible, estas claves pasan a ser el almacenamiento principal.</li>
+          <li><strong>Preferencias.</strong> El tema en <code>electrocalc-theme</code>, el modo en <code>electrocalc-explanation-mode</code>, los parámetros de cálculo y el orden de las pestañas.</li>
         </Bullets>
         <p>
-          La consecuencia práctica es que el proyecto vive en ese navegador y en ese perfil: si cambias de equipo o borras los datos del navegador, se va con ellos. Para conservarlo, descarga el JSON o el PDF.
+          La consecuencia práctica es que los proyectos viven en ese navegador y en ese perfil: si cambias de equipo o borras los datos del navegador, se van con ellos. Para conservarlos o llevarlos a otro equipo, descarga una copia <code>.db</code> (todos los proyectos) o el JSON o el PDF del activo.
         </p>
       </Section>
       <Section id="limites" title="Límites y criterios de uso">

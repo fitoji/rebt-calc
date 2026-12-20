@@ -37,8 +37,10 @@ Two claims a neighboring calculator could not truthfully copy:
 1. **Every criterion carries its normative source.** Each card footer cites the BOE
    section it implements and links the consolidated text; the citation can be toggled
    but never invented.
-2. **Nothing leaves the machine.** No backend, no database, no accounts — all state lives
-   in `localStorage`, so a project's data never touches a server.
+2. **Nothing leaves the machine.** No backend, no remote database, no accounts — projects
+   live in a local SQLite database (sql.js) persisted in IndexedDB, with `localStorage`
+   holding the active project mirror and preferences, so a project's data never touches a
+   server.
 
 The third, structural claim: one formula, one place. The same `lib/` function feeds the
 on-screen row, the subtotal and the PDF, so display, totals and export cannot diverge.
@@ -54,8 +56,9 @@ on-screen row, the subtotal and the PDF, so display, totals and export cannot di
   loaded so the app is never empty on first open.
 - Work happens on desktop, in an office, typically with the BOE text open in another tab.
 - Deliverables leave as PDF (A4 technical report with company letterhead and logo),
-  JSON (raw data, and the only format the app can load back), Markdown and plain text
-  (report for issues, notes, or re-pasting).
+  JSON (raw data, and one of the formats the app can load back), `.db` (full local
+  database copy, also loadable), Markdown and plain text (report for issues, notes, or
+  re-pasting).
 
 ## Capabilities and Constraints
 
@@ -81,8 +84,13 @@ on-screen row, the subtotal and the PDF, so display, totals and export cannot di
 - Editable calculation parameters with documented defaults (5 750 / 9 200 W
   electrificación, 3 450 W local minimum, 20 / 10 W/m² garaje, lighting densities,
   3 680 W per IRVE charging point, 735,5 W/CV).
-- Persistence in versioned `localStorage` keys with row-by-row validation on read;
-  "Limpiar" clears project data but keeps calculation parameters.
+- Multi-project persistence in the browser: a SQLite (sql.js) database stored in
+  IndexedDB, one row per project (entries, letterhead, documentation snapshot), with
+  debounced autosave plus a synchronous `localStorage` mirror of the active project.
+  Create, rename, duplicate, delete and switch active projects; export/import `.db`
+  copies (invalid or future-version files rejected) and JSON. Exclusive Web Locks keep a
+  second tab read-only with «Tomar control». "Limpiar" clears active project data but
+  keeps calculation parameters.
 - Light/dark theme applied before first paint, stored preference, OS does not override it.
 
 **Constraints**

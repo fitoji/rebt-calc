@@ -35,6 +35,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   { id: 'seccion', title: 'Cómo se elige la sección', group: 'Dimensionado de líneas' },
   { id: 'explicacion', title: 'Modo cálculo y modo didáctico', group: 'Uso diario' },
   { id: 'apariencia', title: 'Tema claro y oscuro', group: 'Uso diario' },
+  { id: 'proyectos', title: 'Tus proyectos', group: 'Uso diario' },
   { id: 'exportar', title: 'Exportar la memoria', group: 'Uso diario' },
   { id: 'datos', title: 'Dónde se guardan los datos', group: 'Uso diario' },
   { id: 'limites', title: 'Límites y criterios de uso', group: 'Referencia' },
