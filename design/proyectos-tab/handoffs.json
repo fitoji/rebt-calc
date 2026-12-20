@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "chosen": "02-panel-activo-tarjetas.html",
+  "handoffs": {
+    "02-panel-activo-tarjetas.html": {
+      "status": "implemented",
+      "queued": true,
+      "sentAt": "2026-12-20T16:47:32.791Z",
+      "startedAt": "2026-12-20T16:47:33.771Z",
+      "implementedAt": "2026-12-20T17:02:13.220Z",
+      "feature": "odd/tasks/sqlite-proyectos.md",
+      "note": "Pestaña Proyectos implementada en 763f399: panel oscuro del activo + tarjetas, acciones de base (.db/.json), banner de solo lectura. pnpm test 1304/1304, typecheck ok",
+      "previewUrl": "http://localhost:3000/"
+    }
+  }
+}
