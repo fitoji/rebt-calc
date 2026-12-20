@@ -40,6 +40,75 @@
     --tab-accent: var(--tab-esquema);
   }
 
+  /*
+   * Menú de módulos en móvil: replica la paleta de acento de la barra para que
+   * el módulo activo conserve su color y su relieve al cambiar de soporte.
+   */
+  .tab-menu {
+    --tab-accent: var(--brand-mark);
+  }
+
+  .tab-menu[data-active-tab='lga'] {
+    --tab-accent: var(--tab-lga);
+  }
+
+  .tab-menu[data-active-tab='di'] {
+    --tab-accent: var(--tab-di);
+  }
+
+  .tab-menu[data-active-tab='esquema'] {
+    --tab-accent: var(--tab-esquema);
+  }
+
+  .tab-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--tab-radius);
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .tab-menu-item[data-highlighted] {
+    background: var(--control-hover);
+    color: var(--ink);
+  }
+
+  .tab-menu-item[data-checked] {
+    color: var(--ink-strong);
+    background: color-mix(in oklab, var(--tab-accent) 18%, var(--paper));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--tab-accent) 46%, transparent),
+      var(--control-lift);
+  }
+
+  .tab-menu-item[data-checked][data-highlighted] {
+    background: color-mix(in oklab, var(--tab-accent) 26%, var(--paper));
+  }
+
+  .tab-menu-item:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .tab-menu-check {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-strong);
+  }
+
   .tab-indicator {
     position: absolute;
     top: 0;

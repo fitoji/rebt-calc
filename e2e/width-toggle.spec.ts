@@ -129,3 +129,38 @@ test('Ancho completo reparte las rejillas en más columnas en vez de estirar', a
   await expect.poll(columns).toBeGreaterThan(before)
 })
 
+test('en móvil los controles de vista no se muestran y la navegación es un menú', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+
+  const menuButton = page.getByRole('button', { name: /^Módulos:/ })
+  await expect(menuButton).toBeVisible()
+  await expect(page.getByRole('tablist')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Ancho completo' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Panel de proyecto' })).toBeHidden()
+
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect(page.getByRole('tablist')).toBeVisible()
+  await expect(menuButton).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Ancho completo' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Panel de proyecto' })).toBeVisible()
+})
+
+test('en móvil un botón burger abre el menú de módulos y cambia de pestaña', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+
+  const trigger = page.getByRole('button', { name: /^Módulos:/ })
+  await expect(trigger).toBeVisible()
+  await trigger.click()
+
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  await expect(page.getByRole('menuitemradio')).toHaveCount(await page.locator('[role=tab]').count())
+
+  await page.getByRole('menuitemradio', { name: 'LGA' }).click()
+  await expect(menu).toBeHidden()
+  await expect(trigger).toHaveAccessibleName(/Módulos: LGA/)
+  await expect(page.locator('[role=tab][aria-selected="true"]')).toContainText('LGA')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
+})

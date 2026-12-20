@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Check, ChevronRight, Download, FolderOpen, GripVertical, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Download, FolderOpen, GripVertical, Menu as MenuIcon, RotateCcw, Trash2, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
+import { Menu } from '@base-ui/react/menu'
 import { HOUSING_POWER_STEPS } from '../lib/normative-tables.ts'
 import { clearProjectData, loadCalculatorInputs, opensWithExample, readProjectExport, setClearedProjectMark } from '../lib/calculator-storage.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
@@ -1087,6 +1088,7 @@ export function LoadCalculator() {
             orderedVisibleTabs={orderedVisibleTabs}
             getTabProps={getTabProps}
             getGripProps={getGripProps}
+            onChangeTab={changeTab}
             wideLayout={wideLayout}
             setWideLayout={setWideLayout}
             railCollapsed={railCollapsed}
@@ -1347,23 +1349,46 @@ function LoadCalculatorSaveStatus({ saveStatus, onDownloadJson }: { saveStatus: 
   )
 }
 
-function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, getTabProps, getGripProps, wideLayout, setWideLayout, railCollapsed, setRailCollapsed }: {
+function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, getTabProps, getGripProps, onChangeTab, wideLayout, setWideLayout, railCollapsed, setRailCollapsed }: {
   activeTabValue: TabValue
   tabListRef: RefObject<HTMLDivElement | null>
   orderedVisibleTabs: string[]
   getTabProps: (tab: string) => Record<string, unknown>
   getGripProps: (tab: string) => Record<string, unknown>
+  onChangeTab: (tab: TabValue) => void
   wideLayout: boolean
   setWideLayout: (updater: (current: boolean) => boolean) => void
   railCollapsed: boolean
   setRailCollapsed: (updater: (current: boolean) => boolean) => void
 }) {
+  const toolbarRef = useRef<HTMLDivElement>(null)
+  // La barra puede cambiar de alto (pestañas visibles según el proyecto o el
+  // salto entre menú móvil y barra de escritorio): publica su alto real para
+  // que la barra de total y el rail se peguen debajo sin superponerse.
+  useEffect(() => {
+    const node = toolbarRef.current
+    const shell = node?.closest<HTMLElement>('.mode-shell')
+    if (!node || !shell) return
+    const update = () => shell.style.setProperty('--sticky-tabs-height', `${Math.ceil(node.getBoundingClientRect().height)}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      shell.style.removeProperty('--sticky-tabs-height')
+    }
+  }, [])
   return (
-              <div className="tab-toolbar -mx-5 flex items-end justify-between gap-3 px-5 lg:-mx-8 lg:px-8">
+              <div ref={toolbarRef} className="tab-toolbar -mx-5 flex items-end justify-between gap-3 px-5 lg:-mx-8 lg:px-8">
+                {/* En móvil la barra de pestañas no cabe: un botón burger abre
+                    el menú de módulos. Desde md vuelve la barra con el reorden. */}
+                <div className="w-full md:hidden">
+                  <TabMenu activeTabValue={activeTabValue} orderedVisibleTabs={orderedVisibleTabs} onChangeTab={onChangeTab} />
+                </div>
                 {/* El control de ancho queda fuera del tablist: un tablist sólo
                     contiene tabs, y así el reorden mide únicamente las pestañas. */}
-                <div ref={tabListRef} className="min-w-0 max-w-full flex-1">
-                  <TabsList data-active-tab={activeTabValue} className="tab-bar relative h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
+                <div ref={tabListRef} className="hidden min-w-0 max-w-full flex-1 md:block">
+                  <TabsList data-active-tab={activeTabValue} className="tab-bar relative inline-flex h-auto w-fit max-w-full items-center justify-start gap-1 overflow-x-auto rounded-tab-track border border-line bg-paper p-1">
                     <TabsIndicator />
                     {orderedVisibleTabs.map(tab => (
                       <TabsTrigger
@@ -1379,9 +1404,9 @@ function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, 
                     ))}
                   </TabsList>
                 </div>
-                {/* Controles de vista agrupados: siempre visibles, incluso con el
-                    rail minimizado, para poder restaurarlo. */}
-                <div className="flex shrink-0 items-center gap-1">
+                {/* Controles de vista agrupados: siempre visibles en escritorio,
+                    incluso con el rail minimizado, para poder restaurarlo. */}
+                <div className="hidden shrink-0 items-center gap-1 md:flex">
                   <Button
                     type="button"
                     variant="outline"
@@ -1408,6 +1433,76 @@ function LoadCalculatorTabBar({ activeTabValue, tabListRef, orderedVisibleTabs, 
                   </Button>
                 </div>
               </div>
+  )
+}
+
+function TabMenu({ activeTabValue, orderedVisibleTabs, onChangeTab }: {
+  activeTabValue: TabValue
+  orderedVisibleTabs: string[]
+  onChangeTab: (tab: TabValue) => void
+}) {
+  const activeMeta = TAB_META[activeTabValue]
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="tab-menu-trigger h-auto min-h-11 w-full justify-between gap-2 rounded-tab-track border-line bg-paper px-3 py-2 text-sm font-semibold text-ink-strong shadow-card"
+          />
+        }
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <MenuIcon aria-hidden="true" className="size-4 text-ink-muted" />
+          <span aria-hidden="true" className={cn('tab-dot size-1.5 shrink-0 rounded-full', activeMeta.dot)} />
+          <span className="truncate">
+            <span className="sr-only">Módulos: </span>
+            {activeMeta.label}
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="size-4 text-ink-muted transition-transform duration-200 group-data-[popup-open]/button:rotate-180"
+        />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner side="bottom" align="start" sideOffset={6} className="isolate z-50">
+          <Menu.Popup
+            data-active-tab={activeTabValue}
+            aria-label="Cambiar de módulo"
+            className="tab-menu max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-y-auto rounded-panel border border-line bg-popover p-1.5 text-popover-foreground shadow-panel outline-none data-open:animate-in data-open:duration-200 data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-200 data-closed:fade-out-0 data-closed:zoom-out-95"
+          >
+            <p className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">Módulos</p>
+            <Menu.RadioGroup
+              value={activeTabValue}
+              onValueChange={value => onChangeTab(value as TabValue)}
+              className="flex flex-col gap-0.5"
+            >
+              {orderedVisibleTabs.map(tab => {
+                const meta = TAB_META[tab as TabValue]
+                return (
+                  <Menu.RadioItem
+                    key={tab}
+                    value={tab}
+                    label={meta.label}
+                    closeOnClick
+                    className="tab-menu-item"
+                  >
+                    <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', meta.dot)} />
+                    <span className="min-w-0 flex-1 truncate">{meta.label}</span>
+                    <Menu.RadioItemIndicator className="tab-menu-check">
+                      <Check aria-hidden="true" className="size-4" />
+                    </Menu.RadioItemIndicator>
+                  </Menu.RadioItem>
+                )
+              })}
+            </Menu.RadioGroup>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }
 

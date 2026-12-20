@@ -10,6 +10,7 @@
   .tab-indicator,
   .tab-dot,
   .tab-trigger,
+  .tab-menu-item,
   [data-drag-preview],
   .help-toc::details-content {
     transition-duration: 1ms;
