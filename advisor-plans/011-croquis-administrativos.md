@@ -12,14 +12,10 @@
 > git status --short -- components/administrativos-tab.tsx components/administrative-panel.tsx components/interior-administrative-card.tsx components/load-calculator.tsx lib/meter-center.ts lib/project-model.ts lib/calculator-storage.ts app/globals.css app/styles/themes.css   # esperado: vacío
 > git diff --stat origin/main -- components/administrativos-tab.tsx components/administrative-panel.tsx components/interior-administrative-card.tsx lib/meter-center.ts lib/project-model.ts lib/calculator-storage.ts app/globals.css app/styles/themes.css   # esperado: vacío
 > ```
-> Las ocho rutas del segundo comando son idénticas en `origin/main` y en
-> `ae730a5` (verificado), así que el check vale tanto en la rama recomendada
-> `feat/croquis-administrativos` como en la rama del plan.
-> `components/load-calculator.tsx` **no** es idéntica: la rama del plan lleva los
-> cambios del PR #24 (F5 y el movimiento de botones). En la rama recomendada
-> tiene que ser igual a `origin/main`; en la del plan, el árbol tiene que estar
-> limpio. Si algo no cuadra, leer el diff y STOP si cambia alguna línea citada
-> en §3.
+> Las ocho rutas del segundo comando son idénticas a `origin/main` (`432f53e`),
+> así que desde la rama nueva `feat/croquis-administrativos` (creada en
+> `origin/main`) los dos comandos tienen que dar vacío. Si algo no cuadra, leer
+> el diff y STOP si cambia alguna línea citada en §3.
 
 ## Status
 
@@ -29,10 +25,9 @@
   pestaña y los pines de tests; no cambia el modelo de datos)
 - **Depends on**: —
 - **Category**: feature
-- **Planned at**: commit `ae730a5`, 2026-12-20
-- **Branch recomendada**: nueva `feat/croquis-administrativos` desde `main` (o
-  desde esta rama después de mergear el PR #24) — el plan no debería viajar en
-  el PR #24 del selector de proyectos.
+- **Planned at**: commit `432f53e` (main, 2026-12-20; el PR #24 ya está mergeado)
+- **Branch recomendada**: nueva `feat/croquis-administrativos` desde `origin/main`
+  (`432f53e`)
 
 ## 1. Por qué importa
 
@@ -113,7 +108,7 @@ Administrativos.
   (`const ADMINISTRATIVE_FIELDS`, `<AdministrativePanel`, etc.): insertar JSX
   dentro de esos bloques puede romperlos. Verificado: el pin de orden usa
   `indexOf('<AdministrativePanel') < indexOf('<InteriorAdministrativeCard')`
-  (`tests/administrative-panel.test.mjs:69`) y los de la card
+  (`tests/administrative-panel.test.mjs:71`) y los de la card
   (`tests/interior-administrative.test.mjs:84-86`) son `match`/`doesNotMatch`
   sobre el archivo, así que **agregar una card después y sumar props no los
   rompe**; lo que no se puede es tocar los bloques que se recortan.
@@ -150,8 +145,11 @@ Administrativos.
   oscurecería en modo oscuro y el acento quedaría gris. El componente solo usa
   `var(--croquis-*)`; los hex viven en `themes.css`, nunca en el componente.
   Después se actualiza `design/system.md`.
-- **D5 · Garajes sin plazas** (asumida, confirmar): un garaje con `plazas === 0`
-  no se dibuja, sea forzado o natural.
+- **D5 · Garajes sin datos** — **DECIDIDO (2026-12-20): C · `plazas > 0 ||
+  area > 0`.** Un garaje se dibuja si declaró plazas o superficie; solo queda
+  afuera la fila vacía (0 y 0), como el `Garaje 2` del ejemplo semilla
+  (`lib/load-examples.ts:63`). El rótulo muestra `N plazas` si `plazas > 0` y,
+  si no, la superficie en m².
 
 ## 5. Mapeo datos del proyecto → croquis
 
@@ -160,21 +158,22 @@ Administrativos.
 | Tipología `edificio` / `adosada` / `aislada` | Σ `housing.homes` ≥ 3 / = 2 / = 1 | `lib/project-model.ts:281-296` |
 | Plantas | `meterCenter.buildingFloors` (fallback 1) | `lib/meter-center.ts:33` |
 | Playa de aparcamiento en superficie | `inputs.parking > 0` (muestra las plazas) | `lib/calculator-storage.ts:564` |
-| Garaje con ventilación forzada → fosa con ventiladores | alguna fila de `garages` con `ventilation === 'Forzada'` **y `plazas > 0`** | `components/load-calculator-types.ts` |
-| Garaje natural → playa en superficie etiquetada | alguna fila de `garages` con `ventilation === 'Natural'` **y `plazas > 0`** | ídem |
+| Garaje con ventilación forzada → fosa con ventiladores | alguna fila de `garages` con `ventilation === 'Forzada'` **y (`plazas > 0` o `area > 0`)** | `components/load-calculator-types.ts` |
+| Garaje natural → playa en superficie etiquetada | alguna fila de `garages` con `ventilation === 'Natural'` **y (`plazas > 0` o `area > 0`)** | ídem |
 | Local en planta baja | `locals.length > 0` (nº de locales; suma de áreas) | ídem |
 | Poste EV + cable | `irveOption` 1–3 (etiqueta según opción de `lib/irve-forecast.ts:17-27`); se dibuja si hay plazas | `lib/calculator-storage.ts:566` |
 | Cajetín | P total (`result.total`), viviendas, plantas, plazas, garajes, locales | `lib/load-forecast.ts` |
-| Estado vacío | sin viviendas, sin locales, sin garajes con plazas y `parking === 0` | — |
+| Estado vacío | sin viviendas, sin locales, sin garajes con datos (`plazas > 0` o `area > 0`) y `parking === 0` | — |
 
-- **Garajes sin plazas no se dibujan**: el ejemplo semilla trae `Garaje 2`
-  Natural con `area: 0` y `plazas: 0` (`lib/load-examples.ts:63`); una playa de
-  garaje vacía no aporta nada. La condición es `plazas > 0` para los dos tipos
-  (D5, asumida; si se prefiere `area > 0`, decirlo antes de C1).
+- **Garajes que quedan afuera**: solo la fila vacía (`plazas === 0` y `area === 0`),
+  como el `Garaje 2` Natural del ejemplo semilla
+  (`lib/load-examples.ts:63`). La condición es `plazas > 0 || area > 0` para los
+  dos tipos (D5 C). El rótulo lleva el dato que existe: `N plazas` si
+  `plazas > 0`, si no `M m²` (superficie declarada).
 - **Dos playas en superficie, dos rótulos**: el aparcamiento (`inputs.parking > 0`)
   se rotula "Aparcamiento · N plazas" y el garaje natural "Garaje · vent. natural ·
-  N plazas". Si coexisten, el aparcamiento va a la derecha y el garaje natural a
-  la izquierda, donde la referencia pone la fosa.
+  N plazas" (o `M m²` si no tiene plazas). Si coexisten, el aparcamiento va a la
+  derecha y el garaje natural a la izquierda, donde la referencia pone la fosa.
 
 Reglas de honestidad:
 - El cajetín dice **"Croquis orientativo · sin escala"**; **no** se imprime
@@ -226,7 +225,8 @@ Pasos:
 
 Verificación: `node --test tests/croquis.test.mjs` — tipologías (1, 2, 3+),
 plantas 1/5/8, anchos, elementos activos por cada dato, proyecto vacío (sin
-viviendas ni garajes ni parking), `irveOption` 1–3, garaje forzado y natural.
+viviendas ni garajes ni parking), `irveOption` 1–3, garaje forzado y natural,
+y garaje solo con `area > 0` (se dibuja) vs fila vacía 0/0 (no se dibuja).
 
 ### C1 · Mapeo desde el proyecto (`lib/croquis-inputs.ts`)
 
