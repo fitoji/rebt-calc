@@ -151,9 +151,9 @@
     "semantic_hash": ""
   },
   "components/load-calculator.tsx": {
-    "mtime": 1797760306.3232238,
-    "seen": 1797760942.8253498,
-    "ast_hash": "ca4a54999c6565738699296d84148334",
+    "mtime": 1797761106.7706103,
+    "seen": 1797761119.339199,
+    "ast_hash": "4eff288d0a684b397670a94a6693bce5",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
