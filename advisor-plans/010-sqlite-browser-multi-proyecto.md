@@ -153,7 +153,7 @@ referencia no tiene: persistir el binario de la base en IndexedDB.
 
 | Alternativa | A favor | En contra | Veredicto |
 |---|---|---|---|
-| **IndexedDB puro** (sin SQL) | 0 KB de wasm, más simple, transaccional | Sin export `.db`, sin consultas SQL, un esquema propio que mantener | Válida si se decide no necesitar `.db` (ver decisión abierta D2) |
+| **IndexedDB puro** (sin SQL) | 0 KB de wasm, más simple, transaccional | Sin export `.db`, sin consultas SQL, un esquema propio que mantener | Descartada por D2 (se quiere `.db` como archivo de intercambio) |
 | **`@sqlite.org/sqlite-wasm` + OPFS** | Persistencia nativa real sin `export()` manual | Exige worker + headers de aislamiento; más superficie de fallos | Upgrade futuro, no ahora |
 | **localStorage con N claves** | Cero dependencias | Límite ~5 MB, síncrono, sin archivo `.db` | Descartada: es el problema actual |
 | **Copiar la referencia tal cual** | — | No persiste (ver §2.2) | Descartada |
@@ -278,10 +278,17 @@ Pasos:
    (respetar el `loaded` flag previo a persistir, por StrictMode).
 5. `components/load-calculator.tsx` toma el payload del proyecto activo en lugar
    de `localStorage` cuando la capa nueva está disponible.
+6. **Lock entre pestañas (D3)**: al arrancar, pedir
+   `navigator.locks.request('electrocalc-db', { mode: 'exclusive' })`. La pestaña
+   dueña del lock escribe; la que no lo consigue arranca en **solo lectura** con
+   banner y botón **Tomar control** (pide a la dueña que suelte y toma el lock).
+   Sin `navigator.locks` → aviso con BroadcastChannel y última-escritura-gana
+   documentado.
 
 Verificación: `pnpm test` + `pnpm typecheck`; e2e Playwright: crear dos
 proyectos con valores distintos, alternar y ver que cada uno conserva lo suyo
-—entradas, membrete e instantánea de documentación—.
+—entradas, membrete e instantánea de documentación—; abrir una segunda pestaña y
+ver el banner de solo lectura, y que "Tomar control" le pasa la escritura.
 
 ### F4 · Import/export de archivos
 
@@ -307,6 +314,8 @@ Pasos:
    cuota): con escritura asíncrona hay que adaptar qué se reporta y cuándo.
 3. Dejar el camino localStorage como *fallback* si IndexedDB no está disponible
    (modo privado / cuota).
+4. El autosave sólo corre en la pestaña que tiene el lock (F3.6); en la de solo
+   lectura no se programa ningún guardado.
 
 Verificación: e2e — recargar la página y ver el proyecto intacto; dos proyectos
 no se pisan; `pnpm test` + `pnpm typecheck` + `pnpm build`.
@@ -354,8 +363,13 @@ Verificación: `pnpm test` + `pnpm typecheck` + `pnpm e2e`.
   escribe debounced y el payload es chico (el snapshot JSON); las consultas van
   por SQL, no por re-export.
 - **Multi-pestaña**: dos pestañas abiertas sobre el mismo IndexedDB pisan el
-  binario (último gana). Mitigación mínima: lock/BroadcastChannel o avisar; a
-  decidir (D3).
+  binario (último gana). **Decidido (D3): lock exclusivo con Web Locks.** La
+  pestaña que obtiene `navigator.locks.request('electrocalc-db', { mode:
+  'exclusive' })` escribe; la otra entra en **solo lectura** con un banner
+  ("El proyecto está abierto en otra pestaña") y un botón **Tomar control** que
+  le pide a la pestaña dueña que suelte el lock y lo toma la nueva. Si
+  `navigator.locks` no existe, degradar a aviso con BroadcastChannel y aceptar
+  última-escritura-gana (documentarlo).
 - **Privacidad**: todo queda local (IndexedDB); la app sigue sin backend, no se
   sube nada a ningún servidor.
 - **Versionado**: `app_meta.db_version` para el esquema SQL y `schema_version` en
@@ -373,19 +387,31 @@ Verificación: `pnpm test` + `pnpm typecheck` + `pnpm e2e`.
   F5.2 y reportarlo, no forzar.
 - Un `.db` importado con `schema_version` mayor al actual → rechazar y avisar.
 
-## 8. Decisiones abiertas
+## 8. Decisiones cerradas
 
-- **D1 · Payload JSON en columna vs. tablas normalizadas**: recomendado JSON en
-  columna (§4.1). Normalizar solo si se quiere, por ejemplo, comparar circuitos o
-  líneas entre proyectos.
+Las cuatro decisiones (D1–D4) quedaron cerradas el 2026-12-20; ninguna bloquea
+F0. Quedan registradas acá para que los ejecutores no las reabran.
+
+- **D1 · Payload JSON en columna vs. tablas normalizadas** — **DECIDIDO
+  (2026-12-20): JSON en columna.** Una fila = un proyecto, con `payload`,
+  `project_info` y `documentation_snapshot` como JSON; se reutilizan
+  `readProjectExport` / `migrateProjectInputs` sin reescribir el modelo de
+  cálculo. Normalizar queda descartado.
 - **D2 · ¿Se necesita `.db` como archivo de intercambio** entre máquinas/personas?
-  Si sí, F4 es prioritario y el formato `.db` pasa a ser contrato (versionarlo en
-  `app_meta`). Si no, se puede hasta evaluar IndexedDB puro (§4.2).
-- **D3 · Multi-pestaña**: lock, BroadcastChannel o solo aviso.
-- **D4 · Instantánea de documentación**: guardarla en la fila (simple, replica el
-  comportamiento actual) o recalcularla al cargar el proyecto (es derivada de la
-  previsión, pero exige refactorizar el lector de `/requisitos`). Recomendado:
-  guardarla.
+  — **DECIDIDO (2026-12-20): sí.** F4 es prioritario, el export/import `.db`
+  entra en el alcance y el formato pasa a ser contrato: se versiona en
+  `app_meta.db_version` y un `.db` de versión futura se rechaza. Se mantiene el
+  `.json` actual como alternativa. La opción de IndexedDB puro queda descartada
+  (ver §4.2).
+- **D3 · Multi-pestaña** — **DECIDIDO (2026-12-20): lock exclusivo con Web
+  Locks.** Una pestaña escribe (`navigator.locks` sobre `electrocalc-db`), la
+  otra abre en solo lectura con banner y botón "Tomar control"; fallback a aviso
+  con BroadcastChannel si no hay Web Locks. Implementación en F3.6 y F5.4.
+- **D4 · Instantánea de documentación** — **DECIDIDO (2026-12-20): guardarla
+  en la fila** (`documentation_snapshot`), escrita junto con `payload` en el
+  mismo save, tal cual la arma hoy `useProjectAutosave`. `/requisitos` la lee del
+  espejo del proyecto activo o de la base (lectura async). Recalcularla al cargar
+  o eliminarla queda descartado.
 
 ## 9. Cómo ejecutar
 
