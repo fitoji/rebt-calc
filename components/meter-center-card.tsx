@@ -123,7 +123,6 @@ function MeterCenterHeader({ installationType }: { installationType: MeterCenter
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h3 className="flex items-center gap-2 font-bold"><span aria-hidden="true" className="size-2 rounded-full bg-tab-lga" />Formas de contadores</h3>
-        <p className="mt-1 text-xs text-ink-muted">Colocación, conjunto de medida y requisitos según la ITC-BT-16. De acá sale el supuesto de enlace que fijan las caídas de la LGA y de la DI.</p>
       </div>
       <span className="rounded-control bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink-muted">{SCENARIO_LABELS[installationType]}</span>
     </div>

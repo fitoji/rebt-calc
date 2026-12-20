@@ -1,250 +1,704 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-explanation-mode="calculation">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design system · Electro-cálculos</title>
 <style>
+  /* Tokens de app/styles/themes.css · html[data-explanation-mode="calculation"] (modo por defecto) */
   :root{
-    --surface-page:#f5f6f8; --paper:#fff; --surface-muted:#f3f4f6;
-    --line:#e5e7eb; --line-soft:#eee;
-    --ink:#111827; --ink-muted:#68707d; --ink-faint:#5f6673; --ink-ghost:#6b7280;
-    --brand:#527575; --brand-ink:#111827; --brand-soft:#eee; --brand-line:#d87943; --brand-mark:#d87943; --brand-on-panel:#e78a53;
-    --primary:#d87943; --primary-hover:#bd6533; --primary-fg:#fff;
-    --panel:#111827; --panel-fg:#c1c1c1; --panel-muted:#888; --panel-line:#222; --panel-edge:#333;
-    --warning-soft:#f3f4f6; --warning-ink:#111827; --danger:#b91c1c;
-    --tab-lga:#527575; --tab-di:#d87943; --tab-esquema:oklch(72% 0.15 70);
-    --r-tab:4px; --r-control:5px; --r-card:8px; --r-panel:10px; --r-track:8px;
-    --card-lift:0 1px 0 rgb(0 0 0 / 13%), 0 3px 7px -5px rgb(0 0 0 / 32%);
-    --panel-lift:0 1px 0 rgb(0 0 0 / 14%), 0 26px 40px -24px rgb(0 0 0 / 60%);
-    --font-sans:ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --surface-page:#f5f6f8; --paper:#ffffff; --surface-muted:#f3f4f6; --line:#e5e7eb; --line-soft:#eeeeee; --foreground:#111827;
+    --ink:#111827; --ink-strong:#111827; --ink-soft:#111827; --ink-muted:#68707d; --ink-subtle:#68707d; --ink-faint:#5f6673; --ink-ghost:#6b7280;
+    --brand:#527575; --brand-strong:#527575; --brand-ink:#111827; --brand-soft:#eeeeee; --brand-line:#d87943; --brand-mark:#d87943; --brand-on-panel:#e78a53;
+    --primary:#d87943; --primary-hover:#bd6533; --primary-foreground:#ffffff; --border:#e5e7eb; --input:#6b7280; --ring:#527575;
+    --secondary:#527575; --secondary-foreground:#ffffff; --destructive:#ef4444; --destructive-foreground:#fafafa; --danger:#b91c1c;
+    --control-hover:color-mix(in oklab, var(--ink) 10%, transparent);
+    --control-hover-line:color-mix(in oklab, var(--border), var(--ink) 22%);
+    --panel:#111827; --panel-foreground:#c1c1c1; --panel-muted:#888888; --panel-line:#222222; --panel-edge:#333333;
+    --warning-soft:#f3f4f6; --warning-ink:#111827; --warning-mark:#d87943; --warning-on-panel:#d87943;
+    --note-sand:#eeeeee; --note-sand-ink:#111827;
+    --table-head:#2563eb; --table-head-text:#ffffff; --table-row-odd:#d7e5ff; --table-row-even:#e8f0ff; --table-row-text:#000000;
+    --table-cs-head:#0b4f82; --table-cs-head-text:#ffffff; --table-cs-row-odd:#d6e8fc; --table-cs-row-even:#ecf5fe; --table-cs-row-text:#000000;
+    --conductor-head:#0369a1; --conductor-head-text:#ffffff; --conductor-row-odd:#d6e3ef; --conductor-row-even:#e8f0f6; --conductor-row-text:#000000;
+    --tab-resumen:#0f766e; --tab-resumen-primary:#0f766e; --tab-resumen-primary-foreground:#ffffff; --tab-resumen-primary-hover:#0b5f59; --tab-resumen-soft:#e6f4f1; --tab-resumen-ink:#0b4a45;
+    --tab-cargas:#2563eb; --tab-cargas-primary:#2563eb; --tab-cargas-primary-foreground:#ffffff; --tab-cargas-primary-hover:#1d4ed8; --tab-cargas-soft:#e8f0ff; --tab-cargas-ink:#1e3a8a;
+    --tab-lga:#c2410c; --tab-lga-primary:#c2410c; --tab-lga-primary-foreground:#ffffff; --tab-lga-primary-hover:#9a3412; --tab-lga-soft:#fff1e6; --tab-lga-ink:#7c2d12;
+    --tab-di:#e11d48; --tab-di-primary:#e11d48; --tab-di-primary-foreground:#ffffff; --tab-di-primary-hover:#be123c; --tab-di-soft:#ffe9ee; --tab-di-ink:#881337;
+    --tab-interiores:#c026d3; --tab-interiores-primary:#c026d3; --tab-interiores-primary-foreground:#ffffff; --tab-interiores-primary-hover:#a21caf; --tab-interiores-soft:#fbe9ff; --tab-interiores-ink:#701a75;
+    --tab-esquema:#b45309; --tab-esquema-primary:#b45309; --tab-esquema-primary-foreground:#ffffff; --tab-esquema-primary-hover:#92400e; --tab-esquema-soft:#fff5db; --tab-esquema-ink:#78350f;
+    --tab-administrativos:#64748b; --tab-administrativos-primary:#64748b; --tab-administrativos-primary-foreground:#ffffff; --tab-administrativos-primary-hover:#475569; --tab-administrativos-soft:#eef1f5; --tab-administrativos-ink:#1e293b;
+    --kind-dwelling:#2563eb; --kind-dwelling-ink:#1d4ed8; --kind-local:#b45309; --kind-local-ink:#92400e; --kind-common:#047857; --kind-common-ink:#065f46;
+    --kind-garage:#475569; --kind-garage-ink:#334155; --kind-irve:#7c3aed; --kind-irve-ink:#6d28d9; --kind-custom:#0e7490; --kind-custom-ink:#155e75;
+    --circuit-yellow:#fcf2dd; --circuit-red:#ffddd8; --circuit-gray:#e1e5e9; --circuit-gray-soft:#f6f7fa; --circuit-orange:#ffe3d8;
+    --circuit-sky:#d9e9f6; --circuit-green-soft:#e9f7dd; --circuit-lilac:#efe3ff; --circuit-green:#dbefde;
+    --tab-radius:4px; --tab-track-radius:calc(var(--tab-radius) + 4px); --control-radius:5px; --card-radius:8px; --panel-radius:10px; --radius:0.5rem;
+    --shadow-ink:oklch(0% 0 0); --rim:oklch(100% 0 0);
+    --card-lift:0 1px 0 color-mix(in oklab, var(--shadow-ink) 13%, transparent), 0 3px 7px -5px color-mix(in oklab, var(--shadow-ink) 32%, transparent);
+    --panel-lift:0 1px 0 color-mix(in oklab, var(--shadow-ink) 14%, transparent), 0 26px 40px -24px color-mix(in oklab, var(--shadow-ink) 60%, transparent);
+    --control-lift:inset 0 1px 2px color-mix(in oklab, var(--shadow-ink) 12%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--paper) 80%, transparent);
+    --ease-out:cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out:cubic-bezier(0.77, 0, 0.175, 1); --ease-pop:var(--ease-out);
+    --dur-fast:160ms; --dur-base:200ms; --dur-slow:240ms; --dur-accordion-open:500ms; --dur-accordion-close:400ms;
+    --shell-max:80rem; --sticky-tabs-height:3.5rem; --rail-sticky-top:calc(var(--sticky-tabs-height) + 1.5rem); --wide-grid-min:18rem;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--surface-page);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:1.5}
+  html{overflow-x:auto}
+  body{margin:0;background:var(--surface-page);color:var(--ink);font-family:ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;font-size:14px;line-height:1.5}
   .board{width:1440px;margin:0 auto;padding:40px}
-  header.masthead{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:32px}
+  .masthead{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px}
   .eyebrow{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint);margin:0}
-  h1{font-size:28px;margin:8px 0 6px;letter-spacing:-.02em}
-  .lede{margin:0;color:var(--ink-muted);font-size:13px;max-width:78ch}
-  section{margin-bottom:36px}
+  h1{font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.02em;margin:8px 0 6px}
+  .lede{margin:0;color:var(--ink-muted);font-size:13px;max-width:118ch}
+  .lede code{color:var(--ink);font-weight:600}
+  section{margin-bottom:34px}
   h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;margin:0 0 4px}
-  .source{font-size:11px;color:var(--ink-faint);margin:0 0 14px}
+  h3{font-size:12px;font-weight:700;margin:14px 0 4px}
+  .source{font-size:11px;color:var(--ink-faint);margin:0 0 12px}
+  .hint{font-size:11px;color:var(--ink-faint);margin:8px 0 0}
+  ul{list-style:none;margin:0;padding:0}
   .grid{display:grid;gap:10px}
-  .swatches{grid-template-columns:repeat(6,1fr)}
-  .sw{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--paper);box-shadow:var(--card-lift)}
-  .sw .chip{height:52px;display:block}
+  .cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sw{border:1px solid var(--line);border-radius:var(--card-radius);overflow:hidden;background:var(--paper);box-shadow:var(--card-lift);min-width:0}
+  .sw .chip{height:44px;display:block;border-bottom:1px solid var(--line-soft)}
   .sw .meta{padding:8px 10px}
-  .sw code{font-size:11px;font-weight:600;display:block;color:var(--ink)}
-  .sw span{font-size:10px;color:var(--ink-faint);display:block;margin-top:2px}
-  .type{display:flex;flex-direction:column;gap:10px}
-  .type-row{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;border-bottom:1px solid var(--line-soft);padding-bottom:10px}
-  .type-row small{color:var(--ink-faint);font-size:11px}
-  .t-hero{font-size:32px;font-weight:700;letter-spacing:-.03em}
-  .t-h3{font-size:18px;font-weight:700}
-  .t-body{font-size:14px}
-  .t-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-faint)}
-  .t-eyebrow{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.2em;color:var(--ink-faint)}
-  .t-num{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .sw code{font-size:11px;font-weight:600;display:block;color:var(--ink);overflow-wrap:anywhere}
+  .sw .tk{font-size:10px;color:var(--ink-muted);display:block;margin-top:2px;overflow-wrap:anywhere}
+  .sws{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mini{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);border-radius:var(--control-radius);padding:6px 8px;min-width:0}
+  .mini i{width:18px;height:18px;border-radius:4px;border:1px solid var(--line-soft);flex:none;display:block}
+  .mini code{font-size:10px;color:var(--ink);font-weight:600}
+  .mini span{font-size:10px;color:var(--ink-muted);overflow-wrap:anywhere}
+  .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .mwrap{border:1px solid var(--line);border-radius:var(--card-radius);overflow:hidden}
+  .mini-t{width:100%;border-collapse:collapse;font-size:12px}
+  .mini-t th,.mini-t td{padding:7px 10px;text-align:left}
+  .t-ita thead th{background:var(--table-head);color:var(--table-head-text)}
+  .t-ita tbody tr:nth-child(odd){background:var(--table-row-odd);color:var(--table-row-text)}
+  .t-ita tbody tr:nth-child(even){background:var(--table-row-even);color:var(--table-row-text)}
+  .t-cs thead th{background:var(--table-cs-head);color:var(--table-cs-head-text)}
+  .t-cs tbody tr:nth-child(odd){background:var(--table-cs-row-odd);color:var(--table-cs-row-text)}
+  .t-cs tbody tr:nth-child(even){background:var(--table-cs-row-even);color:var(--table-cs-row-text)}
+  .t-cond thead th{background:var(--conductor-head);color:var(--conductor-head-text)}
+  .t-cond tbody tr:nth-child(odd){background:var(--conductor-row-odd);color:var(--conductor-row-text)}
+  .t-cond tbody tr:nth-child(even){background:var(--conductor-row-even);color:var(--conductor-row-text)}
+  .tabs-t{width:100%;border-collapse:collapse;font-size:11px}
+  .tabs-t caption{text-align:left;font-size:11px;color:var(--ink-faint);padding:0 0 6px}
+  .tabs-t th{text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-muted);padding:4px 6px;border-bottom:1px solid var(--line)}
+  .tabs-t td{padding:5px 6px;border-bottom:1px solid var(--line-soft);color:var(--ink);vertical-align:middle;white-space:nowrap}
+  .tabs-t tbody th[scope="row"]{text-transform:none;letter-spacing:0;font-size:11px;color:var(--ink);border-bottom:1px solid var(--line-soft)}
+  .tabs-t td:first-child{font-weight:600;color:var(--ink)}
+  .chipa{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:6px;border:1px solid var(--line-soft)}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-  .radii{display:flex;gap:12px;flex-wrap:wrap}
-  .radii div{width:88px;border:1px solid var(--line);background:var(--paper);padding:10px;text-align:center;font-size:10px;color:var(--ink-faint)}
-  .radii b{display:block;height:26px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:6px}
+  .type{display:flex;flex-direction:column}
+  .type .row{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:baseline;border-bottom:1px solid var(--line-soft);padding:10px 0}
+  .type .spec{font-size:11px;color:var(--ink-muted);line-height:1.45}
+  .t-page{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+  .t-figure{font-size:36px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+  .t-metric{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink-strong)}
+  .t-lg{font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .t-sm{font-size:14px}
+  .t-mlabel{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint)}
+  .t-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.025em;color:var(--ink-faint)}
+  .t-eyebrow{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.2em;color:var(--ink-faint)}
+  .t-chip{font-size:11px;line-height:1;letter-spacing:.08em;border:1px solid var(--brand-line);background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--tab-radius);padding:2px 6px}
+  .bars{display:flex;flex-direction:column;gap:8px}
+  .bar-row{display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:center;font-size:11px;color:var(--ink-muted)}
+  .bar{height:12px;background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:2px}
+  .bar.rem{background:var(--surface-muted);border-color:var(--line)}
+  .radii{display:flex;gap:14px;flex-wrap:wrap}
+  .radii .r{width:150px;border:1px solid var(--line);background:var(--paper);padding:10px;font-size:10px;color:var(--ink-muted);border-radius:var(--card-radius)}
+  .radii .r b{display:block;height:38px;background:var(--brand-soft);border:1px solid var(--brand);margin-bottom:6px}
+  .radii .r code{display:block;color:var(--ink);font-size:11px;font-weight:600}
   .shadows{display:flex;gap:16px;flex-wrap:wrap}
-  .shadows div{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);padding:14px 18px;font-size:11px;color:var(--ink-faint)}
-  /* components */
-  .tab-bar{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--paper);padding:4px;border-radius:var(--r-track);box-shadow:var(--card-lift);position:relative}
-  .tab-bar button{position:relative;z-index:1;display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:var(--r-tab);padding:6px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--ink-muted);cursor:pointer}
-  .tab-bar button[aria-selected="true"]{color:var(--ink)}
-  .tab-bar .dot{width:6px;height:6px;border-radius:999px;opacity:.55}
-  .caret{position:absolute;z-index:0;border-radius:var(--r-tab);background:color-mix(in oklab, var(--tab-mark, var(--brand-mark)) 18%, var(--paper));box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--tab-mark, var(--brand-mark)) 46%, transparent)}
-  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);padding:20px;box-shadow:var(--card-lift)}
-  .card h4{margin:0;font-size:14px}
-  .card .sub{margin:4px 0 0;font-size:12px;color:var(--ink-faint)}
-  .chip-code{display:inline-flex;align-items:center;border:1px solid var(--brand-line);background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--r-tab);padding:2px 6px;font-size:11px;line-height:1;letter-spacing:.08em;margin-right:6px}
-  .metric{background:var(--surface-muted);border-radius:var(--r-control);padding:12px}
-  .metric p{margin:0;font-size:11px;color:var(--ink-faint)}
-  .metric strong{display:block;margin-top:4px;font-weight:700;font-variant-numeric:tabular-nums}
-  .metric.accent{background:var(--brand-soft)}
-  .metric.accent strong{color:var(--brand)}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:var(--r-control);padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-  .btn-default{background:var(--primary);color:var(--primary-fg)}
+  .shadows .sh{background:var(--paper);border:1px solid var(--line);border-radius:var(--card-radius);padding:16px 20px;font-size:11px;color:var(--ink-muted);min-width:170px}
+  .shadows .sh code{display:block;color:var(--ink);font-size:11px;font-weight:600;margin-bottom:4px}
+  .shadows .sh.sunk{background:var(--surface-muted);border-radius:var(--control-radius);box-shadow:var(--control-lift)}
+  .tok-t{width:100%;border-collapse:collapse;font-size:11px}
+  .tok-t th{text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-muted);padding:4px 6px;border-bottom:1px solid var(--line)}
+  .tok-t td{padding:4px 6px;border-bottom:1px solid var(--line-soft);color:var(--ink)}
+  .tok-t td:first-child{font-weight:600}
+  .motion-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+  .demo-track{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--tab-track-radius);background:var(--paper);box-shadow:var(--card-lift);position:relative;width:252px}
+  .demo-caret{position:absolute;top:0;left:0;width:120px;height:32px;border-radius:var(--tab-radius);background:color-mix(in oklab, var(--tab-cargas) 18%, var(--paper));box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--tab-cargas) 46%, transparent), var(--control-lift);transition:translate var(--dur-base) var(--ease-out), background-color var(--dur-base) ease;translate:4px 4px}
+  .demo-track[data-pos="b"] .demo-caret{translate:128px 4px}
+  .demo-tab{width:120px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--tab-radius);font-size:13px;font-weight:600;color:var(--ink-strong);position:relative;z-index:1}
+  .durs{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+  .dur-row{display:grid;grid-template-columns:190px 1fr;gap:10px;align-items:center;font-size:11px;color:var(--ink-muted)}
+  .dur-track{height:10px;background:var(--surface-muted);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+  .dur-track i{display:block;height:100%;width:8%;background:var(--tab-cargas);border-radius:2px;transition-property:width;transition-timing-function:var(--ease-out)}
+  .durs[data-run="true"] .dur-track i{width:100%}
+  .d-fast{transition-duration:var(--dur-fast)}
+  .d-base{transition-duration:var(--dur-base)}
+  .d-slow{transition-duration:var(--dur-slow)}
+  .d-acc{transition-duration:var(--dur-accordion-open)}
+  /* Barra de pestañas (app/styles/tabs.css) */
+  .tab-bar{display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:var(--tab-track-radius);background:var(--paper);box-shadow:var(--card-lift);position:relative;--tab-accent:var(--tab-cargas);--tab-accent-ink:var(--ink-strong)}
+  .tab-bar[data-active-tab="resumen"]{--tab-accent:var(--tab-resumen)}
+  .tab-bar[data-active-tab="cargas"]{--tab-accent:var(--tab-cargas)}
+  .tab-bar[data-active-tab="lga"]{--tab-accent:var(--tab-lga)}
+  .tab-bar[data-active-tab="di"]{--tab-accent:var(--tab-di)}
+  .tab-bar[data-active-tab="interiores"]{--tab-accent:var(--tab-interiores)}
+  .tab-bar[data-active-tab="esquema"]{--tab-accent:var(--tab-esquema)}
+  .tab-bar[data-active-tab="administrativos"]{--tab-accent:var(--tab-administrativos)}
+  .tab-bar .tab-trigger{--tab-accent:var(--tab-cargas)}
+  .tab-bar .tab-trigger[data-tab="resumen"]{--tab-accent:var(--tab-resumen)}
+  .tab-bar .tab-trigger[data-tab="cargas"]{--tab-accent:var(--tab-cargas)}
+  .tab-bar .tab-trigger[data-tab="lga"]{--tab-accent:var(--tab-lga)}
+  .tab-bar .tab-trigger[data-tab="di"]{--tab-accent:var(--tab-di)}
+  .tab-bar .tab-trigger[data-tab="interiores"]{--tab-accent:var(--tab-interiores)}
+  .tab-bar .tab-trigger[data-tab="esquema"]{--tab-accent:var(--tab-esquema)}
+  .tab-bar .tab-trigger[data-tab="administrativos"]{--tab-accent:var(--tab-administrativos)}
+  .tab-trigger{position:relative;z-index:1;display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:var(--tab-radius);padding:6px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--ink-muted);cursor:pointer;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease,scale var(--dur-fast) var(--ease-out)}
+  .tab-trigger[aria-selected="true"]{color:var(--tab-accent-ink)}
+  .tab-trigger:active{scale:0.97}
+  @media (hover:hover) and (pointer:fine){
+    .tab-trigger:hover{color:var(--ink);background:color-mix(in oklab, var(--tab-accent) 14%, transparent)}
+    .tab-trigger[aria-selected="true"]:hover{background:transparent;color:var(--tab-accent-ink)}
+  }
+  .tab-indicator{position:absolute;top:0;left:0;z-index:0;width:150px;height:32px;translate:4px 4px;border-radius:var(--tab-radius);background:color-mix(in oklab, var(--tab-accent) 18%, var(--paper));box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--tab-accent) 46%, transparent), var(--control-lift);transition:translate var(--dur-base) var(--ease-out), background-color var(--dur-base) ease}
+  .tab-dot{width:6px;height:6px;border-radius:999px;background:var(--tab-accent);opacity:.55;scale:.72;transition:scale var(--dur-base) var(--ease-out), opacity var(--dur-base) linear;display:block}
+  .tab-trigger[aria-selected="true"] .tab-dot{scale:1;opacity:1}
+  .tab-trigger:not([aria-selected="true"]) .tab-dot{scale:.72}
+  /* Controles dentro de una pestaña activa (Cargas): --primary/--ring/--brand* siguen la pestaña */
+  .tabs-scope{--primary:var(--tab-cargas-primary);--primary-hover:var(--tab-cargas-primary-hover);--primary-foreground:var(--tab-cargas-primary-foreground);--ring:var(--tab-cargas-primary);--brand:var(--tab-cargas-primary);--brand-strong:var(--tab-cargas-primary-hover);--brand-ink:var(--tab-cargas-ink);--brand-soft:var(--tab-cargas-soft);--brand-line:var(--tab-cargas-primary);--brand-mark:var(--tab-cargas-primary);--brand-on-panel:#60a5fa;--control-hover:color-mix(in oklab, var(--tab-cargas-primary) 14%, transparent);--control-hover-line:color-mix(in oklab, var(--border), var(--tab-cargas-primary) 45%)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:var(--control-radius);font:inherit;font-size:14px;font-weight:500;background:none;cursor:pointer;transition:color 150ms ease,background-color 150ms ease,border-color 150ms ease,scale 150ms ease}
+  .btn:active{scale:.97;transition-duration:100ms}
+  .btn:focus-visible,.tab-trigger:focus-visible,.clickcard:focus-visible,.mtile:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+  .btn:focus-visible{border-color:var(--ring)}
+  .btn-default{background:var(--primary);color:var(--primary-foreground)}
   .btn-default:hover{background:var(--primary-hover)}
-  .btn-outline{background:var(--paper);border-color:var(--line);color:var(--ink)}
-  .btn-ghost{background:transparent;color:var(--ink-muted)}
-  .btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-  .rpanel{background:var(--panel);color:var(--panel-fg);border-radius:var(--r-panel);padding:24px;box-shadow:var(--panel-lift);max-width:320px}
-  .rpanel .k{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--brand-on-panel);margin:0}
-  .rpanel .big{margin:16px 0 0;font-size:32px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-  .rpanel .big span{font-size:15px;font-weight:500;color:var(--panel-muted)}
-  .rpanel .lbl{margin:2px 0 0;font-size:12px;color:var(--panel-muted)}
-  .bars{margin-top:18px;display:flex;flex-direction:column;gap:10px}
-  .barrow{font-size:12px;color:var(--panel-muted)}
-  .barrow .row{display:flex;justify-content:space-between;gap:12px}
-  .barrow b{color:var(--brand-on-panel);margin-right:8px}
-  .barrow .val{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
-  .track{height:4px;border-radius:999px;background:var(--panel-line);margin-top:5px;overflow:hidden}
-  .track i{display:block;height:100%;background:color-mix(in oklab, var(--brand-on-panel) 80%, transparent)}
-  .clickcard{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);padding:16px;box-shadow:var(--card-lift);cursor:pointer;font:inherit}
+  .btn-outline{border-color:var(--border);background:var(--paper);color:var(--ink)}
+  .btn-outline:hover{border-color:var(--control-hover-line);background:var(--control-hover);color:var(--ink)}
+  .btn-secondary{background:var(--secondary);color:var(--secondary-foreground);border-radius:var(--control-radius)}
+  .btn-secondary:hover{background:color-mix(in oklch, var(--secondary), var(--foreground) 12%)}
+  .btn-ghost{color:var(--ink-muted)}
+  .btn-ghost:hover{background:var(--control-hover);color:var(--ink)}
+  .btn-link{color:var(--primary);text-decoration:underline;text-underline-offset:4px;padding:0 2px}
+  .btn-sm{height:28px;font-size:12.8px}
+  .btn-lg{height:36px}
+  .btn-icon{width:32px;padding:0}
+  .row-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .metric{background:var(--surface-muted);border-radius:var(--control-radius);padding:12px;font-size:12px;min-width:190px}
+  .metric p{margin:0;font-weight:600;color:var(--ink-muted)}
+  .metric strong{display:block;margin-top:2px;font-weight:400;font-variant-numeric:tabular-nums}
+  .mtile{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid transparent;border-radius:0;padding:20px;font:inherit;cursor:pointer;transition:background-color 150ms ease}
+  .mtile:hover{background:var(--control-hover)}
+  .mtile .mlabel{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint)}
+  .mtile .mlabel i{width:6px;height:6px;border-radius:999px;display:block;background:var(--kind-dwelling)}
+  .mtile .mvalue{display:block;margin-top:12px;font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink-strong)}
+  .mtile .mnote{display:block;margin-top:6px;font-size:12px;color:var(--ink-subtle)}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--card-radius);padding:20px;box-shadow:var(--card-lift)}
+  .card h4{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+  .card .sub{margin:4px 0 0;font-size:12px;color:var(--ink-faint)}
+  .chip-code{display:inline-flex;align-items:center;border:1px solid var(--brand-line);background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--tab-radius);padding:2px 6px;font-size:11px;line-height:1;letter-spacing:.08em}
+  .clickcard{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 12px;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:var(--card-radius);padding:20px;box-shadow:var(--card-lift);cursor:pointer;font:inherit;color:var(--ink);transition:background-color 150ms ease,border-color 150ms ease}
   .clickcard:hover{border-color:var(--brand-line);background:color-mix(in oklab, var(--brand-soft) 40%, var(--paper))}
-  .clickcard .ico{width:36px;height:36px;border-radius:var(--r-card);background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-size:15px}
-  .clickcard .t{font-size:13px;font-weight:700;color:var(--ink)}
-  .clickcard .d{grid-column:1/-1;font-size:11px;color:var(--ink-faint);line-height:1.5;margin:0}
-  .clickcard .go{grid-column:1/-1;justify-self:end;font-size:11px;font-weight:600;color:var(--brand)}
-  .state{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--ink-faint)}
-  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+  .clickcard .ico{width:36px;height:36px;border-radius:var(--card-radius);background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-size:15px}
+  .clickcard .t{font-size:13px;font-weight:700}
+  .clickcard .d{grid-column:1/-1;margin:0;font-size:12px;color:var(--ink-faint)}
+  .appbar{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--line);border-bottom-width:1px;background:var(--paper);padding:20px;border-radius:var(--card-radius)}
+  .appbar .brandblock{display:flex;align-items:center;gap:12px}
+  .appbar .tile{width:40px;height:40px;display:grid;place-items:center;border-radius:var(--control-radius);background:var(--panel);box-shadow:inset 0 0 0 1px var(--panel-edge);color:var(--brand-on-panel);font-size:16px}
+  .appbar .bl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.22em;color:var(--brand);margin:0}
+  .appbar .bt{font-size:18px;font-weight:700;letter-spacing:-.02em;margin:0}
+  .rpanel{position:relative;isolation:isolate;overflow:hidden;background:var(--panel);color:var(--panel-foreground);border-radius:var(--panel-radius);padding:24px;box-shadow:var(--panel-lift);max-width:340px}
+  .rpanel .filo{position:relative;z-index:10;height:4px;width:calc(100% + 48px);margin:-24px -24px 24px;background:var(--brand-on-panel)}
+  .rpanel .k{position:relative;z-index:10;margin:0;font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--brand-on-panel)}
+  .rpanel .big{position:relative;z-index:10;margin:20px 0 0;font-size:36px;font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .rpanel .big span{font-size:18px;font-weight:500;color:var(--panel-muted)}
+  .rpanel .lbl{position:relative;z-index:10;margin:4px 0 0;font-size:14px;color:var(--panel-muted)}
+  .bars2{position:relative;z-index:10;margin-top:18px;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--panel-line);padding-top:16px}
+  .barrow{font-size:14px}
+  .barrow .row{display:flex;justify-content:space-between;gap:12px}
+  .barrow .row span{color:var(--panel-muted)}
+  .barrow b{color:var(--brand-on-panel);margin-right:8px;font-weight:600}
+  .barrow .val{color:var(--panel-foreground);font-weight:600;font-variant-numeric:tabular-nums}
+  .track{height:4px;border-radius:999px;background:var(--panel-line);margin-top:6px;overflow:hidden}
+  .track i{display:block;height:100%;background:color-mix(in oklab, var(--brand-on-panel) 80%, transparent)}
+  .foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-faint)}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){
+    *{transition-duration:1ms !important;animation:none !important}
+  }
 </style>
 </head>
 <body>
-<div class="board">
+<main class="board">
+
   <header class="masthead">
     <p class="eyebrow">Electro-cálculos · REBT</p>
     <h1>Design system</h1>
-    <p class="lede">Tokens y componentes tal como existen en la app, en su modo por defecto <code>calculation</code>. Fuente: <code>app/globals.css</code> y <code>components/ui</code>. La app es <strong>monoespaciada</strong>: todo el texto usa Geist Mono.</p>
+    <p class="lede">Tokens y componentes en su modo por defecto <code>calculation</code>. Fuente: <code>app/styles/themes.css</code>, <code>app/globals.css</code>, <code>app/styles/*.css</code>, <code>app/layout.tsx</code> y <code>components/ui/*</code>. La app es <strong>monoespaciada</strong>: en <code>calculation</code> todo el texto usa Geist Mono (<code>--font-sans: var(--font-geist-mono)</code>); este artboard usa la pila de sistema <code>ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace</code> como sustituto honesto, sin fuentes externas.</p>
   </header>
 
-  <section>
-    <h2>Superficies y tinta</h2>
-    <p class="source">app/globals.css:597-608</p>
-    <div class="grid swatches">
-      <div class="sw"><span class="chip" style="background:#f5f6f8"></span><div class="meta"><code>#f5f6f8</code><span>surface-page</span></div></div>
-      <div class="sw"><span class="chip" style="background:#fff;border-bottom:1px solid #e5e7eb"></span><div class="meta"><code>#ffffff</code><span>paper</span></div></div>
-      <div class="sw"><span class="chip" style="background:#f3f4f6"></span><div class="meta"><code>#f3f4f6</code><span>surface-muted</span></div></div>
-      <div class="sw"><span class="chip" style="background:#e5e7eb"></span><div class="meta"><code>#e5e7eb</code><span>line</span></div></div>
-      <div class="sw"><span class="chip" style="background:#111827"></span><div class="meta"><code>#111827</code><span>ink</span></div></div>
-      <div class="sw"><span class="chip" style="background:#5f6673"></span><div class="meta"><code>#5f6673</code><span>ink-faint</span></div></div>
+  <section aria-labelledby="s-superficies">
+    <h2 id="s-superficies">Superficies y tinta</h2>
+    <p class="source">themes.css:639-650 · html[data-explanation-mode="calculation"]</p>
+    <ul class="grid cols-6">
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--surface-page)"></i><div class="meta"><code>#f5f6f8</code><span class="tk">--surface-page</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--paper)"></i><div class="meta"><code>#ffffff</code><span class="tk">--paper</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--surface-muted)"></i><div class="meta"><code>#f3f4f6</code><span class="tk">--surface-muted</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--line)"></i><div class="meta"><code>#e5e7eb</code><span class="tk">--line</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--line-soft)"></i><div class="meta"><code>#eeeeee</code><span class="tk">--line-soft</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--ink)"></i><div class="meta"><code>#111827</code><span class="tk">--ink</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--ink-strong)"></i><div class="meta"><code>#111827</code><span class="tk">--ink-strong</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--ink-soft)"></i><div class="meta"><code>#111827</code><span class="tk">--ink-soft</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--ink-muted)"></i><div class="meta"><code>#68707d</code><span class="tk">--ink-muted</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--ink-subtle)"></i><div class="meta"><code>#68707d</code><span class="tk">--ink-subtle</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--ink-faint)"></i><div class="meta"><code>#5f6673</code><span class="tk">--ink-faint</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--ink-ghost)"></i><div class="meta"><code>#6b7280</code><span class="tk">--ink-ghost</span></div></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="s-marca">
+    <h2 id="s-marca">Marca y acción</h2>
+    <p class="source">themes.css:625-638, 651-657, 667 · velo de hover en themes.css:91-92</p>
+    <ul class="grid cols-5">
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--brand)"></i><div class="meta"><code>#527575</code><span class="tk">--brand</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--brand-strong)"></i><div class="meta"><code>#527575</code><span class="tk">--brand-strong</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--brand-ink)"></i><div class="meta"><code>#111827</code><span class="tk">--brand-ink</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--brand-soft)"></i><div class="meta"><code>#eeeeee</code><span class="tk">--brand-soft</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--brand-line)"></i><div class="meta"><code>#d87943</code><span class="tk">--brand-line</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--brand-mark)"></i><div class="meta"><code>#d87943</code><span class="tk">--brand-mark</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--brand-on-panel)"></i><div class="meta"><code>#e78a53</code><span class="tk">--brand-on-panel</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--primary)"></i><div class="meta"><code>#d87943</code><span class="tk">--primary</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--primary-hover)"></i><div class="meta"><code>#bd6533</code><span class="tk">--primary-hover</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--primary-foreground)"></i><div class="meta"><code>#ffffff</code><span class="tk">--primary-foreground</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--border)"></i><div class="meta"><code>#e5e7eb</code><span class="tk">--border</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--input)"></i><div class="meta"><code>#6b7280</code><span class="tk">--input</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--ring)"></i><div class="meta"><code>#527575</code><span class="tk">--ring</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--secondary)"></i><div class="meta"><code>#527575</code><span class="tk">--secondary</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--secondary-foreground)"></i><div class="meta"><code>#ffffff</code><span class="tk">--secondary-foreground</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--destructive)"></i><div class="meta"><code>#ef4444</code><span class="tk">--destructive</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--destructive-foreground)"></i><div class="meta"><code>#fafafa</code><span class="tk">--destructive-foreground</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--danger)"></i><div class="meta"><code>#b91c1c</code><span class="tk">--danger</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--control-hover)"></i><div class="meta"><code>color-mix(in oklab, var(--ink) 10%, transparent)</code><span class="tk">--control-hover</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--control-hover-line)"></i><div class="meta"><code>color-mix(in oklab, var(--border), var(--ink) 22%)</code><span class="tk">--control-hover-line</span></div></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="s-panel">
+    <h2 id="s-panel">Panel, avisos y notas</h2>
+    <p class="source">themes.css:658-669</p>
+    <ul class="grid cols-6">
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--panel)"></i><div class="meta"><code>#111827</code><span class="tk">--panel</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--panel-foreground)"></i><div class="meta"><code>#c1c1c1</code><span class="tk">--panel-foreground</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--panel-muted)"></i><div class="meta"><code>#888888</code><span class="tk">--panel-muted</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--panel-line)"></i><div class="meta"><code>#222222</code><span class="tk">--panel-line</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--panel-edge)"></i><div class="meta"><code>#333333</code><span class="tk">--panel-edge</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--warning-soft)"></i><div class="meta"><code>#f3f4f6</code><span class="tk">--warning-soft</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--warning-ink)"></i><div class="meta"><code>#111827</code><span class="tk">--warning-ink</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--warning-mark)"></i><div class="meta"><code>#d87943</code><span class="tk">--warning-mark</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--warning-on-panel)"></i><div class="meta"><code>#d87943</code><span class="tk">--warning-on-panel</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--note-sand)"></i><div class="meta"><code>#eeeeee</code><span class="tk">--note-sand</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:var(--note-sand-ink)"></i><div class="meta"><code>#111827</code><span class="tk">--note-sand-ink</span></div></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="s-tabs">
+    <h2 id="s-tabs">Color por pestaña</h2>
+    <p class="source">themes.css:670-711 (claro) y 771-812 (oscuro) · --tab-&lt;id&gt; y --tab-&lt;id&gt;-primary comparten valor</p>
+    <table class="tabs-t">
+      <caption>Claro — calculation</caption>
+      <thead>
+        <tr><th scope="col">Pestaña</th><th scope="col">primary</th><th scope="col">primary-foreground</th><th scope="col">primary-hover</th><th scope="col">soft</th><th scope="col">ink</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Resumen</th><td><span class="chipa" style="background:var(--tab-resumen)"></span><code>#0f766e</code></td><td><span class="chipa" style="background:var(--tab-resumen-primary-foreground)"></span><code>#ffffff</code></td><td><span class="chipa" style="background:var(--tab-resumen-primary-hover)"></span><code>#0b5f59</code></td><td><span class="chipa" style="background:var(--tab-resumen-soft)"></span><code>#e6f4f1</code></td><td><span class="chipa" style="background:var(--tab-resumen-ink)"></span><code>#0b4a45</code></td></tr>
+        <tr><th scope="row">Cargas</th><td><span class="chipa" style="background:var(--tab-cargas)"></span><code>#2563eb</code></td><td><span class="chipa" style="background:var(--tab-cargas-primary-foreground)"></span><code>#ffffff</code></td><td><span class="chipa" style="background:var(--tab-cargas-primary-hover)"></span><code>#1d4ed8</code></td><td><span class="chipa" style="background:var(--tab-cargas-soft)"></span><code>#e8f0ff</code></td><td><span class="chipa" style="background:var(--tab-cargas-ink)"></span><code>#1e3a8a</code></td></tr>
+        <tr><th scope="row">LGA</th><td><span class="chipa" style="background:var(--tab-lga)"></span><code>#c2410c</code></td><td><span class="chipa" style="background:var(--tab-lga-primary-foreground)"></span><code>#ffffff</code></td><td><span class="chipa" style="background:var(--tab-lga-primary-hover)"></span><code>#9a3412</code></td><td><span class="chipa" style="background:var(--tab-lga-soft)"></span><code>#fff1e6</code></td><td><span class="chipa" style="background:var(--tab-lga-ink)"></span><code>#7c2d12</code></td></tr>
+        <tr><th scope="row">DI</th><td><span class="chipa" style="background:var(--tab-di)"></span><code>#e11d48</code></td><td><span class="chipa" style="background:var(--tab-di-primary-foreground)"></span><code>#ffffff</code></td><td><span class="chipa" style="background:var(--tab-di-primary-hover)"></span><code>#be123c</code></td><td><span class="chipa" style="background:var(--tab-di-soft)"></span><code>#ffe9ee</code></td><td><span class="chipa" style="background:var(--tab-di-ink)"></span><code>#881337</code></td></tr>
+        <tr><th scope="row">Cuadros</th><td><span class="chipa" style="background:var(--tab-interiores)"></span><code>#c026d3</code></td><td><span class="chipa" style="background:var(--tab-interiores-primary-foreground)"></span><code>#ffffff</code></td><td><span class="chipa" style="background:var(--tab-interiores-primary-hover)"></span><code>#a21caf</code></td><td><span class="chipa" style="background:var(--tab-interiores-soft)"></span><code>#fbe9ff</code></td><td><span class="chipa" style="background:var(--tab-interiores-ink)"></span><code>#701a75</code></td></tr>
+        <tr><th scope="row">Esquema</th><td><span class="chipa" style="background:var(--tab-esquema)"></span><code>#b45309</code></td><td><span class="chipa" style="background:var(--tab-esquema-primary-foreground)"></span><code>#ffffff</code></td><td><span class="chipa" style="background:var(--tab-esquema-primary-hover)"></span><code>#92400e</code></td><td><span class="chipa" style="background:var(--tab-esquema-soft)"></span><code>#fff5db</code></td><td><span class="chipa" style="background:var(--tab-esquema-ink)"></span><code>#78350f</code></td></tr>
+        <tr><th scope="row">Administrativos</th><td><span class="chipa" style="background:var(--tab-administrativos)"></span><code>#64748b</code></td><td><span class="chipa" style="background:var(--tab-administrativos-primary-foreground)"></span><code>#ffffff</code></td><td><span class="chipa" style="background:var(--tab-administrativos-primary-hover)"></span><code>#475569</code></td><td><span class="chipa" style="background:var(--tab-administrativos-soft)"></span><code>#eef1f5</code></td><td><span class="chipa" style="background:var(--tab-administrativos-ink)"></span><code>#1e293b</code></td></tr>
+      </tbody>
+    </table>
+    <table class="tabs-t" style="margin-top:16px">
+      <caption>Oscuro — .dark / calculation oscuro</caption>
+      <thead>
+        <tr><th scope="col">Pestaña</th><th scope="col">primary</th><th scope="col">primary-foreground</th><th scope="col">primary-hover</th><th scope="col">soft</th><th scope="col">ink</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Resumen</th><td><span class="chipa" style="background:#5eead4"></span><code>#5eead4</code></td><td><span class="chipa" style="background:#000000"></span><code>#000000</code></td><td><span class="chipa" style="background:#99f6e4"></span><code>#99f6e4</code></td><td><span class="chipa" style="background:#122b28"></span><code>#122b28</code></td><td><span class="chipa" style="background:#99f6e4"></span><code>#99f6e4</code></td></tr>
+        <tr><th scope="row">Cargas</th><td><span class="chipa" style="background:#60a5fa"></span><code>#60a5fa</code></td><td><span class="chipa" style="background:#000000"></span><code>#000000</code></td><td><span class="chipa" style="background:#93c5fd"></span><code>#93c5fd</code></td><td><span class="chipa" style="background:#172554"></span><code>#172554</code></td><td><span class="chipa" style="background:#bfdbfe"></span><code>#bfdbfe</code></td></tr>
+        <tr><th scope="row">LGA</th><td><span class="chipa" style="background:#fb923c"></span><code>#fb923c</code></td><td><span class="chipa" style="background:#000000"></span><code>#000000</code></td><td><span class="chipa" style="background:#fdba74"></span><code>#fdba74</code></td><td><span class="chipa" style="background:#3a2412"></span><code>#3a2412</code></td><td><span class="chipa" style="background:#fed7aa"></span><code>#fed7aa</code></td></tr>
+        <tr><th scope="row">DI</th><td><span class="chipa" style="background:#fa4d6a"></span><code>#fa4d6a</code></td><td><span class="chipa" style="background:#000000"></span><code>#000000</code></td><td><span class="chipa" style="background:#fb7185"></span><code>#fb7185</code></td><td><span class="chipa" style="background:#3b1219"></span><code>#3b1219</code></td><td><span class="chipa" style="background:#fecdd3"></span><code>#fecdd3</code></td></tr>
+        <tr><th scope="row">Cuadros</th><td><span class="chipa" style="background:#e879f9"></span><code>#e879f9</code></td><td><span class="chipa" style="background:#000000"></span><code>#000000</code></td><td><span class="chipa" style="background:#f0abfc"></span><code>#f0abfc</code></td><td><span class="chipa" style="background:#3d1a3f"></span><code>#3d1a3f</code></td><td><span class="chipa" style="background:#f5d0fe"></span><code>#f5d0fe</code></td></tr>
+        <tr><th scope="row">Esquema</th><td><span class="chipa" style="background:#fbbf24"></span><code>#fbbf24</code></td><td><span class="chipa" style="background:#000000"></span><code>#000000</code></td><td><span class="chipa" style="background:#fcd34d"></span><code>#fcd34d</code></td><td><span class="chipa" style="background:#3a2c10"></span><code>#3a2c10</code></td><td><span class="chipa" style="background:#fde68a"></span><code>#fde68a</code></td></tr>
+        <tr><th scope="row">Administrativos</th><td><span class="chipa" style="background:#94a3b8"></span><code>#94a3b8</code></td><td><span class="chipa" style="background:#000000"></span><code>#000000</code></td><td><span class="chipa" style="background:#cbd5e1"></span><code>#cbd5e1</code></td><td><span class="chipa" style="background:#1e293b"></span><code>#1e293b</code></td><td><span class="chipa" style="background:#cbd5e1"></span><code>#cbd5e1</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="s-tablas">
+    <h2 id="s-tablas">Tablas normativas</h2>
+    <p class="source">themes.css:7-18 (ITA y coeficiente de simultaneidad) · 76-80 (conductores, Guía-BT-26)</p>
+    <div class="trio">
+      <div>
+        <h3>Tipos ITA</h3>
+        <div class="mwrap">
+          <table class="mini-t t-ita">
+            <caption class="sr">Tabla de tipos ITA con sus tokens</caption>
+            <thead><tr><th scope="col">Vivienda</th><th scope="col">Grado</th><th scope="col">Potencia</th></tr></thead>
+            <tbody>
+              <tr><td>Básica</td><td>Básico</td><td>5.750 W</td></tr>
+              <tr><td>Elevada</td><td>Elevado</td><td>9.200 W</td></tr>
+              <tr><td>Básica</td><td>Básico</td><td>5.750 W</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>Coeficiente de simultaneidad</h3>
+        <div class="mwrap">
+          <table class="mini-t t-cs">
+            <caption class="sr">Tabla de coeficiente de simultaneidad con sus tokens</caption>
+            <thead><tr><th scope="col">Nº viviendas</th><th scope="col">Coeficiente</th></tr></thead>
+            <tbody>
+              <tr><td>1–2</td><td>1,00</td></tr>
+              <tr><td>3–4</td><td>0,80</td></tr>
+              <tr><td>5–6</td><td>0,72</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>Conductores (Guía-BT-26)</h3>
+        <div class="mwrap">
+          <table class="mini-t t-cond">
+            <caption class="sr">Tabla de conductores con sus tokens</caption>
+            <thead><tr><th scope="col">Sección (Cu)</th><th scope="col">Intensidad</th></tr></thead>
+            <tbody>
+              <tr><td>2,5 mm²</td><td>21 A</td></tr>
+              <tr><td>6 mm²</td><td>36 A</td></tr>
+              <tr><td>16 mm²</td><td>66 A</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section>
-    <h2>Marca, acción y acentos</h2>
-    <p class="source">app/globals.css:609-615, 583-585, 628-633, 244</p>
-    <div class="grid swatches">
-      <div class="sw"><span class="chip" style="background:#527575"></span><div class="meta"><code>#527575</code><span>brand · tab-lga</span></div></div>
-      <div class="sw"><span class="chip" style="background:#d87943"></span><div class="meta"><code>#d87943</code><span>primary · tab-di</span></div></div>
-      <div class="sw"><span class="chip" style="background:oklch(72% 0.15 70)"></span><div class="meta"><code>oklch(72% .15 70)</code><span>tab-esquema</span></div></div>
-      <div class="sw"><span class="chip" style="background:#e78a53"></span><div class="meta"><code>#e78a53</code><span>brand-on-panel</span></div></div>
-      <div class="sw"><span class="chip" style="background:#eee"></span><div class="meta"><code>#eeeeee</code><span>brand-soft</span></div></div>
-      <div class="sw"><span class="chip" style="background:#b91c1c"></span><div class="meta"><code>#b91c1c</code><span>danger</span></div></div>
-    </div>
+  <section aria-labelledby="s-categoricos">
+    <h2 id="s-categoricos">Categóricos del esquema y tintes de circuitos</h2>
+    <p class="source">themes.css:176-187 (--kind-*) · themes.css:195-203 (--circuit-*)</p>
+    <ul class="grid sws">
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-dwelling)"></i><code>#2563eb</code><span>--kind-dwelling</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-dwelling-ink)"></i><code>#1d4ed8</code><span>--kind-dwelling-ink</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-local)"></i><code>#b45309</code><span>--kind-local</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-local-ink)"></i><code>#92400e</code><span>--kind-local-ink</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-common)"></i><code>#047857</code><span>--kind-common</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-common-ink)"></i><code>#065f46</code><span>--kind-common-ink</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-garage)"></i><code>#475569</code><span>--kind-garage</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-garage-ink)"></i><code>#334155</code><span>--kind-garage-ink</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-irve)"></i><code>#7c3aed</code><span>--kind-irve</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-irve-ink)"></i><code>#6d28d9</code><span>--kind-irve-ink</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-custom)"></i><code>#0e7490</code><span>--kind-custom</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--kind-custom-ink)"></i><code>#155e75</code><span>--kind-custom-ink</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-yellow)"></i><code>#fcf2dd</code><span>--circuit-yellow</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-red)"></i><code>#ffddd8</code><span>--circuit-red</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-gray)"></i><code>#e1e5e9</code><span>--circuit-gray</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-gray-soft)"></i><code>#f6f7fa</code><span>--circuit-gray-soft</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-orange)"></i><code>#ffe3d8</code><span>--circuit-orange</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-sky)"></i><code>#d9e9f6</code><span>--circuit-sky</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-green-soft)"></i><code>#e9f7dd</code><span>--circuit-green-soft</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-lilac)"></i><code>#efe3ff</code><span>--circuit-lilac</span></li>
+      <li class="mini"><i aria-hidden="true" style="background:var(--circuit-green)"></i><code>#dbefde</code><span>--circuit-green</span></li>
+    </ul>
   </section>
 
-  <section>
-    <h2>Tipografía</h2>
-    <p class="source">app/globals.css:646-649 · load-calculator.tsx:1246, 1413</p>
+  <section aria-labelledby="s-oscuro">
+    <h2 id="s-oscuro">Modo oscuro</h2>
+    <p class="source">themes.css:719-826 (semánticos, .dark en lo no redeclarado: 253-259, 303-305, 366-389)</p>
+    <ul class="grid cols-6">
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#0c0d0e"></i><div class="meta"><code>#0c0d0e</code><span class="tk">--surface-page</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#121212"></i><div class="meta"><code>#121212</code><span class="tk">--paper</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#222222"></i><div class="meta"><code>#222222</code><span class="tk">--surface-muted</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#333333"></i><div class="meta"><code>#333333</code><span class="tk">--line-soft</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#c1c1c1"></i><div class="meta"><code>#c1c1c1</code><span class="tk">--ink</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#888888"></i><div class="meta"><code>#888888</code><span class="tk">--ink-muted</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#8f8f8f"></i><div class="meta"><code>#8f8f8f</code><span class="tk">--ink-faint</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#5f8787"></i><div class="meta"><code>#5f8787</code><span class="tk">--brand</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#e78a53"></i><div class="meta"><code>#e78a53</code><span class="tk">--brand-line</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#e78a53"></i><div class="meta"><code>#e78a53</code><span class="tk">--brand-on-panel</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#f5ab7f"></i><div class="meta"><code>#f5ab7f</code><span class="tk">--primary-hover</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#121113"></i><div class="meta"><code>#121113</code><span class="tk">--primary-foreground</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#e78a53"></i><div class="meta"><code>#e78a53</code><span class="tk">--primary</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#222222"></i><div class="meta"><code>#222222</code><span class="tk">--border</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#888888"></i><div class="meta"><code>#888888</code><span class="tk">--input</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#e78a53"></i><div class="meta"><code>#e78a53</code><span class="tk">--ring</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#f87171"></i><div class="meta"><code>#f87171</code><span class="tk">--danger</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#121212"></i><div class="meta"><code>#121212</code><span class="tk">--panel</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#c1c1c1"></i><div class="meta"><code>#c1c1c1</code><span class="tk">--panel-foreground</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#888888"></i><div class="meta"><code>#888888</code><span class="tk">--panel-muted</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#222222"></i><div class="meta"><code>#222222</code><span class="tk">--panel-line</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#333333"></i><div class="meta"><code>#333333</code><span class="tk">--panel-edge</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#222222"></i><div class="meta"><code>#222222</code><span class="tk">--warning-soft</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#c1c1c1"></i><div class="meta"><code>#c1c1c1</code><span class="tk">--warning-ink</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#333333"></i><div class="meta"><code>#333333</code><span class="tk">--note-sand</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#c1c1c1"></i><div class="meta"><code>#c1c1c1</code><span class="tk">--note-sand-ink</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#182741"></i><div class="meta"><code>#182741</code><span class="tk">--table-row-odd</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#12203a"></i><div class="meta"><code>#12203a</code><span class="tk">--table-row-even</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#192c46"></i><div class="meta"><code>#192c46</code><span class="tk">--table-cs-row-odd</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#162234"></i><div class="meta"><code>#162234</code><span class="tk">--table-cs-row-even</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#2c3b53"></i><div class="meta"><code>#2c3b53</code><span class="tk">--conductor-row-odd</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#2c364a"></i><div class="meta"><code>#2c364a</code><span class="tk">--conductor-row-even</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#60a5fa"></i><div class="meta"><code>#60a5fa</code><span class="tk">--kind-dwelling</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#34d399"></i><div class="meta"><code>#34d399</code><span class="tk">--kind-common</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#5d523c"></i><div class="meta"><code>#5d523c</code><span class="tk">--circuit-yellow</span></div></li>
+      <li class="sw"><i class="chip" aria-hidden="true" style="background:#214261"></i><div class="meta"><code>#214261</code><span class="tk">--circuit-sky</span></div></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="s-tipografia">
+    <h2 id="s-tipografia">Tipografía</h2>
+    <p class="source">themes.css:713-716 (--font-sans, --font-mono, letter-spacing 0rem) · layout.tsx:6-9 · rows: rail-result, project-summary, site-header, cargas-tab</p>
     <div class="type">
-      <div class="type-row"><small>título de página · 32/700</small><span class="t-hero">De la previsión de cargas a cada derivación</span></div>
-      <div class="type-row"><small>sección · 18/700</small><span class="t-h3">Servicios generales</span></div>
-      <div class="type-row"><small>cuerpo · 14/400</small><span class="t-body">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda.</span></div>
-      <div class="type-row"><small>label · 12/600 · caps</small><span class="t-label">Potencia media</span></div>
-      <div class="type-row"><small>eyebrow · 11/600 · .2em</small><span class="t-eyebrow">Resultado del proyecto</span></div>
-      <div class="type-row"><small>cifra · tabular</small><span class="t-num">77.940 W</span></div>
+      <div class="row"><p class="spec">Título de página · <code>text-3xl</code> (30 px) / <code>sm:text-4xl</code> (36 px), <code>font-bold tracking-tight</code> · load-calculator</p><span class="t-page">De la previsión de cargas a cada derivación</span></div>
+      <div class="row"><p class="spec">Cifra del panel · <code>text-4xl</code> (36 px), <code>font-bold tabular-nums tracking-tight</code>; unidad <code>text-lg font-medium</code> · rail-result</p><span class="t-figure">77.940 <span style="font-size:18px;font-weight:500">W</span></span></div>
+      <div class="row"><p class="spec">Cifra de métrica · <code>text-[1.75rem]</code> (28 px) / <code>sm:text-[2rem]</code> (32 px), <code>font-bold tracking-tight tabular-nums text-ink-strong</code> · project-summary</p><span class="t-metric">62.560 W</span></div>
+      <div class="row"><p class="spec">Título de cabecera · <code>text-lg</code> (18 px) <code>font-bold tracking-tight</code> · site-header</p><span class="t-lg">Previsión y dimensionado REBT</span></div>
+      <div class="row"><p class="spec">Texto de fila · <code>text-sm</code> (14 px) · rail-result</p><span class="t-sm">Potencia total prevista del edificio para 11 viviendas.</span></div>
+      <div class="row"><p class="spec">Rótulo de métrica · <code>text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint</code> · project-summary</p><span class="t-mlabel">Potencia instalada</span></div>
+      <div class="row"><p class="spec">Etiqueta de campo · .label <code>text-xs font-semibold uppercase tracking-wide text-ink-faint</code> · labels.css</p><span class="t-label">Potencia media</span></div>
+      <div class="row"><p class="spec">Eyebrow de panel · <code>text-xs font-semibold uppercase tracking-[0.2em] text-brand-on-panel</code> · rail-result</p><span class="t-eyebrow">Resultado del proyecto</span></div>
+      <div class="row"><p class="spec">Chip de sección · <code>font-mono text-[11px] leading-none tracking-[0.08em]</code> · cargas-tab</p><span><span class="t-chip">P1</span> <span style="font-weight:700">Viviendas</span></span></div>
     </div>
   </section>
 
-  <section class="two">
-    <div>
-      <h2>Radio</h2>
-      <p class="source">app/globals.css:634-638</p>
+  <section aria-labelledby="s-espaciado">
+    <h2 id="s-espaciado">Espaciado</h2>
+    <p class="source">Escala Tailwind por defecto (4 px base) · tokens de shell en shell.css:10-28, 112-116</p>
+    <div class="bars">
+      <div class="bar-row"><span>p-1 · 4 px (padding de la barra de pestañas y del carril)</span><span class="bar" style="width:4px"></span></div>
+      <div class="bar-row"><span>gap-3 · 12 px (filas de un grupo)</span><span class="bar" style="width:12px"></span></div>
+      <div class="bar-row"><span>p-5 · 20 px (tarjetas)</span><span class="bar" style="width:20px"></span></div>
+      <div class="bar-row"><span>p-6 / gap-6 · 24 px (panel de resultado, columnas)</span><span class="bar" style="width:24px"></span></div>
+      <div class="bar-row"><span>--sticky-tabs-height · 3.5rem</span><span class="bar rem" style="width:3.5rem"></span></div>
+      <div class="bar-row"><span>--wide-grid-min · 14rem / 18rem</span><span class="bar rem" style="width:18rem"></span></div>
+      <div class="bar-row"><span>--shell-max · 80rem (ancho de lectura)</span><span class="bar rem" style="width:min(100%, var(--shell-max))"></span></div>
+    </div>
+  </section>
+
+  <div class="two">
+    <section aria-labelledby="s-radio">
+      <h2 id="s-radio">Radio</h2>
+      <p class="source">themes.css:209-215 · html[data-explanation-mode="calculation"]</p>
       <div class="radii">
-        <div><b style="border-radius:4px"></b>tab 4</div>
-        <div><b style="border-radius:8px"></b>track 8</div>
-        <div><b style="border-radius:5px"></b>control 5</div>
-        <div><b style="border-radius:8px"></b>card 8</div>
-        <div><b style="border-radius:10px"></b>panel 10</div>
+        <div class="r"><b style="border-radius:var(--tab-radius)"></b><code>4px</code>--tab-radius</div>
+        <div class="r"><b style="border-radius:var(--tab-track-radius)"></b><code>calc(4px + 4px)</code>--tab-track-radius</div>
+        <div class="r"><b style="border-radius:var(--control-radius)"></b><code>5px</code>--control-radius</div>
+        <div class="r"><b style="border-radius:var(--card-radius)"></b><code>8px</code>--card-radius</div>
+        <div class="r"><b style="border-radius:var(--panel-radius)"></b><code>10px</code>--panel-radius</div>
       </div>
-    </div>
-    <div>
-      <h2>Sombras</h2>
-      <p class="source">app/globals.css:285-294</p>
+    </section>
+    <section aria-labelledby="s-sombras">
+      <h2 id="s-sombras">Sombras</h2>
+      <p class="source">themes.css:218-235 · el relieve de cálculo se talla sobre el papel</p>
       <div class="shadows">
-        <div style="box-shadow:var(--card-lift)">card-lift</div>
-        <div style="box-shadow:var(--panel-lift)">panel-lift</div>
+        <div class="sh" style="box-shadow:var(--card-lift)"><code>--card-lift</code>0 1px 0 shadow-ink 13%, 0 3px 7px -5px 32%</div>
+        <div class="sh" style="box-shadow:var(--panel-lift)"><code>--panel-lift</code>0 1px 0 14%, 0 26px 40px -24px 60%</div>
+        <div class="sh sunk"><code>--control-lift</code>inset 0 1px 2px 12%, inset 0 -1px 0 paper 80%</div>
+      </div>
+    </section>
+  </div>
+
+  <section aria-labelledby="s-movimiento">
+    <h2 id="s-movimiento">Movimiento</h2>
+    <p class="source">themes.css:238-245 · motion.css:8-88 · tabs.css:183-199, 278-292 · con prefers-reduced-motion las transiciones bajan a 1 ms</p>
+    <div class="motion-grid">
+      <div>
+        <table class="tok-t">
+          <caption class="sr">Tokens de movimiento</caption>
+          <thead><tr><th scope="col">Token</th><th scope="col">Valor</th></tr></thead>
+          <tbody>
+            <tr><td><code>--ease-out</code></td><td><code>cubic-bezier(0.23, 1, 0.32, 1)</code></td></tr>
+            <tr><td><code>--ease-in-out</code></td><td><code>cubic-bezier(0.77, 0, 0.175, 1)</code></td></tr>
+            <tr><td><code>--ease-pop</code></td><td><code>var(--ease-out)</code></td></tr>
+            <tr><td><code>--dur-fast</code></td><td><code>160ms</code></td></tr>
+            <tr><td><code>--dur-base</code></td><td><code>200ms</code></td></tr>
+            <tr><td><code>--dur-slow</code></td><td><code>240ms</code></td></tr>
+            <tr><td><code>--dur-accordion-open</code></td><td><code>500ms</code></td></tr>
+            <tr><td><code>--dur-accordion-close</code></td><td><code>400ms</code></td></tr>
+          </tbody>
+        </table>
+        <p class="hint">El indicador de pestaña se mueve con translate var(--dur-base) var(--ease-out) y cambia de fondo con var(--dur-base) ease; el panel de la pestaña no entra animado. En reorden la curva es cubic-bezier(0.22, 1, 0.36, 1) (0.2 s / 0.16 s).</p>
+      </div>
+      <div>
+        <div class="demo-track" id="demo-track" data-pos="a" role="img" aria-label="Indicador deslizante entre dos pestañas">
+          <span class="demo-caret" aria-hidden="true"></span>
+          <span class="demo-tab" aria-hidden="true">Resumen</span>
+          <span class="demo-tab" aria-hidden="true">Cargas</span>
+        </div>
+        <p class="hint">El indicador desliza 200 ms con --ease-out. <button type="button" class="btn btn-outline" id="demo-move" aria-controls="demo-track">Mover indicador</button></p>
+        <div class="durs" id="durs">
+          <div class="dur-row"><span>--dur-fast · 160 ms</span><div class="dur-track"><i class="d-fast"></i></div></div>
+          <div class="dur-row"><span>--dur-base · 200 ms</span><div class="dur-track"><i class="d-base"></i></div></div>
+          <div class="dur-row"><span>--dur-slow · 240 ms</span><div class="dur-track"><i class="d-slow"></i></div></div>
+          <div class="dur-row"><span>--dur-accordion-open · 500 ms</span><div class="dur-track"><i class="d-acc"></i></div></div>
+        </div>
+        <p class="hint"><button type="button" class="btn btn-ghost" id="dur-run" aria-pressed="false" aria-controls="durs">Animar duraciones</button> · con prefers-reduced-motion: reduce, duración 1 ms y animaciones anuladas.</p>
       </div>
     </div>
   </section>
 
-  <section>
-    <h2>Barra de pestañas</h2>
-    <p class="source">app/globals.css:900-974 · acento por data-active-tab</p>
-    <div class="tab-bar" id="tb" style="--tab-mark:#d87943">
-      <span class="caret" id="caret" style="left:4px;top:4px;width:190px;height:30px"></span>
-      <button aria-selected="true" data-mark="#d87943"><span class="dot" style="background:#d87943"></span>Previsión de cargas</button>
-      <button data-mark="#527575"><span class="dot" style="background:#527575"></span>LGA</button>
-      <button data-mark="#d87943"><span class="dot" style="background:#d87943"></span>DI</button>
-      <button data-mark="#d87943"><span class="dot" style="background:#d87943"></span>Cuadros</button>
-      <button data-mark="oklch(72% 0.15 70)"><span class="dot" style="background:oklch(72% 0.15 70)"></span>Esquema</button>
+  <section aria-labelledby="s-tabbar">
+    <h2 id="s-tabbar">Barra de pestañas</h2>
+    <p class="source">tabs.css:10-13, 31-57, 99-132, 183-199, 256-258, 262-276, 278-292 · cada pestaña conserva su acento en hover</p>
+    <div class="tab-bar" id="tb" role="tablist" aria-label="Módulos de cálculo">
+      <span class="tab-indicator" id="caret" aria-hidden="true"></span>
+      <button type="button" role="tab" class="tab-trigger" id="tab-resumen" data-tab="resumen" aria-selected="true" aria-controls="tabpanel-demo" tabindex="0" style="--tab-accent:var(--tab-resumen)"><span class="tab-dot" aria-hidden="true" style="background:var(--tab-resumen)"></span>Resumen</button>
+      <button type="button" role="tab" class="tab-trigger" id="tab-cargas" data-tab="cargas" aria-selected="false" aria-controls="tabpanel-demo" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Previsión de cargas</button>
+      <button type="button" role="tab" class="tab-trigger" id="tab-lga" data-tab="lga" aria-selected="false" aria-controls="tabpanel-demo" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>LGA</button>
+      <button type="button" role="tab" class="tab-trigger" id="tab-di" data-tab="di" aria-selected="false" aria-controls="tabpanel-demo" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>DI</button>
+      <button type="button" role="tab" class="tab-trigger" id="tab-interiores" data-tab="interiores" aria-selected="false" aria-controls="tabpanel-demo" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Cuadros</button>
+      <button type="button" role="tab" class="tab-trigger" id="tab-esquema" data-tab="esquema" aria-selected="false" aria-controls="tabpanel-demo" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Esquema</button>
+      <button type="button" role="tab" class="tab-trigger" id="tab-administrativos" data-tab="administrativos" aria-selected="false" aria-controls="tabpanel-demo" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Administrativos</button>
+    </div>
+    <p class="hint" id="tabpanel-demo" role="tabpanel" aria-labelledby="tab-resumen">El indicador toma el radio --tab-radius, fondo al 18 % del acento sobre --paper, filo interior al 46 % y --control-lift; el punto inactivo queda a scale 0.72 y opacity 0.55. Navega con las flechas, Inicio y Fin.</p>
+  </section>
+
+  <section aria-labelledby="s-controles" class="tabs-scope">
+    <h2 id="s-controles">Controles</h2>
+    <p class="source">components/ui/button.tsx:6-41 · componentes dentro de la pestaña activa (Cargas): --primary, --ring y --brand* apuntan a --tab-cargas-primary</p>
+    <div class="row-btns" style="margin-bottom:12px">
+      <button type="button" class="btn btn-default">Descargar datos</button>
+      <button type="button" class="btn btn-outline">Cargar proyecto</button>
+      <button type="button" class="btn btn-secondary">Secundario</button>
+      <button type="button" class="btn btn-ghost">Cancelar</button>
+      <button type="button" class="btn btn-link">Restaurar valores</button>
+    </div>
+    <div class="row-btns" style="margin-bottom:20px">
+      <button type="button" class="btn btn-outline btn-sm">sm · h-7</button>
+      <button type="button" class="btn btn-default">default · h-8</button>
+      <button type="button" class="btn btn-outline btn-lg">lg · h-9</button>
+      <button type="button" class="btn btn-ghost btn-icon" aria-label="Ajustes">⚙</button>
+    </div>
+    <div class="row-btns" style="align-items:stretch">
+      <div class="metric"><p>Total viviendas</p><strong>11 uds.</strong></div>
+      <div class="metric"><p>Potencia máxima admisible</p><strong>58.000 W</strong></div>
+      <div class="metric"><p>Diferenciales exigidos</p><strong>mínimo 1 · 30 mA</strong></div>
+      <button type="button" class="mtile" style="max-width:280px;border:1px solid var(--line);border-radius:var(--card-radius)">
+        <span class="mlabel"><i aria-hidden="true"></i>Viviendas</span>
+        <span class="mvalue">62.560 W</span>
+        <span class="mnote">P1 · electrificación básica y elevada</span>
+      </button>
     </div>
   </section>
 
-  <section class="two">
-    <div>
-      <h2>Controles</h2>
-      <p class="source">components/ui/button.tsx:6</p>
-      <div class="state" style="gap:10px">
-        <button class="btn btn-default">Descargar datos</button>
-        <button class="btn btn-outline">Cargar proyecto</button>
-        <button class="btn btn-ghost">Cancelar</button>
+  <section aria-labelledby="s-tarjeta" class="tabs-scope">
+    <h2 id="s-tarjeta">Cabecera, tarjeta y panel de resultado</h2>
+    <p class="source">site-header.tsx:19-27 · load-calculator (tarjeta) · rail-result (panel) · labels.css:5-15</p>
+    <div class="stack">
+      <div class="appbar">
+        <div class="brandblock">
+          <span class="tile" aria-hidden="true">⚡</span>
+          <div>
+            <p class="bl">Electro-cálculos</p>
+            <p class="bt">Previsión y dimensionado REBT</p>
+          </div>
+        </div>
+        <span class="t-label">Referencia normativa</span>
       </div>
-      <div class="state" style="margin-top:14px;gap:10px">
-        <div class="metric" style="min-width:150px"><p>Total viviendas</p><strong>11 uds.</strong></div>
-        <div class="metric accent" style="min-width:150px"><p>P1 · Viviendas</p><strong>62.560 W</strong></div>
-      </div>
-    </div>
-    <div>
-      <h2>Tarjeta y sección</h2>
-      <p class="source">load-calculator.tsx:1205, 1413-1414</p>
-      <div class="card">
-        <h4><span class="chip-code">P1</span>Viviendas</h4>
-        <p class="sub">Electrificación básica y elevada por unidad</p>
-      </div>
-      <div style="margin-top:10px">
-        <button class="clickcard">
-          <span class="ico">⚙</span>
-          <span class="t">Parámetros de cálculo</span>
-          <span class="go">Configurar →</span>
-          <p class="d">Ajusta viviendas, garajes, coeficientes y equipos en un solo lugar.</p>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Panel de resultado</h2>
-    <p class="source">load-calculator.tsx:1246-1253</p>
-    <div class="rpanel">
-      <p class="k">Resultado del proyecto</p>
-      <p class="big">77.940 <span>W</span></p>
-      <p class="lbl">Potencia total prevista</p>
-      <div class="bars">
-        <div class="barrow"><div class="row"><span><b>P1</b>Viviendas</span><span class="val">62.560 W</span></div><div class="track"><i style="width:80.3%"></i></div></div>
-        <div class="barrow"><div class="row"><span><b>P2</b>Servicios generales</span><span class="val">4.800 W</span></div><div class="track"><i style="width:6.2%"></i></div></div>
-        <div class="barrow"><div class="row"><span><b>P4</b>Garajes</span><span class="val">6.900 W</span></div><div class="track"><i style="width:8.9%"></i></div></div>
+      <div class="two" style="align-items:start">
+        <div class="stack">
+          <div class="card">
+            <h4><span class="chip-code">P1</span>Viviendas</h4>
+            <p class="sub">Electrificación básica y elevada por unidad</p>
+          </div>
+          <button type="button" class="clickcard">
+            <span class="ico" aria-hidden="true">⚙</span>
+            <span class="t">Parámetros de cálculo</span>
+            <span class="d">Ajusta viviendas, garajes, coeficientes y equipos en un solo lugar.</span>
+          </button>
+        </div>
+        <div class="rpanel">
+          <div class="filo" aria-hidden="true"></div>
+          <p class="k">Resultado del proyecto</p>
+          <p class="big">77.940 <span>W</span></p>
+          <p class="lbl">Potencia total prevista</p>
+          <div class="bars2">
+            <div class="barrow"><div class="row"><span><b>P1</b>Viviendas</span><span class="val">62.560 W</span></div><div class="track" aria-hidden="true"><i style="width:80%"></i></div></div>
+            <div class="barrow"><div class="row"><span><b>P2</b>Servicios generales</span><span class="val">4.800 W</span></div><div class="track" aria-hidden="true"><i style="width:6%"></i></div></div>
+            <div class="barrow"><div class="row"><span><b>P4</b>Garajes</span><span class="val">6.900 W</span></div><div class="track" aria-hidden="true"><i style="width:9%"></i></div></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <p class="source" style="margin-top:40px">Cifras de demostración · board de referencia del design system.</p>
-</div>
+  <footer class="foot">Cifras de demostración · board de referencia del design system · tokens de <code>app/styles/themes.css</code> (modo <code>calculation</code>).</footer>
+</main>
 <script>
-  const bar = document.getElementById('tb');
-  const caret = document.getElementById('caret');
-  const buttons = [...bar.querySelectorAll('button')];
-  function place(){
-    const active = buttons.find(b => b.getAttribute('aria-selected') === 'true');
-    if(!active) return;
-    bar.style.setProperty('--tab-mark', active.dataset.mark);
-    caret.style.width = active.offsetWidth + 'px';
-    caret.style.height = active.offsetHeight + 'px';
-    caret.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
-    caret.style.left = '0'; caret.style.top = '0';
-  }
-  buttons.forEach(b => b.addEventListener('click', () => {
-    buttons.forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    place();
-  }));
-  place();
-  if (typeof window !== 'undefined') window.addEventListener('resize', place);
+  (function () {
+    var bar = document.getElementById('tb');
+    var caret = document.getElementById('caret');
+    if (!bar || !caret) return;
+    var tabs = Array.prototype.slice.call(bar.querySelectorAll('[role="tab"]'));
+    function place(active) {
+      var br = bar.getBoundingClientRect();
+      var cs = getComputedStyle(bar);
+      var bl = parseFloat(cs.borderLeftWidth) || 0;
+      var bt = parseFloat(cs.borderTopWidth) || 0;
+      var ar = active.getBoundingClientRect();
+      caret.style.width = active.offsetWidth + 'px';
+      caret.style.height = active.offsetHeight + 'px';
+      caret.style.translate = (ar.left - br.left - bl) + 'px ' + (ar.top - br.top - bt) + 'px';
+    }
+    function select(tab, focus) {
+      var active = tab;
+      tabs.forEach(function (t) {
+        var on = t === active;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      bar.dataset.activeTab = active.dataset.tab;
+      var panel = document.getElementById('tabpanel-demo');
+      if (panel) panel.setAttribute('aria-labelledby', active.id);
+      place(active);
+      if (focus) active.focus();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(t, false); });
+      t.addEventListener('keydown', function (e) {
+        var next = null;
+        if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') next = tabs[0];
+        else if (e.key === 'End') next = tabs[tabs.length - 1];
+        if (next) { e.preventDefault(); select(next, true); }
+      });
+    });
+    var current = tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0];
+    select(current, false);
+    window.addEventListener('resize', function () {
+      var a = tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0];
+      if (a) place(a);
+    });
+  })();
+
+  (function () {
+    var track = document.getElementById('demo-track');
+    var move = document.getElementById('demo-move');
+    if (track && move) {
+      move.addEventListener('click', function () {
+        track.dataset.pos = track.dataset.pos === 'b' ? 'a' : 'b';
+      });
+    }
+    var durs = document.getElementById('durs');
+    var run = document.getElementById('dur-run');
+    if (durs && run) {
+      var on = false;
+      run.addEventListener('click', function () {
+        on = !on;
+        durs.dataset.run = String(on);
+        run.setAttribute('aria-pressed', String(on));
+        run.textContent = on ? 'Reiniciar duraciones' : 'Animar duraciones';
+      });
+    }
+  })();
 </script>
 </body>
 </html>

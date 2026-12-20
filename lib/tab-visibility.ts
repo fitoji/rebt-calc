@@ -22,8 +22,9 @@
 // Orden de la barra. Duplicado a propósito del TAB_ORDER tipado del componente;
 // tests/tab-visibility.test.mjs pina ambos literales para que no deriven.
 // Resumen abre la barra: visión del proyecto sin recorrer cada módulo.
-// Datos administrativos cierra la barra: va después de los tabs de cálculo.
-export const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos'] as const
+// Datos administrativos va después de los tabs de cálculo; Proyectos cierra la
+// barra: es la administración de los proyectos guardados en este navegador.
+export const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos'] as const
 
 export type TabId = (typeof TAB_ORDER)[number]
 
@@ -49,6 +50,8 @@ export function computeVisibleTabs({ homes = 0, hasDerivations = false, cuadrosS
     // Los datos administrativos no se derivan de ningún cálculo: son del
     // proyecto y están desde el primer momento.
     administrativos: true,
+    // La administración de los proyectos guardados está siempre disponible.
+    proyectos: true,
   }
   return TAB_ORDER.filter(tab => visible[tab])
 }

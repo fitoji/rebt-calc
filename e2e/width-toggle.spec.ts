@@ -32,7 +32,7 @@ test('Ancho completo expande el shell y vuelve al ancho de lectura', async ({ pa
   await expect.poll(width).toBeLessThanOrEqual(1280)
 })
 
-test('las pestañas ocupan su fila sin scroll y los controles van debajo a la derecha', async ({ page }) => {
+test('las pestañas caben sin scroll y los controles comparten su fila o bajan a la derecha', async ({ page }) => {
   for (const width of [768, 1600]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
@@ -64,12 +64,19 @@ test('las pestañas ocupan su fila sin scroll y los controles van debajo a la de
     const listBox = (await tablist.boundingBox())!
     const toggleBox = (await toggle.boundingBox())!
     const railBox = (await railToggle.boundingBox())!
-    // Los controles de vista viven debajo de las pestañas, nunca en su fila.
-    expect(toggleBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height)
-    expect(railBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height)
+    if (width >= 1600) {
+      // Con ancho suficiente, los controles comparten la fila de las pestañas.
+      const centerY = (box: { y: number; height: number }) => box.y + box.height / 2
+      expect(Math.abs(centerY(toggleBox) - centerY(listBox))).toBeLessThan(2)
+      expect(Math.abs(centerY(railBox) - centerY(listBox))).toBeLessThan(2)
+    } else {
+      // En 768 las pestañas ocupan todo el ancho y los controles bajan.
+      expect(toggleBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height)
+      expect(railBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height)
+    }
     // Agrupados al extremo derecho de la fila.
     expect(toggleBox.x).toBeLessThan(railBox.x)
-    const rowRight = await tablist.evaluate(el => el.parentElement!.getBoundingClientRect().right)
+    const rowRight = await page.locator('.tab-toolbar').evaluate(el => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight))
     expect(Math.abs((railBox.x + railBox.width) - rowRight)).toBeLessThan(4)
   }
 })
@@ -79,14 +86,17 @@ test('el control de ancho anuncia estado y acción', async ({ page }) => {
 
   const toggle = page.getByRole('button', { name: 'Ancho completo' })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-  await expect(toggle).toHaveAttribute('title', 'Ocupar todo el ancho de la pantalla')
-  await expect(toggle).toContainText('Ancho completo')
+  await expect(toggle).toHaveText('')
   await expect(toggle.locator('svg')).toHaveClass(/lucide-maximize-2/)
+
+  await toggle.hover()
+  await expect(page.getByText('Ancho completo', { exact: true })).toBeVisible()
+  await expect(page.getByText('Ocupar todo el ancho de la pantalla')).toBeVisible()
 
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-  await expect(toggle).toHaveAttribute('title', 'Volver al ancho centrado')
   await expect(toggle.locator('svg')).toHaveClass(/lucide-minimize-2/)
+  await expect(page.getByText('Volver al ancho centrado')).toBeVisible()
   await toggle.click()
 })
 

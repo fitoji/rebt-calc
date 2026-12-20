@@ -1,0 +1,162 @@
+/*
+ * Aurora accordion · modo didáctico · Previsión de cargas
+ *
+ * Al abrir un bloque P2–P5, el panel se expande con la curva con rebote del
+ * modo didáctico y el item abierto se separa como una tarjeta propia: un haz
+ * de aurora recorre su borde y un lavado suave de color florece detrás de la
+ * respuesta y se asienta en un brillo calmo. El cierre conserva la tarjeta
+ * mientras el panel se recoge.
+ *
+ * Sólo se enciende con `data-explanation-mode="didactic"`; el resto de los
+ * acordeones de la app queda como estaba.
+ */
+
+@property --aurora-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes aurora-spin {
+  to {
+    --aurora-angle: 360deg;
+  }
+}
+
+@keyframes aurora-bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes aurora-settle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.78;
+  }
+}
+
+@layer components {
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item'] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /*
+   * Apertura con resorte: el alto sobrepasa apenas el destino y vuelve, y el
+   * contenido acompaña con un desplazamiento corto.
+   */
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-panel'] {
+    transition: height 560ms var(--ease-pop);
+  }
+
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-panel'] > * {
+    transition:
+      opacity 280ms linear,
+      translate 520ms var(--ease-pop);
+  }
+
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-panel'][data-ending-style] {
+    transition: height 340ms var(--dur-base) ease-out;
+  }
+
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-panel'][data-starting-style] > * {
+    opacity: 0;
+    translate: 0 10px;
+  }
+
+  /*
+   * Estado abierto (y el cierre que todavía se está recogiendo): el item deja
+   * de ser una fila para volverse la tarjeta con aurora.
+   */
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item'][data-open],
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item']:has([data-slot='accordion-panel'][data-ending-style]) {
+    z-index: 1;
+    border-color: transparent;
+  }
+
+  /* La superficie propia de la tarjeta: papel teñido con el lavado de aurora. */
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item'][data-open]::before,
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item']:has([data-slot='accordion-panel'][data-ending-style])::before {
+    content: '';
+    position: absolute;
+    inset: 6px 8px;
+    z-index: 0;
+    border-radius: var(--card-radius);
+    background:
+      radial-gradient(90% 120% at 8% 0%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 58%),
+      radial-gradient(80% 120% at 92% 100%, color-mix(in oklab, var(--secondary) 13%, transparent), transparent 60%),
+      radial-gradient(70% 110% at 72% 0%, color-mix(in oklab, var(--accent) 11%, transparent), transparent 62%),
+      color-mix(in oklab, var(--brand) 3%, var(--paper));
+    box-shadow: var(--card-lift);
+  }
+
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item'][data-open]::before {
+    animation: aurora-bloom 620ms var(--ease-pop) both;
+  }
+
+  /* El haz: un gradiente cónico que rota sólo por el borde de la tarjeta. */
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item'][data-open]::after,
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item']:has([data-slot='accordion-panel'][data-ending-style])::after {
+    content: '';
+    position: absolute;
+    inset: 6px 8px;
+    z-index: 0;
+    padding: 2px;
+    border-radius: var(--card-radius);
+    background: conic-gradient(
+      from var(--aurora-angle),
+      transparent 0deg,
+      color-mix(in oklab, var(--brand) 85%, transparent) 55deg,
+      color-mix(in oklab, var(--secondary) 85%, transparent) 135deg,
+      color-mix(in oklab, var(--accent) 85%, transparent) 205deg,
+      color-mix(in oklab, var(--brand) 85%, transparent) 270deg,
+      transparent 330deg 360deg
+    );
+    -webkit-mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation:
+      aurora-spin 5.5s linear infinite,
+      aurora-settle 900ms ease-out both;
+  }
+
+  /* Encabezado y panel por encima de la tarjeta y del haz. */
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item'][data-open] > *,
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item']:has([data-slot='accordion-panel'][data-ending-style]) > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* El separador del panel no debe asomarse fuera del borde redondeado. */
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-panel'] > div {
+    border-top-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-panel'],
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-panel'][data-ending-style],
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-panel'] > * {
+    transition-duration: 1ms;
+  }
+
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item'][data-open]::before,
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item'][data-open]::after,
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item']:has([data-slot='accordion-panel'][data-ending-style])::before,
+  html[data-explanation-mode='didactic'] .prevision-accordion [data-slot='accordion-item']:has([data-slot='accordion-panel'][data-ending-style])::after {
+    animation: none;
+  }
+}

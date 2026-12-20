@@ -1,0 +1,305 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import initSqlJs from 'sql.js'
+import {
+  formatProjectUpdatedAt,
+  nextProjectName,
+  openDatabase,
+  slugifyProjectName,
+} from '../lib/projects-db.ts'
+import { createMemoryProjectStore } from '../lib/project-store.ts'
+import { createProjectsSession } from '../components/use-projects.ts'
+import { TAB_ORDER } from '../lib/tab-visibility.ts'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const read = file => readFileSync(path.join(root, file), 'utf8')
+const locateWasm = () => fileURLToPath(new URL('../node_modules/sql.js/dist/sql-wasm.wasm', import.meta.url))
+
+const line = {
+  powerW: 9200,
+  voltageV: 230,
+  cosPhi: 1,
+  lengthM: 20,
+  maxDropPercent: 1,
+  method: 'B1',
+  insulation: 'PVC',
+  circuits: 1,
+  protectionA: 0,
+  neutralSection: 16,
+  peSection: 16,
+  controlSection: 1.5,
+  tubeDiameter: 40,
+  installation: 'air',
+  layout: 'embedded',
+  layers: 1,
+  tubes: 1,
+  sectionOverride: 0,
+}
+
+const baseInputs = {
+  housing: [{ id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 1, area: 90 }],
+  locals: [],
+  garages: [],
+  elevators: [],
+  motors: [],
+  otherLoads: [],
+  parking: 0,
+  irveOption: 1,
+}
+
+const inputsWithDerivations = {
+  ...baseInputs,
+  derivations: [
+    { id: 'dwelling-a1b2c3d4-0', kind: 'dwelling', label: 'Vivienda 1', sourceKey: 'housing:0', system: 'single-phase', ...line },
+    { id: 'local-1', kind: 'local', label: 'Local 1', sourceKey: 'locals:0', system: 'single-phase', ...line },
+  ],
+}
+
+const projectInfo = {
+  companyName: 'Estudio',
+  companyNif: 'B12345678',
+  companyAddress: 'Calle Mayor 1',
+  workAddress: 'C/ Colón 24',
+  phone: '600000000',
+  email: 'info@ejemplo.test',
+  installerNumber: 'INST-123',
+  logo: '',
+  titularName: 'Promociones Colón 24, S.L.',
+  uso: 'Vivienda',
+  addressCity: 'València',
+  addressPostalCode: '46004',
+  installType: 'Interior',
+  distributorName: 'Distribuidora Ejemplo',
+}
+
+function sessionOptions(store = createMemoryProjectStore()) {
+  return {
+    store,
+    storage: null,
+    locateWasm,
+    lockManager: null,
+    broadcastChannelFactory: null,
+  }
+}
+
+test('formatea la última modificación como hoy, ayer o día y mes con now inyectado', () => {
+  const now = new Date(2026, 11, 20, 15, 30).getTime()
+  assert.equal(formatProjectUpdatedAt(new Date(2026, 11, 20, 12, 40).getTime(), now), 'hoy 12:40')
+  assert.equal(formatProjectUpdatedAt(new Date(2026, 11, 20, 9, 5).getTime(), now), 'hoy 09:05')
+  assert.equal(formatProjectUpdatedAt(new Date(2026, 11, 19, 19, 5).getTime(), now), 'ayer 19:05')
+  assert.equal(formatProjectUpdatedAt(new Date(2026, 11, 12, 8, 0).getTime(), now), '12 dic')
+  assert.equal(formatProjectUpdatedAt(new Date(2026, 0, 3, 8, 0).getTime(), now), '3 ene')
+})
+
+test('el resumen de proyecto expone titular, emplazamiento y número de derivaciones', async () => {
+  const db = await openDatabase(null, locateWasm)
+  try {
+    db.createProject({ name: 'Colón 24', payload: inputsWithDerivations, projectInfo, documentationSnapshot: null })
+    db.createProject({ name: 'Vacío', payload: baseInputs, projectInfo: null, documentationSnapshot: null })
+
+    const [colon, empty] = db.listProjects()
+    assert.equal(colon.titular, 'Promociones Colón 24, S.L.')
+    assert.equal(colon.emplazamiento, 'C/ Colón 24, 46004 València')
+    assert.equal(colon.derivations, 1)
+    assert.equal(empty.titular, '')
+    assert.equal(empty.emplazamiento, '')
+    assert.equal(empty.derivations, 0)
+
+    // La validación intacta sigue rechazando payloads inválidos al leer/escribir.
+    assert.throws(() => db.saveProject(colon.id, {
+      payload: { ...baseInputs, parking: -1 },
+      projectInfo,
+      documentationSnapshot: null,
+    }))
+  } finally {
+    db.close()
+  }
+})
+
+test('nombre por defecto y slug de descarga son estables', () => {
+  assert.equal(nextProjectName(['Proyecto 1']), 'Proyecto 2')
+  assert.equal(nextProjectName(['Proyecto 1', 'Proyecto 3']), 'Proyecto 2')
+  assert.equal(nextProjectName([]), 'Proyecto 1')
+  assert.equal(slugifyProjectName('Edificio Colón 24 · 24 viviendas'), 'edificio-colon-24-24-viviendas')
+  assert.equal(slugifyProjectName('   '), 'proyecto')
+})
+
+test('importar un .db válido reemplaza la base, valida y guarda la anterior como respaldo', async () => {
+  const sourceDb = await openDatabase(null, locateWasm)
+  let importedBytes
+  try {
+    sourceDb.createProject({ name: 'Proyecto importado', payload: inputsWithDerivations, projectInfo, documentationSnapshot: null })
+    importedBytes = sourceDb.exportBytes()
+  } finally {
+    sourceDb.close()
+  }
+
+  const store = createMemoryProjectStore()
+  const session = createProjectsSession(sessionOptions(store))
+  try {
+    await session.start()
+    const previousBytes = await store.loadBytes()
+    assert.ok(previousBytes instanceof Uint8Array)
+    assert.equal(session.getState().projects[0].name, 'Proyecto 1')
+
+    assert.equal(typeof session.importDatabase, 'function', 'la sesión expone la importación de .db')
+    assert.equal(await session.importDatabase(importedBytes), true)
+    assert.deepEqual(session.getState().projects.map(project => project.name), ['Proyecto importado'])
+    assert.deepEqual(await store.loadBackupBytes(), previousBytes, 'los bytes anteriores quedan como respaldo de un nivel')
+    assert.deepEqual(await store.loadBytes(), importedBytes)
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('un .db inválido o de versión futura se rechaza sin tocar la base ni el respaldo', async () => {
+  const store = createMemoryProjectStore()
+  const session = createProjectsSession(sessionOptions(store))
+  try {
+    await session.start()
+    const before = await store.loadBytes()
+    const backupBefore = await store.loadBackupBytes()
+
+    const notSqlite = await session.importDatabase(new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7]))
+    assert.equal(notSqlite, false)
+    assert.match(session.getState().error ?? '', /SQLite/i)
+    assert.deepEqual(await store.loadBytes(), before)
+    assert.deepEqual(await store.loadBackupBytes(), backupBefore)
+
+    const SQL = await initSqlJs({ locateFile: locateWasm })
+    const future = new SQL.Database()
+    future.run('CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, schema_version INTEGER NOT NULL, payload TEXT NOT NULL)')
+    future.run('CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+    future.run("INSERT INTO app_meta (key, value) VALUES ('db_version', '99')")
+    const futureBytes = future.export()
+    future.close()
+
+    const rejected = await session.importDatabase(futureBytes)
+    assert.equal(rejected, false)
+    assert.match(session.getState().error ?? '', /versión más nueva/i)
+    assert.deepEqual(await store.loadBytes(), before)
+    assert.deepEqual(await store.loadBackupBytes(), backupBefore)
+    assert.deepEqual(session.getState().projects.map(project => project.name), ['Proyecto 1'])
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('un .db con tablas faltantes se rechaza y conserva la base actual', async () => {
+  const SQL = await initSqlJs({ locateFile: locateWasm })
+  const bare = new SQL.Database()
+  bare.run('CREATE TABLE other (value TEXT)')
+  const bareBytes = bare.export()
+  bare.close()
+
+  const store = createMemoryProjectStore()
+  const session = createProjectsSession(sessionOptions(store))
+  try {
+    await session.start()
+    const before = await store.loadBytes()
+    assert.equal(await session.importDatabase(bareBytes), false)
+    assert.match(session.getState().error ?? '', /tablas requeridas/i)
+    assert.deepEqual(await store.loadBytes(), before)
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('la pestaña Proyectos queda última en el orden de barra en módulo y componente', () => {
+  const lib = read('lib/tab-visibility.ts')
+  const calc = read('components/load-calculator.tsx')
+
+  assert.equal(TAB_ORDER.at(-1), 'proyectos')
+  assert.deepEqual(TAB_ORDER, ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos'])
+  assert.match(lib, /'administrativos', 'proyectos'\] as const/)
+  assert.match(calc, /'administrativos', 'proyectos'\] as const/)
+  assert.match(calc, /proyectos: \{ label: 'Proyectos'/)
+  assert.match(calc, /NORM_BY_TAB[\s\S]{0,400}proyectos:/)
+  assert.match(calc, /<TabsContent value="proyectos"/)
+})
+
+test('la pestaña Proyectos tiene acento de marca en claro y oscuro', () => {
+  const css = read('app/styles/themes.css')
+  const light = css.match(/html\[data-active-tab='proyectos'\]\s*\{[\s\S]*?\n\}/)
+  const dark = css.match(/html\.dark\[data-active-tab='proyectos'\]\s*\{[\s\S]*?\n\}/)
+
+  assert.ok(light, 'existe el mapeo claro de proyectos')
+  assert.ok(dark, 'existe el mapeo oscuro de proyectos')
+  assert.match(light[0], /--primary: #527575;/)
+  assert.match(light[0], /--brand: #527575;/)
+  assert.match(light[0], /--brand-on-panel: #e78a53;/)
+  assert.match(dark[0], /--primary: #5f8787;/)
+  assert.match(dark[0], /--brand: #5f8787;/)
+  assert.match(dark[0], /--brand-on-panel: #e78a53;/)
+})
+
+test('Proyectos sigue los tokens semánticos y no la paleta cruda', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const rawPalette = /\b(?:bg|text|border(?:-[lrtb])?|ring|divide|from|to|via|fill|stroke|shadow)-(?:slate|cyan|emerald|violet|amber|red|white|black)(?:-\d{2,3})?(?:\/\d{1,3})?\b/
+  assert.doesNotMatch(tab, rawPalette)
+  assert.doesNotMatch(tab, /\b(?:bg|text|border|ring)-\[(?:#|rgb|hsl|oklch)/)
+  for (const token of ['rounded-panel', 'bg-panel', 'text-panel-foreground', 'bg-brand-on-panel', 'border-line', 'bg-paper', 'rounded-card']) {
+    assert.ok(tab.includes(token), `usa el token semántico ${token}`)
+  }
+  assert.doesNotMatch(tab, /clearProjectData/, 'eliminar nunca vacía las claves del proyecto activo')
+})
+
+test('Proyectos conserva los textos y la confirmación en línea del artboard', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const banner = read('components/project-switcher.tsx')
+  for (const copy of [
+    'El proyecto está abierto en otra pestaña',
+    'Tomar control',
+  ]) {
+    assert.ok(banner.includes(copy), `el banner incluye «${copy}»`)
+  }
+  for (const copy of [
+    'Proyectos',
+    'Elige, carga, guarda y administra los proyectos guardados en este navegador.',
+    'Proyecto activo',
+    'Activo',
+    'Titular',
+    'Emplazamiento',
+    'Última modificación',
+    'Derivaciones',
+    'Acciones de la base de datos',
+    'Nuevo proyecto',
+    'Guardar ahora',
+    'Cargar proyecto… (.db o .json)',
+    'Descargar copia (.db)',
+    'Exportar JSON',
+    'Proyectos guardados',
+    'ordenados por última modificación',
+    'Abrir',
+    'Renombrar',
+    'Duplicar',
+    'Eliminar',
+    '¿Eliminar «',
+    'Se borra de este navegador y no se puede deshacer.',
+    'Eliminar proyecto',
+    'Cancelar',
+    'Reintentar guardado',
+    'No se pudo guardar:',
+  ]) {
+    assert.ok(tab.includes(copy), `la pestaña incluye «${copy}»`)
+  }
+  assert.match(tab, /role="group"[\s\S]{0,120}Acciones de la base de datos/, 'las acciones se agrupan con nombre accesible')
+  assert.match(tab, /role="status"/, 'estado y avisos se anuncian')
+  assert.match(tab, /lg:grid-cols-3/, 'grilla de tres columnas en pantalla ancha')
+})
+
+test('el header ya no monta el switcher: la pestaña Proyectos lo reemplaza', () => {
+  const calc = read('components/load-calculator.tsx')
+  const switcher = read('components/project-switcher.tsx')
+
+  assert.doesNotMatch(calc, /<ProjectSwitcher/, 'el header no monta el selector')
+  assert.doesNotMatch(calc, /import \{[^}]*ProjectSwitcher[^}]*\} from '@\/components\/project-switcher'/)
+  assert.match(calc, /<ProyectosTab/, 'la calculadora monta la pestaña Proyectos')
+  assert.match(switcher, /export function ProjectStatusBanner/)
+  assert.ok(switcher.includes('El proyecto está abierto en otra pestaña'))
+  assert.ok(switcher.includes('Tomar control'))
+  assert.doesNotMatch(switcher, /export function ProjectSwitcher/, 'sin código muerto del selector')
+})

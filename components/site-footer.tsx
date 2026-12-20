@@ -8,14 +8,17 @@
  * envejece en silencio, y acá el lector lo usa para decir qué versión estaba
  * viendo cuando reporta algo.
  */
+import { RailRiver } from './rail-river'
 import { version } from '../package.json'
 
 const appVersion = process.env.NEXT_PUBLIC_APP_VERSION ?? `v${version}`
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line bg-paper">
-      <div className="mx-auto flex shell-width flex-col items-center justify-between gap-3 px-5 py-5 sm:flex-row lg:px-8">
+    <footer className="relative isolate overflow-hidden border-t border-line bg-paper">
+      {/* El papel sigue claro en modo claro: el río se dibuja con su tinta. */}
+      <RailRiver variant="footer" />
+      <div className="relative z-10 mx-auto flex shell-width flex-col items-center justify-between gap-3 px-5 py-5 sm:flex-row lg:px-8">
         <p className="text-center text-xs leading-5 text-ink-faint">
           Código abierto bajo licencia <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">MIT</a> · Iconos por <a href="https://icons8.com" target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">Icons8</a> · <span className="tabular-nums">{appVersion}</span>
         </p>

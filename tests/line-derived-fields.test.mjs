@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -58,25 +58,31 @@ test('la LGA esconde la potencia hasta que se edita a mano', () => {
   assert.match(panels, /Potencia automática desde la previsión/, 'el valor automático se lee en la banda')
 })
 
-test('la caída se elige entre los valores de la instrucción y marca la recomendada', () => {
+test('la caída máxima es un dato que fija el supuesto de enlace y no tiene selector propio', () => {
   const di = INSTALLATION_SCENARIOS.map(scenario => scenario.di).sort((a, b) => a - b)
   assert.deepEqual(di, [0.5, 1, 1.5], 'ITC-BT-15 sólo publica 0,5, 1 y 1,5 %')
   const lga = INSTALLATION_SCENARIOS.map(scenario => scenario.lga).filter(value => value != null).sort((a, b) => a - b)
   assert.deepEqual(lga, [0.5, 1], 'ITC-BT-14 sólo publica 0,5 y 1 %')
 
-  const select = read('components/line-drop-select.tsx')
-  assert.match(fields, /function dropOptions\(/, 'las opciones salen del supuesto de enlace')
-  assert.match(fields, /INSTALLATION_SCENARIOS/, 'los valores salen del registro normativo')
-  assert.match(fields, /valor del proyecto/, 'un valor viejo se conserva como opción')
-  assert.ok(panels.includes('<DropField id="lga-drop" role="lga"'), 'la LGA usa el desplegable')
-  assert.ok(panels.includes('<DropField id="di-drop" role="di"'), 'la DI usa el desplegable')
+  assert.ok(panels.includes('<DropField id="lga-drop" value={state.maxDropPercent} />'), 'la LGA muestra la caída que fija el supuesto')
+  assert.ok(panels.includes('<DropField id="di-drop" value={state.maxDropPercent} help={DI_DROP_HELP} />'), 'la DI muestra la caída y su detalle en hover')
+  assert.match(panels, /const DI_DROP_HELP = 'Caída máxima: 0,5 % con contadores en más de un lugar, 1 % con contadores totalmente concentrados y 1,5 % en suministros de un único usuario sin LGA\.'/, 'el texto vive en el hover card, no en la nota del bloque')
+  assert.doesNotMatch(`${fields}\n${panels}`, /LineDropSelect|dropOptions/, 'no queda selector de caída')
   assert.doesNotMatch(`${fields}\n${panels}`, /<NumberField id="(lga|di)-drop"/, 'no queda un número libre')
 
-  const options = read('components/select-options.tsx')
-  assert.match(select, /from '@ui-sdk\/react\/select'/, 'usa el Select de UI SDK, como Cuadros')
-  assert.match(select, /<SelectOptions items=\{items\}/, 'las opciones salen del select compartido')
-  assert.match(options, /SelectItemIndicator/, 'el ítem seleccionado lleva su check')
-  assert.match(options, /Recomendada/, 'el valor del supuesto se marca como recomendado')
+  const dropStart = fields.indexOf('export function DropField')
+  const drop = fields.slice(dropStart, fields.indexOf('/**', dropStart))
+  assert.doesNotMatch(drop, /<select|onChange|LineDropSelect/, 'el campo de caída es de solo lectura')
+  assert.match(drop, /La fija el supuesto de enlace/, 'el campo declara de dónde sale el valor')
+  assert.ok(!existsSync(path.join(root, 'components/line-drop-select.tsx')), 'el selector de caída ya no existe')
+
+  assert.match(fields, /from '@ui-sdk\/react\/hover-card'/, 'el detalle usa el HoverCard de UI SDK')
+  assert.match(drop, /<HoverCard>/, 'el detalle de la DI se abre en un hover card')
+  assert.match(drop, /<HoverCardTrigger[\s\S]*aria-label="Ver detalle de la caída máxima admisible"/, 'el disparador es un botón accesible')
+  assert.match(drop, /<HoverCardContent[\s\S]*\{help\}/, 'el contenido es el texto que recibe el campo')
+  const diPanel = panels.slice(panels.indexOf('export function DiPanel'))
+  assert.doesNotMatch(diPanel, /note=\{<>\s*Caída máxima:/, 'la nota fija de Cables ya no repite el texto de caída')
+  assert.match(diPanel, /La sección mínima es de 6 mm² y el hilo de mando de 1,5 mm²\./, 'la nota didáctica de la DI se conserva')
 })
 
 test('el card de la DI navega entre derivaciones con flechas', () => {

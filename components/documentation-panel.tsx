@@ -1,8 +1,6 @@
 'use client'
 
-import Link from 'next/link'
-import { Info } from 'lucide-react'
-
+import { InfoHint } from '@/components/source-note'
 import { Input } from '@/components/ui/input'
 import { SwitchField } from '@/components/ui/switch-field'
 import { powerFieldValue, storePower } from '../lib/power-units.ts'
@@ -35,11 +33,13 @@ const P3_POWER_KEYS: ReadonlyArray<PowerKey> = ['poolsW']
 /** Los bloques de previsión que montan su grupo de documentación dentro de la sección. */
 type DocumentationGroup = 'p2' | 'p3' | 'p5'
 
-const GROUPS: Record<DocumentationGroup, { keys: ReadonlyArray<ToggleKey>; powerKeys: ReadonlyArray<PowerKey>; note: string }> = {
+/** Por qué el alumbrado exterior, como el resto de los datos de documentación, no suma a P2. */
+const OUTDOOR_LIGHTING_INFO = 'ITC-BT-04 §3.1 j y k: estas líneas y el alumbrado exterior deciden si la instalación exige proyecto. Son datos de documentación: no suman a P2 porque el alumbrado exterior es una instalación propia con su suministro (ITC-BT-09 §1) y la ITC-BT-10 no le da bloque en la previsión del edificio.'
+
+const GROUPS: Record<DocumentationGroup, { keys: ReadonlyArray<ToggleKey>; powerKeys: ReadonlyArray<PowerKey>; note?: string }> = {
   p2: {
     keys: P2_TOGGLE_KEYS,
     powerKeys: P2_POWER_KEYS,
-    note: 'ITC-BT-04 §3.1 j y k: estas líneas y el alumbrado exterior deciden si la instalación exige proyecto. Son datos de documentación: no suman a P2 porque el alumbrado exterior es una instalación propia con su suministro (ITC-BT-09 §1) y la ITC-BT-10 no le da bloque en la previsión del edificio.',
   },
   p3: {
     keys: P3_TOGGLE_KEYS,
@@ -55,9 +55,13 @@ const GROUPS: Record<DocumentationGroup, { keys: ReadonlyArray<ToggleKey>; power
 
 /** Una potencia de documentación: mismo campo, misma unidad y mismo guardado. */
 function PowerRow({ field, documentation, onChange, powerUnit }: { field: { key: PowerKey; label: string; hint: string }; documentation: Documentation; onChange: (patch: DocumentationPatch) => void; powerUnit: 'W' | 'kW' }) {
+  const info = field.key === 'outdoorLightingW' ? `${OUTDOOR_LIGHTING_INFO} ${field.hint}` : field.hint
   return (
     <label>
-      <span className="label">{field.label} ({powerUnit})</span>
+      <span className="label flex items-center gap-1.5">
+        {field.label} ({powerUnit})
+        <InfoHint label={field.key === 'outdoorLightingW' ? 'Por qué el alumbrado exterior no suma a P2' : 'Sobre la potencia de piscinas y fuentes'}>{info}</InfoHint>
+      </span>
       <span className="relative block">
         <Input
           aria-label={`${field.label} (${powerUnit})`}
@@ -70,7 +74,6 @@ function PowerRow({ field, documentation, onChange, powerUnit }: { field: { key:
         />
         <span className="pointer-events-none absolute right-3 top-2.5 text-xs text-ink-faint">{powerUnit}</span>
       </span>
-      <span className="mt-1 block text-xs leading-5 text-ink-faint">{field.hint}</span>
     </label>
   )
 }
@@ -82,7 +85,7 @@ function ToggleRow({ toggle, documentation, onChange }: { toggle: { key: ToggleK
       <SwitchField
         id={`doc-${toggle.key}`}
         label={toggle.label}
-        description={toggle.hint}
+        info={<InfoHint label={`Detalle de «${toggle.label}»`}>{toggle.hint}</InfoHint>}
         checked={documentation[toggle.key]}
         onCheckedChange={checked => onChange({ [toggle.key]: checked === true })}
       />
@@ -109,7 +112,10 @@ export function DocumentationToggles({ group, documentation, onChange, powerUnit
 
   return (
     <div className="mt-4 border-t border-line-soft pt-4">
-      <p className="text-xs leading-5 text-ink-faint">{note}</p>
+      <div className="flex items-center gap-1.5">
+        <span className="label">Documentación exigible</span>
+        {note && <InfoHint label={`Por qué estos datos no suman a ${group.toUpperCase()}`}>{note}</InfoHint>}
+      </div>
       {powerKeys.length > 0 && (
         <div className="wide-grid mt-3 grid gap-3 sm:grid-cols-2">
           {POWER_FIELDS.filter(field => powerKeySet.has(field.key)).map(field => (
@@ -142,10 +148,10 @@ export function DocumentationPanel({ documentation, onChange }: { documentation:
         <h3 id="documentacion-title" className="flex items-center gap-2 font-bold">
           <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">ITC-BT-04 §3</span>{' '}
           Documentación exigible
+          <InfoHint label="Qué es la documentación exigible">
+            Los criterios se preguntan en la sección que los provoca —los de servicios generales en P2, los de locales en P3 y los de recarga en P5—; aquí queda solo la instalación de carácter temporal, que no depende de ningún bloque de previsión. Los nueve y las dos potencias son datos de documentación: no suman a P1–P5 ni a la potencia total prevista. Solo deciden, con los grupos de ITC-BT-04 §3, si el edificio exige proyecto o memoria técnica de diseño. Ordena los datos como los pide la instrucción: el alumbrado exterior en P2 y las piscinas en P3, en vatios; el resto, en criterios de sí o no en su sección.
+          </InfoHint>
         </h3>
-        <p className="mt-1 text-sm text-ink-faint">
-          Los criterios se preguntan en la sección que los provoca —los de servicios generales en P2, los de locales en P3 y los de recarga en P5—; aquí queda solo la instalación de carácter temporal, que no depende de ningún bloque de previsión. Los nueve y las dos potencias son datos de documentación: no suman a P1–P5 ni a la potencia total prevista. Solo deciden, con los grupos de ITC-BT-04 §3, si el edificio exige proyecto o memoria técnica de diseño.
-        </p>
       </div>
 
       <ul className="flex flex-col gap-2">
@@ -154,9 +160,6 @@ export function DocumentationPanel({ documentation, onChange }: { documentation:
         ))}
       </ul>
 
-      <p className="mt-4 flex items-start gap-2 rounded-lg bg-brand-soft p-3 text-xs leading-5 text-brand-ink">
-        <Info data-icon="inline-start" /> El veredicto —proyecto o memoria técnica de diseño— y la tabla de grupos están en <Link href="/requisitos" className="font-semibold underline-offset-4 hover:underline">Requisitos del proyecto</Link>. Ordena los datos como los pide la instrucción: el alumbrado exterior en P2 y las piscinas en P3, en vatios; el resto, en criterios de sí o no en su sección.
-      </p>
     </section>
   )
 }

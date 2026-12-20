@@ -11,6 +11,8 @@ export const BOE_ITC_BT_52 = 'https://www.boe.es/buscar/doc.php?id=BOE-A-2014-13
  * load forecast that ITC-BT-10 §5.2 publishes; the instruction is the source.
  */
 export const GUIA_BT_52 = 'https://industria.gob.es/Calidad-Industrial/seguridadindustrial/instalacionesindustriales/baja-tension/Documents/bt/guia_bt_52_nov17R1.pdf'
+/** RD 450/2022 added CTE DB-HE 6, the minimum EV charging dotations. */
+export const BOE_RD_450_2022 = 'https://www.boe.es/buscar/doc.php?id=BOE-A-2022-9848'
 
 /**
  * Footer that cites where a card's numbers come from.

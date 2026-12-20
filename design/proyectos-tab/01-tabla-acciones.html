@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Tabla de proyectos con barra de acciones — Proyectos · Electro-cálculos</title>
+<style>
+  :root{
+    /* Superficies (modo calculation, claro) */
+    --surface-page:#f5f6f8; --paper:#ffffff; --surface-muted:#f3f4f6;
+    --line:#e5e7eb; --line-soft:#eeeeee;
+    /* Tinta */
+    --ink:#111827; --ink-strong:#111827; --ink-soft:#111827; --ink-muted:#68707d; --ink-subtle:#68707d; --ink-faint:#5f6673; --ink-ghost:#6b7280;
+    /* Marca */
+    --brand:#527575; --brand-strong:#527575; --brand-ink:#111827; --brand-soft:#eeeeee; --brand-line:#d87943; --brand-mark:#d87943; --brand-on-panel:#e78a53;
+    /* Acción */
+    --primary:#d87943; --primary-hover:#bd6533; --primary-foreground:#ffffff;
+    --border:#e5e7eb; --input:#6b7280; --ring:#527575;
+    --secondary:#527575; --secondary-foreground:#ffffff;
+    --destructive:#ef4444; --destructive-foreground:#fafafa; --danger:#b91c1c;
+    --control-hover:color-mix(in oklab, var(--ink) 10%, transparent);
+    --control-hover-line:color-mix(in oklab, var(--border), var(--ink) 22%);
+    /* Panel */
+    --panel:#111827; --panel-foreground:#c1c1c1; --panel-muted:#888888; --panel-line:#222222; --panel-edge:#333333;
+    /* Avisos y notas */
+    --warning-soft:#f3f4f6; --warning-ink:#111827; --warning-mark:#d87943; --warning-on-panel:#d87943;
+    --note-sand:#eeeeee; --note-sand-ink:#111827;
+    /* Pestañas existentes (no existe --tab-proyectos: ver comentario en el tab bar) */
+    --tab-resumen:#0f766e; --tab-cargas:#2563eb; --tab-lga:#c2410c; --tab-di:#e11d48;
+    --tab-interiores:#c026d3; --tab-esquema:#b45309; --tab-administrativos:#64748b;
+    /* Radio */
+    --tab-radius:4px; --tab-track-radius:calc(var(--tab-radius) + 4px);
+    --control-radius:5px; --card-radius:8px; --panel-radius:10px;
+    --radius:0.5rem; --radius-sm:calc(var(--radius) * 0.6); --radius-md:calc(var(--radius) * 0.8);
+    --radius-lg:var(--radius); --radius-xl:calc(var(--radius) * 1.4);
+    /* Sombras */
+    --shadow-ink:oklch(0% 0 0); --rim:oklch(100% 0 0);
+    --card-lift:0 1px 0 color-mix(in oklab, var(--shadow-ink) 13%, transparent), 0 3px 7px -5px color-mix(in oklab, var(--shadow-ink) 32%, transparent);
+    --panel-lift:0 1px 0 color-mix(in oklab, var(--shadow-ink) 14%, transparent), 0 26px 40px -24px color-mix(in oklab, var(--shadow-ink) 60%, transparent);
+    --control-lift:inset 0 1px 2px color-mix(in oklab, var(--shadow-ink) 12%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--paper) 80%, transparent);
+    /* Movimiento */
+    --ease-out:cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out:cubic-bezier(0.77, 0, 0.175, 1);
+    --dur-fast:160ms; --dur-base:200ms; --dur-slow:240ms;
+    --font-sans:ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;background:var(--surface-page);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:1.5;letter-spacing:0;isolation:isolate}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:
+      linear-gradient(to right, color-mix(in oklab, var(--brand) 22%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--brand) 22%, transparent) 1px, transparent 1px),
+      linear-gradient(to right, color-mix(in oklab, var(--ink) 7%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--ink) 7%, transparent) 1px, transparent 1px);
+    background-size:480px 480px,480px 480px,96px 96px,96px 96px;
+    -webkit-mask-image:linear-gradient(to bottom, color-mix(in oklab, var(--shadow-ink) 85%, transparent), color-mix(in oklab, var(--shadow-ink) 30%, transparent) 55%, color-mix(in oklab, var(--shadow-ink) 8%, transparent));
+    mask-image:linear-gradient(to bottom, color-mix(in oklab, var(--shadow-ink) 85%, transparent), color-mix(in oklab, var(--shadow-ink) 30%, transparent) 55%, color-mix(in oklab, var(--shadow-ink) 8%, transparent));
+  }
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+
+  /* Cabecera (components/site-header.tsx) */
+  .site-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:12px 32px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-tile{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:var(--control-radius);background:var(--panel);box-shadow:inset 0 0 0 1px var(--panel-edge);color:var(--brand-on-panel)}
+  .brand-tile svg{display:block}
+  .brand-line{margin:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.22em;color:var(--brand)}
+  .brand-title{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  .brand-sub{margin:2px 0 0;font-size:12px;color:var(--ink-faint)}
+  .header-meta{display:flex;align-items:center;gap:24px;text-align:right}
+  .header-meta p{margin:0}
+  .ref span{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint)}
+  .ref strong{font-size:12px;font-weight:600}
+  .mode{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-faint)}
+  .mode-dot{width:8px;height:16px;border-radius:999px;background:var(--brand-line);display:block}
+
+  /* Barra de pestañas (app/styles/tabs.css) */
+  .tab-toolbar{position:sticky;top:0;z-index:40;padding:12px 32px;background:var(--surface-page)}
+  .tab-toolbar-inner{max-width:80rem;margin:0 auto}
+  .tab-bar{--tab-accent:var(--brand);--tab-accent-ink:var(--ink-strong);display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:var(--tab-track-radius);background:var(--paper);box-shadow:var(--card-lift);position:relative;overflow-x:auto}
+  .tab-bar .tab-trigger[data-tab="resumen"]{--tab-accent:var(--tab-resumen)}
+  .tab-bar .tab-trigger[data-tab="cargas"]{--tab-accent:var(--tab-cargas)}
+  .tab-bar .tab-trigger[data-tab="lga"]{--tab-accent:var(--tab-lga)}
+  .tab-bar .tab-trigger[data-tab="di"]{--tab-accent:var(--tab-di)}
+  .tab-bar .tab-trigger[data-tab="interiores"]{--tab-accent:var(--tab-interiores)}
+  .tab-bar .tab-trigger[data-tab="esquema"]{--tab-accent:var(--tab-esquema)}
+  .tab-bar .tab-trigger[data-tab="administrativos"]{--tab-accent:var(--tab-administrativos)}
+  .tab-bar .tab-trigger[data-tab="proyectos"]{--tab-accent:var(--brand)}
+  .tab-trigger{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:var(--tab-radius);padding:6px 10px;font:inherit;font-size:14px;font-weight:600;line-height:1.4;color:var(--ink-muted);cursor:pointer;white-space:nowrap;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease,scale var(--dur-fast) var(--ease-out)}
+  .tab-trigger[aria-selected="true"]{color:var(--tab-accent-ink)}
+  .tab-trigger[aria-disabled="true"]{cursor:default}
+  .tab-trigger:not([aria-disabled="true"]):active{scale:.97}
+  @media (hover:hover) and (pointer:fine){
+    .tab-trigger:hover{color:var(--ink);background:color-mix(in oklab, var(--tab-accent) 14%, transparent)}
+    .tab-trigger[aria-selected="true"]:hover{color:var(--tab-accent-ink);background:transparent}
+  }
+  .tab-indicator{position:absolute;top:0;left:0;z-index:0;width:var(--ind-w,96px);height:var(--ind-h,34px);translate:var(--ind-x,4px) var(--ind-y,4px);border-radius:var(--tab-radius);background:color-mix(in oklab, var(--tab-accent) 18%, var(--paper));box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--tab-accent) 46%, transparent), var(--control-lift);transition:translate var(--dur-base) var(--ease-out), background-color var(--dur-base) ease}
+  .tab-dot{width:6px;height:6px;border-radius:999px;background:var(--tab-accent);opacity:.55;scale:.72;transition:scale var(--dur-base) var(--ease-out), opacity var(--dur-base) linear;display:block}
+  .tab-trigger[aria-selected="true"] .tab-dot{scale:1;opacity:1}
+
+  /* Contenedor de la pestaña Proyectos */
+  .shell{--primary:var(--brand);--primary-hover:var(--brand-strong);--ring:var(--brand);max-width:80rem;margin:0 auto;padding:16px 32px 32px;display:flex;flex-direction:column;gap:16px}
+  .page-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px}
+  .page-head h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .page-desc{margin:0;font-size:12px;color:var(--ink-faint)}
+
+  /* Botones (components/ui/button.tsx) */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid transparent;border-radius:var(--control-radius);font:inherit;font-size:14px;font-weight:500;line-height:1.2;background:none;color:var(--ink);cursor:pointer;text-align:center;transition:color 150ms ease,background-color 150ms ease,border-color 150ms ease,scale 150ms ease}
+  .btn:active{scale:.97;transition-duration:100ms}
+  .btn-sm{min-height:28px;padding:0 10px;font-size:12px}
+  .btn-default{background:var(--primary);color:var(--primary-foreground)}
+  .btn-default:hover{background:color-mix(in oklch, var(--primary), var(--ink) 12%)}
+  .btn-outline{border-color:var(--border);background:var(--paper);color:var(--ink)}
+  .btn-outline:hover{border-color:var(--control-hover-line);background:var(--control-hover)}
+  .btn-ghost{color:var(--ink-muted)}
+  .btn-ghost:hover{background:var(--control-hover);color:var(--ink)}
+  .btn-danger-text{color:var(--danger)}
+  .btn-danger{border-color:var(--danger);background:color-mix(in oklab, var(--destructive) 10%, transparent);color:var(--danger)}
+  .btn-danger:hover{background:color-mix(in oklab, var(--destructive) 25%, transparent)}
+  .btn[disabled],.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+
+  /* Aviso de solo lectura (D3) */
+  .readonly{display:flex;align-items:center;gap:16px;padding:10px 16px;border:1px solid var(--line);border-left:4px solid var(--warning-mark);border-radius:var(--card-radius);background:var(--warning-soft);color:var(--warning-ink)}
+  .readonly-mark{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:999px;background:var(--warning-mark);color:var(--ink);font-size:14px;font-weight:700}
+  .readonly-text{flex:1;min-width:0}
+  .readonly-title{margin:0;font-size:14px;font-weight:700}
+  .readonly-desc{margin:0;font-size:12px;color:var(--ink-faint)}
+
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--card-radius);padding:20px;box-shadow:var(--card-lift)}
+  .eyebrow{margin:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint)}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--tab-radius);padding:2px 6px;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.08em;text-transform:uppercase}
+  .chip .dot{width:6px;height:6px;border-radius:999px;background:var(--brand);display:block}
+
+  /* Barra superior: estado + acciones de base de datos */
+  .db-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .active-proj{min-width:0;flex:1}
+  .active-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 8px}
+  .active-title h3{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .meta{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;font-size:12px;color:var(--ink-faint)}
+  .meta b{font-weight:600;color:var(--ink)}
+  .meta .num{font-variant-numeric:tabular-nums}
+  .save{flex:none;max-width:320px}
+  .save-title{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:600;color:var(--ink)}
+  .save-dot{width:8px;height:8px;border-radius:999px;background:var(--brand);display:block;flex:none}
+  .save-sub{margin:2px 0 0;font-size:11px;color:var(--ink-faint)}
+  .action-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft)}
+  .state-caption{margin:16px 0 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint)}
+  .state-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .state-block{border:1px solid var(--line);border-radius:var(--card-radius);padding:12px 16px;background:var(--paper)}
+  .state-block h4{margin:0 0 4px;font-size:12px;font-weight:700}
+  .state-block p{margin:0;font-size:12px;line-height:1.5;color:var(--ink-faint)}
+  .state-block.error{border-color:var(--danger);background:var(--warning-soft)}
+  .state-block.error h4{color:var(--danger)}
+  .state-block.empty{border-style:dashed;background:var(--paper)}
+  .inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+  /* Tabla densa de proyectos */
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+  .card-head h3{margin:0;font-size:14px;font-weight:700}
+  .card-sub{margin:0;font-size:12px;color:var(--ink-faint)}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:9px 12px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:color-mix(in oklab, var(--control-hover) 50%, transparent)}
+  th.col-actions,td.col-actions{text-align:right}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink-muted)}
+  tr.is-active{background:var(--surface-muted)}
+  .proj-name{font-weight:600}
+  .proj-sub{display:block;font-size:11px;color:var(--ink-faint)}
+  .row-actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+  tr.confirm-row:hover{background:transparent}
+  tr.confirm-row td{padding:0 12px 12px;border-bottom:1px solid var(--line-soft)}
+  .confirm{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--danger);border-radius:var(--card-radius);padding:10px 12px;background:var(--warning-soft)}
+  .confirm p{margin:0;font-size:12px;line-height:1.5}
+  .confirm strong{font-weight:700}
+  .confirm .inline-actions{margin:0}
+
+  .board-foot{max-width:80rem;margin:0 auto;padding:0 32px 32px;font-size:11px;color:var(--ink-faint);display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .tag-demo{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--ink-faint);background:var(--paper)}
+  .board-foot p{margin:0;flex:1;min-width:280px}
+
+  @media (max-width:900px){
+    .site-header{padding:12px 16px;flex-wrap:wrap}
+    .tab-toolbar{padding:12px 16px}
+    .shell{padding:16px 16px 24px}
+    .board-foot{padding:0 16px 24px}
+    .state-grid{grid-template-columns:1fr}
+    .save{max-width:none}
+    .header-meta{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{transition-duration:1ms !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">
+    <span class="brand-tile" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+    </span>
+    <div>
+      <p class="brand-line">REBT · Instalaciones de baja tensión</p>
+      <h1 class="brand-title">Electro-cálculos</h1>
+      <p class="brand-sub">Previsión de cargas, LGA, derivaciones y documentación del proyecto</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <p class="ref"><span>Referencia normativa</span><strong>ITC-BT-10 · REBT</strong></p>
+    <p class="mode"><span class="mode-dot" aria-hidden="true"></span>Modo cálculo</p>
+  </div>
+</header>
+
+<div class="tab-toolbar">
+  <div class="tab-toolbar-inner">
+    <!-- Acento de la pestaña Proyectos: design/system.md no declara --tab-proyectos,
+         así que esta pestaña usa el teal neutro de marca --brand (#527575) como acento. -->
+    <div class="tab-bar" id="tab-bar" role="tablist" aria-label="Módulos del proyecto" data-active-tab="proyectos">
+      <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
+      <button type="button" class="tab-trigger" role="tab" id="tab-resumen" data-tab="resumen" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Resumen</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-cargas" data-tab="cargas" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Cargas</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-lga" data-tab="lga" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>LGA</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-di" data-tab="di" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>DI</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-interiores" data-tab="interiores" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Cuadros</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-esquema" data-tab="esquema" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Esquema</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-administrativos" data-tab="administrativos" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Administrativos</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-proyectos" data-tab="proyectos" aria-selected="true" aria-controls="panel-proyectos" tabindex="0"><span class="tab-dot" aria-hidden="true"></span>Proyectos</button>
+    </div>
+  </div>
+</div>
+
+<main class="shell" id="panel-proyectos" role="tabpanel" aria-labelledby="tab-proyectos">
+  <div class="page-head">
+    <h2>Proyectos</h2>
+    <p class="page-desc">Elige, carga, guarda y administra los proyectos guardados en este navegador.</p>
+  </div>
+
+  <div class="readonly" role="status">
+    <span class="readonly-mark" aria-hidden="true">!</span>
+    <div class="readonly-text">
+      <p class="readonly-title">El proyecto está abierto en otra pestaña</p>
+      <p class="readonly-desc">Esta pestaña está en solo lectura: puedes consultar y exportar, pero los cambios no se guardan hasta que tomes el control.</p>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm">Tomar control</button>
+  </div>
+
+  <section class="card" aria-labelledby="h-db">
+    <div class="db-top">
+      <div class="active-proj">
+        <p class="eyebrow">Proyecto activo</p>
+        <div class="active-title">
+          <h3 id="h-db">Edificio Colón 24 · 24 viviendas</h3>
+          <span class="chip"><span class="dot" aria-hidden="true"></span>Activo</span>
+        </div>
+        <p class="meta">
+          <span><b>Titular:</b> Promociones Colón 24, S.L.</span>
+          <span><b>Emplazamiento:</b> C/ Colón 24, 46004 València</span>
+          <span><b>Derivaciones:</b> <span class="num">26</span></span>
+          <span><b>Última modificación:</b> <span class="num">hoy 12:40</span></span>
+        </p>
+      </div>
+      <div class="save" role="status">
+        <p class="save-title"><span class="save-dot" aria-hidden="true"></span>Guardado hace 2 min</p>
+        <p class="save-sub">Autoguardado activo · 5 proyectos en la base local</p>
+      </div>
+    </div>
+
+    <div class="action-bar" role="group" aria-label="Acciones de la base de datos">
+      <button type="button" class="btn btn-default">Nuevo proyecto</button>
+      <button type="button" class="btn btn-outline">Guardar ahora</button>
+      <button type="button" class="btn btn-outline">Cargar proyecto… (.db o .json)</button>
+      <button type="button" class="btn btn-outline">Descargar copia (.db)</button>
+      <button type="button" class="btn btn-outline">Exportar JSON</button>
+    </div>
+
+    <p class="state-caption">Estados de guardado y listado vacío</p>
+    <div class="state-grid">
+      <div class="state-block error" role="status">
+        <h4>No se pudo guardar: sin espacio</h4>
+        <p>Los cambios siguen en esta pestaña. Descarga una copia (.db) o libera espacio en el navegador y vuelve a intentarlo.</p>
+        <div class="inline-actions"><button type="button" class="btn btn-outline btn-sm">Reintentar guardado</button></div>
+      </div>
+      <div class="state-block empty">
+        <h4>Todavía no hay proyectos guardados</h4>
+        <p>Crea el primero o carga un archivo .db o .json desde tu equipo.</p>
+        <div class="inline-actions">
+          <button type="button" class="btn btn-default btn-sm">Nuevo proyecto</button>
+          <button type="button" class="btn btn-outline btn-sm">Cargar proyecto…</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-list">
+    <div class="card-head">
+      <h3 id="h-list">Proyectos guardados</h3>
+      <p class="card-sub">5 proyectos · 1 activo · ordenados por última modificación</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr">Proyectos guardados en este navegador</caption>
+        <thead>
+          <tr>
+            <th scope="col">Proyecto</th>
+            <th scope="col" style="text-align:right">Última modificación</th>
+            <th scope="col" style="text-align:right">Derivaciones</th>
+            <th scope="col" class="col-actions">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="is-active">
+            <td>
+              <span class="proj-name">Edificio Colón 24 · 24 viviendas</span>
+              <span class="chip"><span class="dot" aria-hidden="true"></span>Activo</span>
+              <span class="proj-sub">Promociones Colón 24, S.L. · C/ Colón 24, 46004 València</span>
+            </td>
+            <td class="num">hoy 12:40</td>
+            <td class="num">26</td>
+            <td class="col-actions">
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline btn-sm" disabled>Abrir</button>
+                <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+                <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <span class="proj-name">Local comercial Lavalle 780</span>
+              <span class="proj-sub">Mobiliario Lavalle, S.L. · C/ Lavalle 780, 2º local</span>
+            </td>
+            <td class="num">ayer 19:05</td>
+            <td class="num">2</td>
+            <td class="col-actions">
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline btn-sm">Abrir</button>
+                <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+                <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <span class="proj-name">Nave industrial Ruta 8 · 6 locales</span>
+              <span class="proj-sub">Polígono Ruta 8 · naves 3 a 8</span>
+            </td>
+            <td class="num">12 dic</td>
+            <td class="num">7</td>
+            <td class="col-actions">
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline btn-sm">Abrir</button>
+                <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+                <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <span class="proj-name">Comunidad Paso de la Arena · garaje + IRVE</span>
+              <span class="proj-sub">C/ Paso de la Arena 12 · garaje y puntos de recarga</span>
+            </td>
+            <td class="num">8 dic</td>
+            <td class="num">4</td>
+            <td class="col-actions">
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline btn-sm">Abrir</button>
+                <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+                <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+          <tr class="confirm-row">
+            <td colspan="4">
+              <div class="confirm" role="group" aria-label="Confirmar eliminación de proyecto">
+                <p><strong>¿Eliminar «Comunidad Paso de la Arena · garaje + IRVE»?</strong> Se borra de este navegador y no se puede deshacer.</p>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn-danger btn-sm">Eliminar proyecto</button>
+                  <button type="button" class="btn btn-outline btn-sm">Cancelar</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <span class="proj-name">Vivienda unifamiliar Los Olivos</span>
+              <span class="proj-sub">Urbanización Los Olivos, parcela 14</span>
+            </td>
+            <td class="num">28 nov</td>
+            <td class="num">1</td>
+            <td class="col-actions">
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline btn-sm">Abrir</button>
+                <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+                <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="board-foot">
+  <span class="tag-demo">Datos de demostración</span>
+  <p><strong>A · Tabla de proyectos con barra de acciones</strong> — Estado y acciones de base de datos arriba, tabla densa de proyectos con acciones por fila. Tradeoff: máxima densidad para quien administra varias obras a la vez; el proyecto activo pesa menos que en las otras direcciones.</p>
+</footer>
+
+<script>
+(function(){
+  var bar = document.getElementById('tab-bar');
+  var indicator = document.getElementById('tab-indicator');
+  if(!bar || !indicator){ return; }
+  var active = bar.querySelector('[role="tab"][aria-selected="true"]');
+  function place(){
+    if(!active){ return; }
+    indicator.style.width = active.offsetWidth + 'px';
+    indicator.style.height = active.offsetHeight + 'px';
+    indicator.style.translate = active.offsetLeft + 'px ' + active.offsetTop + 'px';
+  }
+  place();
+  window.addEventListener('resize', place);
+})();
+</script>
+</body>
+</html>

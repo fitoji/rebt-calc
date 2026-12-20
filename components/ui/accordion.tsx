@@ -37,8 +37,7 @@ function AccordionPanel({ className, ...props }: AccordionPrimitive.Panel.Props)
     <AccordionPrimitive.Panel
       data-slot="accordion-panel"
       className={cn(
-        "overflow-hidden text-xs leading-5 text-ink-faint",
-        "h-[var(--accordion-panel-height)] transition-[height] duration-200 ease-[var(--ease-out)]",
+        "h-[var(--accordion-panel-height)] overflow-hidden text-xs leading-5 text-ink-faint",
         "data-[starting-style]:h-0 data-[ending-style]:h-0",
         className,
       )}
