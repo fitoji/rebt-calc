@@ -85,6 +85,8 @@
    * aclara en vez de oscurecer, así que no hay una regla por tema.
    * El borde se densifica desde el borde real del control: el contorno se
    * define al acercarse, nunca se ilumina.
+   * Dentro de la calculadora, los selectores `html[data-active-tab]` del final
+   * los tiñen con el primary de la pestaña activa (14 % y borde al 45 %).
    */
   --control-hover: color-mix(in oklab, var(--ink) 10%, transparent);
   --control-hover-line: color-mix(in oklab, var(--border), var(--ink) 22%);
@@ -116,15 +118,53 @@
   --note-sand: oklch(95.5% 0.028 86);
   --note-sand-ink: oklch(46% 0.05 70);
 
-  /* Semánticos · acento por pestaña (cargas usa los tokens de marca) */
-  --tab-lga: oklch(69.6% 0.17 162.48);
-  --tab-lga-soft: oklch(97.9% 0.021 166.113);
-  --tab-lga-ink: oklch(50.8% 0.118 165.612);
-  --tab-di: oklch(60.6% 0.25 292.717);
-  --tab-di-soft: oklch(96.9% 0.016 293.756);
-  --tab-di-ink: oklch(49.1% 0.27 292.581);
-  /* Esquema unifilar: ámbar de plano, el único acento cálido de la barra. */
-  --tab-esquema: oklch(72% 0.15 70);
+  /*
+   * Semánticos · color por pestaña. Cada módulo tiene su acento, relleno
+   * primario, texto, hover y tintes; el efecto de LoadCalculator activa uno
+   * por vez en <html> (más abajo). Valores con contraste AA en claro/oscuro.
+   */
+  --tab-resumen: #0f766e;
+  --tab-resumen-primary: #0f766e;
+  --tab-resumen-primary-foreground: #ffffff;
+  --tab-resumen-primary-hover: #0b5f59;
+  --tab-resumen-soft: #e6f4f1;
+  --tab-resumen-ink: #0b4a45;
+  --tab-cargas: #2563eb;
+  --tab-cargas-primary: #2563eb;
+  --tab-cargas-primary-foreground: #ffffff;
+  --tab-cargas-primary-hover: #1d4ed8;
+  --tab-cargas-soft: #e8f0ff;
+  --tab-cargas-ink: #1e3a8a;
+  --tab-lga: #c2410c;
+  --tab-lga-primary: #c2410c;
+  --tab-lga-primary-foreground: #ffffff;
+  --tab-lga-primary-hover: #9a3412;
+  --tab-lga-soft: #fff1e6;
+  --tab-lga-ink: #7c2d12;
+  --tab-di: #e11d48;
+  --tab-di-primary: #e11d48;
+  --tab-di-primary-foreground: #ffffff;
+  --tab-di-primary-hover: #be123c;
+  --tab-di-soft: #ffe9ee;
+  --tab-di-ink: #881337;
+  --tab-interiores: #c026d3;
+  --tab-interiores-primary: #c026d3;
+  --tab-interiores-primary-foreground: #ffffff;
+  --tab-interiores-primary-hover: #a21caf;
+  --tab-interiores-soft: #fbe9ff;
+  --tab-interiores-ink: #701a75;
+  --tab-esquema: #b45309;
+  --tab-esquema-primary: #b45309;
+  --tab-esquema-primary-foreground: #ffffff;
+  --tab-esquema-primary-hover: #92400e;
+  --tab-esquema-soft: #fff5db;
+  --tab-esquema-ink: #78350f;
+  --tab-administrativos: #64748b;
+  --tab-administrativos-primary: #64748b;
+  --tab-administrativos-primary-foreground: #ffffff;
+  --tab-administrativos-primary-hover: #475569;
+  --tab-administrativos-soft: #eef1f5;
+  --tab-administrativos-ink: #1e293b;
 
   /*
    * Categóricos del esquema unifilar. Son seis tipos que deben distinguirse
@@ -277,13 +317,48 @@
   --danger: oklch(70.4% 0.191 22.216);
   --note-sand: oklch(29% 0.028 82);
   --note-sand-ink: oklch(88% 0.045 88);
-  --tab-lga: oklch(76.5% 0.177 163.223);
-  --tab-lga-soft: oklch(27% 0.05 165);
-  --tab-lga-ink: oklch(84% 0.12 164);
-  --tab-di: oklch(70.2% 0.183 293.541);
-  --tab-di-soft: oklch(28% 0.06 293);
-  --tab-di-ink: oklch(84% 0.12 293);
-  --tab-esquema: oklch(80% 0.14 75);
+  --tab-resumen: #5eead4;
+  --tab-resumen-primary: #5eead4;
+  --tab-resumen-primary-foreground: #000000;
+  --tab-resumen-primary-hover: #99f6e4;
+  --tab-resumen-soft: #122b28;
+  --tab-resumen-ink: #99f6e4;
+  --tab-cargas: #60a5fa;
+  --tab-cargas-primary: #60a5fa;
+  --tab-cargas-primary-foreground: #000000;
+  --tab-cargas-primary-hover: #93c5fd;
+  --tab-cargas-soft: #172554;
+  --tab-cargas-ink: #bfdbfe;
+  --tab-lga: #fb923c;
+  --tab-lga-primary: #fb923c;
+  --tab-lga-primary-foreground: #000000;
+  --tab-lga-primary-hover: #fdba74;
+  --tab-lga-soft: #3a2412;
+  --tab-lga-ink: #fed7aa;
+  --tab-di: #fa4d6a;
+  --tab-di-primary: #fa4d6a;
+  --tab-di-primary-foreground: #000000;
+  --tab-di-primary-hover: #fb7185;
+  --tab-di-soft: #3b1219;
+  --tab-di-ink: #fecdd3;
+  --tab-interiores: #e879f9;
+  --tab-interiores-primary: #e879f9;
+  --tab-interiores-primary-foreground: #000000;
+  --tab-interiores-primary-hover: #f0abfc;
+  --tab-interiores-soft: #3d1a3f;
+  --tab-interiores-ink: #f5d0fe;
+  --tab-esquema: #fbbf24;
+  --tab-esquema-primary: #fbbf24;
+  --tab-esquema-primary-foreground: #000000;
+  --tab-esquema-primary-hover: #fcd34d;
+  --tab-esquema-soft: #3a2c10;
+  --tab-esquema-ink: #fde68a;
+  --tab-administrativos: #94a3b8;
+  --tab-administrativos-primary: #94a3b8;
+  --tab-administrativos-primary-foreground: #000000;
+  --tab-administrativos-primary-hover: #cbd5e1;
+  --tab-administrativos-soft: #1e293b;
+  --tab-administrativos-ink: #cbd5e1;
 
   /* Los mismos seis tipos, aclarados para el papel de noche. */
   --kind-dwelling: #60a5fa;
@@ -369,12 +444,48 @@ html[data-explanation-mode="didactic"] {
   --danger: #b91c1c;
   --note-sand: #f59e0b;
   --note-sand-ink: #000000;
-  --tab-lga: #14b8a6;
-  --tab-lga-soft: #f0f0f0;
-  --tab-lga-ink: #000000;
-  --tab-di: #4f46e5;
-  --tab-di-soft: #f0f0f0;
-  --tab-di-ink: #000000;
+  --tab-resumen: #0f766e;
+  --tab-resumen-primary: #0f766e;
+  --tab-resumen-primary-foreground: #ffffff;
+  --tab-resumen-primary-hover: #0b5f59;
+  --tab-resumen-soft: #e6f4f1;
+  --tab-resumen-ink: #0b4a45;
+  --tab-cargas: #2563eb;
+  --tab-cargas-primary: #2563eb;
+  --tab-cargas-primary-foreground: #ffffff;
+  --tab-cargas-primary-hover: #1d4ed8;
+  --tab-cargas-soft: #e8f0ff;
+  --tab-cargas-ink: #1e3a8a;
+  --tab-lga: #c2410c;
+  --tab-lga-primary: #c2410c;
+  --tab-lga-primary-foreground: #ffffff;
+  --tab-lga-primary-hover: #9a3412;
+  --tab-lga-soft: #fff1e6;
+  --tab-lga-ink: #7c2d12;
+  --tab-di: #e11d48;
+  --tab-di-primary: #e11d48;
+  --tab-di-primary-foreground: #ffffff;
+  --tab-di-primary-hover: #be123c;
+  --tab-di-soft: #ffe9ee;
+  --tab-di-ink: #881337;
+  --tab-interiores: #c026d3;
+  --tab-interiores-primary: #c026d3;
+  --tab-interiores-primary-foreground: #ffffff;
+  --tab-interiores-primary-hover: #a21caf;
+  --tab-interiores-soft: #fbe9ff;
+  --tab-interiores-ink: #701a75;
+  --tab-esquema: #b45309;
+  --tab-esquema-primary: #b45309;
+  --tab-esquema-primary-foreground: #ffffff;
+  --tab-esquema-primary-hover: #92400e;
+  --tab-esquema-soft: #fff5db;
+  --tab-esquema-ink: #78350f;
+  --tab-administrativos: #64748b;
+  --tab-administrativos-primary: #64748b;
+  --tab-administrativos-primary-foreground: #ffffff;
+  --tab-administrativos-primary-hover: #475569;
+  --tab-administrativos-soft: #eef1f5;
+  --tab-administrativos-ink: #1e293b;
   --tab-radius: 6px;
   --control-radius: 8px;
   --card-radius: 12px;
@@ -446,12 +557,48 @@ html.dark[data-explanation-mode="didactic"] {
   --danger: #f87171;
   --note-sand: #fcd34d;
   --note-sand-ink: #000000;
-  --tab-lga: #2dd4bf;
-  --tab-lga-soft: #333333;
-  --tab-lga-ink: #ffffff;
-  --tab-di: #818cf8;
-  --tab-di-soft: #333333;
-  --tab-di-ink: #ffffff;
+  --tab-resumen: #5eead4;
+  --tab-resumen-primary: #5eead4;
+  --tab-resumen-primary-foreground: #000000;
+  --tab-resumen-primary-hover: #99f6e4;
+  --tab-resumen-soft: #122b28;
+  --tab-resumen-ink: #99f6e4;
+  --tab-cargas: #60a5fa;
+  --tab-cargas-primary: #60a5fa;
+  --tab-cargas-primary-foreground: #000000;
+  --tab-cargas-primary-hover: #93c5fd;
+  --tab-cargas-soft: #172554;
+  --tab-cargas-ink: #bfdbfe;
+  --tab-lga: #fb923c;
+  --tab-lga-primary: #fb923c;
+  --tab-lga-primary-foreground: #000000;
+  --tab-lga-primary-hover: #fdba74;
+  --tab-lga-soft: #3a2412;
+  --tab-lga-ink: #fed7aa;
+  --tab-di: #fa4d6a;
+  --tab-di-primary: #fa4d6a;
+  --tab-di-primary-foreground: #000000;
+  --tab-di-primary-hover: #fb7185;
+  --tab-di-soft: #3b1219;
+  --tab-di-ink: #fecdd3;
+  --tab-interiores: #e879f9;
+  --tab-interiores-primary: #e879f9;
+  --tab-interiores-primary-foreground: #000000;
+  --tab-interiores-primary-hover: #f0abfc;
+  --tab-interiores-soft: #3d1a3f;
+  --tab-interiores-ink: #f5d0fe;
+  --tab-esquema: #fbbf24;
+  --tab-esquema-primary: #fbbf24;
+  --tab-esquema-primary-foreground: #000000;
+  --tab-esquema-primary-hover: #fcd34d;
+  --tab-esquema-soft: #3a2c10;
+  --tab-esquema-ink: #fde68a;
+  --tab-administrativos: #94a3b8;
+  --tab-administrativos-primary: #94a3b8;
+  --tab-administrativos-primary-foreground: #000000;
+  --tab-administrativos-primary-hover: #cbd5e1;
+  --tab-administrativos-soft: #1e293b;
+  --tab-administrativos-ink: #cbd5e1;
   /* Sobre negro la sombra no se ve: la elevación se lee en el filo iluminado. */
   --card-lift:
     0 1px 2px color-mix(in oklab, var(--shadow-ink) 55%, transparent),
@@ -518,12 +665,48 @@ html[data-explanation-mode="calculation"] {
   --danger: #b91c1c;
   --note-sand: #eeeeee;
   --note-sand-ink: #111827;
-  --tab-lga: #527575;
-  --tab-lga-soft: #f3f4f6;
-  --tab-lga-ink: #111827;
-  --tab-di: #d87943;
-  --tab-di-soft: #f3f4f6;
-  --tab-di-ink: #111827;
+  --tab-resumen: #0f766e;
+  --tab-resumen-primary: #0f766e;
+  --tab-resumen-primary-foreground: #ffffff;
+  --tab-resumen-primary-hover: #0b5f59;
+  --tab-resumen-soft: #e6f4f1;
+  --tab-resumen-ink: #0b4a45;
+  --tab-cargas: #2563eb;
+  --tab-cargas-primary: #2563eb;
+  --tab-cargas-primary-foreground: #ffffff;
+  --tab-cargas-primary-hover: #1d4ed8;
+  --tab-cargas-soft: #e8f0ff;
+  --tab-cargas-ink: #1e3a8a;
+  --tab-lga: #c2410c;
+  --tab-lga-primary: #c2410c;
+  --tab-lga-primary-foreground: #ffffff;
+  --tab-lga-primary-hover: #9a3412;
+  --tab-lga-soft: #fff1e6;
+  --tab-lga-ink: #7c2d12;
+  --tab-di: #e11d48;
+  --tab-di-primary: #e11d48;
+  --tab-di-primary-foreground: #ffffff;
+  --tab-di-primary-hover: #be123c;
+  --tab-di-soft: #ffe9ee;
+  --tab-di-ink: #881337;
+  --tab-interiores: #c026d3;
+  --tab-interiores-primary: #c026d3;
+  --tab-interiores-primary-foreground: #ffffff;
+  --tab-interiores-primary-hover: #a21caf;
+  --tab-interiores-soft: #fbe9ff;
+  --tab-interiores-ink: #701a75;
+  --tab-esquema: #b45309;
+  --tab-esquema-primary: #b45309;
+  --tab-esquema-primary-foreground: #ffffff;
+  --tab-esquema-primary-hover: #92400e;
+  --tab-esquema-soft: #fff5db;
+  --tab-esquema-ink: #78350f;
+  --tab-administrativos: #64748b;
+  --tab-administrativos-primary: #64748b;
+  --tab-administrativos-primary-foreground: #ffffff;
+  --tab-administrativos-primary-hover: #475569;
+  --tab-administrativos-soft: #eef1f5;
+  --tab-administrativos-ink: #1e293b;
   --radius: 0.5rem;
   --font-sans: var(--font-geist-mono);
   --font-mono: var(--font-jetbrains-mono);
@@ -583,12 +766,48 @@ html.dark[data-explanation-mode="calculation"] {
   --danger: #f87171;
   --note-sand: #333333;
   --note-sand-ink: #c1c1c1;
-  --tab-lga: #5f8787;
-  --tab-lga-soft: #222222;
-  --tab-lga-ink: #c1c1c1;
-  --tab-di: #e78a53;
-  --tab-di-soft: #222222;
-  --tab-di-ink: #c1c1c1;
+  --tab-resumen: #5eead4;
+  --tab-resumen-primary: #5eead4;
+  --tab-resumen-primary-foreground: #000000;
+  --tab-resumen-primary-hover: #99f6e4;
+  --tab-resumen-soft: #122b28;
+  --tab-resumen-ink: #99f6e4;
+  --tab-cargas: #60a5fa;
+  --tab-cargas-primary: #60a5fa;
+  --tab-cargas-primary-foreground: #000000;
+  --tab-cargas-primary-hover: #93c5fd;
+  --tab-cargas-soft: #172554;
+  --tab-cargas-ink: #bfdbfe;
+  --tab-lga: #fb923c;
+  --tab-lga-primary: #fb923c;
+  --tab-lga-primary-foreground: #000000;
+  --tab-lga-primary-hover: #fdba74;
+  --tab-lga-soft: #3a2412;
+  --tab-lga-ink: #fed7aa;
+  --tab-di: #fa4d6a;
+  --tab-di-primary: #fa4d6a;
+  --tab-di-primary-foreground: #000000;
+  --tab-di-primary-hover: #fb7185;
+  --tab-di-soft: #3b1219;
+  --tab-di-ink: #fecdd3;
+  --tab-interiores: #e879f9;
+  --tab-interiores-primary: #e879f9;
+  --tab-interiores-primary-foreground: #000000;
+  --tab-interiores-primary-hover: #f0abfc;
+  --tab-interiores-soft: #3d1a3f;
+  --tab-interiores-ink: #f5d0fe;
+  --tab-esquema: #fbbf24;
+  --tab-esquema-primary: #fbbf24;
+  --tab-esquema-primary-foreground: #000000;
+  --tab-esquema-primary-hover: #fcd34d;
+  --tab-esquema-soft: #3a2c10;
+  --tab-esquema-ink: #fde68a;
+  --tab-administrativos: #94a3b8;
+  --tab-administrativos-primary: #94a3b8;
+  --tab-administrativos-primary-foreground: #000000;
+  --tab-administrativos-primary-hover: #cbd5e1;
+  --tab-administrativos-soft: #1e293b;
+  --tab-administrativos-ink: #cbd5e1;
   /* En modo noche el papel es casi negro: el relieve se lee en el filo superior
      y en una línea de contacto más densa, no en una sombra difusa invisible. */
   --card-lift:
@@ -602,4 +821,240 @@ html.dark[data-explanation-mode="calculation"] {
   --control-lift:
     inset 0 1px 2px color-mix(in oklab, var(--shadow-ink) 70%, transparent),
     inset 0 -1px 0 color-mix(in oklab, var(--rim) 4%, transparent);
+}
+
+/*
+ * Color primary por pestaña. El efecto de LoadCalculator escribe
+ * data-active-tab en <html>; el scope raíz alcanza también a los diálogos en
+ * portal. Van al final, y en dos selectores: `html.dark[data-active-tab]`
+ * empata en especificidad con `html.dark[data-explanation-mode]` y gana por
+ * orden, mientras `html[data-active-tab]` empata con el modo claro.
+ *
+ * Los alias legacy `--brand*` siguen a la pestaña activa para que header, rail,
+ * chips y paneles cuenten la misma identidad de color. `--brand-on-panel` usa
+ * el valor brillante de la paleta oscura porque el panel es oscuro en los
+ * seis temas.
+ */
+html[data-active-tab='resumen'] {
+  --primary: var(--tab-resumen-primary);
+  --primary-foreground: var(--tab-resumen-primary-foreground);
+  --primary-hover: var(--tab-resumen-primary-hover);
+  --ring: var(--tab-resumen-primary);
+  --brand: var(--tab-resumen-primary);
+  --brand-strong: var(--tab-resumen-primary-hover);
+  --brand-ink: var(--tab-resumen-ink);
+  --brand-soft: var(--tab-resumen-soft);
+  --brand-line: var(--tab-resumen-primary);
+  --brand-mark: var(--tab-resumen-primary);
+  --brand-on-panel: #5eead4;
+  --control-hover: color-mix(in oklab, var(--tab-resumen-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-resumen-primary) 45%);
+}
+
+html.dark[data-active-tab='resumen'] {
+  --primary: var(--tab-resumen-primary);
+  --primary-foreground: var(--tab-resumen-primary-foreground);
+  --primary-hover: var(--tab-resumen-primary-hover);
+  --ring: var(--tab-resumen-primary);
+  --brand: var(--tab-resumen-primary);
+  --brand-strong: var(--tab-resumen-primary-hover);
+  --brand-ink: var(--tab-resumen-ink);
+  --brand-soft: var(--tab-resumen-soft);
+  --brand-line: var(--tab-resumen-primary);
+  --brand-mark: var(--tab-resumen-primary);
+  --brand-on-panel: #5eead4;
+  --control-hover: color-mix(in oklab, var(--tab-resumen-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-resumen-primary) 45%);
+}
+
+html[data-active-tab='cargas'] {
+  --primary: var(--tab-cargas-primary);
+  --primary-foreground: var(--tab-cargas-primary-foreground);
+  --primary-hover: var(--tab-cargas-primary-hover);
+  --ring: var(--tab-cargas-primary);
+  --brand: var(--tab-cargas-primary);
+  --brand-strong: var(--tab-cargas-primary-hover);
+  --brand-ink: var(--tab-cargas-ink);
+  --brand-soft: var(--tab-cargas-soft);
+  --brand-line: var(--tab-cargas-primary);
+  --brand-mark: var(--tab-cargas-primary);
+  --brand-on-panel: #60a5fa;
+  --control-hover: color-mix(in oklab, var(--tab-cargas-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-cargas-primary) 45%);
+}
+
+html.dark[data-active-tab='cargas'] {
+  --primary: var(--tab-cargas-primary);
+  --primary-foreground: var(--tab-cargas-primary-foreground);
+  --primary-hover: var(--tab-cargas-primary-hover);
+  --ring: var(--tab-cargas-primary);
+  --brand: var(--tab-cargas-primary);
+  --brand-strong: var(--tab-cargas-primary-hover);
+  --brand-ink: var(--tab-cargas-ink);
+  --brand-soft: var(--tab-cargas-soft);
+  --brand-line: var(--tab-cargas-primary);
+  --brand-mark: var(--tab-cargas-primary);
+  --brand-on-panel: #60a5fa;
+  --control-hover: color-mix(in oklab, var(--tab-cargas-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-cargas-primary) 45%);
+}
+
+html[data-active-tab='lga'] {
+  --primary: var(--tab-lga-primary);
+  --primary-foreground: var(--tab-lga-primary-foreground);
+  --primary-hover: var(--tab-lga-primary-hover);
+  --ring: var(--tab-lga-primary);
+  --brand: var(--tab-lga-primary);
+  --brand-strong: var(--tab-lga-primary-hover);
+  --brand-ink: var(--tab-lga-ink);
+  --brand-soft: var(--tab-lga-soft);
+  --brand-line: var(--tab-lga-primary);
+  --brand-mark: var(--tab-lga-primary);
+  --brand-on-panel: #fb923c;
+  --control-hover: color-mix(in oklab, var(--tab-lga-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-lga-primary) 45%);
+}
+
+html.dark[data-active-tab='lga'] {
+  --primary: var(--tab-lga-primary);
+  --primary-foreground: var(--tab-lga-primary-foreground);
+  --primary-hover: var(--tab-lga-primary-hover);
+  --ring: var(--tab-lga-primary);
+  --brand: var(--tab-lga-primary);
+  --brand-strong: var(--tab-lga-primary-hover);
+  --brand-ink: var(--tab-lga-ink);
+  --brand-soft: var(--tab-lga-soft);
+  --brand-line: var(--tab-lga-primary);
+  --brand-mark: var(--tab-lga-primary);
+  --brand-on-panel: #fb923c;
+  --control-hover: color-mix(in oklab, var(--tab-lga-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-lga-primary) 45%);
+}
+
+html[data-active-tab='di'] {
+  --primary: var(--tab-di-primary);
+  --primary-foreground: var(--tab-di-primary-foreground);
+  --primary-hover: var(--tab-di-primary-hover);
+  --ring: var(--tab-di-primary);
+  --brand: var(--tab-di-primary);
+  --brand-strong: var(--tab-di-primary-hover);
+  --brand-ink: var(--tab-di-ink);
+  --brand-soft: var(--tab-di-soft);
+  --brand-line: var(--tab-di-primary);
+  --brand-mark: var(--tab-di-primary);
+  --brand-on-panel: #fa4d6a;
+  --control-hover: color-mix(in oklab, var(--tab-di-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-di-primary) 45%);
+}
+
+html.dark[data-active-tab='di'] {
+  --primary: var(--tab-di-primary);
+  --primary-foreground: var(--tab-di-primary-foreground);
+  --primary-hover: var(--tab-di-primary-hover);
+  --ring: var(--tab-di-primary);
+  --brand: var(--tab-di-primary);
+  --brand-strong: var(--tab-di-primary-hover);
+  --brand-ink: var(--tab-di-ink);
+  --brand-soft: var(--tab-di-soft);
+  --brand-line: var(--tab-di-primary);
+  --brand-mark: var(--tab-di-primary);
+  --brand-on-panel: #fa4d6a;
+  --control-hover: color-mix(in oklab, var(--tab-di-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-di-primary) 45%);
+}
+
+html[data-active-tab='interiores'] {
+  --primary: var(--tab-interiores-primary);
+  --primary-foreground: var(--tab-interiores-primary-foreground);
+  --primary-hover: var(--tab-interiores-primary-hover);
+  --ring: var(--tab-interiores-primary);
+  --brand: var(--tab-interiores-primary);
+  --brand-strong: var(--tab-interiores-primary-hover);
+  --brand-ink: var(--tab-interiores-ink);
+  --brand-soft: var(--tab-interiores-soft);
+  --brand-line: var(--tab-interiores-primary);
+  --brand-mark: var(--tab-interiores-primary);
+  --brand-on-panel: #e879f9;
+  --control-hover: color-mix(in oklab, var(--tab-interiores-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-interiores-primary) 45%);
+}
+
+html.dark[data-active-tab='interiores'] {
+  --primary: var(--tab-interiores-primary);
+  --primary-foreground: var(--tab-interiores-primary-foreground);
+  --primary-hover: var(--tab-interiores-primary-hover);
+  --ring: var(--tab-interiores-primary);
+  --brand: var(--tab-interiores-primary);
+  --brand-strong: var(--tab-interiores-primary-hover);
+  --brand-ink: var(--tab-interiores-ink);
+  --brand-soft: var(--tab-interiores-soft);
+  --brand-line: var(--tab-interiores-primary);
+  --brand-mark: var(--tab-interiores-primary);
+  --brand-on-panel: #e879f9;
+  --control-hover: color-mix(in oklab, var(--tab-interiores-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-interiores-primary) 45%);
+}
+
+html[data-active-tab='esquema'] {
+  --primary: var(--tab-esquema-primary);
+  --primary-foreground: var(--tab-esquema-primary-foreground);
+  --primary-hover: var(--tab-esquema-primary-hover);
+  --ring: var(--tab-esquema-primary);
+  --brand: var(--tab-esquema-primary);
+  --brand-strong: var(--tab-esquema-primary-hover);
+  --brand-ink: var(--tab-esquema-ink);
+  --brand-soft: var(--tab-esquema-soft);
+  --brand-line: var(--tab-esquema-primary);
+  --brand-mark: var(--tab-esquema-primary);
+  --brand-on-panel: #fbbf24;
+  --control-hover: color-mix(in oklab, var(--tab-esquema-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-esquema-primary) 45%);
+}
+
+html.dark[data-active-tab='esquema'] {
+  --primary: var(--tab-esquema-primary);
+  --primary-foreground: var(--tab-esquema-primary-foreground);
+  --primary-hover: var(--tab-esquema-primary-hover);
+  --ring: var(--tab-esquema-primary);
+  --brand: var(--tab-esquema-primary);
+  --brand-strong: var(--tab-esquema-primary-hover);
+  --brand-ink: var(--tab-esquema-ink);
+  --brand-soft: var(--tab-esquema-soft);
+  --brand-line: var(--tab-esquema-primary);
+  --brand-mark: var(--tab-esquema-primary);
+  --brand-on-panel: #fbbf24;
+  --control-hover: color-mix(in oklab, var(--tab-esquema-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-esquema-primary) 45%);
+}
+
+html[data-active-tab='administrativos'] {
+  --primary: var(--tab-administrativos-primary);
+  --primary-foreground: var(--tab-administrativos-primary-foreground);
+  --primary-hover: var(--tab-administrativos-primary-hover);
+  --ring: var(--tab-administrativos-primary);
+  --brand: var(--tab-administrativos-primary);
+  --brand-strong: var(--tab-administrativos-primary-hover);
+  --brand-ink: var(--tab-administrativos-ink);
+  --brand-soft: var(--tab-administrativos-soft);
+  --brand-line: var(--tab-administrativos-primary);
+  --brand-mark: var(--tab-administrativos-primary);
+  --brand-on-panel: #94a3b8;
+  --control-hover: color-mix(in oklab, var(--tab-administrativos-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-administrativos-primary) 45%);
+}
+
+html.dark[data-active-tab='administrativos'] {
+  --primary: var(--tab-administrativos-primary);
+  --primary-foreground: var(--tab-administrativos-primary-foreground);
+  --primary-hover: var(--tab-administrativos-primary-hover);
+  --ring: var(--tab-administrativos-primary);
+  --brand: var(--tab-administrativos-primary);
+  --brand-strong: var(--tab-administrativos-primary-hover);
+  --brand-ink: var(--tab-administrativos-ink);
+  --brand-soft: var(--tab-administrativos-soft);
+  --brand-line: var(--tab-administrativos-primary);
+  --brand-mark: var(--tab-administrativos-primary);
+  --brand-on-panel: #94a3b8;
+  --control-hover: color-mix(in oklab, var(--tab-administrativos-primary) 14%, transparent);
+  --control-hover-line: color-mix(in oklab, var(--border), var(--tab-administrativos-primary) 45%);
 }

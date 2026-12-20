@@ -31,11 +31,24 @@ function rawTokens(source) {
   return tokens
 }
 
+function rawTabMapping(id, dark = false) {
+  const selector = dark ? `html.dark[data-active-tab='${id}']` : `html[data-active-tab='${id}']`
+  const start = css.indexOf(selector)
+  assert.notEqual(start, -1, `${selector} block exists`)
+  const open = css.indexOf('{', start)
+  return rawTokens(css.slice(open, css.indexOf('\n}', open)))
+}
+
 function resolve(tokens, name) {
   let value = tokens.get(name)
   assert.ok(value, `--${name} is declared`)
-  if (value.startsWith('var(')) value = tokens.get(value.slice(6, -1))
-  assert.ok(value && (value.startsWith('oklch(') || value.startsWith('#')), `--${name} resolves to a colour`)
+  let hops = 0
+  while (value.startsWith('var(')) {
+    assert.ok(hops++ < 10, `--${name} does not loop`)
+    value = tokens.get(value.slice(6, -1))
+    assert.ok(value, `--${name} resolves through its var() chain`)
+  }
+  assert.ok(value.startsWith('oklch(') || value.startsWith('#'), `--${name} resolves to a colour`)
   return value
 }
 
@@ -161,6 +174,90 @@ for (const [name, cascade] of themes) {
       assert.ok(value >= 3, `${name}: ${fg} on ${bg} is ${value.toFixed(2)}:1, needs 3:1`)
     }
   })
+}
+
+const TAB_IDS = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
+const TAB_ON_PANEL = {
+  resumen: '#5eead4',
+  cargas: '#60a5fa',
+  lga: '#fb923c',
+  di: '#fa4d6a',
+  interiores: '#e879f9',
+  esquema: '#fbbf24',
+  administrativos: '#94a3b8',
+}
+
+test('every tab repoints primary, foreground, hover, ring and legacy brand aliases in light and dark', () => {
+  for (const id of TAB_IDS) {
+    const expected = {
+      primary: `var(--tab-${id}-primary)`,
+      'primary-foreground': `var(--tab-${id}-primary-foreground)`,
+      'primary-hover': `var(--tab-${id}-primary-hover)`,
+      ring: `var(--tab-${id}-primary)`,
+      brand: `var(--tab-${id}-primary)`,
+      'brand-strong': `var(--tab-${id}-primary-hover)`,
+      'brand-ink': `var(--tab-${id}-ink)`,
+      'brand-soft': `var(--tab-${id}-soft)`,
+      'brand-line': `var(--tab-${id}-primary)`,
+      'brand-mark': `var(--tab-${id}-primary)`,
+      'brand-on-panel': TAB_ON_PANEL[id],
+    }
+    for (const dark of [false, true]) {
+      const mapping = rawTabMapping(id, dark)
+      for (const [role, value] of Object.entries(expected)) {
+        assert.equal(mapping.get(role), value, `${id} ${dark ? 'dark' : 'light'} maps --${role} to ${value}`)
+      }
+      const selector = dark ? `html.dark[data-active-tab='${id}']` : `html[data-active-tab='${id}']`
+      const open = css.indexOf('{', css.indexOf(selector))
+      const source = css.slice(open, css.indexOf('\n}', open))
+      assert.ok(
+        source.includes(`--control-hover: color-mix(in oklab, var(--tab-${id}-primary) 14%, transparent);`),
+        `${id} ${dark ? 'dark' : 'light'} tints control hover with --tab-${id}-primary`,
+      )
+      assert.ok(
+        source.includes(`--control-hover-line: color-mix(in oklab, var(--border), var(--tab-${id}-primary) 45%);`),
+        `${id} ${dark ? 'dark' : 'light'} tints control hover edge with --tab-${id}-primary`,
+      )
+    }
+  }
+})
+
+for (const [name, cascade] of themes) {
+  const baseTokensForTheme = new Map(cascade.flatMap(layer => [...layer]))
+
+  for (const id of TAB_IDS) {
+    const tokens = new Map([...baseTokensForTheme, ...rawTabMapping(id)])
+
+    test(`${name} · ${id}: tab primary keeps AA contrast`, () => {
+      const textPairs = [
+        ['primary-foreground', 'primary'],
+        ['primary-foreground', 'primary-hover'],
+        ['primary', 'paper'],
+        ['brand', 'paper'],
+        ['brand-strong', 'paper'],
+        ['brand-ink', 'brand-soft'],
+        ['brand-on-panel', 'panel'],
+        [`tab-${id}-ink`, `tab-${id}-soft`],
+      ]
+      for (const [fg, bg] of textPairs) {
+        const value = ratio(resolve(tokens, fg), resolve(tokens, bg))
+        assert.ok(value >= 4.5, `${name} · ${id}: ${fg} on ${bg} is ${value.toFixed(2)}:1, needs 4.5:1`)
+      }
+
+      const paired = [
+        ['primary', 'background'],
+        ['ring', 'paper'],
+        ['ring', 'surface-page'],
+        ['ring', 'surface-muted'],
+        ['ring', 'panel'],
+        ['brand-line', 'paper'],
+      ]
+      for (const [fg, bg] of paired) {
+        const value = ratio(resolve(tokens, fg), resolve(tokens, bg))
+        assert.ok(value >= 3, `${name} · ${id}: ${fg} on ${bg} is ${value.toFixed(2)}:1, needs 3:1`)
+      }
+    })
+  }
 }
 
 test('faint ink is reserved for decorative marks, never for informative text', () => {

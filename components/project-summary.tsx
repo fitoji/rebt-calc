@@ -60,7 +60,7 @@ const TAB_LABEL: Record<string, string> = {
 const SEVERITY_MARK: Record<ProjectIssue['severity'], string> = {
   error: 'var(--danger)',
   warning: 'var(--warning-mark)',
-  info: 'var(--brand-mark)',
+  info: 'var(--tab-resumen)',
 }
 
 type SummaryMetric = { label: string; value: string; note: string; mark: string; tab: string }
@@ -75,7 +75,7 @@ function SummaryDocumentKind({ documentKind, documentReason }: { documentKind: s
           {documentReason && <span className="text-sm text-ink-subtle">· {documentReason}</span>}
         </p>
       </div>
-      <Link href="/requisitos" className="inline-flex h-auto items-center gap-2 rounded-control border border-brand-line bg-paper px-3 py-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <Link href="/requisitos" className="inline-flex h-auto items-center gap-2 rounded-control border border-brand-line bg-paper px-3 py-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
         Ver requisitos
         <ArrowUpRight aria-hidden="true" className="size-3.5" />
       </Link>
@@ -94,7 +94,7 @@ function SummaryMetrics({ metrics, onOpenMetric }: { metrics: SummaryMetric[]; o
             onClick={() => onOpenMetric(metric.tab)}
             aria-label={`Ver ${metric.label.toLowerCase()}`}
             className={cn(
-              'p-5 text-left transition-colors hover:bg-surface-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:p-6',
+              'p-5 text-left transition-colors hover:bg-control-hover focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:p-6',
               index < 2 && 'border-b lg:border-b-0',
               index === 0 && 'border-r',
               index === 2 && 'border-r',
@@ -176,7 +176,7 @@ function SummaryPowerDistribution({ totalW, loads, power, cs, selected, active, 
                   onClick={() => onSelect(index)}
                   aria-pressed={selected === index}
                   className={cn(
-                    'flex w-full items-center justify-between gap-3 bg-paper px-4 py-3 text-left transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                    'flex w-full items-center justify-between gap-3 bg-paper px-4 py-3 text-left transition-colors hover:bg-control-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                     selected === index && 'bg-brand-soft',
                   )}
                 >
@@ -425,7 +425,7 @@ function SummaryDetail({
           <AccordionHeader>
             <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
               <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-2 rounded-full" style={{ background: pending === 0 ? 'var(--tab-lga)' : 'var(--warning-mark)' }} />
+                <span aria-hidden="true" className="size-2 rounded-full" style={{ background: pending === 0 ? 'var(--tab-resumen)' : 'var(--warning-mark)' }} />
                 Revisión
                 <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-bold tabular-nums text-ink-soft">{pending}</span>
               </span>
@@ -506,14 +506,14 @@ export function ProjectSummary({
   }
 
   const metrics: SummaryMetric[] = [
-    { label: 'Potencia prevista', value: power(totalW), note: 'ITC-BT-10', mark: 'var(--brand-mark)', tab: 'cargas' },
+    { label: 'Potencia prevista', value: power(totalW), note: 'ITC-BT-10', mark: 'var(--tab-cargas)', tab: 'cargas' },
     { label: 'LGA adoptada', value: hasLga ? lgaSectionText : 'Sin LGA', note: hasLga ? 'Cobre · XLPE' : 'Único usuario', mark: 'var(--tab-lga)', tab: 'lga' },
     { label: 'Derivaciones', value: String(derivationCount), note: derivationCount > 0 ? 'Generadas desde la previsión' : 'Sin generar', mark: 'var(--tab-di)', tab: 'di' },
     {
       label: 'Revisión',
       value: `${pending} ${pending === 1 ? 'aviso' : 'avisos'}`,
       note: pending === 0 ? 'Sin avisos pendientes' : 'De todos los módulos',
-      mark: pending === 0 ? 'var(--tab-lga)' : 'var(--warning-mark)',
+      mark: pending === 0 ? 'var(--tab-resumen)' : 'var(--warning-mark)',
       tab: 'review',
     },
   ]
