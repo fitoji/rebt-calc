@@ -50,7 +50,7 @@ Pensada para instaladores, ingenieros y proyectistas: cargás los datos del proy
    pnpm dev
    ```
 
-3. Abre [http://localhost:3000](http://localhost:3000). Verás la calculadora cargada con un ejemplo de edificio; edita cualquier campo y el resultado se recalcula en tiempo real.
+3. Abre [http://localhost:3000](http://localhost:3000). La primera vez, un diálogo te ofrece **Cargar 4 proyectos de ejemplo** o **Empezar vacío**; elige uno y edita cualquier campo: el resultado se recalcula en tiempo real.
 
 4. Antes de tocar el motor de cálculo:
 
@@ -273,11 +273,11 @@ Los proyectos se guardan en una base **SQLite local** (sql.js) cuyo binario comp
 | `electrocalc-project-info` | Espejo del membrete del proyecto activo (empresa, contacto, dirección de obra y logo) |
 | `electrocalc-documentation-snapshot:v1` | Espejo de la instantánea derivada que lee `/requisitos` |
 | `electrocalc-theme` | `light` o `dark`, aplicado por el script de arranque antes de hidratar |
-| `electrocalc-new-project` | Marca de proyecto vaciado a propósito; distingue «Limpiar» de una primera visita |
+| `electrocalc-new-project` | Marca de proyecto vaciado a propósito; en el modo sin IndexedDB distingue «Limpiar» de una primera visita |
 
 - El snapshot de entradas se valida fila por fila; un snapshot antiguo sin filas de alumbrado carga con los valores por defecto en vez de descartarse.
-- **La primera visita abre con el edificio de ejemplo.** Sin entradas guardadas y sin la marca de proyecto vaciado, la app carga el ejemplo en vez de una tabla de ceros.
-- **Limpiar** borra las entradas y los datos del proyecto activo, pero **conserva** los parámetros de cálculo. Deja además la marca `electrocalc-new-project`, así que una recarga mantiene el proyecto vacío; **Cargar ejemplo** retira esa marca.
+- **El primer arranque pregunta qué hacer.** Con la base local disponible (IndexedDB), un diálogo ofrece **Cargar 4 proyectos de ejemplo** —vivienda unifamiliar aislada, edificio con locales y garaje, comunidad con garaje e IRVE y nave sin viviendas, con «Edificio Colón 24 · 11 viviendas» activo— o **Empezar vacío** (crea «Proyecto 1» en blanco). La elección se guarda en `app_meta.examples_offered` y se hace una sola vez; los proyectos vacíos no se rellenan solos. Sin IndexedDB (fallback en `localStorage`), la primera visita sigue abriendo con el edificio de ejemplo.
+- **Limpiar** borra las entradas y los datos del proyecto activo, pero **conserva** los parámetros de cálculo. Deja además la marca `electrocalc-new-project`, así que una recarga mantiene el proyecto vacío; **Cargar ejemplo**, en la pestaña Proyectos, carga el edificio de ejemplo en el proyecto activo y retira esa marca.
 - **Cargar proyecto** reemplaza el proyecto en curso por el de un JSON exportado (o la base completa si es un `.db`) y también retira la marca `electrocalc-new-project`.
 - Si se abre otra pestaña, la primera conserva el lock de escritura y la segunda entra en solo lectura con el aviso «El proyecto está abierto en otra pestaña» y el botón «Tomar control»; sin Web Locks la app avisa y gana la última escritura.
 - Nada se envía a un servidor: no hay backend ni base de datos remota. Para llevarse los proyectos a otro equipo se descarga una copia `.db` o el JSON del activo.

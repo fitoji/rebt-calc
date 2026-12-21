@@ -55,6 +55,7 @@ import { useTabReorder } from '@/components/use-tab-reorder'
 import { CalculationSettingsDialog } from '@/components/calculation-settings-dialog'
 import type { ProjectInfo } from '@/components/project-info-dialog'
 import { DownloadDialog } from '@/components/download-dialog'
+import { ExamplesChoiceDialog } from '@/components/examples-choice-dialog'
 import { PROJECT_INFO_STORAGE_KEY, SETTINGS_STORAGE_KEY, emptyProjectInfo, parseStoredProjectInfo, parseStoredSettings, parseStoredTabOrder, useProjectAutosave, useProjectPersistence, type PersistedDerivation as Derivation, type SaveStatus } from '@/components/use-project-persistence'
 import { summarizeDocumentation } from '../lib/documentation-summary.ts'
 import { croquisInputsFromProject } from '../lib/croquis-inputs.ts'
@@ -338,9 +339,9 @@ function useLoadCalculatorModel() {
   const appliedProjectSourceRef = useRef<string | null>(null)
   const settingsRestoredRef = useRef<boolean>(false)
 
-  // El edificio de ejemplo es el punto de partida de un proyecto nuevo: la primera
-  // visita nunca se encuentra la calculadora en ceros. «Limpiar» deja una marca para
-  // que ese vaciado deliberado sobreviva a la recarga.
+  // El edificio de ejemplo se carga a pedido con «Cargar ejemplo» (reset) y, sin
+  // IndexedDB (fallback), como arranque de la primera visita. «Limpiar» deja una
+  // marca para que ese vaciado deliberado sobreviva a la recarga.
   const seedExampleProject = () => {
     setClearedProjectMark(window.localStorage, false)
     setHousing(initialHousing())
@@ -799,6 +800,7 @@ function useLoadCalculatorModel() {
   // marca el proyecto aplicado para no pisar ediciones en cada guardado.
   useEffect(() => {
     if (!projects.loaded) return
+    if (projects.needsExamplesChoice) return
     const active = projects.fallback.active ? null : projects.activeProject
     const sourceKey = active != null ? `project:${active.id}` : 'local'
     if (appliedProjectSourceRef.current === sourceKey) return
@@ -807,15 +809,13 @@ function useLoadCalculatorModel() {
     let restored = false
     if (active != null) {
       const info = active.projectInfo ?? { ...emptyProjectInfo }
-      setProjectInfo(info)
       restored = !isProjectPayloadEmpty(active.payload)
-      if (!restored && opensWithExample(window.localStorage, false)) {
-        seedExampleProject()
-      } else {
-        const keepClearedMark = !restored && marksClearedProject(window.localStorage)
-        applyProject(active.payload, info, null)
-        if (keepClearedMark) setClearedProjectMark(window.localStorage, true)
-      }
+      // Con la base multi-proyecto activa no hay ejemplo silencioso: un proyecto
+      // vacío (p. ej. «Empezar vacío») se queda vacío. El ejemplo se elige en el
+      // diálogo del primer arranque o con «Cargar ejemplo» (reset).
+      const keepClearedMark = !restored && marksClearedProject(window.localStorage)
+      applyProject(active.payload, info, null)
+      if (keepClearedMark) setClearedProjectMark(window.localStorage, true)
       setHydratedProjectId(active.id)
     } else {
       setHydratedProjectId(null)
@@ -866,10 +866,10 @@ function useLoadCalculatorModel() {
           try { setProjectInfo(parseStoredProjectInfo(savedProject)) } catch { window.localStorage.removeItem(PROJECT_INFO_STORAGE_KEY) }
         }
       } catch { /* Keep project information empty when storage is unavailable. */ }
-      // Sin proyecto guardado y sin un vaciado deliberado: se abre con el edificio
-      // de ejemplo, que es el documento de trabajo de referencia. Así la primera pantalla
-      // enseña números y citas reales en vez de una tabla de ceros.
-      if (opensWithExample(window.localStorage, restored)) seedExampleProject()
+      // Sin IndexedDB (fallback de un solo proyecto) se conserva el arranque con el
+      // edificio de ejemplo: la primera pantalla enseña números y citas reales en
+      // vez de una tabla de ceros.
+      if (projects.fallback.active && opensWithExample(window.localStorage, restored)) seedExampleProject()
     }
 
     // El servidor no tiene `window`: el estado inicial tiene que ser `false` y la
@@ -879,7 +879,7 @@ function useLoadCalculatorModel() {
     // applyProject cambia de identidad en cada render: la hidratación solo
     // debe correr cuando cambia el proyecto origen, no en cada guardado.
     // react-doctor-disable-next-line react-doctor/exhaustive-deps
-  }, [projects.loaded, projects.fallback.active, projects.activeProject])
+  }, [projects.loaded, projects.needsExamplesChoice, projects.fallback.active, projects.activeProject])
 
   const projectPayload = useMemo<CalculatorInputs>(() => ({
     housing, locals, garages, elevators, motors, otherLoads, lighting, installationType, meterCenter, documentation, parking, irveOption, interiorConductor,
@@ -904,6 +904,7 @@ function useLoadCalculatorModel() {
   // juntos ~500 ms después del último cambio. El flush y el espejo síncrono los
   // protegen al cerrar la pestaña; una pestaña sin lock no agenda nada.
   useEffect(() => {
+    if (projects.needsExamplesChoice) return
     if (!storageLoaded) return
     const activeId = projects.activeProjectId
     if (activeId == null || hydratedProjectId !== activeId) return
@@ -913,7 +914,7 @@ function useLoadCalculatorModel() {
       projectInfo: toStoredProjectInfo(projectInfo),
       documentationSnapshot: projectDocumentationSnapshot,
     })
-  }, [storageLoaded, hydratedProjectId, projects.activeProjectId, projects.fallback.active, projects.readOnly, projects.scheduleSaveActiveProject, projectPayload, projectInfo, projectDocumentationSnapshot])
+  }, [storageLoaded, hydratedProjectId, projects.activeProjectId, projects.fallback.active, projects.readOnly, projects.needsExamplesChoice, projects.scheduleSaveActiveProject, projectPayload, projectInfo, projectDocumentationSnapshot])
 
   // «Guardar ahora» / «Reintentar guardado» fuerzan el flush del autosave: se
   // cancela el temporizador pendiente y se escribe el estado actual al instante.
@@ -1183,7 +1184,7 @@ function useLoadCalculatorModel() {
 
 export function LoadCalculator() {
   const model = useLoadCalculatorModel()
-  if (!model.storageLoaded) {
+  if (!model.storageLoaded && !model.projects.needsExamplesChoice) {
     return <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" aria-busy="true"><ModeBackdrop /><div className="mx-auto shell-width px-5 py-10 text-sm text-ink-faint" role="status">Cargando datos guardados…</div></main>
   }
 
@@ -1231,6 +1232,7 @@ export function LoadCalculator() {
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
         <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={changeSettings} />
+        <ExamplesChoiceDialog open={projects.needsExamplesChoice} onSeedExamples={async () => { await projects.seedExamples() }} onDismissExamples={projects.dismissExamples} />
         <DownloadDialog
           open={showDownload}
           onOpenChange={setShowDownload}
@@ -1430,6 +1432,7 @@ export function LoadCalculator() {
               projectLoad={projectLoad}
               onReset={reset}
               onClear={clear}
+              onLoadExamples={projects.seedExamples}
               onShowDownload={() => setShowDownload(true)}
             />
           </TabsContent>

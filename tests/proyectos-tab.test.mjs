@@ -142,6 +142,7 @@ test('importar un .db válido reemplaza la base, valida y guarda la anterior com
   const session = createProjectsSession(sessionOptions(store))
   try {
     await session.start()
+    await session.dismissExamples()
     const previousBytes = await store.loadBytes()
     assert.ok(previousBytes instanceof Uint8Array)
     assert.equal(session.getState().projects[0].name, 'Proyecto 1')
@@ -150,7 +151,15 @@ test('importar un .db válido reemplaza la base, valida y guarda la anterior com
     assert.equal(await session.importDatabase(importedBytes), true)
     assert.deepEqual(session.getState().projects.map(project => project.name), ['Proyecto importado'])
     assert.deepEqual(await store.loadBackupBytes(), previousBytes, 'los bytes anteriores quedan como respaldo de un nivel')
-    assert.deepEqual(await store.loadBytes(), importedBytes)
+    assert.notDeepEqual(await store.loadBytes(), previousBytes, 'la base importada reemplaza a la anterior')
+
+    const imported = await openDatabase(await store.loadBytes(), locateWasm)
+    try {
+      assert.deepEqual(imported.listProjects().map(project => project.name), ['Proyecto importado'])
+      assert.equal(imported.getMeta('examples_offered'), '1', 'un .db importado sin bandera queda marcado como ofrecido')
+    } finally {
+      imported.close()
+    }
   } finally {
     await session.dispose()
   }
@@ -161,6 +170,7 @@ test('un .db inválido o de versión futura se rechaza sin tocar la base ni el r
   const session = createProjectsSession(sessionOptions(store))
   try {
     await session.start()
+    await session.dismissExamples()
     const before = await store.loadBytes()
     const backupBefore = await store.loadBackupBytes()
 
@@ -339,6 +349,60 @@ test('las acciones de proyecto y salidas viven al pie de la pestaña, después d
   assert.match(calc, /onReset=\{reset\}/, 'la pestaña usa el reset de la calculadora')
   assert.match(calc, /onClear=\{clear\}/, 'la pestaña usa el clear de la calculadora')
   assert.match(calc, /projectLoad=\{projectLoad\}/, 'la pestaña recibe el aviso de carga')
+})
+
+test('S5: Cargar proyectos de ejemplo va entre Cargar ejemplo y Limpiar, con aviso accesible', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const calc = read('components/load-calculator.tsx')
+  const titleAt = tab.indexOf('Proyecto y salidas')
+  const sectionAt = tab.lastIndexOf('<section', titleAt)
+  const sectionEnd = tab.indexOf('</section>', titleAt)
+  const bottom = tab.slice(sectionAt, sectionEnd)
+
+  assert.ok(bottom.includes('Cargar proyectos de ejemplo'), 'la sección inferior incluye el botón')
+  assert.ok(bottom.indexOf('Cargar ejemplo') < bottom.indexOf('Cargar proyectos de ejemplo'), 'va después de Cargar ejemplo')
+  assert.ok(bottom.indexOf('Cargar proyectos de ejemplo') < bottom.indexOf('>Limpiar<') || bottom.indexOf('Cargar proyectos de ejemplo') < bottom.indexOf('\n          Limpiar'), 'va antes de Limpiar')
+
+  const at = bottom.indexOf('Cargar proyectos de ejemplo')
+  const buttonTag = bottom.slice(bottom.lastIndexOf('<Button', at), at)
+  assert.match(buttonTag, /variant="outline"/, 'misma familia de botones outline')
+  assert.match(buttonTag, /disabled=\{readOnly \|\| loadingExamples\}/, 'deshabilitado en solo lectura y mientras carga')
+  assert.match(buttonTag, /onClick=\{\(\) => \{ void handleLoadExamples\(\) \}\}/)
+  assert.match(tab, /import \{[^}]*Sparkles[^}]*\} from 'lucide-react'/, 'usa un icono de lucide')
+
+  assert.match(tab, /onLoadExamples: \(\) => Promise<number>/, 'la prop onLoadExamples está tipada')
+  assert.match(tab, /<ProjectOutputsSection[\s\S]*?onLoadExamples=\{onLoadExamples\}/, 'ProyectosTab pasa onLoadExamples a la sección')
+  assert.match(calc, /onLoadExamples=\{projects\.seedExamples\}/, 'la calculadora pasa projects.seedExamples')
+
+  assert.ok(tab.includes('Se agregó 1 proyecto de ejemplo.'), 'mensaje singular')
+  assert.ok(tab.includes('Se agregaron ${created} proyectos de ejemplo.'), 'mensaje plural con el número')
+  assert.ok(tab.includes('Los proyectos de ejemplo ya están en la lista.'), 'mensaje sin novedades')
+  assert.ok(tab.includes('No se pudieron cargar los proyectos de ejemplo.'), 'mensaje de error')
+  assert.match(bottom, /role=\{examplesStatus\.kind === 'error' \? 'alert' : 'status'\}/, 'el aviso se anuncia')
+})
+
+test('E4: el enlace Descargar ejemplos (.db) va entre Cargar proyectos de ejemplo y Limpiar y funciona en solo lectura', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const titleAt = tab.indexOf('Proyecto y salidas')
+  const sectionAt = tab.lastIndexOf('<section', titleAt)
+  const sectionEnd = tab.indexOf('</section>', titleAt)
+  const bottom = tab.slice(sectionAt, sectionEnd)
+
+  const examplesAt = bottom.indexOf('Descargar ejemplos (.db)')
+  assert.ok(examplesAt > 0, 'la sección inferior incluye el enlace de descarga')
+  assert.ok(bottom.indexOf('Cargar proyectos de ejemplo') < examplesAt, 'va después de Cargar proyectos de ejemplo')
+  const cleanAt = bottom.indexOf('aria-label="Limpiar datos del proyecto y memoria técnica"')
+  assert.ok(cleanAt > examplesAt, 'va antes de Limpiar')
+
+  const buttonStart = bottom.lastIndexOf('<Button', examplesAt)
+  const buttonTag = bottom.slice(buttonStart, examplesAt)
+  assert.match(buttonTag, /variant="outline"/, 'misma familia de botones outline')
+  assert.match(buttonTag, /nativeButton=\{false\}/, 'Base UI renderiza un ancla, no un botón nativo')
+  assert.match(buttonTag, /render=\{<a href="\/ejemplos\/demo\.db" download>/, 'descarga el .db estático con <a download>')
+  assert.match(buttonTag, /<Download /, 'usa el icono de descarga')
+  assert.match(bottom, /Descargar ejemplos \(\.db\)<\/a>\}/, 'el texto del enlace es su contenido accesible')
+  assert.doesNotMatch(buttonTag, /disabled=/, 'no se deshabilita en solo lectura')
+  assert.doesNotMatch(buttonTag, /readOnly/, 'no depende del modo de solo lectura')
 })
 
 test('las tarjetas muestran el sello de croquis en el encabezado junto al chip Activo', () => {

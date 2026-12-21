@@ -244,6 +244,7 @@ test('debounce: varios cambios se agrupan en un solo guardado a los 500 ms con l
   const session = createProjectsSession(autosaveOptions({ spy, mirrorStorage, timers, doc, win }))
   try {
     await session.start()
+    await session.dismissExamples()
     assert.equal(typeof session.scheduleSaveActiveProject, 'function', 'la sesión expone el guardado debounced')
     spy.resetSaveCount()
 
@@ -278,6 +279,7 @@ test('visibilitychange oculto y pagehide vacían el pendiente de inmediato; visi
   const session = createProjectsSession(autosaveOptions({ spy, mirrorStorage, timers, doc, win }))
   try {
     await session.start()
+    await session.dismissExamples()
     spy.resetSaveCount()
 
     const hiddenEdit = projectContent({ parking: 14 })
@@ -310,6 +312,7 @@ test('el estado pasa de pendiente a error con el mensaje del almacenamiento y el
   const session = createProjectsSession(autosaveOptions({ spy, mirrorStorage, timers, doc, win }))
   try {
     await session.start()
+    await session.dismissExamples()
     spy.resetSaveCount()
 
     const failing = projectContent({ parking: 19 })
@@ -362,6 +365,7 @@ test('la pestaña de solo lectura no programa guardados ni toca el espejo', asyn
 
   try {
     await writer.start()
+    await writer.dismissExamples()
     writer.scheduleSaveActiveProject(projectContent({ parking: 18 }))
     await writer.flushSaveActiveProject(projectContent({ parking: 18 }))
     await settle()
@@ -429,6 +433,7 @@ test('el espejo síncrono se escribe en el borde del debounce y acompaña al pro
   let secondId
   try {
     await session.start()
+    await session.dismissExamples()
     spy.resetSaveCount()
 
     const activeA = projectContent({ parking: 12, companyName: 'Titular A', totalW: 12000 })
@@ -485,6 +490,7 @@ test('recargar con el espejo restaura el último cambio del activo aunque la fil
   let activeId
   try {
     await session.start()
+    await session.dismissExamples()
     activeId = session.getState().activeProjectId
     assert.ok(activeId)
 

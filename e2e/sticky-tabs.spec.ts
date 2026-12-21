@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { startWithExampleBuilding } from './helpers.ts'
 
 /**
  * La fila de pestañas y los controles de vista (Ancho completo, Panel de
@@ -6,7 +7,7 @@ import { expect, test } from '@playwright/test'
  */
 test('la fila de pestañas y controles queda sticky al desplazar', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/')
+  await startWithExampleBuilding(page)
   await page.getByRole('tab', { name: /^LGA/ }).first().click()
 
   const row = page.locator('.tab-toolbar')
@@ -27,7 +28,7 @@ test('la fila de pestañas y controles queda sticky al desplazar', async ({ page
 
 test('al ocultarse el header, Requisitos y Ayuda se suman a la barra sticky', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/')
+  await startWithExampleBuilding(page)
   // La pantalla de carga no tiene alto para scrollear: espera la hidratación
   // antes de medir el comportamiento de la barra sticky.
   await expect(page.getByRole('tablist')).toBeVisible()

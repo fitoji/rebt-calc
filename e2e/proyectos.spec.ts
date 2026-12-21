@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { chooseExampleProjects, dismissExamplesChoice, FIRST_RUN_DIALOG } from './helpers.ts'
 
 /**
  * Pestaña Proyectos: lo que la suite de `node --test` no puede demostrar.
@@ -14,6 +15,12 @@ import { expect, test, type Page } from '@playwright/test'
  * un archivo inválido se rechaza sin tocar los proyectos actuales.
  */
 const FIRST_AREA = 'Superficie (m²/viv.) · Vivienda 1'
+const EXAMPLE_PROJECTS = [
+  'Vivienda unifamiliar aislada',
+  'Edificio Colón 24 · 11 viviendas',
+  'Comunidad Rambla Nova · garaje + IRVE',
+  'Nave industrial Polígon Nord · 6 locales',
+]
 
 function projectCard(page: Page, name: string) {
   return page.locator('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
@@ -27,10 +34,22 @@ function areaInput(page: Page) {
   return page.getByLabel(FIRST_AREA, { exact: true })
 }
 
-async function openProyectos(page: Page) {
-  await page.goto('/')
+async function openProyectosTab(page: Page) {
   await page.getByRole('tab', { name: 'Proyectos' }).click()
   await expect(page.getByRole('heading', { name: 'Proyectos', exact: true })).toBeVisible()
+}
+
+/** Abre un navegador limpio y empieza vacío: un solo «Proyecto 1» sin datos. */
+async function openProyectos(page: Page) {
+  await page.goto('/')
+  await dismissExamplesChoice(page)
+  await openProyectosTab(page)
+}
+
+/** Carga el edificio de ejemplo en el proyecto activo con el botón de la pestaña. */
+async function loadExampleInActiveProject(page: Page) {
+  await page.getByRole('button', { name: 'Cargar ejemplo' }).click()
+  await waitForAutosave(page)
 }
 
 async function openCargas(page: Page) {
@@ -38,8 +57,8 @@ async function openCargas(page: Page) {
 }
 
 async function waitForAutosave(page: Page) {
-  await expect(page.getByText('Guardando…')).toBeVisible()
-  await expect(page.getByText('Guardado en este dispositivo')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('Guardando…').first()).toBeVisible()
+  await expect(page.getByText('Guardado en este dispositivo').first()).toBeVisible({ timeout: 10_000 })
 }
 
 test.beforeEach(async ({ page }) => {
@@ -49,6 +68,7 @@ test.beforeEach(async ({ page }) => {
 test('crear un segundo proyecto y alternar conserva los valores de cada uno', async ({ page }) => {
   await openProyectos(page)
   await expect(page.getByRole('region', { name: 'Proyecto y salidas' })).toBeVisible()
+  await loadExampleInActiveProject(page)
 
   await openCargas(page)
   await expect(areaInput(page)).toHaveValue('90')
@@ -60,6 +80,8 @@ test('crear un segundo proyecto y alternar conserva los valores de cada uno', as
   await expect(activeTitle(page)).toHaveText('Proyecto 2')
   await expect(projectCard(page, 'Proyecto 2')).toBeVisible()
 
+  // El proyecto nuevo arranca vacío: el ejemplo se carga a mano para probar el intercambio.
+  await loadExampleInActiveProject(page)
   await openCargas(page)
   await expect(areaInput(page)).toHaveValue('90')
   await areaInput(page).fill('222')
@@ -128,7 +150,8 @@ test('los proyectos y el proyecto activo sobreviven a una recarga', async ({ pag
 })
 
 test('un cambio se persiste con el autoguardado y sigue ahí tras recargar', async ({ page }) => {
-  await page.goto('/')
+  await openProyectos(page)
+  await loadExampleInActiveProject(page)
   await openCargas(page)
   const field = areaInput(page)
   await expect(field).toHaveValue('90')
@@ -137,6 +160,8 @@ test('un cambio se persiste con el autoguardado y sigue ahí tras recargar', asy
   await waitForAutosave(page)
 
   await page.reload()
+  await expect(page.getByRole('tablist')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await openCargas(page)
   await expect(areaInput(page)).toHaveValue('777')
 })
@@ -145,6 +170,7 @@ test('exportar una copia .db e importarla recupera los proyectos; un archivo inv
   const dir = await mkdtemp(path.join(os.tmpdir(), 'electrocalc-e2e-'))
   try {
     await openProyectos(page)
+    await loadExampleInActiveProject(page)
 
     const original = projectCard(page, 'Proyecto 1')
     await original.getByRole('button', { name: 'Renombrar' }).click()
@@ -195,4 +221,85 @@ test('exportar una copia .db e importarla recupera los proyectos; un archivo inv
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('primer arranque: el diálogo ofrece cargar los 4 proyectos de ejemplo con Edificio Colón 24 activo', async ({ page }) => {
+  await page.goto('/')
+  const dialog = page.getByRole('dialog', { name: FIRST_RUN_DIALOG })
+  await expect(dialog).toBeVisible()
+  for (const name of EXAMPLE_PROJECTS) {
+    await expect(dialog.getByText(name, { exact: true })).toBeVisible()
+  }
+
+  await chooseExampleProjects(page)
+  await openProyectosTab(page)
+  await expect(activeTitle(page)).toHaveText('Edificio Colón 24 · 11 viviendas')
+  await expect(page.locator('article')).toHaveCount(4)
+  for (const name of EXAMPLE_PROJECTS) {
+    await expect(projectCard(page, name)).toBeVisible()
+  }
+  await expect(projectCard(page, 'Edificio Colón 24 · 11 viviendas').getByText('Activo')).toBeVisible()
+  await expect(page.locator('article svg[role="img"]')).toHaveCount(4)
+
+  await openCargas(page)
+  await expect(areaInput(page)).toHaveValue('90')
+})
+
+test('Cargar proyectos de ejemplo recrea los ejemplos sin duplicarlos', async ({ page }) => {
+  await openProyectos(page)
+  await expect(page.locator('article')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Cargar proyectos de ejemplo' }).click()
+  await expect(page.getByText('Se agregaron 4 proyectos de ejemplo.')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(5)
+  await expect(activeTitle(page)).toHaveText('Edificio Colón 24 · 11 viviendas')
+  for (const name of EXAMPLE_PROJECTS) {
+    await expect(projectCard(page, name)).toHaveCount(1)
+  }
+  await expect(projectCard(page, 'Edificio Colón 24 · 11 viviendas').getByText('Activo')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Cargar proyectos de ejemplo' }).click()
+  await expect(page.getByText('Los proyectos de ejemplo ya están en la lista.')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(5)
+  for (const name of EXAMPLE_PROJECTS) {
+    await expect(projectCard(page, name)).toHaveCount(1)
+  }
+
+  const nave = projectCard(page, 'Nave industrial Polígon Nord · 6 locales')
+  await nave.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await nave.getByRole('button', { name: 'Eliminar proyecto' }).click()
+  await expect(projectCard(page, 'Nave industrial Polígon Nord · 6 locales')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Cargar proyectos de ejemplo' }).click()
+  await expect(page.getByText('Se agregó 1 proyecto de ejemplo.')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(5)
+  for (const name of EXAMPLE_PROJECTS) {
+    await expect(projectCard(page, name)).toHaveCount(1)
+  }
+})
+
+test('primer arranque: Empezar vacío deja Proyecto 1 vacío y no vuelve a sembrar al recargar', async ({ page }) => {
+  await page.goto('/')
+  const dialog = page.getByRole('dialog', { name: FIRST_RUN_DIALOG })
+  await expect(dialog).toBeVisible()
+  await dismissExamplesChoice(page)
+
+  await openProyectosTab(page)
+  await expect(activeTitle(page)).toHaveText('Proyecto 1')
+  await expect(projectCard(page, 'Proyecto 1')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(1)
+
+  await openCargas(page)
+  await expect(page.getByText('No hay viviendas añadidas.')).toBeVisible()
+  await expect(areaInput(page)).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.getByRole('tablist')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
+  await openCargas(page)
+  await expect(page.getByText('No hay viviendas añadidas.')).toBeVisible()
+  await expect(areaInput(page)).toHaveCount(0)
+  await openProyectosTab(page)
+  await expect(activeTitle(page)).toHaveText('Proyecto 1')
+  await expect(page.locator('article')).toHaveCount(1)
 })

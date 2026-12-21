@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { chooseExampleProjects, startWithExampleBuilding } from './helpers.ts'
 
 /**
  * El control de ancho actúa sobre el shell completo, no sólo sobre el panel:
@@ -7,7 +8,7 @@ import { expect, test } from '@playwright/test'
  */
 test('Ancho completo expande el shell y vuelve al ancho de lectura', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/')
+  await startWithExampleBuilding(page)
 
   const toggle = page.getByRole('button', { name: 'Ancho completo' })
   await expect(toggle).toBeVisible()
@@ -35,7 +36,13 @@ test('Ancho completo expande el shell y vuelve al ancho de lectura', async ({ pa
 test('las pestañas caben sin scroll y los controles comparten su fila o bajan a la derecha', async ({ page }) => {
   for (const width of [768, 1600]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/')
+    if (width === 768) {
+      await startWithExampleBuilding(page)
+    } else {
+      await page.goto('/')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(page.getByRole('tablist')).toBeVisible()
+    }
 
     const tablist = page.getByRole('tablist')
     const toggle = page.getByRole('button', { name: 'Ancho completo' })
@@ -82,7 +89,7 @@ test('las pestañas caben sin scroll y los controles comparten su fila o bajan a
 })
 
 test('el control de ancho anuncia estado y acción', async ({ page }) => {
-  await page.goto('/')
+  await startWithExampleBuilding(page)
 
   const toggle = page.getByRole('button', { name: 'Ancho completo' })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -101,7 +108,7 @@ test('el control de ancho anuncia estado y acción', async ({ page }) => {
 })
 
 test('el reorden de pestañas mide sólo el tablist', async ({ page }) => {
-  await page.goto('/')
+  await startWithExampleBuilding(page)
 
   const toggle = page.getByRole('button', { name: 'Ancho completo' })
   await expect(toggle).toBeVisible()
@@ -116,7 +123,7 @@ test('el reorden de pestañas mide sólo el tablist', async ({ page }) => {
 
 test('header, contenido y footer comparten el mismo ancho', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/')
+  await startWithExampleBuilding(page)
   // Espera a que la calculadora hidrate y reemplace la pantalla de carga.
   await expect(page.locator('header > div.shell-width')).toBeVisible()
 
@@ -148,7 +155,7 @@ test('header, contenido y footer comparten el mismo ancho', async ({ page }) => 
 
 test('Ancho completo reparte las rejillas en más columnas en vez de estirar', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 })
-  await page.goto('/')
+  await startWithExampleBuilding(page)
   await page.getByRole('tab', { name: /^LGA/ }).first().click()
 
   const grid = page.locator('.tab-panel:visible .wide-grid').first()
@@ -165,6 +172,7 @@ test('Ancho completo reparte las rejillas en más columnas en vez de estirar', a
 test('en móvil los controles de vista no se muestran y la navegación es un menú', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  await chooseExampleProjects(page)
 
   const menuButton = page.getByRole('button', { name: /^Módulos:/ })
   await expect(menuButton).toBeVisible()
@@ -182,6 +190,7 @@ test('en móvil los controles de vista no se muestran y la navegación es un men
 test('en móvil un botón burger abre el menú de módulos y cambia de pestaña', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  await chooseExampleProjects(page)
 
   const trigger = page.getByRole('button', { name: /^Módulos:/ })
   await expect(trigger).toBeVisible()

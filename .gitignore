@@ -35,3 +35,5 @@ blob-report/
 
 # Binario WASM de sql.js copiado por scripts/sync-sqljs-wasm.mjs
 public/sql-wasm.wasm
+# Base de ejemplos generada por scripts/build-example-db.mjs
+public/ejemplos/demo.db

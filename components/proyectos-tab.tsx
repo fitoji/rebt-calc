@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type FormEvent, type RefObject } from 'react'
-import { Copy, Download, FileJson, Pencil, Plus, RotateCcw, Save, Trash2, Upload } from 'lucide-react'
+import { Copy, Download, FileJson, Pencil, Plus, RotateCcw, Save, Sparkles, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { CroquisSeal } from '@/components/croquis-seal'
@@ -37,6 +37,7 @@ export interface ProyectosTabProps {
   projectLoad: { kind: 'ok' | 'error'; message: string } | null
   onReset: () => void
   onClear: () => void
+  onLoadExamples: () => Promise<number>
   onShowDownload: () => void
 }
 
@@ -87,6 +88,7 @@ export function ProyectosTab({
   projectLoad,
   onReset,
   onClear,
+  onLoadExamples,
   onShowDownload,
 }: ProyectosTabProps) {
   const fileInput = useRef<HTMLInputElement>(null)
@@ -204,6 +206,7 @@ export function ProyectosTab({
         onShowDownload={onShowDownload}
         onReset={onReset}
         onClear={onClear}
+        onLoadExamples={onLoadExamples}
         onFileChange={file => { void handleProjectFile(file) }}
       />
     </div>
@@ -211,7 +214,7 @@ export function ProyectosTab({
 }
 
 function ProjectOutputsSection({
-  readOnly, fileInput, projectLoad, onPickFile, onShowDownload, onReset, onClear, onFileChange,
+  readOnly, fileInput, projectLoad, onPickFile, onShowDownload, onReset, onClear, onLoadExamples, onFileChange,
 }: {
   readOnly: boolean
   fileInput: RefObject<HTMLInputElement | null>
@@ -220,8 +223,31 @@ function ProjectOutputsSection({
   onShowDownload: () => void
   onReset: () => void
   onClear: () => void
+  onLoadExamples: () => Promise<number>
   onFileChange: (file: File | undefined) => void
 }) {
+  const [loadingExamples, setLoadingExamples] = useState(false)
+  const [examplesStatus, setExamplesStatus] = useState<ActionStatus>(null)
+
+  const handleLoadExamples = async () => {
+    if (readOnly || loadingExamples) return
+    setLoadingExamples(true)
+    setExamplesStatus(null)
+    try {
+      const created = await onLoadExamples()
+      setExamplesStatus({
+        kind: 'ok',
+        message: created > 0
+          ? (created === 1 ? 'Se agregó 1 proyecto de ejemplo.' : `Se agregaron ${created} proyectos de ejemplo.`)
+          : 'Los proyectos de ejemplo ya están en la lista.',
+      })
+    } catch {
+      setExamplesStatus({ kind: 'error', message: 'No se pudieron cargar los proyectos de ejemplo.' })
+    } finally {
+      setLoadingExamples(false)
+    }
+  }
+
   return (
     <section aria-labelledby="proyectos-outputs-title" className="rounded-card border border-line bg-paper p-5 shadow-card">
       <h3 id="proyectos-outputs-title" className="text-sm font-bold">Proyecto y salidas</h3>
@@ -251,11 +277,26 @@ function ProjectOutputsSection({
           <RotateCcw aria-hidden="true" className="size-3.5" />
           Cargar ejemplo
         </Button>
+        <Button type="button" variant="outline" className="h-auto rounded-control px-3 py-2 font-semibold" disabled={readOnly || loadingExamples} onClick={() => { void handleLoadExamples() }}>
+          <Sparkles aria-hidden="true" className="size-3.5" />
+          Cargar proyectos de ejemplo
+        </Button>
+        <Button
+          variant="outline"
+          className="h-auto rounded-control px-3 py-2 font-semibold"
+          nativeButton={false}
+          render={<a href="/ejemplos/demo.db" download><Download aria-hidden="true" className="size-3.5" />Descargar ejemplos (.db)</a>}
+        />
         <Button type="button" variant="destructive" className="h-auto rounded-control px-3 py-2 font-semibold" aria-label="Limpiar datos del proyecto y memoria técnica" disabled={readOnly} onClick={onClear}>
           <Trash2 aria-hidden="true" className="size-3.5" />
           Limpiar
         </Button>
       </div>
+      {examplesStatus != null && (
+        <p role={examplesStatus.kind === 'error' ? 'alert' : 'status'} className={`text-xs leading-5 ${examplesStatus.kind === 'error' ? 'text-danger' : 'text-ink-faint'}`}>
+          {examplesStatus.message}
+        </p>
+      )}
       {projectLoad && (
         <p role={projectLoad.kind === 'error' ? 'alert' : 'status'} className={`text-xs leading-5 ${projectLoad.kind === 'error' ? 'text-danger' : 'text-ink-faint'}`}>
           {projectLoad.message}

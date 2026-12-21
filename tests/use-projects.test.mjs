@@ -194,10 +194,13 @@ test('las acciones persisten bytes y sobreviven a una recarga desde el almacén'
   let created
   try {
     await session.start()
+    assert.equal(session.getState().needsExamplesChoice, true, 'una base vacía espera la elección de ejemplos')
+    await session.dismissExamples()
     const initial = session.getState()
     assert.equal(initial.loaded, true)
     assert.equal(initial.readOnly, false)
     assert.equal(initial.lock.status, 'writer')
+    assert.equal(initial.needsExamplesChoice, false)
     assert.equal(initial.projects.length, 1)
     assert.equal(initial.projects[0].name, 'Proyecto 1')
     assert.equal(initial.activeProject.id, initial.activeProjectId)
@@ -255,6 +258,7 @@ test('eliminar el último proyecto deja uno nuevo vacío persistido (nunca lista
   let previousId
   try {
     await session.start()
+    await session.dismissExamples()
     previousId = session.getState().activeProjectId
     assert.equal(await session.deleteProject(previousId), true)
 
