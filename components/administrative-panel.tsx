@@ -4,6 +4,13 @@ import { Info, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 /**
@@ -173,41 +180,55 @@ export function AdministrativePanel({ info, onChange }: { info: AdministrativeIn
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <section className="rounded-card border border-line bg-paper p-5 shadow-card" aria-labelledby="empresa-instaladora-title">
-        <div className="mb-5">
-          <h3 id="empresa-instaladora-title" className="flex items-center gap-2 font-bold">
-            <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">ITC-BT-03</span>{' '}
-            Empresa instaladora
-          </h3>
-          <p className="mt-1 text-sm text-ink-faint">Un solo bloque para todo el proyecto: es la misma empresa en cada una de sus instalaciones.</p>
-          <div className="mt-4 flex flex-col gap-3">
-            <label className="flex items-center gap-3 cursor-pointer rounded-lg border border-line bg-surface-muted/50 p-2 hover:bg-surface-muted/80 transition-colors">
-              <Input className="w-full shrink-0" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} />
-              <span className="text-sm text-ink-faint">{info.logo ? 'Cambiar logo' : 'Subir logo de empresa'}</span>
-            </label>
-            {info.logo && (
-              <div className="flex items-center gap-3">
-                <img src={info.logo} alt="Logo de la empresa instaladora" className="size-12 rounded-lg border border-line object-contain p-1" />
-                <Button type="button" variant="link" size="sm" className="gap-1 px-0 text-xs font-semibold text-danger" onClick={() => onChange('logo', '')}>
-                  <Trash2 data-icon="inline-start" /> Quitar logo
-                </Button>
+      <Accordion multiple defaultValue={['empresa']}>
+        <AccordionItem value="empresa" className="border-b border-line">
+          <AccordionHeader>
+            <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
+              <span className="flex items-center gap-2">
+                <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">ITC-BT-03</span>{' '}
+                Empresa instaladora
+              </span>
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel>
+            <div className="border-t border-line-soft px-5 py-5">
+              <p className="mt-1 text-sm text-ink-faint">Un solo bloque para todo el proyecto: es la misma empresa en cada una de sus instalaciones.</p>
+              <div className="mt-4 flex flex-col gap-3">
+                <label className="flex items-center gap-3 cursor-pointer rounded-lg border border-line bg-surface-muted/50 p-2 hover:bg-surface-muted/80 transition-colors">
+                  <Input className="w-full shrink-0" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} />
+                  <span className="text-sm text-ink-faint">{info.logo ? 'Cambiar logo' : 'Subir logo de empresa'}</span>
+                </label>
+                {info.logo && (
+                  <div className="flex items-center gap-3">
+                    <img src={info.logo} alt="Logo de la empresa instaladora" className="size-12 rounded-lg border border-line object-contain p-1" />
+                    <Button type="button" variant="link" size="sm" className="gap-1 px-0 text-xs font-semibold text-danger" onClick={() => onChange('logo', '')}>
+                      <Trash2 data-icon="inline-start" /> Quitar logo
+                    </Button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </div>
-        <InstallerFields info={info} onChange={onChange} />
-      </section>
+              <InstallerFields info={info} onChange={onChange} />
+            </div>
+          </AccordionPanel>
+        </AccordionItem>
 
-      <section className="rounded-card border border-line bg-paper p-5 shadow-card" aria-labelledby="datos-proyecto-title">
-        <div className="mb-5">
-          <h3 id="datos-proyecto-title" className="flex items-center gap-2 font-bold">
-            <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">Hoja 2</span>{' '}
-            Datos del proyecto
-          </h3>
-          <p className="mt-1 text-sm text-ink-faint">Lo que la hoja 2 imprime en común: el titular, el emplazamiento de la obra, la distribuidora y el tipo de instalación. El número, el piso, la puerta, la superficie del local y la tierra se declaran en la pestaña Administrativos, en la card que se navega por vivienda.</p>
-        </div>
-        <ProjectDataFields info={info} onChange={onChange} />
-      </section>
+        <AccordionItem value="proyecto" className="border-b border-line">
+          <AccordionHeader>
+            <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
+              <span className="flex items-center gap-2">
+                <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">Hoja 2</span>{' '}
+                Datos del proyecto
+              </span>
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel>
+            <div className="border-t border-line-soft px-5 py-5">
+              <p className="mt-1 text-sm text-ink-faint">Lo que la hoja 2 imprime en común: el titular, el emplazamiento de la obra, la distribuidora y el tipo de instalación. El número, el piso, la puerta, la superficie del local y la tierra se declaran en la pestaña Administrativos, en la card que se navega por vivienda.</p>
+              <ProjectDataFields info={info} onChange={onChange} />
+            </div>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
 
       <p className="flex items-start gap-2 rounded-card border border-line bg-brand-soft p-4 text-sm leading-6 text-brand-ink">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
