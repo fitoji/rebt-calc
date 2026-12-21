@@ -230,10 +230,6 @@ export function AdministrativePanel({ info, onChange }: { info: AdministrativeIn
         </AccordionItem>
       </Accordion>
 
-      <p className="flex items-start gap-2 rounded-card border border-line bg-brand-soft p-4 text-sm leading-6 text-brand-ink">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        La firma del titular y el sello del instalador se completan a mano sobre el impreso: la aplicación no los genera ni los sustituye.
-      </p>
     </div>
   )
 }

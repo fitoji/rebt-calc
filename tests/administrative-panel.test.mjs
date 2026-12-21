@@ -139,11 +139,6 @@ test('T3: el tipo de instalación ofrece Nueva, Ampliación y Reforma, y escribe
   assert.match(panel, /onChange\('installType'/, 'the select writes ProjectInfo.installType')
 })
 
-test('S9: el panel dice que la firma y el sello se completan a mano', () => {
-  assert.match(panel, /La firma del titular y el sello del instalador se completan a mano sobre el impreso/)
-  assert.match(panel, /la aplicación no los genera ni los sustituye/)
-})
-
 test('S7: el diálogo del rail y el tab comparten el mismo editor, no hay dos', () => {
   // El editor vive una sola vez, en el panel; el diálogo del membrete monta las
   // mismas piezas. Un segundo editor a mano volvería a escribir los campos.
