@@ -18,8 +18,8 @@ const FIRST_AREA = 'Superficie (m²/viv.) · Vivienda 1'
 const EXAMPLE_PROJECTS = [
   'Vivienda unifamiliar aislada',
   'Edificio Colón 24 · 11 viviendas',
-  'Comunidad Paso de la Arena · garaje + IRVE',
-  'Nave industrial Ruta 8 · 6 locales',
+  'Comunidad Rambla Nova · garaje + IRVE',
+  'Nave industrial Polígon Nord · 6 locales',
 ]
 
 function projectCard(page: Page, name: string) {
@@ -265,10 +265,10 @@ test('Cargar proyectos de ejemplo recrea los ejemplos sin duplicarlos', async ({
     await expect(projectCard(page, name)).toHaveCount(1)
   }
 
-  const nave = projectCard(page, 'Nave industrial Ruta 8 · 6 locales')
+  const nave = projectCard(page, 'Nave industrial Polígon Nord · 6 locales')
   await nave.getByRole('button', { name: 'Eliminar', exact: true }).click()
   await nave.getByRole('button', { name: 'Eliminar proyecto' }).click()
-  await expect(projectCard(page, 'Nave industrial Ruta 8 · 6 locales')).toHaveCount(0)
+  await expect(projectCard(page, 'Nave industrial Polígon Nord · 6 locales')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Cargar proyectos de ejemplo' }).click()
   await expect(page.getByText('Se agregó 1 proyecto de ejemplo.')).toBeVisible()

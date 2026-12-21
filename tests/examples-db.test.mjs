@@ -17,8 +17,8 @@ const locateWasm = () => path.join(root, 'node_modules', 'sql.js', 'dist', 'sql-
 const EXAMPLE_NAMES = [
   'Vivienda unifamiliar aislada',
   'Edificio Colón 24 · 11 viviendas',
-  'Comunidad Paso de la Arena · garaje + IRVE',
-  'Nave industrial Ruta 8 · 6 locales',
+  'Comunidad Rambla Nova · garaje + IRVE',
+  'Nave industrial Polígon Nord · 6 locales',
 ]
 const ACTIVE_EXAMPLE_NAME = 'Edificio Colón 24 · 11 viviendas'
 

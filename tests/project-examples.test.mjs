@@ -14,15 +14,15 @@ test('cuatro ejemplos con slugs y nombres únicos', () => {
   assert.equal(new Set(examples.map(example => example.name)).size, 4)
   assert.deepEqual(
     examples.map(example => example.slug),
-    ['vivienda-unifamiliar', 'edificio-colon-24', 'comunidad-paso-de-la-arena', 'nave-industrial-ruta-8'],
+    ['vivienda-unifamiliar', 'edificio-colon-24', 'comunidad-rambla-nova', 'nave-industrial-poligon-nord'],
   )
   assert.deepEqual(
     examples.map(example => example.name),
     [
       'Vivienda unifamiliar aislada',
       'Edificio Colón 24 · 11 viviendas',
-      'Comunidad Paso de la Arena · garaje + IRVE',
-      'Nave industrial Ruta 8 · 6 locales',
+      'Comunidad Rambla Nova · garaje + IRVE',
+      'Nave industrial Polígon Nord · 6 locales',
     ],
   )
 })

@@ -144,8 +144,8 @@ su alcance de entrada sin imponer datos al usuario.
 |---|---|---|---|
 | 1 | **Vivienda unifamiliar aislada** | 1 vivienda Elevada (p. ej. 9200 W, 130 m²), 2 plantas (`floors: '2'`), `parking: 2`, `irveOption: 3` (mínimo legal 10 %: 1 plaza), sin garajes/locales | Cargas, DI, Administrativos, Proyectos; croquis con tejado a dos aguas |
 | 2 | **Edificio Colón 24 · 11 viviendas** | El ejemplo semilla enriquecido: 8 Básica 5750/90 + 3 Elevada 9200/130, 2 locales (50/30 m², Comercial), Garaje 1 Forzada 240 m²/12 plazas, `parking: 30`, `irveOption: 3`, ascensor + motor, lighting 1500, LGA/DI y **derivaciones con `interior` de Vivienda 1** | Todo: LGA, DI, Cuadros, Esquema; croquis bloque con local, parking y fosa |
-| 3 | **Comunidad Paso de la Arena · garaje + IRVE** | 6 viviendas (Básica), 3 plantas (`floors: '3'`), 2 locales (Comercial), Garaje forzado 24 plazas, `parking: 40`, `irveOption: 2` (con SPL), sin ascensor | Como 2 con más peso de garaje/IRVE; croquis con fosa + poste EV y acento |
-| 4 | **Nave industrial Ruta 8 · 6 locales** | 0 viviendas, 6 locales Industria (p. ej. 250 m²) + 1 Comercial, `parking: 8`, `irveOption: 3`, sin garajes | Cargas, Administrativos, Proyectos (sin DI/LGA); croquis sin ventanas de vivienda |
+| 3 | **Comunidad Rambla Nova · garaje + IRVE** | 6 viviendas (Básica), 3 plantas (`floors: '3'`), 2 locales (Comercial), Garaje forzado 24 plazas, `parking: 40`, `irveOption: 2` (con SPL), sin ascensor | Como 2 con más peso de garaje/IRVE; croquis con fosa + poste EV y acento |
+| 4 | **Nave industrial Polígon Nord · 6 locales** | 0 viviendas, 6 locales Industria (p. ej. 250 m²) + 1 Comercial, `parking: 8`, `irveOption: 3`, sin garajes | Cargas, Administrativos, Proyectos (sin DI/LGA); croquis sin ventanas de vivienda |
 
 Todos con `ProjectInfo` completo (`companyName`, `titularName`, `workAddress`,
 `addressCity`, `addressPostalCode`, `installType`, `floors`). El #2 puede
