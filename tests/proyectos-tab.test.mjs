@@ -381,6 +381,30 @@ test('S5: Cargar proyectos de ejemplo va entre Cargar ejemplo y Limpiar, con avi
   assert.match(bottom, /role=\{examplesStatus\.kind === 'error' \? 'alert' : 'status'\}/, 'el aviso se anuncia')
 })
 
+test('E4: el enlace Descargar ejemplos (.db) va entre Cargar proyectos de ejemplo y Limpiar y funciona en solo lectura', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const titleAt = tab.indexOf('Proyecto y salidas')
+  const sectionAt = tab.lastIndexOf('<section', titleAt)
+  const sectionEnd = tab.indexOf('</section>', titleAt)
+  const bottom = tab.slice(sectionAt, sectionEnd)
+
+  const examplesAt = bottom.indexOf('Descargar ejemplos (.db)')
+  assert.ok(examplesAt > 0, 'la sección inferior incluye el enlace de descarga')
+  assert.ok(bottom.indexOf('Cargar proyectos de ejemplo') < examplesAt, 'va después de Cargar proyectos de ejemplo')
+  const cleanAt = bottom.indexOf('aria-label="Limpiar datos del proyecto y memoria técnica"')
+  assert.ok(cleanAt > examplesAt, 'va antes de Limpiar')
+
+  const buttonStart = bottom.lastIndexOf('<Button', examplesAt)
+  const buttonTag = bottom.slice(buttonStart, examplesAt)
+  assert.match(buttonTag, /variant="outline"/, 'misma familia de botones outline')
+  assert.match(buttonTag, /nativeButton=\{false\}/, 'Base UI renderiza un ancla, no un botón nativo')
+  assert.match(buttonTag, /render=\{<a href="\/ejemplos\/demo\.db" download>/, 'descarga el .db estático con <a download>')
+  assert.match(buttonTag, /<Download /, 'usa el icono de descarga')
+  assert.match(bottom, /Descargar ejemplos \(\.db\)<\/a>\}/, 'el texto del enlace es su contenido accesible')
+  assert.doesNotMatch(buttonTag, /disabled=/, 'no se deshabilita en solo lectura')
+  assert.doesNotMatch(buttonTag, /readOnly/, 'no depende del modo de solo lectura')
+})
+
 test('las tarjetas muestran el sello de croquis en el encabezado junto al chip Activo', () => {
   const tab = read('components/proyectos-tab.tsx')
   assert.match(tab, /import \{ CroquisSeal \} from '@\/components\/croquis-seal'/, 'la pestaña importa el sello')

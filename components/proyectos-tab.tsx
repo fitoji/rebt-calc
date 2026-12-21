@@ -281,6 +281,12 @@ function ProjectOutputsSection({
           <Sparkles aria-hidden="true" className="size-3.5" />
           Cargar proyectos de ejemplo
         </Button>
+        <Button
+          variant="outline"
+          className="h-auto rounded-control px-3 py-2 font-semibold"
+          nativeButton={false}
+          render={<a href="/ejemplos/demo.db" download><Download aria-hidden="true" className="size-3.5" />Descargar ejemplos (.db)</a>}
+        />
         <Button type="button" variant="destructive" className="h-auto rounded-control px-3 py-2 font-semibold" aria-label="Limpiar datos del proyecto y memoria técnica" disabled={readOnly} onClick={onClear}>
           <Trash2 aria-hidden="true" className="size-3.5" />
           Limpiar

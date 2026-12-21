@@ -9,9 +9,10 @@
   },
   "scripts": {
     "sync:sqljs": "node scripts/sync-sqljs-wasm.mjs",
+    "examples:db": "node scripts/build-example-db.mjs",
     "postinstall": "pnpm sync:sqljs",
-    "dev": "pnpm sync:sqljs && next dev",
-    "build": "pnpm sync:sqljs && next build",
+    "dev": "pnpm sync:sqljs && pnpm examples:db && next dev",
+    "build": "pnpm sync:sqljs && pnpm examples:db && next build",
     "start": "next start",
     "test": "node --test \"tests/*.test.mjs\"",
     "typecheck": "tsc --noEmit",
