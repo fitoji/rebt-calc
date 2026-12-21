@@ -23,6 +23,27 @@
       "tradeoff": "Separa claramente elegir de operar, con el detalle y las acciones del seleccionado siempre a la vista; a cambio el panel derecho repite datos de la lista y añade un clic para cambiar de proyecto.",
       "width": 1440,
       "height": 1100
+    },
+    {
+      "file": "04-miniatura-izquierda.html",
+      "title": "D · Miniatura a la izquierda",
+      "tradeoff": "La lámina del croquis va a la izquierda del contenido de cada tarjeta: el tipo de proyecto se reconoce de un vistazo sin competir con el título; a cambio resta ancho útil al texto y añade altura al bloque.",
+      "width": 1440,
+      "height": 1100
+    },
+    {
+      "file": "05-sello-encabezado.html",
+      "title": "E · Sello en el encabezado",
+      "tradeoff": "Un sello pequeño con el croquis vive en el encabezado de la tarjeta, junto al chip Activo: ocupa el mínimo espacio y deja la tarjeta casi igual a la original; a cambio el croquis es tan pequeño que sólo se distingue la silueta general.",
+      "width": 1440,
+      "height": 1100
+    },
+    {
+      "file": "06-silueta-fondo.html",
+      "title": "F · Silueta de fondo",
+      "tradeoff": "El croquis se dibuja como marca de agua tenue anclada al lado derecho de la tarjeta, con el contenido por encima: no consume espacio de maquetación y da textura visual; a cambio compite en atención con el texto y es más difícil de percibir con poco contraste.",
+      "width": 1440,
+      "height": 1100
     }
   ]
 }

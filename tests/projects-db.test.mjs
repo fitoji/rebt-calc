@@ -6,6 +6,8 @@ import {
   openDatabase,
   validateDatabaseFile,
 } from '../lib/projects-db.ts'
+import { croquisSpec } from '../lib/croquis.ts'
+import { DEFAULT_METER_CENTER } from '../lib/meter-center.ts'
 import { createMemoryProjectStore } from '../lib/project-store.ts'
 import { CALCULATOR_SNAPSHOT_VERSION } from '../lib/calculator-storage.ts'
 
@@ -347,6 +349,151 @@ test('re-abrir una DB sin app_meta recrea la tabla y elige el primer proyecto co
     assert.deepEqual(await validateDatabaseFile(reopened.exportBytes(), locateWasm), { ok: true })
   } finally {
     reopened.close()
+  }
+})
+
+test('el resumen incluye los datos del croquis: viviendas, plantas, locales, garajes, parking e IRVE', async () => {
+  const db = await openDatabase(null, locateWasm)
+  try {
+    const payload = {
+      ...sampleInputs,
+      housing: [
+        { id: 'a1b2c3d4', level: 'Básica', power: 5750, homes: 2, area: 90 },
+        { id: 'b2c3d4e5', level: 'Elevada', power: 9200, homes: 3, area: 130 },
+      ],
+      locals: [
+        { id: 'b1c2d3e4', name: 'Local 1', type: 'Comercial/oficina', area: 40, real: 0 },
+        { id: 'c2d3e4f5', name: 'Local 2', type: 'Comercial/oficina', area: 20.5, real: 0 },
+      ],
+      garages: [
+        { id: 'c1d2e3f4', name: 'Garaje 1', ventilation: 'Forzada', area: 120, plazas: 12 },
+        { id: 'd2e3f4a5', name: 'Garaje 2', ventilation: 'Natural', area: 80, plazas: 4 },
+      ],
+      parking: 30,
+      irveOption: 3,
+      meterCenter: { ...DEFAULT_METER_CENTER, buildingFloors: 3 },
+    }
+    db.createProject({
+      name: 'Colón 24',
+      payload,
+      projectInfo: { ...sampleProjectInfo, floors: '4' },
+      documentationSnapshot: null,
+    })
+
+    const [summary] = db.listProjects()
+    assert.deepEqual(summary.croquis, {
+      homes: 5,
+      floors: 4,
+      locals: { count: 2, area: 60.5 },
+      parking: 30,
+      garages: [
+        { ventilation: 'Forzada', plazas: 12, area: 120 },
+        { ventilation: 'Natural', plazas: 4, area: 80 },
+      ],
+      irveOption: 3,
+      powerW: 0,
+    })
+
+    const spec = croquisSpec(summary.croquis)
+    assert.equal(spec.tipologia, 'edificio')
+    assert.equal(spec.geometry.levels, 4)
+    assert.equal(spec.hasLocals, true)
+    assert.equal(spec.hasForcedGarage, true)
+    assert.equal(spec.hasNaturalGarage, true)
+    assert.equal(spec.hasEv, true)
+
+    // Sin projectInfo.floors válido cae a meterCenter.buildingFloors.
+    db.createProject({
+      name: 'Sin plantas declaradas',
+      payload: { ...payload, meterCenter: { ...DEFAULT_METER_CENTER, buildingFloors: 2 } },
+      projectInfo: { ...sampleProjectInfo, floors: '' },
+      documentationSnapshot: null,
+    })
+    assert.equal(db.listProjects()[1].croquis.floors, 2)
+
+    // Sin plantas en ningún lado cae a 1.
+    const { meterCenter: _dropMeterCenter, ...payloadWithoutMeterCenter } = payload
+    db.createProject({
+      name: 'Planta única',
+      payload: payloadWithoutMeterCenter,
+      projectInfo: null,
+      documentationSnapshot: null,
+    })
+    assert.equal(db.listProjects()[2].croquis.floors, 1)
+  } finally {
+    db.close()
+  }
+})
+
+test('un payload o project_info corrupto se resume sin lanzar y con valores seguros', async () => {
+  const SQL = await initSqlJs({ locateFile: locateWasm })
+  const raw = new SQL.Database()
+  raw.run(`CREATE TABLE projects (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    schema_version INTEGER NOT NULL,
+    payload TEXT NOT NULL,
+    project_info TEXT
+  )`)
+  raw.run(
+    'INSERT INTO projects (id, name, created_at, updated_at, schema_version, payload, project_info) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [
+      'p-corrupt',
+      'Proyecto corrupto',
+      1000,
+      2000,
+      CALCULATOR_SNAPSHOT_VERSION,
+      JSON.stringify({
+        version: CALCULATOR_SNAPSHOT_VERSION,
+        housing: 'no es una lista',
+        locals: [null, { area: 'grande' }],
+        garages: [null, { ventilation: 'Forzada', plazas: 'x', area: -4 }, { ventilation: 'Otra', plazas: 2, area: 10 }],
+        parking: 'mucho',
+        irveOption: 'x',
+        meterCenter: { buildingFloors: 'x' },
+      }),
+      '{roto',
+    ],
+  )
+  raw.run(
+    'INSERT INTO projects (id, name, created_at, updated_at, schema_version, payload, project_info) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ['p-json-roto', 'JSON roto', 1000, 2001, CALCULATOR_SNAPSHOT_VERSION, '{roto', null],
+  )
+  const bytes = raw.export()
+  raw.close()
+
+  const db = await openDatabase(bytes, locateWasm)
+  try {
+    let list
+    assert.doesNotThrow(() => { list = db.listProjects() })
+    assert.equal(list.length, 2)
+
+    const corrupt = list.find(project => project.id === 'p-corrupt')
+    assert.deepEqual(corrupt.croquis, {
+      homes: 0,
+      floors: 1,
+      locals: { count: 0, area: 0 },
+      parking: 0,
+      garages: [],
+      irveOption: 1,
+      powerW: 0,
+    })
+    assert.equal(corrupt.titular, '')
+    assert.equal(corrupt.emplazamiento, '')
+    assert.equal(corrupt.derivations, 0)
+    assert.equal(croquisSpec(corrupt.croquis).isEmpty, true)
+
+    const broken = list.find(project => project.id === 'p-json-roto')
+    assert.equal(broken.croquis.homes, 0)
+    assert.equal(broken.croquis.floors, 1)
+    assert.deepEqual(broken.croquis.locals, { count: 0, area: 0 })
+    assert.deepEqual(broken.croquis.garages, [])
+    assert.equal(broken.croquis.parking, 0)
+    assert.equal(croquisSpec(broken.croquis).isEmpty, true)
+  } finally {
+    db.close()
   }
 })
 

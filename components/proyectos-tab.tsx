@@ -4,8 +4,10 @@ import { useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Copy, Download, FileJson, Pencil, Plus, RotateCcw, Save, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CroquisSeal } from '@/components/croquis-seal'
 import { ProjectStatusBanner } from '@/components/project-switcher'
 import type { SaveStatus } from '@/components/use-project-persistence'
+import { croquisSpec } from '../lib/croquis.ts'
 import {
   formatProjectUpdatedAt,
   nextProjectName,
@@ -466,12 +468,15 @@ function ProjectCard({
         ) : (
           <h4 id={headingId} className="min-w-0 text-sm font-bold leading-snug">{project.name}</h4>
         )}
-        {isActive && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-tab border border-brand bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold uppercase leading-none tracking-[0.08em] text-brand-ink">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
-            Activo
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {isActive && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-tab border border-brand bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold uppercase leading-none tracking-[0.08em] text-brand-ink">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
+              Activo
+            </span>
+          )}
+          <CroquisSeal spec={croquisSpec(project.croquis)} />
+        </div>
       </div>
 
       <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-ink-faint tabular-nums">

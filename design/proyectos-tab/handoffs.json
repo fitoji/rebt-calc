@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "chosen": "02-panel-activo-tarjetas.html",
+  "chosen": "05-sello-encabezado.html",
   "handoffs": {
     "02-panel-activo-tarjetas.html": {
       "status": "implemented",
@@ -10,6 +10,16 @@
       "implementedAt": "2026-12-20T22:27:40.183Z",
       "feature": "odd/tasks/sqlite-proyectos.md",
       "note": "Pestaña Proyectos implementada (763f399) y ampliada: botones del aside movidos al pie (367d42b), autosave con debounce (7709580), guía /ayuda y e2e (acd5cdf), fix de barra a 768 px (021cdb6). Verificado: pnpm test 1314/1314, typecheck y build OK.",
+      "previewUrl": "http://localhost:3000/"
+    },
+    "05-sello-encabezado.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-21T11:37:32.568Z",
+      "startedAt": "2026-12-21T11:37:45.452Z",
+      "implementedAt": "2026-12-21T11:47:37.125Z",
+      "feature": "odd/tasks/sqlite-proyectos.md",
+      "note": "Sello del croquis (56 px) implementado en el encabezado de cada tarjeta de proyecto (1dd639e): ProjectSummary.croquis, components/croquis-seal.tsx, sello junto al chip Activo. Suite 1368/1368, typecheck ok, build ok, react-doctor 100/100.",
       "previewUrl": "http://localhost:3000/"
     }
   }
