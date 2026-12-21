@@ -109,9 +109,9 @@
     "semantic_hash": ""
   },
   "components/help-doc.tsx": {
-    "mtime": 1797862935.712627,
-    "seen": 1797863460.050793,
-    "ast_hash": "77817f109088660f2fda463c8eab5721",
+    "mtime": 1797882952.211773,
+    "seen": 1797883067.567625,
+    "ast_hash": "602bfeb7eff9c55c44487b570e77ae3a",
     "semantic_hash": ""
   },
   "components/interior-administrative-card.tsx": {
@@ -563,8 +563,8 @@
     "semantic_hash": "2c6fc5563d08bb392831e3e3fab12e95"
   },
   "next-env.d.ts": {
-    "mtime": 1797863415.0340765,
-    "seen": 1797863460.0509288,
+    "mtime": 1797883025.5943758,
+    "seen": 1797883067.567745,
     "ast_hash": "aa94238a90e7d04b7a47ecc3145ba6a0",
     "semantic_hash": "aa94238a90e7d04b7a47ecc3145ba6a0"
   },
@@ -575,9 +575,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797859353.6163125,
-    "seen": 1797863460.05093,
-    "ast_hash": "9310cf518f8a749723d2afea488bfb5f",
+    "mtime": 1797882952.1859033,
+    "seen": 1797883067.5677462,
+    "ast_hash": "4d2d3be2aa885974591b2e92c15ac397",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -791,9 +791,9 @@
     "semantic_hash": ""
   },
   "tests/help-page.test.mjs": {
-    "mtime": 1797862946.0952423,
-    "seen": 1797863460.050978,
-    "ast_hash": "8194d34acf2a060e9daab2da628174c7",
+    "mtime": 1797882934.0900931,
+    "seen": 1797883067.567791,
+    "ast_hash": "e3b44e8f0b26e5380e1bfcc823ccd328",
     "semantic_hash": ""
   },
   "tests/housing-circuit-colors.test.mjs": {
@@ -2609,9 +2609,9 @@
     "semantic_hash": ""
   },
   "components/proyectos-tab.tsx": {
-    "mtime": 1797863358.7105658,
-    "seen": 1797863460.0508149,
-    "ast_hash": "7f3d048f1a43d6f7ee4956fac003955c",
+    "mtime": 1797882999.160739,
+    "seen": 1797883067.567644,
+    "ast_hash": "a663e61f60df2d234bbe691d55b7a3fb",
     "semantic_hash": ""
   },
   "components/rail-river.tsx": {
@@ -2711,9 +2711,9 @@
     "semantic_hash": ""
   },
   "tests/proyectos-tab.test.mjs": {
-    "mtime": 1797863346.5076146,
-    "seen": 1797863460.051021,
-    "ast_hash": "f21f4785ee013bb7382d6fc473cc9ef9",
+    "mtime": 1797883008.8368921,
+    "seen": 1797883067.567829,
+    "ast_hash": "72fa4a783e6b23a1290bc166932e2631",
     "semantic_hash": ""
   },
   "tests/rail-river.test.mjs": {
@@ -2921,9 +2921,21 @@
     "semantic_hash": ""
   },
   "odd/tasks/proyectos-ejemplo.md": {
-    "mtime": 1797863455.8355975,
-    "seen": 1797863460.051095,
-    "ast_hash": "5ffee384ce6ad090db89f4cebfc6c792",
+    "mtime": 1797883063.5188158,
+    "seen": 1797883067.567893,
+    "ast_hash": "05db8b91e2c0297523d631eb92a515f0",
+    "semantic_hash": ""
+  },
+  "scripts/build-example-db.mjs": {
+    "mtime": 1797882952.1736329,
+    "seen": 1797883067.567749,
+    "ast_hash": "6614808f482e3a6d9e1b45b41a603926",
+    "semantic_hash": ""
+  },
+  "tests/examples-db.test.mjs": {
+    "mtime": 1797882934.0779417,
+    "seen": 1797883067.5677881,
+    "ast_hash": "33f966fc8657cc508247ecc63df2d943",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {
