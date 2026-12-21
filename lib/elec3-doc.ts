@@ -18,6 +18,7 @@ import type { WritableDocContent } from 'doc-codec'
 import { ELEC3_COLUMNS, ELEC3_HEADER_GROUPS, PENDING_CELLS } from './elec3.ts'
 import type { Elec3Row } from './elec3.ts'
 import type { Elec3Text } from './elec3-i18n.ts'
+import { logoDataUrlFormat } from './logo-file.ts'
 
 export type Elec3DocRow = Record<string, string | number | null | undefined>
 
@@ -68,6 +69,10 @@ export interface Elec3DocInput {
   document: Elec3DocDocument | null
   text: Elec3Text
   dwellingLabel?: string | null
+  /** Logo de la empresa instaladora como data URL. */
+  logo?: string | null
+  /** Por defecto el logo va incluido; el toggle del diálogo lo apaga. */
+  includeLogo?: boolean
 }
 
 /** Un tramo de texto con el formato que entiende el escritor. */
@@ -114,7 +119,16 @@ export interface DocTable {
   rows: DocTableRow[]
 }
 
-export type DocBlock = DocParagraph | DocTable | { kind: 'pageBreak' }
+export interface DocImage {
+  kind: 'image'
+  format: 'png' | 'jpeg'
+  base64: string
+  widthPt: number
+  heightPt: number
+  altText?: string
+}
+
+export type DocBlock = DocParagraph | DocTable | DocImage | { kind: 'pageBreak' }
 
 /** Valor de una fila etiqueta-valor de la hoja 2. */
 export type Sheet2Value = string | number | null | undefined
@@ -166,6 +180,91 @@ const COLUMN_WEIGHTS: Partial<Record<keyof Elec3Row, number>> = {
 }
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
+
+/** Tamaño máximo del logo en la cabecera del Word, en puntos. */
+const WORD_LOGO_MAX_WIDTH_PT = 120
+const WORD_LOGO_MAX_HEIGHT_PT = 48
+
+function base64Bytes(base64: string): Uint8Array | null {
+  try {
+    const binary = atob(base64)
+    const bytes = new Uint8Array(binary.length)
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+    return bytes
+  } catch {
+    return null
+  }
+}
+
+function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+  if (bytes.length < 24 || !signature.every((value, index) => bytes[index] === value)) return null
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  return { width: view.getUint32(16), height: view.getUint32(20) }
+}
+
+function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
+  let offset = 2
+  while (offset + 3 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1
+      continue
+    }
+    const marker = bytes[offset + 1]
+    if (marker === 0xff) {
+      offset += 1
+      continue
+    }
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      offset += 2
+      continue
+    }
+    if (offset + 4 > bytes.length) break
+    const length = (bytes[offset + 2] << 8) | bytes[offset + 3]
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      if (offset + 9 > bytes.length) return null
+      const height = (bytes[offset + 5] << 8) | bytes[offset + 6]
+      const width = (bytes[offset + 7] << 8) | bytes[offset + 8]
+      return { width, height }
+    }
+    if (length < 2) return null
+    offset += 2 + length
+  }
+  return null
+}
+
+/**
+ * El logo como imagen inline del `.doc`. doc-codec solo escribe PNG y JPEG
+ * (WebP queda fuera del Word; el PDF y la vista sí lo admiten). Si el data URL
+ * no se puede decodificar, el documento sigue sin logo en vez de fallar.
+ */
+function logoImageBlock(logo: string | null | undefined, includeLogo: boolean | undefined): DocImage | null {
+  if (includeLogo === false || typeof logo !== 'string' || logo.trim() === '') return null
+  const format = logoDataUrlFormat(logo)
+  if (format !== 'PNG' && format !== 'JPEG') return null
+  const match = /^data:image\/[^;]+;base64,(.+)$/i.exec(logo.trim())
+  if (!match) return null
+  const base64 = match[1].replace(/\s+/g, '')
+  const bytes = base64Bytes(base64)
+  if (bytes == null || bytes.length === 0) return null
+  const size = format === 'PNG' ? pngSize(bytes) : jpegSize(bytes)
+  let widthPt = WORD_LOGO_MAX_WIDTH_PT
+  let heightPt = WORD_LOGO_MAX_HEIGHT_PT
+  if (size && size.width > 0 && size.height > 0) {
+    const ratio = Math.min(WORD_LOGO_MAX_WIDTH_PT / size.width, WORD_LOGO_MAX_HEIGHT_PT / size.height)
+    widthPt = Math.max(1, size.width * ratio)
+    heightPt = Math.max(1, size.height * ratio)
+  }
+  return {
+    kind: 'image',
+    format: format === 'PNG' ? 'png' : 'jpeg',
+    base64,
+    widthPt,
+    heightPt,
+    altText: 'Logo de la empresa instaladora',
+  }
+}
 
 /**
  * El texto de una celda: el número con el formato del proyecto, el texto tal
@@ -377,13 +476,15 @@ function sheet2(administrative: Elec3DocAdministrative | null | undefined, text:
  * Los bytes del `.doc` de una vivienda: la hoja 1, un salto de página y la hoja
  * 2, dentro de una sola sección A4 horizontal como el impreso.
  */
-export function buildElec3Doc({ document, text, dwellingLabel }: Elec3DocInput): Uint8Array {
+export function buildElec3Doc({ document, text, dwellingLabel, logo, includeLogo }: Elec3DocInput): Uint8Array {
   if (document == null) throw new Error('La memoria necesita el documento de la vivienda.')
 
   const rawLabel = typeof dwellingLabel === 'string' ? dwellingLabel.trim() : ''
   const label = rawLabel === '' ? null : rawLabel
+  const logoBlock = logoImageBlock(logo, includeLogo)
 
   const blocks: DocBlock[] = [
+    ...(logoBlock ? [logoBlock] : []),
     ...sheet1(document, text, label),
     { kind: 'pageBreak' },
     ...sheet2(document.administrative, text),

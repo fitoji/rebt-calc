@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 
 import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
 import { buildElec3Pdf } from '../lib/elec3-pdf.ts'
+
+const PNG_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+/** Ignora la fecha y el ID aleatorio que jsPDF escribe en cada compilación. */
+function normalizePdf(doc) {
+  return Buffer.from(doc.output('arraybuffer')).toString('latin1')
+    .replace(/CreationDate \(D:[^)]*\)/g, 'CreationDate (D:fixed)')
+    .replace(/ModDate \(D:[^)]*\)/g, 'ModDate (D:fixed)')
+    .replace(/\/ID \[[^\]]*\]/g, '/ID [fixed]')
+}
 
 /** Un documento mínimo: una fila de DI y una hoja 2 declarada. */
 function documentFor(overrides = {}) {
@@ -55,4 +66,29 @@ test('el rótulo catalán también compone sin reventar el ancho de la tabla', (
   const pdf = buildElec3Pdf({ document: documentFor(), text: ELEC3_TEXT.ca })
 
   assert.ok(new Uint8Array(pdf.output('arraybuffer')).byteLength > 10_000)
+})
+
+test('S3: el logo se imprime en la cabecera solo cuando el toggle está activo', () => {
+  const plain = normalizePdf(buildElec3Pdf({ document: documentFor(), text: ELEC3_TEXT.es }))
+  const off = normalizePdf(buildElec3Pdf({ document: documentFor(), text: ELEC3_TEXT.es, logo: PNG_LOGO, includeLogo: false }))
+  const on = normalizePdf(buildElec3Pdf({ document: documentFor(), text: ELEC3_TEXT.es, logo: PNG_LOGO, includeLogo: true }))
+  const byDefault = normalizePdf(buildElec3Pdf({ document: documentFor(), text: ELEC3_TEXT.es, logo: PNG_LOGO }))
+
+  assert.equal(off, plain, 'apagado es idéntico a no llevar logo')
+  assert.notEqual(on, plain, 'encendido agrega la imagen del logo')
+  assert.ok(on.includes('/Subtype /Image'), 'el PDF lleva la imagen como XObject')
+  assert.equal(byDefault, on, 'por defecto el logo va incluido')
+})
+
+test('S3: un logo con formato desconocido no rompe la memoria y conserva el diseño actual', () => {
+  const plain = normalizePdf(buildElec3Pdf({ document: documentFor(), text: ELEC3_TEXT.es }))
+  const fallback = normalizePdf(buildElec3Pdf({ document: documentFor(), text: ELEC3_TEXT.es, logo: 'data:image/svg+xml;base64,AAAA' }))
+
+  assert.equal(fallback, plain)
+})
+
+test('S3: el formato de addImage del ELEC-3 se deriva del data URL', () => {
+  const source = readFileSync(new URL('../lib/elec3-pdf.ts', import.meta.url), 'utf8')
+  assert.match(source, /logoDataUrlFormat\(logo\)/)
+  assert.doesNotMatch(source, /addImage\([^)]*'PNG'/, 'no se fuerza PNG para cualquier logo')
 })

@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { Info, Trash2 } from 'lucide-react'
 
+import { readLogoFile } from '@/lib/logo-file.ts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -170,12 +172,23 @@ export function ProjectDataFields({ info, onChange }: { info: AdministrativeInfo
  * `ProjectInfo` en el navegador y en el JSON exportado; no hay otro almacén.
  */
 export function AdministrativePanel({ info, onChange }: { info: AdministrativeInfo; onChange: AdministrativeChange }) {
-  const handleLogo = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file || !file.type.startsWith('image/')) return
-    const reader = new FileReader()
-    reader.onload = () => onChange('logo', String(reader.result))
-    reader.readAsDataURL(file)
+  const [logoError, setLogoError] = useState<string | null>(null)
+
+  const handleLogo = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) {
+      input.value = ''
+      return
+    }
+    const result = await readLogoFile(file)
+    if (result.ok) {
+      setLogoError(null)
+      onChange('logo', result.dataUrl)
+    } else {
+      setLogoError(result.error)
+    }
+    input.value = ''
   }
 
   return (
@@ -198,6 +211,7 @@ export function AdministrativePanel({ info, onChange }: { info: AdministrativeIn
                   <Input className="w-full shrink-0" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} />
                   <span className="text-sm text-ink-faint">{info.logo ? 'Cambiar logo' : 'Subir logo de empresa'}</span>
                 </label>
+                {logoError && <p role="alert" className="text-xs font-semibold text-danger">{logoError}</p>}
                 {info.logo && (
                   <div className="flex items-center gap-3">
                     <img src={info.logo} alt="Logo de la empresa instaladora" className="size-12 rounded-lg border border-line object-contain p-1" />

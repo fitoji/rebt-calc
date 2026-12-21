@@ -1464,6 +1464,7 @@ export function LoadCalculator() {
           setElec2DwellingId={setElec2DwellingId}
           elec2Document={elec2Document}
           elec2DwellingLabel={elec2Dwelling?.label}
+          projectInfo={projectInfo}
           onSurgeTypeChange={(id, type) => updateDerivationInterior(id, { surgeType: type })}
         />
       </div>
@@ -1814,7 +1815,7 @@ function LoadCalculatorRail({
 
 function LoadCalculatorDialogs({
   showLineTables, setShowLineTables, lineTableFocus, elec3DwellingId, setElec3DwellingId, elec3Document, elec3DwellingLabel,
-  elec2DwellingId, setElec2DwellingId, elec2Document, elec2DwellingLabel, onSurgeTypeChange,
+  elec2DwellingId, setElec2DwellingId, elec2Document, elec2DwellingLabel, projectInfo, onSurgeTypeChange,
 }: {
   showLineTables: boolean
   setShowLineTables: (open: boolean) => void
@@ -1827,13 +1828,14 @@ function LoadCalculatorDialogs({
   setElec2DwellingId: (id: string | null) => void
   elec2Document: ReturnType<typeof buildDwellingDocument> | null
   elec2DwellingLabel: string | undefined
+  projectInfo: ProjectInfo
   onSurgeTypeChange: (id: string, type: 'tipo1' | 'tipo2' | 'tipo3') => void
 }) {
   return (
     <>
       <LineTablesDialog open={showLineTables} onOpenChange={setShowLineTables} tables={lineTableFocus ?? undefined} />
-      <Elec3PreviewDialog open={elec3DwellingId != null} onOpenChange={open => { if (!open) setElec3DwellingId(null) }} document={elec3Document} dwellingLabel={elec3DwellingLabel} />
-      <Elec2PreviewDialog open={elec2DwellingId != null} onOpenChange={open => { if (!open) setElec2DwellingId(null) }} document={elec2Document} dwellingLabel={elec2DwellingLabel} onSurgeTypeChange={elec2DwellingId == null ? undefined : type => onSurgeTypeChange(elec2DwellingId, type)} />
+      <Elec3PreviewDialog open={elec3DwellingId != null} onOpenChange={open => { if (!open) setElec3DwellingId(null) }} document={elec3Document} dwellingLabel={elec3DwellingLabel} logo={projectInfo.logo} />
+      <Elec2PreviewDialog open={elec2DwellingId != null} onOpenChange={open => { if (!open) setElec2DwellingId(null) }} document={elec2Document} dwellingLabel={elec2DwellingLabel} logo={projectInfo.logo} onSurgeTypeChange={elec2DwellingId == null ? undefined : type => onSurgeTypeChange(elec2DwellingId, type)} />
     </>
   )
 }

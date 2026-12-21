@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type CSSProperties } from 'react'
-import { Download, PanelBottomClose, RotateCw, TriangleAlert, X } from 'lucide-react'
+import { Download, Image as ImageIcon, PanelBottomClose, RotateCw, TriangleAlert, X } from 'lucide-react'
 import { jsPDF } from 'jspdf'
 import { toast } from 'sonner'
 
@@ -49,6 +49,8 @@ function useElec2PdfExport({ sheet, label, rotated, hideCajetin }: Elec2PdfExpor
       const response = await fetch(ELEC2_MODEL_SRC)
       if (!response.ok) throw new Error('No se pudo cargar la plantilla del ELEC-2')
       const template = await response.text()
+      // El logo viaja dentro de `#elec2-sheet-layer` como <image> con data URL y
+      // se rasteriza con la lámina; no se dibuja otra vez sobre el canvas.
       const markup = template.replace(/<\/svg>\s*$/, `${overlay.innerHTML}</svg>`)
       const image = new Image()
       image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
@@ -142,11 +144,14 @@ type Elec2PreviewToolbarProps = {
   setRotated: React.Dispatch<React.SetStateAction<boolean>>
   hideCajetin: boolean
   setHideCajetin: React.Dispatch<React.SetStateAction<boolean>>
+  hasLogo: boolean
+  includeLogo: boolean
+  setIncludeLogo: React.Dispatch<React.SetStateAction<boolean>>
   fullSize: boolean
   setFullSize: React.Dispatch<React.SetStateAction<boolean>>
 }
 
-function Elec2PreviewToolbar({ sheet, busy, downloadPdf, fontScale, setFontScale, rotated, setRotated, hideCajetin, setHideCajetin, fullSize, setFullSize }: Elec2PreviewToolbarProps) {
+function Elec2PreviewToolbar({ sheet, busy, downloadPdf, fontScale, setFontScale, rotated, setRotated, hideCajetin, setHideCajetin, hasLogo, includeLogo, setIncludeLogo, fullSize, setFullSize }: Elec2PreviewToolbarProps) {
   return (
         <div className="flex shrink-0 items-center gap-2">
           <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={sheet == null || busy} onClick={downloadPdf}>
@@ -164,6 +169,11 @@ function Elec2PreviewToolbar({ sheet, busy, downloadPdf, fontScale, setFontScale
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Ocultar el cajetín del impreso" aria-pressed={hideCajetin} title={hideCajetin ? 'Mostrar el cajetín' : 'Ocultar el cajetín'} onClick={() => setHideCajetin(current => !current)} className={hideCajetin ? 'bg-control-hover text-ink' : undefined}>
               <PanelBottomClose aria-hidden="true" />
             </Button>
+            {hasLogo && (
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Incluir logo" aria-pressed={includeLogo} title={includeLogo ? 'Ocultar el logo' : 'Incluir el logo'} onClick={() => setIncludeLogo(current => !current)} className={includeLogo ? 'bg-control-hover text-ink' : undefined}>
+                <ImageIcon aria-hidden="true" />
+              </Button>
+            )}
           </div>
           <Button type="button" variant="outline" className="h-8 shrink-0 px-3 text-xs font-semibold" onClick={() => setFullSize(current => !current)}>
             {fullSize ? 'Ajustar al ancho' : 'Ver a tamaño real'}
@@ -194,12 +204,13 @@ function sheetLayerStyle(rotated: boolean, hideCajetin: boolean): CSSProperties 
   return hideCajetin ? { aspectRatio: ELEC2_DIAGRAM_ASPECT } : undefined
 }
 
-function Elec2SheetStage({ sheet, fontScale, rotated, hideCajetin, fullSize }: {
+function Elec2SheetStage({ sheet, fontScale, rotated, hideCajetin, fullSize, logo }: {
   sheet: ReturnType<typeof buildElec2Sheet>
   fontScale: number
   rotated: boolean
   hideCajetin: boolean
   fullSize: boolean
+  logo?: string | null
 }) {
   return (
     <figure className="min-h-0 flex-1 overflow-auto overflow-x-hidden">
@@ -214,7 +225,7 @@ function Elec2SheetStage({ sheet, fontScale, rotated, hideCajetin, fullSize }: {
         >
           <div className="relative w-full" style={{ aspectRatio: ELEC2_SHEET_ASPECT }}>
             <img src={ELEC2_MODEL_SRC} alt="Modelo ELEC-2: esquema unifilar del edificio" className="block h-full w-full rounded-card" />
-            <Elec2Sheet sheet={sheet} fontScale={fontScale} />
+            <Elec2Sheet sheet={sheet} fontScale={fontScale} logo={logo} />
           </div>
         </div>
       </div>
@@ -222,13 +233,15 @@ function Elec2SheetStage({ sheet, fontScale, rotated, hideCajetin, fullSize }: {
   )
 }
 
-export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel, onSurgeTypeChange }: {
+export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel, logo, onSurgeTypeChange }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** El mismo documento ELEC-3 de la vivienda: el esquema no lee otra fuente. */
   document?: Elec2Document
   /** El nombre de la vivienda a la que pertenece el esquema. */
   dwellingLabel?: string | null
+  /** Logo de la empresa instaladora como data URL. */
+  logo?: string | null
   /** Declara el tipo del protector cuando la vivienda lo tiene activado pero sin tipo. */
   onSurgeTypeChange?: (type: 'tipo1' | 'tipo2' | 'tipo3') => void
 }) {
@@ -238,6 +251,10 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
   const [fontScale, setFontScale] = useState(1)
   const [rotated, setRotated] = useState(false)
   const [hideCajetin, setHideCajetin] = useState(false)
+  const [includeLogo, setIncludeLogo] = useState(true)
+  const logoData = typeof logo === 'string' && logo.trim() !== '' ? logo : null
+  const hasLogo = logoData != null
+  const activeLogo = hasLogo && includeLogo ? logoData : null
   const missingSurgeType = sheet != null && sheet.surge.present && sheet.surge.label == null
   const { busy, downloadPdf } = useElec2PdfExport({ sheet, label, rotated, hideCajetin })
 
@@ -270,6 +287,9 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
             setRotated={setRotated}
             hideCajetin={hideCajetin}
             setHideCajetin={setHideCajetin}
+            hasLogo={hasLogo}
+            includeLogo={includeLogo}
+            setIncludeLogo={setIncludeLogo}
             fullSize={fullSize}
             setFullSize={setFullSize}
           />
@@ -277,7 +297,7 @@ export function Elec2PreviewDialog({ open, onOpenChange, document, dwellingLabel
 
         {missingSurgeType && <Elec2SurgeWarning onSurgeTypeChange={onSurgeTypeChange} />}
 
-        <Elec2SheetStage sheet={sheet} fontScale={fontScale} rotated={rotated} hideCajetin={hideCajetin} fullSize={fullSize} />
+        <Elec2SheetStage sheet={sheet} fontScale={fontScale} rotated={rotated} hideCajetin={hideCajetin} fullSize={fullSize} logo={activeLogo} />
       </DialogContent>
     </Dialog>
   )

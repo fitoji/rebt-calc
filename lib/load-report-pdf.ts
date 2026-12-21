@@ -34,6 +34,7 @@ import { POINT_CIRCUITS } from './housing-points.ts'
 import { diDeviceColumnLabel, type DerivationKind } from './project-model.ts'
 import { ASSEMBLY_LABELS, CABINET_LABELS, FLOOR_LABELS, PLACEMENT_LABELS, type MeterCenter, type MeterCenterEvaluation } from './meter-center.ts'
 import { LGA_INSULATION } from './line-state.ts'
+import { logoDataUrlFormat } from './logo-file.ts'
 import type { CalculationSettings } from './calculation-settings.ts'
 import type { LineSizingResult } from './line-sizing.ts'
 import type { InteriorConductor } from './interior-conductors.ts'
@@ -123,7 +124,7 @@ export function buildLoadReportPdf(inputs: LoadReportPdfInputs): jsPDF {
     doc.rect(0, 0, pageWidth, 24, 'F')
     doc.setTextColor(...PDF_COLORS.onBand)
     if (projectInfo.logo) {
-      try { doc.addImage(projectInfo.logo, 'PNG', pageWidth - 38, 4, 20, 16) } catch { /* logo incompatible: continue without it */ }
+      try { doc.addImage(projectInfo.logo, logoDataUrlFormat(projectInfo.logo) ?? 'PNG', pageWidth - 38, 4, 20, 16) } catch { /* logo incompatible: continue without it */ }
     }
     doc.setFontSize(16)
     doc.setFont('helvetica', 'bold')

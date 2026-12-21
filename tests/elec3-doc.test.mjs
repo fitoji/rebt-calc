@@ -7,6 +7,9 @@ import { readDocContent } from 'doc-codec'
 import { ELEC3_TEXT } from '../lib/elec3-i18n.ts'
 import { buildElec3Doc, elec3DocFileName } from '../lib/elec3-doc.ts'
 
+const PNG_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+const PNG_BASE64 = PNG_LOGO.slice(PNG_LOGO.indexOf(',') + 1)
+
 /** Un documento mínimo: la DI, un circuito y la hoja 2 declarada. */
 function documentFor(overrides = {}) {
   return {
@@ -124,4 +127,31 @@ test('el botón «Descargar .doc» vive en el diálogo junto al PDF', () => {
   assert.match(preview, /await import\('@\/lib\/elec3-doc\.ts'\)/, 'el escritor se carga al pulsar')
   assert.match(preview, /application\/msword/, 'el Blob declara el tipo de Word')
   assert.match(preview, /link\.download = elec3DocFileName\(label\)/, 'el archivo toma el nombre de la vivienda')
+})
+
+test('S3: el logo viaja al Word solo con el toggle activo y en PNG o JPEG', () => {
+  const withLogo = readDocContent(buildElec3Doc({ document: documentFor(), text: ELEC3_TEXT.es, logo: PNG_LOGO, includeLogo: true }))
+  const image = withLogo.sections[0].blocks.find(block => block.kind === 'image')
+
+  assert.ok(image, 'el documento lleva el logo como imagen inline')
+  assert.equal(image.format, 'png')
+  assert.equal(image.base64, PNG_BASE64)
+
+  const off = readDocContent(buildElec3Doc({ document: documentFor(), text: ELEC3_TEXT.es, logo: PNG_LOGO, includeLogo: false }))
+  assert.equal(off.sections[0].blocks.some(block => block.kind === 'image'), false, 'apagado no lleva imagen')
+
+  const none = readDocContent(buildElec3Doc({ document: documentFor(), text: ELEC3_TEXT.es }))
+  assert.equal(none.sections[0].blocks.some(block => block.kind === 'image'), false, 'sin logo no lleva imagen')
+})
+
+test('S3: un logo WebP no rompe el Word: doc-codec solo escribe PNG y JPEG', () => {
+  const doc = readDocContent(buildElec3Doc({ document: documentFor(), text: ELEC3_TEXT.es, logo: 'data:image/webp;base64,AAAA' }))
+  assert.equal(doc.sections[0].blocks.some(block => block.kind === 'image'), false)
+})
+
+test('S3: el visor pasa el logo y el toggle a las dos exportaciones de ELEC-3', () => {
+  const preview = readFileSync(new URL('../components/elec3-preview.tsx', import.meta.url), 'utf8')
+
+  assert.match(preview, /buildElec3Pdf\(\{ document, text, dwellingLabel: label, logo, includeLogo \}\)/)
+  assert.match(preview, /buildElec3Doc\(\{ document, text, dwellingLabel: label, logo, includeLogo \}\)/)
 })

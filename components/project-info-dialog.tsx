@@ -1,11 +1,12 @@
 'use client'
 
-import type { ReactElement } from 'react'
+import { useState, type ChangeEvent, type ReactElement } from 'react'
 import { Check, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { InstallerFields, ProjectDataFields } from '@/components/administrative-panel'
+import { readLogoFile } from '@/lib/logo-file.ts'
 
 export type ProjectInfo = {
   companyName: string
@@ -39,11 +40,23 @@ export type ProjectInfoDialogProps = {
 }
 
 export function ProjectInfoDialog({ open, onOpenChange, projectInfo, onChange }: ProjectInfoDialogProps): ReactElement {
-  const handleLogo = (file: File | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return
-    const reader = new FileReader()
-    reader.onload = () => onChange('logo', String(reader.result))
-    reader.readAsDataURL(file)
+  const [logoError, setLogoError] = useState<string | null>(null)
+
+  const handleLogo = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) {
+      input.value = ''
+      return
+    }
+    const result = await readLogoFile(file)
+    if (result.ok) {
+      setLogoError(null)
+      onChange('logo', result.dataUrl)
+    } else {
+      setLogoError(result.error)
+    }
+    input.value = ''
   }
 
   return (
@@ -56,7 +69,8 @@ export function ProjectInfoDialog({ open, onOpenChange, projectInfo, onChange }:
           <InstallerFields info={projectInfo} onChange={onChange} />
           <ProjectDataFields info={projectInfo} onChange={onChange} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="sm:col-span-2"><span className="label">Logo de empresa</span><Input className="w-full" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => handleLogo(event.target.files?.[0])} />{projectInfo.logo && <div className="mt-3 flex items-center gap-3"><img src={projectInfo.logo} alt="Vista previa del logo" className="size-14 rounded-lg border border-line object-contain p-1" /><Button type="button" variant="link" className="gap-2 px-0 text-sm font-semibold text-danger" onClick={() => onChange('logo', '')}><Trash2 data-icon="inline-start" /> Quitar logo</Button></div>}</label>
+            <label className="sm:col-span-2"><span className="label">Logo de empresa</span><Input className="w-full" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} />{projectInfo.logo && <div className="mt-3 flex items-center gap-3"><img src={projectInfo.logo} alt="Vista previa del logo" className="size-14 rounded-lg border border-line object-contain p-1" /><Button type="button" variant="link" className="gap-2 px-0 text-sm font-semibold text-danger" onClick={() => onChange('logo', '')}><Trash2 data-icon="inline-start" /> Quitar logo</Button></div>}</label>
+            {logoError && <p role="alert" className="sm:col-span-2 -mt-2 text-xs font-semibold text-danger">{logoError}</p>}
           </div>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto" onClick={() => onOpenChange(false)}>Cerrar</Button><Button type="button" variant="default" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold sm:w-auto" onClick={() => onOpenChange(false)}><Check data-icon="inline-start" /> Guardar datos</Button></div>

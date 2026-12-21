@@ -11,6 +11,17 @@ const INK = '#202020'
 const PE = '#287848'
 const SPARE = '10 5.7'
 
+/**
+ * Caja libre del cajetín donde entra el logo de la empresa instaladora.
+ * Coordenadas de `public/elec2_esquema_unifilar_v3.svg` (viewBox 1628 × 2323):
+ * la columna derecha del cajetín va de x = 1180 a 1615,5, entre la banda de
+ * sellos (y = 1828,6) y la de fecha y firma (y = 2127). Esa zona no tiene
+ * rótulos ni líneas de la plantilla; el logo se ajusta con
+ * preserveAspectRatio="xMidYMid meet" sin deformarse y queda dentro del
+ * cajetín, así que «Ocultar cajetín» lo recorta junto con él.
+ */
+const ELEC2_LOGO_BOX = { x: 1204, y: 1852, width: 388, height: 252 }
+
 const PIA_Y = 931
 const PIA_BUS_Y = 1010
 const RCD_Y = 1081
@@ -74,7 +85,7 @@ function ConductorMarks({ x, y, count }: { x: number; y: number; count: number }
 }
 
 /** Draws the same conductors and labels for the preview and the exported PDF. */
-export function Elec2Sheet({ sheet, fontScale = 1 }: { sheet: SheetData | null; fontScale?: number }) {
+export function Elec2Sheet({ sheet, fontScale = 1, logo }: { sheet: SheetData | null; fontScale?: number; logo?: string | null }) {
   const size = (base: number) => Math.round(base * fontScale * 10) / 10
   const trunk = ELEC2_TRUNK_X
   const differentials = sheet?.differentials ?? []
@@ -181,6 +192,16 @@ export function Elec2Sheet({ sheet, fontScale = 1 }: { sheet: SheetData | null; 
               <text x={806} y={1902} textAnchor="middle" fontSize={size(17)} fill={RED}>{sheet.header.emplazamiento}</text>
             )}
           </>
+        )}
+        {logo && (
+          <image
+            href={logo}
+            x={ELEC2_LOGO_BOX.x}
+            y={ELEC2_LOGO_BOX.y}
+            width={ELEC2_LOGO_BOX.width}
+            height={ELEC2_LOGO_BOX.height}
+            preserveAspectRatio="xMidYMid meet"
+          />
         )}
       </g>
     </svg>

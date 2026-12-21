@@ -10,6 +10,7 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { Elec3Text } from './elec3-i18n.ts'
 import type { Elec3DocDocument } from './elec3-doc.ts'
+import { logoDataUrlFormat } from './logo-file.ts'
 
 type PdfRgb = [number, number, number]
 
@@ -22,6 +23,10 @@ export interface Elec3PdfInput {
   document: Elec3DocDocument
   text: Elec3Text
   dwellingLabel?: string | null
+  /** Logo de la empresa instaladora como data URL. */
+  logo?: string | null
+  /** Por defecto el logo va incluido; el toggle del diálogo lo apaga. */
+  includeLogo?: boolean
 }
 
 const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
@@ -38,11 +43,39 @@ function cell(value: unknown): string {
   return typeof value === 'number' ? number.format(value) : String(value)
 }
 
-export function buildElec3Pdf({ document, text, dwellingLabel }: Elec3PdfInput): jsPDF {
+/**
+ * Dibuja el logo dentro de la banda superior, sobre un fondo blanco para que
+ * cualquier logo se lea sobre el azul. Devuelve el borde izquierdo de la caja
+ * cuando se dibujó, o `null` si la imagen no se pudo insertar (la cabecera
+ * conserva entonces el diseño original).
+ */
+function drawBandLogo(doc: jsPDF, logo: string, pageWidth: number, bandHeight: number): number | null {
+  const format = logoDataUrlFormat(logo)
+  if (format == null) return null
+  const width = 24
+  const height = Math.min(14, bandHeight - 6)
+  const x = pageWidth - 12 - width
+  const y = (bandHeight - height) / 2
+  try {
+    doc.setFillColor(255, 255, 255)
+    doc.roundedRect(x - 1, y - 1, width + 2, height + 2, 1, 1, 'F')
+    doc.addImage(logo, format, x, y, width, height)
+    return x
+  } catch {
+    // La imagen no se pudo decodificar: se restaura la banda y la cabecera sigue
+    // con el texto en su posición original.
+    doc.setFillColor(...BAND)
+    doc.rect(x - 1, y - 1, width + 2, height + 2, 'F')
+    return null
+  }
+}
+
+export function buildElec3Pdf({ document, text, dwellingLabel, logo, includeLogo = true }: Elec3PdfInput): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
   const label = dwellingLabel?.trim() || null
+  const activeLogo = includeLogo && logo ? logo : null
 
   doc.setFillColor(...BAND)
   doc.rect(0, 0, pageWidth, 20, 'F')
@@ -53,7 +86,9 @@ export function buildElec3Pdf({ document, text, dwellingLabel }: Elec3PdfInput):
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8)
   doc.text(`${text.modelTitle}${label ? ` · ${label}` : ''}`, 12, 15)
-  doc.text(`NÚM. ${cell(document.num ?? null)}`, pageWidth - 12, 15, { align: 'right' })
+  const logoX = activeLogo ? drawBandLogo(doc, activeLogo, pageWidth, 20) : null
+  doc.setTextColor(255, 255, 255)
+  doc.text(`NÚM. ${cell(document.num ?? null)}`, logoX == null ? pageWidth - 12 : logoX - 4, 15, { align: 'right' })
 
   doc.setTextColor(...INK)
   doc.setFontSize(8)
@@ -109,6 +144,7 @@ export function buildElec3Pdf({ document, text, dwellingLabel }: Elec3PdfInput):
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(13)
     doc.text(text.sheet2.heading, 12, 11)
+    if (activeLogo) drawBandLogo(doc, activeLogo, width, 18)
 
     const fields = text.sheet2.fields
     const rows = [

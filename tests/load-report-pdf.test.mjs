@@ -3,6 +3,8 @@ import test from 'node:test'
 
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 import { DEFAULT_METER_CENTER } from '../lib/meter-center.ts'
+import { readFileSync } from 'node:fs'
+
 import { buildLoadReportPdf } from '../lib/load-report-pdf.ts'
 
 const lineState = {
@@ -122,4 +124,16 @@ test('el PDF imprime el nombre de la derivación explicada cuando existe', () =>
   const output = Buffer.from(doc.output('arraybuffer')).toString('latin1')
 
   assert.ok(output.includes('8. Derivación Individual · Vivienda 1 · ITC-BT-15'), 'la página 8 nombra la derivación')
+})
+
+test('S5: el logo del membrete se imprime con el formato derivado de su data URL', () => {
+  const pngLogo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  const doc = buildLoadReportPdf({ ...inputs, projectInfo: { ...inputs.projectInfo, logo: pngLogo } })
+  const output = Buffer.from(doc.output('arraybuffer')).toString('latin1')
+
+  assert.ok(output.includes('/Subtype /Image'), 'el logo se agrega como imagen del PDF')
+
+  const source = readFileSync(new URL('../lib/load-report-pdf.ts', import.meta.url), 'utf8')
+  assert.match(source, /logoDataUrlFormat\(projectInfo\.logo\) \?\? 'PNG'/, 'el formato sale del data URL, con PNG como reserva')
+  assert.doesNotMatch(source, /addImage\(projectInfo\.logo, 'PNG'/, 'ya no se fuerza PNG para cualquier logo')
 })

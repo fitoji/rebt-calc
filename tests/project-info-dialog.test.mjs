@@ -29,10 +29,13 @@ test('S2: ProjectInfo declara floors como texto opcional para el croquis', () =>
   assert.match(dialog, /floors\?: string/, 'el número de plantas es texto opcional como addressCity')
 })
 
-test('el logo acepta imágenes, se previsualiza y se puede quitar', () => {
-  assert.match(dialog, /<Input className="w-full" type="file" accept="image\/png,image\/jpeg,image\/webp" onChange=\{event => handleLogo\(event\.target\.files\?\.\[0\]\)\} \/>/)
-  assert.match(dialog, /if \(!file \|\| !file\.type\.startsWith\('image\/'\)\) return/)
-  assert.match(dialog, /reader\.(?:addEventListener\('load',|onload =)\s*\(\) => onChange\('logo', String\(reader\.result\)\)/)
+test('S5: el logo acepta imágenes, valida el helper compartido, se previsualiza y se puede quitar', () => {
+  assert.match(dialog, /import \{ readLogoFile \} from '@\/lib\/logo-file\.ts'/)
+  assert.match(dialog, /<Input className="w-full" type="file" accept="image\/png,image\/jpeg,image\/webp" onChange=\{handleLogo\} \/>/)
+  assert.match(dialog, /const result = await readLogoFile\(file\)/)
+  assert.match(dialog, /setLogoError\(result\.error\)/)
+  assert.match(dialog, /input\.value = ''/)
+  assert.match(dialog, /<p role="alert"[^>]*>\{logoError\}<\/p>/)
   assert.match(dialog, /<img src=\{projectInfo\.logo\} alt="Vista previa del logo"/)
   assert.match(dialog, /onClick=\{\(\) => onChange\('logo', ''\)\}><Trash2 data-icon="inline-start" \/> Quitar logo<\/Button>/)
 })
