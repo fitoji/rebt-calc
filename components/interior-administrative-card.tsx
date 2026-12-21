@@ -5,6 +5,13 @@ import { ChevronLeft, ChevronRight, FileText, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TableButton } from '@/components/table-button'
 import { Input } from '@/components/ui/input'
+import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { InteriorAdministrative, InteriorDwelling } from '../lib/interior-panel-inputs.ts'
@@ -56,9 +63,24 @@ export type InteriorAdministrativeCardProps = {
  */
 function EmptyAdministrativeCard() {
   return (
-    <section className="rounded-card border border-line bg-paper p-5 shadow-card">
-      <h3 className="font-bold">Datos administrativos por vivienda</h3>
-      <p className="mt-2 flex items-start gap-2 rounded-control bg-brand-soft p-3 text-sm leading-6 text-brand-ink"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Todavía no hay viviendas. Generá las derivaciones desde la previsión en la pestaña DI y volvé acá: cada instalación declara su número, su piso, su puerta, su superficie y su tierra en la hoja 2 del ELEC-3.</p>
+    <section className="rounded-card border border-line bg-paper shadow-card">
+      <Accordion defaultValue={['vivienda']}>
+        <AccordionItem value="vivienda">
+          <AccordionHeader>
+            <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className="size-2 rounded-full bg-brand-mark" />
+                Datos administrativos por vivienda
+              </span>
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel>
+            <div className="border-t border-line-soft px-5 py-5">
+              <p className="flex items-start gap-2 rounded-control bg-brand-soft p-3 text-sm leading-6 text-brand-ink"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Todavía no hay viviendas. Generá las derivaciones desde la previsión en la pestaña DI y volvé acá: cada instalación declara su número, su piso, su puerta, su superficie y su tierra en la hoja 2 del ELEC-3.</p>
+            </div>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
     </section>
   )
 }
@@ -81,34 +103,48 @@ export function InteriorAdministrativeCard({ dwellings, selectedId, onChange, on
   }
 
   return (
-    <section className="rounded-card border border-line bg-paper p-5 shadow-card">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-2 font-bold"><span aria-hidden="true" className="size-2 rounded-full bg-brand-mark" />Datos administrativos por vivienda</h3>
-          <p className="mt-1 text-xs text-ink-muted">Lo que la hoja 2 del ELEC-3 imprime de cada instalación · {grade === 'elevated' ? 'electrificación elevada' : 'electrificación básica'}.</p>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor="interior-admin-dwelling" className="text-xs font-semibold text-ink-muted">Vivienda</Label>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda anterior" disabled={currentIndex <= 0} onClick={() => navigate(-1)}><ChevronLeft aria-hidden="true" /></Button>
-            <Select value={dwelling.id} onValueChange={next => { if (next != null) onSelect(String(next)) }}>
-              <SelectTrigger id="interior-admin-dwelling" className="h-9 w-full min-w-0 text-sm sm:min-w-[16rem]"><SelectValue>{(selected: string | null) => dwellings.find(entry => entry.id === selected)?.label ?? dwelling.label}</SelectValue></SelectTrigger>
-              <SelectContent alignItemWithTrigger={false} className="w-max max-w-[22rem]"><SelectGroup>{dwellings.map(entry => <SelectItem key={entry.id} value={entry.id}>{entry.label}</SelectItem>)}</SelectGroup></SelectContent>
-            </Select>
-            <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda siguiente" disabled={currentIndex >= dwellings.length - 1} onClick={() => navigate(1)}><ChevronRight aria-hidden="true" /></Button>
-            {onViewElec3 && <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label={`Ver ELEC-3 de ${dwelling.label}`} onClick={() => onViewElec3(dwelling.id)}><FileText data-icon="inline-start" aria-hidden="true" /> Ver ELEC-3</Button>}
-          </div>
-        </div>
-      </div>
+    <section className="rounded-card border border-line bg-paper shadow-card">
+      <Accordion defaultValue={['vivienda']}>
+        <AccordionItem value="vivienda">
+          <AccordionHeader>
+            <AccordionTrigger className="px-5 py-4 text-sm font-bold text-ink sm:text-base">
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className="size-2 rounded-full bg-brand-mark" />
+                Datos administrativos por vivienda
+              </span>
+              <span className="ml-auto mr-2 truncate text-xs font-normal tabular-nums text-ink-faint">{dwelling.label}</span>
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel>
+            <div className="border-t border-line-soft px-5 py-5">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <p className="min-w-0 text-xs text-ink-muted">Lo que la hoja 2 del ELEC-3 imprime de cada instalación · {grade === 'elevated' ? 'electrificación elevada' : 'electrificación básica'}.</p>
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Label htmlFor="interior-admin-dwelling" className="text-xs font-semibold text-ink-muted">Vivienda</Label>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda anterior" disabled={currentIndex <= 0} onClick={() => navigate(-1)}><ChevronLeft aria-hidden="true" /></Button>
+                    <Select value={dwelling.id} onValueChange={next => { if (next != null) onSelect(String(next)) }}>
+                      <SelectTrigger id="interior-admin-dwelling" className="h-9 w-full min-w-0 text-sm sm:min-w-[16rem]"><SelectValue>{(selected: string | null) => dwellings.find(entry => entry.id === selected)?.label ?? dwelling.label}</SelectValue></SelectTrigger>
+                      <SelectContent alignItemWithTrigger={false} className="w-max max-w-[22rem]"><SelectGroup>{dwellings.map(entry => <SelectItem key={entry.id} value={entry.id}>{entry.label}</SelectItem>)}</SelectGroup></SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" aria-label="Vivienda siguiente" disabled={currentIndex >= dwellings.length - 1} onClick={() => navigate(1)}><ChevronRight aria-hidden="true" /></Button>
+                    {onViewElec3 && <Button type="button" variant="outline" className="h-9 shrink-0 gap-2 px-3 text-sm font-semibold" aria-label={`Ver ELEC-3 de ${dwelling.label}`} onClick={() => onViewElec3(dwelling.id)}><FileText data-icon="inline-start" aria-hidden="true" /> Ver ELEC-3</Button>}
+                  </div>
+                </div>
+              </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Escalón de potencia</span><span>{stepLabel(dwelling.powerW, powerUnit)}</span></div>
-        <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="flex items-center justify-between gap-2 font-semibold text-ink-muted">IGA<TableButton ariaLabel="Ver tabla A · escalones de potencia" onOpen={onOpenTables} /></span><span className="tabular-nums">{evaluation.igaA == null ? '—' : `${evaluation.igaA} A`}</span></div>
-        <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Potencia máxima admisible</span><span className="tabular-nums">{evaluation.maxPowerW == null ? '—' : formatPower(evaluation.maxPowerW, powerUnit)}</span></div>
-        <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Diferenciales exigidos</span><span>{evaluation.differentials} × {evaluation.sensitivityMa} mA</span></div>
-      </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Escalón de potencia</span><span>{stepLabel(dwelling.powerW, powerUnit)}</span></div>
+                <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="flex items-center justify-between gap-2 font-semibold text-ink-muted">IGA<TableButton ariaLabel="Ver tabla A · escalones de potencia" onOpen={onOpenTables} /></span><span className="tabular-nums">{evaluation.igaA == null ? '—' : `${evaluation.igaA} A`}</span></div>
+                <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Potencia máxima admisible</span><span className="tabular-nums">{evaluation.maxPowerW == null ? '—' : formatPower(evaluation.maxPowerW, powerUnit)}</span></div>
+                <div className="flex flex-col gap-1 rounded-control bg-surface-muted p-3 text-xs"><span className="font-semibold text-ink-muted">Diferenciales exigidos</span><span>{evaluation.differentials} × {evaluation.sensitivityMa} mA</span></div>
+              </div>
 
-      <InteriorAdministrativeFields dwelling={dwelling} projectTitular={projectTitular} onChange={setAdministrative} />
+              <InteriorAdministrativeFields dwelling={dwelling} projectTitular={projectTitular} onChange={setAdministrative} />
+            </div>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
     </section>
   )
 }
