@@ -25,6 +25,8 @@ export type ProjectInfo = {
   uso?: string
   addressCity?: string
   addressPostalCode?: string
+  /** Número de plantas declarado en Datos administrativos para el croquis (S2). */
+  floors?: string
   installType?: string
   distributorName?: string
 }

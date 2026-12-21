@@ -72,8 +72,8 @@ test('T4 · la calculadora construye las entradas con croquisInputsFromProject y
   assert.match(calc, /import \{ croquisInputsFromProject \} from '\.\.\/lib\/croquis-inputs\.ts'/, 'la calculadora importa el mapeo puro')
   assert.match(
     calc,
-    /croquisInputs=\{croquisInputsFromProject\(\s*\{[^}]*\bhousing\b[^}]*\blocals\b[^}]*\bgarages\b[^}]*\bparking\b[^}]*\birveOption\b[^}]*\bmeterCenter\b[^}]*\},\s*\{ total: result\.total \}\s*,?\s*\)\}/,
-    'pasa viviendas, locales, garajes, parking, IRVE, plantas y la P total de la previsión',
+    /croquisInputs=\{croquisInputsFromProject\(\s*\{[^}]*\bhousing\b[^}]*\blocals\b[^}]*\bgarages\b[^}]*\bparking\b[^}]*\birveOption\b[^}]*\bmeterCenter\b[^}]*\},\s*\{ total: result\.total \},\s*projectInfo\s*\)\}/,
+    'pasa viviendas, locales, garajes, parking, IRVE, plantas, la P total de la previsión y projectInfo (D1 revisada)',
   )
   assert.match(calc, /<AdministrativosTab[\s\S]*?croquisInputs=\{croquisInputsFromProject\(/, 'el cableado viaja en la pestaña Administrativos')
 })

@@ -51,6 +51,7 @@ const projectInfo = {
   phone: '600 000 000',
   email: 'obra@example.com',
   logo: 'data:image/png;base64,AAAA',
+  floors: '',
 }
 
 const inputs = {

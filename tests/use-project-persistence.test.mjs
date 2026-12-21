@@ -39,6 +39,15 @@ test('el membrete guardado se fusiona con el vacío y detecta si está vacío', 
   assert.throws(() => parseStoredProjectInfo('{'), SyntaxError)
 })
 
+test('S2: el número de plantas del proyecto se persiste y se restaura', () => {
+  assert.equal(emptyProjectInfo.floors, '')
+
+  const parsed = parseStoredProjectInfo(JSON.stringify({ floors: '5' }))
+  assert.equal(parsed.floors, '5')
+  assert.equal(parseStoredProjectInfo('{}').floors, '', 'una clave ausente queda vacía')
+  assert.equal(isProjectInfoEmpty({ ...emptyProjectInfo, floors: '5' }), false, 'un número declarado cuenta como dato')
+})
+
 test('el orden de pestañas guardado se normaliza antes de usarse', () => {
   const raw = JSON.stringify(['di', 'desconocida', 'di', 'cargas'])
   assert.deepEqual(parseStoredTabOrder(raw), normalizeTabOrder(['di', 'desconocida', 'di', 'cargas']))

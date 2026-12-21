@@ -51,6 +51,7 @@ const sampleProjectInfo = {
   uso: 'Vivienda',
   addressCity: 'Madrid',
   addressPostalCode: '28001',
+  floors: '',
   installType: 'Interior',
   distributorName: 'Distribuidora Ejemplo',
 }

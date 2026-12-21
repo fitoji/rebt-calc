@@ -524,6 +524,7 @@ const hojaTwoProjectInfo = {
   uso: 'Vivienda habitual',
   addressCity: 'Girona',
   addressPostalCode: '17001',
+  floors: '4',
   installType: 'reforma',
   distributorName: 'e-Distribución',
 }
@@ -676,6 +677,7 @@ test('project data from the file is sanitised field by field', () => {
     uso: '',
     addressCity: '',
     addressPostalCode: '',
+    floors: '',
     installType: '',
     distributorName: '',
     companyNif: '',
@@ -732,6 +734,20 @@ test('the hoja 2 fields round-trip as the strings that were stored', () => {
   for (const [key, value] of Object.entries(hojaTwoProjectInfo)) {
     assert.equal(parsed.project.projectInfo[key], value, `${key} survives the round-trip`)
   }
+})
+
+test('S2: el número de plantas del proyecto viaja en el JSON exportado', () => {
+  const parsed = readProjectExport(JSON.stringify(exportedProject({
+    projectInfo: { ...sampleProjectInfo, floors: '6' },
+  })))
+  assert.equal(parsed.ok, true)
+  assert.equal(parsed.project.projectInfo.floors, '6')
+
+  const missing = readProjectExport(JSON.stringify(exportedProject({
+    projectInfo: { companyName: 'Estudio' },
+  })))
+  assert.equal(missing.ok, true)
+  assert.equal(missing.project.projectInfo.floors, '', 'un archivo sin el campo lo deja vacío')
 })
 
 test('an unknown property in the stored project data is never surfaced', () => {

@@ -35,6 +35,7 @@ export type ProjectInfoField =
   | 'workAddress'
   | 'addressCity'
   | 'addressPostalCode'
+  | 'floors'
   | 'distributorName'
   | 'installType'
 
@@ -50,6 +51,8 @@ type TextFieldSpec = {
   label: string
   placeholder: string
   type?: 'text' | 'email'
+  /** Teclado numérico en móvil para los campos que se leen como cifra (p. ej. plantas). */
+  inputMode?: 'numeric'
   /** Ocupa las dos columnas del grid: es un dato largo, no una cifra corta. */
   wide?: boolean
   /** Aclaración debajo del control, cuando el dato es opcional o tiene una regla. */
@@ -77,6 +80,13 @@ const PROJECT_TEXT_FIELDS: ReadonlyArray<TextFieldSpec> = [
     hint: 'Opcional. Si no se declara, el uso de cada instalación se deriva de su tipo de derivación.',
   },
   { key: 'workAddress', label: 'Calle de la obra', placeholder: 'Calle y número del emplazamiento', wide: true },
+  {
+    key: 'floors',
+    label: 'Número de plantas',
+    placeholder: '4',
+    inputMode: 'numeric',
+    hint: 'Total de plantas del croquis; incluye la planta baja si hay local.',
+  },
   { key: 'addressCity', label: 'Localidad', placeholder: 'Girona' },
   { key: 'addressPostalCode', label: 'Código postal', placeholder: '17001' },
   { key: 'distributorName', label: 'Empresa distribuidora', placeholder: 'e-Distribución' },
@@ -107,6 +117,7 @@ function TextField({ field, info, onChange }: { field: TextFieldSpec; info: Admi
         value={info[field.key] ?? ''}
         onChange={event => onChange(field.key, event.target.value)}
         placeholder={field.placeholder}
+        inputMode={field.inputMode}
       />
       {field.hint && <span className="mt-1 block text-xs leading-5 text-ink-faint">{field.hint}</span>}
     </label>

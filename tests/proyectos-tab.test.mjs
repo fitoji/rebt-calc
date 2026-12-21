@@ -71,6 +71,7 @@ const projectInfo = {
   uso: 'Vivienda',
   addressCity: 'València',
   addressPostalCode: '46004',
+  floors: '',
   installType: 'Interior',
   distributorName: 'Distribuidora Ejemplo',
 }

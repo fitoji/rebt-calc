@@ -190,6 +190,7 @@ function toStoredProjectInfo(info: ProjectInfo): StoredProjectInfo {
     uso: info.uso ?? '',
     addressCity: info.addressCity ?? '',
     addressPostalCode: info.addressPostalCode ?? '',
+    floors: info.floors ?? '',
     installType: info.installType ?? '',
     distributorName: info.distributorName ?? '',
   }
@@ -1405,7 +1406,7 @@ export function LoadCalculator() {
               powerUnit={powerUnit}
               onViewElec3={setElec3DwellingId}
               onOpenTables={() => openReferenceTable('T25-A')}
-              croquisInputs={croquisInputsFromProject({ housing, locals, garages, parking, irveOption, meterCenter }, { total: result.total })}
+              croquisInputs={croquisInputsFromProject({ housing, locals, garages, parking, irveOption, meterCenter }, { total: result.total }, projectInfo)}
             />
           </TabsContent>
           <TabsContent value="proyectos" className="tab-panel">

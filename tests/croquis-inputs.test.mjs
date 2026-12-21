@@ -145,6 +145,50 @@ test('plantas: buildingFloors ausente, 0, NaN o 1.5 cae a 1', () => {
   assert.equal(croquisSpec(five).geometry.levels, 5)
 })
 
+test('plantas (S2/D1 revisada): projectInfo.floors válido manda sobre buildingFloors', () => {
+  for (const [floors, expected] of [['4', 4], [' 6 ', 6], ['1', 1]]) {
+    const croquis = croquisInputsFromProject(
+      project({ meterCenter: { buildingFloors: 2 } }),
+      { total: 0 },
+      { floors },
+    )
+    assert.equal(croquis.floors, expected, `floors "${floors}"`)
+    assert.equal(croquisSpec(croquis).geometry.levels, expected)
+  }
+
+  const twoArguments = croquisInputsFromProject(
+    project({ meterCenter: { buildingFloors: 3 } }),
+    { total: 0 },
+  )
+  assert.equal(twoArguments.floors, 3, 'la llamada de dos argumentos sigue usando buildingFloors')
+
+  const absentInfo = croquisInputsFromProject(
+    project({ meterCenter: { buildingFloors: 3 } }),
+    { total: 0 },
+    {},
+  )
+  assert.equal(absentInfo.floors, 3, 'sin floors declarado cae a buildingFloors')
+})
+
+test('plantas (S2/D1 revisada): projectInfo.floors vacío o inválido cae a buildingFloors', () => {
+  for (const floors of ['', '   ', '0', '-2', '2.5', 'abc', undefined]) {
+    const croquis = croquisInputsFromProject(
+      project({ meterCenter: { buildingFloors: 3 } }),
+      { total: 0 },
+      { floors },
+    )
+    assert.equal(croquis.floors, 3, `floors ${JSON.stringify(floors)}`)
+    assert.equal(croquisSpec(croquis).geometry.levels, 3)
+  }
+
+  const invalidFallback = croquisInputsFromProject(
+    project({ meterCenter: { buildingFloors: 0 } }),
+    { total: 0 },
+    { floors: 'x' },
+  )
+  assert.equal(invalidFallback.floors, 1, 'el fallback también normaliza buildingFloors a 1')
+})
+
 test('garaje natural solo con area > 0 (plazas 0) se dibuja', () => {
   const croquis = croquisInputsFromProject(
     project({ garages: [{ ventilation: 'Natural', plazas: 0, area: 80.5 }] }),

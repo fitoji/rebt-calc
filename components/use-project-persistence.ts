@@ -42,6 +42,7 @@ export const emptyProjectInfo: ProjectInfo = {
   uso: '',
   addressCity: '',
   addressPostalCode: '',
+  floors: '',
   installType: '',
   distributorName: '',
 }

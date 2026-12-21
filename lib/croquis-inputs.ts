@@ -11,7 +11,8 @@
  *
  * Las viviendas se suman por filas (`Σ housing[].homes`, redondeadas y no
  * negativas como en `project-model.ts`), no por número de filas. Las plantas
- * salen de `meterCenter.buildingFloors` con el fallback de D1
+ * salen de `projectInfo.floors` («Número de plantas», entero ≥ 1) y, si está
+ * vacío o no es válido, de `meterCenter.buildingFloors` con el fallback de D1
  * (`Number.isInteger(n) && n >= 1 ? n : 1`).
  */
 
@@ -37,6 +38,11 @@ export interface CroquisProjectGarageRow {
 /** Bloque de centralización del que sólo se leen las plantas del edificio (D1). */
 export interface CroquisProjectMeterCenter {
   buildingFloors?: number
+}
+
+/** Datos administrativos del proyecto que alimentan el croquis (D1 revisada). */
+export interface CroquisProjectInfo {
+  floors?: string
 }
 
 /** Datos del proyecto que alimentan el croquis. */
@@ -66,7 +72,16 @@ function projectLocalArea(row: CroquisProjectLocalRow): number {
   return area
 }
 
-function projectFloors(meterCenter: CroquisProjectMeterCenter | null | undefined): number {
+function projectFloors(
+  meterCenter: CroquisProjectMeterCenter | null | undefined,
+  projectInfo: CroquisProjectInfo | null | undefined,
+): number {
+  const declaredFloors = projectInfo?.floors
+  if (typeof declaredFloors === 'string') {
+    const trimmed = declaredFloors.trim()
+    const parsed = Number(trimmed)
+    if (trimmed !== '' && Number.isInteger(parsed) && parsed >= 1) return parsed
+  }
   const floors = meterCenter?.buildingFloors
   return typeof floors === 'number' && Number.isInteger(floors) && floors >= 1 ? floors : 1
 }
@@ -77,10 +92,14 @@ function projectFloors(meterCenter: CroquisProjectMeterCenter | null | undefined
  * @param inputs filas de viviendas, locales y garajes, plazas de aparcamiento,
  *               escenario IRVE y plantas del edificio (D1).
  * @param result previsión de cargas; `result.total` es la P total del cajetín.
+ * @param projectInfo datos administrativos del proyecto; `floors` («Número de
+ *                    plantas») gana a `meterCenter.buildingFloors` si es un
+ *                    entero ≥ 1 (D1 revisada).
  */
 export function croquisInputsFromProject(
   inputs: CroquisProjectInputs,
   result: CroquisProjectPowerResult,
+  projectInfo?: CroquisProjectInfo | null,
 ): CroquisInputs {
   const homes = inputs.housing.reduce((sum, row) => sum + projectHomes(row), 0)
   const garages: CroquisGarage[] = inputs.garages.map(row => ({
@@ -95,7 +114,7 @@ export function croquisInputsFromProject(
 
   return {
     homes,
-    floors: projectFloors(inputs.meterCenter),
+    floors: projectFloors(inputs.meterCenter, projectInfo),
     locals,
     parking: inputs.parking,
     garages,
