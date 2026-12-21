@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E · Sello en el encabezado — Proyectos · Electro-cálculos</title>
+<style>
+  :root{
+    /* Superficies (modo calculation, claro) */
+    --surface-page:#f5f6f8; --paper:#ffffff; --surface-muted:#f3f4f6;
+    --line:#e5e7eb; --line-soft:#eeeeee;
+    /* Tinta */
+    --ink:#111827; --ink-strong:#111827; --ink-soft:#111827; --ink-muted:#68707d; --ink-subtle:#68707d; --ink-faint:#5f6673; --ink-ghost:#6b7280;
+    /* Marca */
+    --brand:#527575; --brand-strong:#527575; --brand-ink:#111827; --brand-soft:#eeeeee; --brand-line:#d87943; --brand-mark:#d87943; --brand-on-panel:#e78a53;
+    /* Acción */
+    --primary:#d87943; --primary-hover:#bd6533; --primary-foreground:#ffffff;
+    --border:#e5e7eb; --input:#6b7280; --ring:#527575;
+    --secondary:#527575; --secondary-foreground:#ffffff;
+    --destructive:#ef4444; --destructive-foreground:#fafafa; --danger:#b91c1c;
+    --control-hover:color-mix(in oklab, var(--ink) 10%, transparent);
+    --control-hover-line:color-mix(in oklab, var(--border), var(--ink) 22%);
+    /* Panel */
+    --panel:#111827; --panel-foreground:#c1c1c1; --panel-muted:#888888; --panel-line:#222222; --panel-edge:#333333;
+    /* Avisos y notas */
+    --warning-soft:#f3f4f6; --warning-ink:#111827; --warning-mark:#d87943; --warning-on-panel:#d87943;
+    --note-sand:#eeeeee; --note-sand-ink:#111827;
+    /* Croquis (lámina): valores fijos claros, no cambian con el tema */
+    --croquis-paper:#ffffff; --croquis-ink:#111827; --croquis-line:#e5e7eb; --croquis-muted:#68707d; --croquis-accent:#d87943;
+    /* Pestañas existentes (no existe --tab-proyectos: ver comentario en el tab bar) */
+    --tab-resumen:#0f766e; --tab-cargas:#2563eb; --tab-lga:#c2410c; --tab-di:#e11d48;
+    --tab-interiores:#c026d3; --tab-esquema:#b45309; --tab-administrativos:#64748b;
+    /* Radio */
+    --tab-radius:4px; --tab-track-radius:calc(var(--tab-radius) + 4px);
+    --control-radius:5px; --card-radius:8px; --panel-radius:10px;
+    --radius:0.5rem; --radius-sm:calc(var(--radius) * 0.6); --radius-md:calc(var(--radius) * 0.8);
+    --radius-lg:var(--radius); --radius-xl:calc(var(--radius) * 1.4);
+    /* Sombras */
+    --shadow-ink:oklch(0% 0 0); --rim:oklch(100% 0 0);
+    --card-lift:0 1px 0 color-mix(in oklab, var(--shadow-ink) 13%, transparent), 0 3px 7px -5px color-mix(in oklab, var(--shadow-ink) 32%, transparent);
+    --panel-lift:0 1px 0 color-mix(in oklab, var(--shadow-ink) 14%, transparent), 0 26px 40px -24px color-mix(in oklab, var(--shadow-ink) 60%, transparent);
+    --control-lift:inset 0 1px 2px color-mix(in oklab, var(--shadow-ink) 12%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--paper) 80%, transparent);
+    /* Movimiento */
+    --ease-out:cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out:cubic-bezier(0.77, 0, 0.175, 1);
+    --dur-fast:160ms; --dur-base:200ms; --dur-slow:240ms;
+    --font-sans:ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;background:var(--surface-page);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:1.5;letter-spacing:0;isolation:isolate}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:
+      linear-gradient(to right, color-mix(in oklab, var(--brand) 22%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--brand) 22%, transparent) 1px, transparent 1px),
+      linear-gradient(to right, color-mix(in oklab, var(--ink) 7%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--ink) 7%, transparent) 1px, transparent 1px);
+    background-size:480px 480px,480px 480px,96px 96px,96px 96px;
+    -webkit-mask-image:linear-gradient(to bottom, color-mix(in oklab, var(--shadow-ink) 85%, transparent), color-mix(in oklab, var(--shadow-ink) 30%, transparent) 55%, color-mix(in oklab, var(--shadow-ink) 8%, transparent));
+    mask-image:linear-gradient(to bottom, color-mix(in oklab, var(--shadow-ink) 85%, transparent), color-mix(in oklab, var(--shadow-ink) 30%, transparent) 55%, color-mix(in oklab, var(--shadow-ink) 8%, transparent));
+  }
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+
+  /* Cabecera (components/site-header.tsx) */
+  .site-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:12px 32px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-tile{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:var(--control-radius);background:var(--panel);box-shadow:inset 0 0 0 1px var(--panel-edge);color:var(--brand-on-panel)}
+  .brand-tile svg{display:block}
+  .brand-line{margin:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.22em;color:var(--brand)}
+  .brand-title{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  .brand-sub{margin:2px 0 0;font-size:12px;color:var(--ink-faint)}
+  .header-meta{display:flex;align-items:center;gap:24px;text-align:right}
+  .header-meta p{margin:0}
+  .ref span{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint)}
+  .ref strong{font-size:12px;font-weight:600}
+  .mode{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-faint)}
+  .mode-dot{width:8px;height:16px;border-radius:999px;background:var(--brand-line);display:block}
+
+  /* Barra de pestañas (app/styles/tabs.css) */
+  .tab-toolbar{position:sticky;top:0;z-index:40;padding:12px 32px;background:var(--surface-page)}
+  .tab-toolbar-inner{max-width:80rem;margin:0 auto}
+  .tab-bar{--tab-accent:var(--brand);--tab-accent-ink:var(--ink-strong);display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:var(--tab-track-radius);background:var(--paper);box-shadow:var(--card-lift);position:relative;overflow-x:auto}
+  .tab-bar .tab-trigger[data-tab="resumen"]{--tab-accent:var(--tab-resumen)}
+  .tab-bar .tab-trigger[data-tab="cargas"]{--tab-accent:var(--tab-cargas)}
+  .tab-bar .tab-trigger[data-tab="lga"]{--tab-accent:var(--tab-lga)}
+  .tab-bar .tab-trigger[data-tab="di"]{--tab-accent:var(--tab-di)}
+  .tab-bar .tab-trigger[data-tab="interiores"]{--tab-accent:var(--tab-interiores)}
+  .tab-bar .tab-trigger[data-tab="esquema"]{--tab-accent:var(--tab-esquema)}
+  .tab-bar .tab-trigger[data-tab="administrativos"]{--tab-accent:var(--tab-administrativos)}
+  .tab-bar .tab-trigger[data-tab="proyectos"]{--tab-accent:var(--brand)}
+  .tab-trigger{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:var(--tab-radius);padding:6px 10px;font:inherit;font-size:14px;font-weight:600;line-height:1.4;color:var(--ink-muted);cursor:pointer;white-space:nowrap;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease,scale var(--dur-fast) var(--ease-out)}
+  .tab-trigger[aria-selected="true"]{color:var(--tab-accent-ink)}
+  .tab-trigger[aria-disabled="true"]{cursor:default}
+  .tab-trigger:not([aria-disabled="true"]):active{scale:.97}
+  @media (hover:hover) and (pointer:fine){
+    .tab-trigger:hover{color:var(--ink);background:color-mix(in oklab, var(--tab-accent) 14%, transparent)}
+    .tab-trigger[aria-selected="true"]:hover{color:var(--tab-accent-ink);background:transparent}
+  }
+  .tab-indicator{position:absolute;top:0;left:0;z-index:0;width:var(--ind-w,96px);height:var(--ind-h,34px);translate:var(--ind-x,4px) var(--ind-y,4px);border-radius:var(--tab-radius);background:color-mix(in oklab, var(--tab-accent) 18%, var(--paper));box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--tab-accent) 46%, transparent), var(--control-lift);transition:translate var(--dur-base) var(--ease-out), background-color var(--dur-base) ease}
+  .tab-dot{width:6px;height:6px;border-radius:999px;background:var(--tab-accent);opacity:.55;scale:.72;transition:scale var(--dur-base) var(--ease-out), opacity var(--dur-base) linear;display:block}
+  .tab-trigger[aria-selected="true"] .tab-dot{scale:1;opacity:1}
+
+  /* Contenedor de la pestaña Proyectos */
+  .shell{--primary:var(--brand);--primary-hover:var(--brand-strong);--ring:var(--brand);max-width:80rem;margin:0 auto;padding:16px 32px 32px;display:flex;flex-direction:column;gap:16px}
+  .page-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px}
+  .page-head h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .page-desc{margin:0;font-size:12px;color:var(--ink-faint)}
+
+  /* Botones (components/ui/button.tsx) */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid transparent;border-radius:var(--control-radius);font:inherit;font-size:14px;font-weight:500;line-height:1.2;background:none;color:var(--ink);cursor:pointer;text-align:center;transition:color 150ms ease,background-color 150ms ease,border-color 150ms ease,scale 150ms ease}
+  .btn:active{scale:.97;transition-duration:100ms}
+  .btn-sm{min-height:28px;padding:0 10px;font-size:12px}
+  .btn-default{background:var(--primary);color:var(--primary-foreground)}
+  .btn-default:hover{background:color-mix(in oklch, var(--primary), var(--ink) 12%)}
+  .btn-outline{border-color:var(--border);background:var(--paper);color:var(--ink)}
+  .btn-outline:hover{border-color:var(--control-hover-line);background:var(--control-hover)}
+  .btn-ghost{color:var(--ink-muted)}
+  .btn-ghost:hover{background:var(--control-hover);color:var(--ink)}
+  .btn-danger-text{color:var(--danger)}
+  .btn-danger{border-color:var(--danger);background:color-mix(in oklab, var(--destructive) 10%, transparent);color:var(--danger)}
+  .btn-danger:hover{background:color-mix(in oklab, var(--destructive) 25%, transparent)}
+  .btn-panel{border-color:var(--panel-muted);background:transparent;color:var(--panel-foreground)}
+  .btn-panel:hover{background:color-mix(in oklab, var(--panel-edge) 60%, transparent);color:var(--paper)}
+  .btn[disabled],.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+
+  /* Aviso de solo lectura (D3) */
+  .readonly{display:flex;align-items:center;gap:16px;padding:10px 16px;border:1px solid var(--line);border-left:4px solid var(--warning-mark);border-radius:var(--card-radius);background:var(--warning-soft);color:var(--warning-ink)}
+  .readonly-mark{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:999px;background:var(--warning-mark);color:var(--ink);font-size:14px;font-weight:700}
+  .readonly-text{flex:1;min-width:0}
+  .readonly-title{margin:0;font-size:14px;font-weight:700}
+  .readonly-desc{margin:0;font-size:12px;color:var(--ink-faint)}
+
+  .eyebrow{margin:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint)}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand-ink);border-radius:var(--tab-radius);padding:2px 6px;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.08em;text-transform:uppercase}
+  .chip .dot{width:6px;height:6px;border-radius:999px;background:var(--brand);display:block}
+  .chip-panel{border-color:var(--brand-on-panel);background:transparent;color:var(--brand-on-panel)}
+  .chip-panel .dot{background:var(--brand-on-panel)}
+
+  /* Panel oscuro del proyecto activo (components/rail-result.tsx) */
+  .panel{position:relative;isolation:isolate;overflow:hidden;background:var(--panel);color:var(--panel-foreground);border-radius:var(--panel-radius);padding:24px;box-shadow:var(--panel-lift)}
+  .panel-edge{height:4px;width:calc(100% + 48px);margin:-24px -24px 24px;background:var(--brand-on-panel)}
+  .panel-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+  .panel-eyebrow{margin:0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.2em;color:var(--brand-on-panel)}
+  .panel-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 0}
+  .panel-title h3{margin:0;font-size:28px;font-weight:700;line-height:1.1;letter-spacing:-.02em;color:var(--paper)}
+  .panel-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin:16px 0 0;padding-top:16px;border-top:1px solid var(--panel-line)}
+  .panel-meta div{min-width:0}
+  .panel-meta dt{margin:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--panel-muted)}
+  .panel-meta dd{margin:2px 0 0;font-size:14px;color:var(--panel-foreground)}
+  .panel-meta dd.strong{color:var(--paper);font-weight:600}
+  .panel-meta dd.big{font-size:18px;font-weight:700;color:var(--brand-on-panel);font-variant-numeric:tabular-nums}
+  .save-title{margin:0;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--paper)}
+  .save-dot{width:8px;height:8px;border-radius:999px;background:var(--brand-on-panel);display:block;flex:none}
+  .save-sub{margin:2px 0 0;font-size:11px;color:var(--panel-muted)}
+  .panel-note{margin:12px 0 0;border-radius:var(--radius-lg);background:color-mix(in oklab, var(--panel-edge) 60%, transparent);padding:12px;font-size:12px;line-height:1.5;color:var(--panel-foreground)}
+  .panel-note h4{margin:0 0 2px;font-size:12px;font-weight:700;color:var(--warning-on-panel)}
+  .panel-note .inline-actions{margin-top:8px}
+  .panel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--panel-line)}
+
+  /* Grilla de tarjetas de proyectos */
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .section-head h3{margin:0;font-size:14px;font-weight:700}
+  .section-sub{margin:0;font-size:12px;color:var(--ink-faint)}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .proj-card{display:flex;flex-direction:column;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:var(--card-radius);padding:16px 20px;box-shadow:var(--card-lift)}
+  .proj-card.is-active{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand), var(--card-lift)}
+  .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .card-top h4{flex:1;min-width:0}
+  .proj-card h4{margin:0;font-size:14px;font-weight:700;line-height:1.35}
+  .card-meta{display:flex;flex-wrap:wrap;gap:2px 16px;margin:0;font-size:12px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+  .card-meta b{color:var(--ink);font-weight:600}
+  .card-sub{margin:0;font-size:11px;color:var(--ink-faint)}
+  .card-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+  .confirm{border:1px solid var(--danger);border-radius:var(--card-radius);padding:10px 12px;background:var(--warning-soft);margin-top:auto}
+  .confirm p{margin:0;font-size:12px;line-height:1.5}
+  .confirm strong{font-weight:700}
+  .confirm .inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+  /* E · sello de croquis en el encabezado de la tarjeta */
+  .card-marks{display:flex;align-items:center;gap:6px;flex:none}
+  .croquis-sello{display:block;width:56px;aspect-ratio:120/84;overflow:hidden;background:var(--croquis-paper);border:1px solid var(--croquis-line);border-radius:var(--tab-radius);box-shadow:var(--control-lift)}
+  .card-marks .chip{flex:none}
+
+  /* Croquis en SVG: sólo tokens --croquis-*, trazos finos */
+  .croquis-svg{display:block;width:100%;height:100%}
+  .croquis-svg *{vector-effect:non-scaling-stroke}
+  .croquis-svg .c-ink{stroke:var(--croquis-ink);fill:none}
+  .croquis-svg .c-line{fill:var(--croquis-line);stroke:var(--croquis-ink)}
+  .croquis-svg .c-paper{fill:var(--croquis-paper);stroke:var(--croquis-ink)}
+  .croquis-svg .c-accent{stroke:var(--croquis-accent);fill:none}
+  .croquis-svg .c-accent-fill{fill:var(--croquis-accent);stroke:none}
+  .croquis-svg line,.croquis-svg path,.croquis-svg rect,.croquis-svg circle{stroke-linecap:round;stroke-linejoin:round}
+
+  .board-foot{max-width:80rem;margin:0 auto;padding:0 32px 32px;font-size:11px;color:var(--ink-faint);display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .tag-demo{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--ink-faint);background:var(--paper)}
+  .board-foot p{margin:0;flex:1;min-width:280px}
+  .board-foot strong{color:var(--ink)}
+
+  @media (max-width:1100px){
+    .panel-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:900px){
+    .site-header{padding:12px 16px;flex-wrap:wrap}
+    .tab-toolbar{padding:12px 16px}
+    .shell{padding:16px 16px 24px}
+    .board-foot{padding:0 16px 24px}
+    .grid{grid-template-columns:1fr}
+    .panel-meta{grid-template-columns:1fr}
+    .header-meta{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{transition-duration:1ms !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">
+    <span class="brand-tile" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+    </span>
+    <div>
+      <p class="brand-line">REBT · Instalaciones de baja tensión</p>
+      <h1 class="brand-title">Electro-cálculos</h1>
+      <p class="brand-sub">Previsión de cargas, LGA, derivaciones y documentación del proyecto</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <p class="ref"><span>Referencia normativa</span><strong>ITC-BT-10 · REBT</strong></p>
+    <p class="mode"><span class="mode-dot" aria-hidden="true"></span>Modo cálculo</p>
+  </div>
+</header>
+
+<div class="tab-toolbar">
+  <div class="tab-toolbar-inner">
+    <!-- Acento de la pestaña Proyectos: design/system.md no declara --tab-proyectos,
+         así que esta pestaña usa el teal neutro de marca --brand (#527575) como acento. -->
+    <div class="tab-bar" id="tab-bar" role="tablist" aria-label="Módulos del proyecto" data-active-tab="proyectos">
+      <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
+      <button type="button" class="tab-trigger" role="tab" id="tab-resumen" data-tab="resumen" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Resumen</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-cargas" data-tab="cargas" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Cargas</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-lga" data-tab="lga" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>LGA</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-di" data-tab="di" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>DI</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-interiores" data-tab="interiores" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Cuadros</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-esquema" data-tab="esquema" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Esquema</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-administrativos" data-tab="administrativos" aria-selected="false" aria-disabled="true" tabindex="-1"><span class="tab-dot" aria-hidden="true"></span>Administrativos</button>
+      <button type="button" class="tab-trigger" role="tab" id="tab-proyectos" data-tab="proyectos" aria-selected="true" aria-controls="panel-proyectos" tabindex="0"><span class="tab-dot" aria-hidden="true"></span>Proyectos</button>
+    </div>
+  </div>
+</div>
+
+<main class="shell" id="panel-proyectos" role="tabpanel" aria-labelledby="tab-proyectos">
+  <div class="page-head">
+    <h2>Proyectos</h2>
+    <p class="page-desc">Elige, carga, guarda y administra los proyectos guardados en este navegador.</p>
+  </div>
+
+  <div class="readonly" role="status">
+    <span class="readonly-mark" aria-hidden="true">!</span>
+    <div class="readonly-text">
+      <p class="readonly-title">El proyecto está abierto en otra pestaña</p>
+      <p class="readonly-desc">Esta pestaña está en solo lectura: puedes consultar y exportar, pero los cambios no se guardan hasta que tomes el control.</p>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm">Tomar control</button>
+  </div>
+
+  <section class="panel" aria-labelledby="h-active">
+    <div class="panel-edge" aria-hidden="true"></div>
+    <div class="panel-grid">
+      <div>
+        <p class="panel-eyebrow">Proyecto activo</p>
+        <div class="panel-title">
+          <h3 id="h-active">Edificio Colón 24 · 24 viviendas</h3>
+          <span class="chip chip-panel"><span class="dot" aria-hidden="true"></span>Activo</span>
+        </div>
+        <dl class="panel-meta">
+          <div>
+            <dt>Titular</dt>
+            <dd class="strong">Promociones Colón 24, S.L.</dd>
+          </div>
+          <div>
+            <dt>Emplazamiento</dt>
+            <dd>C/ Colón 24, 46004 València</dd>
+          </div>
+          <div>
+            <dt>Última modificación</dt>
+            <dd class="strong">hoy 12:40</dd>
+          </div>
+          <div>
+            <dt>Derivaciones</dt>
+            <dd class="big">26</dd>
+          </div>
+        </dl>
+      </div>
+      <div>
+        <p class="save-title"><span class="save-dot" aria-hidden="true"></span>Guardado hace 2 min</p>
+        <p class="save-sub">Autoguardado activo · 5 proyectos en la base local</p>
+        <div class="panel-note" role="status">
+          <h4>No se pudo guardar: sin espacio</h4>
+          <p style="margin:0">Los cambios siguen en esta pestaña. Descarga una copia (.db) o libera espacio en el navegador y vuelve a intentarlo.</p>
+          <div class="inline-actions">
+            <button type="button" class="btn btn-panel btn-sm">Reintentar guardado</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel-actions" role="group" aria-label="Acciones de la base de datos">
+      <button type="button" class="btn btn-default">Nuevo proyecto</button>
+      <button type="button" class="btn btn-panel">Guardar ahora</button>
+      <button type="button" class="btn btn-panel">Cargar proyecto… (.db o .json)</button>
+      <button type="button" class="btn btn-panel">Descargar copia (.db)</button>
+      <button type="button" class="btn btn-panel">Exportar JSON</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-list">
+    <div class="section-head">
+      <h3 id="h-list">Proyectos guardados</h3>
+      <p class="section-sub">5 proyectos · 1 activo · ordenados por última modificación</p>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <article class="proj-card is-active" aria-labelledby="p1">
+        <div class="card-top">
+          <h4 id="p1">Edificio Colón 24 · 24 viviendas</h4>
+          <div class="card-marks">
+            <span class="chip"><span class="dot" aria-hidden="true"></span>Activo</span>
+            <span class="croquis-sello">
+              <svg class="croquis-svg" viewBox="0 0 120 84" role="img" aria-label="Croquis del proyecto: edificio en bloque de cuatro plantas con local en planta baja y aparcamiento">
+                <line class="c-ink" x1="4" y1="72" x2="116" y2="72" stroke-width="1.4"/>
+                <rect class="c-paper" x="12" y="25" width="70" height="47" stroke-width="1.5"/>
+                <rect class="c-line" x="12" y="22" width="70" height="3" stroke-width="1.1"/>
+                <rect class="c-paper" x="48" y="12" width="20" height="10" stroke-width="1.1"/>
+                <line class="c-ink" x1="48" y1="16" x2="68" y2="16" stroke-width="1"/>
+                <line class="c-ink" x1="12" y1="36" x2="82" y2="36" stroke-width="1"/>
+                <line class="c-ink" x1="12" y1="47" x2="82" y2="47" stroke-width="1"/>
+                <line class="c-ink" x1="12" y1="58" x2="82" y2="58" stroke-width="1.2"/>
+                <g class="c-line" stroke-width="0.9">
+                  <rect x="20" y="28" width="6" height="5" rx="0.5"/>
+                  <rect x="29.2" y="28" width="6" height="5" rx="0.5"/>
+                  <rect x="38.4" y="28" width="6" height="5" rx="0.5"/>
+                  <rect x="47.6" y="28" width="6" height="5" rx="0.5"/>
+                  <rect x="56.8" y="28" width="6" height="5" rx="0.5"/>
+                  <rect x="66" y="28" width="6" height="5" rx="0.5"/>
+                  <rect x="20" y="39" width="6" height="5" rx="0.5"/>
+                  <rect x="29.2" y="39" width="6" height="5" rx="0.5"/>
+                  <rect x="38.4" y="39" width="6" height="5" rx="0.5"/>
+                  <rect x="47.6" y="39" width="6" height="5" rx="0.5"/>
+                  <rect x="56.8" y="39" width="6" height="5" rx="0.5"/>
+                  <rect x="66" y="39" width="6" height="5" rx="0.5"/>
+                  <rect x="20" y="50" width="6" height="5" rx="0.5"/>
+                  <rect x="29.2" y="50" width="6" height="5" rx="0.5"/>
+                  <rect x="38.4" y="50" width="6" height="5" rx="0.5"/>
+                  <rect x="47.6" y="50" width="6" height="5" rx="0.5"/>
+                  <rect x="56.8" y="50" width="6" height="5" rx="0.5"/>
+                  <rect x="66" y="50" width="6" height="5" rx="0.5"/>
+                </g>
+                <path class="c-accent-fill" d="M15 57.5 H79 L76 60.5 H18 Z"/>
+                <rect class="c-line" x="19" y="60.5" width="56" height="9.5" stroke-width="1.1"/>
+                <line class="c-ink" x1="31" y1="60.5" x2="31" y2="70" stroke-width="0.9"/>
+                <line class="c-ink" x1="67" y1="60.5" x2="67" y2="70" stroke-width="0.9"/>
+                <rect class="c-paper" x="43" y="60.5" width="12" height="9.5" stroke-width="1.1"/>
+                <line class="c-ink" x1="49" y1="60.5" x2="49" y2="70" stroke-width="0.9"/>
+                <g stroke-width="1">
+                  <rect class="c-line" x="88" y="63" width="22" height="6.5" rx="2"/>
+                  <path class="c-line" d="M92 63 L94.5 58 H103.5 L106 63 Z"/>
+                  <circle class="c-paper" cx="94" cy="69.6" r="2.4"/>
+                  <circle class="c-paper" cx="104" cy="69.6" r="2.4"/>
+                  <line class="c-ink" x1="91" y1="66.5" x2="107" y2="66.5" stroke-width="0.7"/>
+                </g>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <p class="card-meta"><span>Última modificación <b>hoy 12:40</b></span><span><b>26</b> derivaciones</span></p>
+        <p class="card-sub">Promociones Colón 24, S.L. · C/ Colón 24, 46004 València</p>
+        <div class="card-actions">
+          <button type="button" class="btn btn-outline btn-sm" disabled>Abrir</button>
+          <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+          <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+          <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+        </div>
+      </article>
+
+      <article class="proj-card" aria-labelledby="p2">
+        <div class="card-top">
+          <h4 id="p2">Local comercial Lavalle 780</h4>
+          <div class="card-marks">
+            <span class="croquis-sello">
+              <svg class="croquis-svg" viewBox="0 0 120 84" role="img" aria-label="Croquis del proyecto: local comercial en planta baja, sin viviendas">
+                <line class="c-ink" x1="4" y1="72" x2="116" y2="72" stroke-width="1.4"/>
+                <rect class="c-paper" x="18" y="48" width="84" height="24" stroke-width="1.5"/>
+                <rect class="c-line" x="14" y="44" width="92" height="4" stroke-width="1.1"/>
+                <path class="c-accent-fill" d="M17 53.5 H103 L99 57.5 H21 Z"/>
+                <rect class="c-line" x="24" y="57.5" width="72" height="11" stroke-width="1.1"/>
+                <line class="c-ink" x1="36" y1="57.5" x2="36" y2="68.5" stroke-width="0.9"/>
+                <line class="c-ink" x1="46" y1="57.5" x2="46" y2="68.5" stroke-width="0.9"/>
+                <line class="c-ink" x1="74" y1="57.5" x2="74" y2="68.5" stroke-width="0.9"/>
+                <line class="c-ink" x1="84" y1="57.5" x2="84" y2="68.5" stroke-width="0.9"/>
+                <rect class="c-paper" x="53" y="57.5" width="14" height="11" stroke-width="1.1"/>
+                <line class="c-ink" x1="60" y1="57.5" x2="60" y2="68.5" stroke-width="0.9"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <p class="card-meta"><span>Última modificación <b>ayer 19:05</b></span><span><b>2</b> derivaciones</span></p>
+        <p class="card-sub">Mobiliario Lavalle, S.L. · C/ Lavalle 780, 2º local</p>
+        <div class="confirm" role="group" aria-label="Confirmar eliminación de proyecto">
+          <p><strong>¿Eliminar «Local comercial Lavalle 780»?</strong> Se borra de este navegador y no se puede deshacer.</p>
+          <div class="inline-actions">
+            <button type="button" class="btn btn-danger btn-sm">Eliminar proyecto</button>
+            <button type="button" class="btn btn-outline btn-sm">Cancelar</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="proj-card" aria-labelledby="p3">
+        <div class="card-top">
+          <h4 id="p3">Nave industrial Ruta 8 · 6 locales</h4>
+          <div class="card-marks">
+            <span class="croquis-sello">
+              <svg class="croquis-svg" viewBox="0 0 120 84" role="img" aria-label="Croquis del proyecto: nave industrial de una planta con seis locales">
+                <line class="c-ink" x1="4" y1="72" x2="116" y2="72" stroke-width="1.4"/>
+                <rect class="c-paper" x="10" y="46" width="100" height="26" stroke-width="1.5"/>
+                <rect class="c-line" x="6" y="42" width="108" height="4" stroke-width="1.1"/>
+                <g class="c-line" stroke-width="1">
+                  <rect x="14" y="54" width="13" height="17" rx="0.8"/>
+                  <rect x="30" y="54" width="13" height="17" rx="0.8"/>
+                  <rect x="46" y="54" width="13" height="17" rx="0.8"/>
+                  <rect x="62" y="54" width="13" height="17" rx="0.8"/>
+                  <rect x="78" y="54" width="13" height="17" rx="0.8"/>
+                  <rect x="94" y="54" width="13" height="17" rx="0.8"/>
+                </g>
+                <g class="c-ink" stroke-width="0.8">
+                  <line x1="20.5" y1="54" x2="20.5" y2="71"/>
+                  <line x1="36.5" y1="54" x2="36.5" y2="71"/>
+                  <line x1="52.5" y1="54" x2="52.5" y2="71"/>
+                  <line x1="68.5" y1="54" x2="68.5" y2="71"/>
+                  <line x1="84.5" y1="54" x2="84.5" y2="71"/>
+                  <line x1="100.5" y1="54" x2="100.5" y2="71"/>
+                </g>
+                <g class="c-accent-fill">
+                  <rect x="14" y="50" width="13" height="1.8" rx="0.4"/>
+                  <rect x="30" y="50" width="13" height="1.8" rx="0.4"/>
+                  <rect x="46" y="50" width="13" height="1.8" rx="0.4"/>
+                  <rect x="62" y="50" width="13" height="1.8" rx="0.4"/>
+                  <rect x="78" y="50" width="13" height="1.8" rx="0.4"/>
+                  <rect x="94" y="50" width="13" height="1.8" rx="0.4"/>
+                </g>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <p class="card-meta"><span>Última modificación <b>12 dic</b></span><span><b>7</b> derivaciones</span></p>
+        <p class="card-sub">Polígono Ruta 8 · naves 3 a 8</p>
+        <div class="card-actions">
+          <button type="button" class="btn btn-outline btn-sm">Abrir</button>
+          <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+          <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+          <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+        </div>
+      </article>
+
+      <article class="proj-card" aria-labelledby="p4">
+        <div class="card-top">
+          <h4 id="p4">Comunidad Paso de la Arena · garaje + IRVE</h4>
+          <div class="card-marks">
+            <span class="croquis-sello">
+              <svg class="croquis-svg" viewBox="0 0 120 84" role="img" aria-label="Croquis del proyecto: comunidad con garaje subterráneo y poste de recarga de vehículo eléctrico">
+                <line class="c-ink" x1="4" y1="64" x2="116" y2="64" stroke-width="1.4"/>
+                <rect class="c-paper" x="14" y="25" width="68" height="39" stroke-width="1.5"/>
+                <rect class="c-line" x="14" y="22" width="68" height="3" stroke-width="1.1"/>
+                <rect class="c-paper" x="54" y="13" width="18" height="9" stroke-width="1.1"/>
+                <line class="c-ink" x1="14" y1="38" x2="82" y2="38" stroke-width="1"/>
+                <line class="c-ink" x1="14" y1="51" x2="82" y2="51" stroke-width="1.2"/>
+                <g class="c-line" stroke-width="0.9">
+                  <rect x="22" y="29" width="6" height="5" rx="0.5"/>
+                  <rect x="37.3" y="29" width="6" height="5" rx="0.5"/>
+                  <rect x="52.7" y="29" width="6" height="5" rx="0.5"/>
+                  <rect x="68" y="29" width="6" height="5" rx="0.5"/>
+                  <rect x="22" y="42" width="6" height="5" rx="0.5"/>
+                  <rect x="37.3" y="42" width="6" height="5" rx="0.5"/>
+                  <rect x="52.7" y="42" width="6" height="5" rx="0.5"/>
+                  <rect x="68" y="42" width="6" height="5" rx="0.5"/>
+                  <rect x="22" y="55" width="6" height="5" rx="0.5"/>
+                  <rect x="68" y="55" width="6" height="5" rx="0.5"/>
+                </g>
+                <rect class="c-paper" x="42" y="51" width="12" height="13" stroke-width="1.1"/>
+                <line class="c-ink" x1="48" y1="51" x2="48" y2="64" stroke-width="0.9"/>
+                <g stroke-width="1">
+                  <rect class="c-line" x="88" y="55.5" width="20" height="6" rx="1.8"/>
+                  <path class="c-line" d="M91.5 55.5 L93.8 51 H102 L104.5 55.5 Z"/>
+                  <circle class="c-paper" cx="93.5" cy="61.8" r="2.2"/>
+                  <circle class="c-paper" cx="104" cy="61.8" r="2.2"/>
+                </g>
+                <rect class="c-paper" x="110" y="50" width="4.5" height="14" stroke-width="1.1"/>
+                <path class="c-accent" d="M112.2 52 L111 56 H112.8 L111.4 60" stroke-width="1.2"/>
+                <path class="c-ink" d="M110 57 C108 57 106.5 58 104.5 58" stroke-width="0.8" stroke-dasharray="1.5 1.5"/>
+                <path class="c-ink" d="M14 64 V80 H82 V64" stroke-width="1.4"/>
+                <g stroke-width="1">
+                  <rect class="c-line" x="24" y="74" width="18" height="5" rx="1.6"/>
+                  <path class="c-line" d="M27 74 L29 70.5 H37 L39 74 Z"/>
+                  <circle class="c-paper" cx="28.5" cy="79" r="1.8"/>
+                  <circle class="c-paper" cx="37.5" cy="79" r="1.8"/>
+                </g>
+                <line class="c-ink" x1="80" y1="65.5" x2="69" y2="79" stroke-width="1.1"/>
+                <path class="c-accent" d="M69 79 L72.4 77.8 M69 79 L70.6 75.7" stroke-width="1.3"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <p class="card-meta"><span>Última modificación <b>8 dic</b></span><span><b>4</b> derivaciones</span></p>
+        <p class="card-sub">C/ Paso de la Arena 12 · garaje y puntos de recarga</p>
+        <div class="card-actions">
+          <button type="button" class="btn btn-outline btn-sm">Abrir</button>
+          <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+          <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+          <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+        </div>
+      </article>
+
+      <article class="proj-card" aria-labelledby="p5">
+        <div class="card-top">
+          <h4 id="p5">Vivienda unifamiliar Los Olivos</h4>
+          <div class="card-marks">
+            <span class="croquis-sello">
+              <svg class="croquis-svg" viewBox="0 0 120 84" role="img" aria-label="Croquis del proyecto: vivienda unifamiliar aislada de dos plantas con cubierta a dos aguas">
+                <line class="c-ink" x1="4" y1="72" x2="116" y2="72" stroke-width="1.4"/>
+                <path class="c-line" d="M28 34 L60 14 L92 34 Z" stroke-width="1.6"/>
+                <rect class="c-paper" x="34" y="34" width="52" height="38" stroke-width="1.5"/>
+                <line class="c-ink" x1="34" y1="53" x2="86" y2="53" stroke-width="1"/>
+                <g class="c-line" stroke-width="0.9">
+                  <rect x="40" y="39" width="6" height="8" rx="0.5"/>
+                  <rect x="74" y="39" width="6" height="8" rx="0.5"/>
+                  <rect x="40" y="58" width="6" height="8" rx="0.5"/>
+                  <rect x="74" y="58" width="6" height="8" rx="0.5"/>
+                </g>
+                <rect class="c-paper" x="53" y="56" width="14" height="16" stroke-width="1.2"/>
+                <line class="c-ink" x1="60" y1="56" x2="60" y2="72" stroke-width="0.9"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <p class="card-meta"><span>Última modificación <b>28 nov</b></span><span><b>1</b> derivación</span></p>
+        <p class="card-sub">Urbanización Los Olivos, parcela 14</p>
+        <div class="card-actions">
+          <button type="button" class="btn btn-outline btn-sm">Abrir</button>
+          <button type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+          <button type="button" class="btn btn-ghost btn-sm">Duplicar</button>
+          <button type="button" class="btn btn-ghost btn-sm btn-danger-text">Eliminar</button>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="board-foot">
+  <span class="tag-demo">Datos de demostración</span>
+  <p><strong>E · Sello en el encabezado</strong> — Un sello pequeño con el croquis vive en el encabezado de la tarjeta, junto al chip Activo. Tradeoff: ocupa el mínimo espacio y deja la tarjeta casi igual a la original; el croquis es tan pequeño que sólo se distingue la silueta general.</p>
+</footer>
+
+<script>
+(function(){
+  var bar = document.getElementById('tab-bar');
+  var indicator = document.getElementById('tab-indicator');
+  if(!bar || !indicator){ return; }
+  var active = bar.querySelector('[role="tab"][aria-selected="true"]');
+  function place(){
+    if(!active){ return; }
+    indicator.style.width = active.offsetWidth + 'px';
+    indicator.style.height = active.offsetHeight + 'px';
+    indicator.style.translate = active.offsetLeft + 'px ' + active.offsetTop + 'px';
+  }
+  place();
+  window.addEventListener('resize', place);
+})();
+</script>
+</body>
+</html>

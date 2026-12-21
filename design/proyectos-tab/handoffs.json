@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "chosen": "02-panel-activo-tarjetas.html",
+  "chosen": "05-sello-encabezado.html",
   "handoffs": {
     "02-panel-activo-tarjetas.html": {
       "status": "implemented",
@@ -11,6 +11,15 @@
       "feature": "odd/tasks/sqlite-proyectos.md",
       "note": "Pestaña Proyectos implementada (763f399) y ampliada: botones del aside movidos al pie (367d42b), autosave con debounce (7709580), guía /ayuda y e2e (acd5cdf), fix de barra a 768 px (021cdb6). Verificado: pnpm test 1314/1314, typecheck y build OK.",
       "previewUrl": "http://localhost:3000/"
+    },
+    "05-sello-encabezado.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-21T11:37:32.568Z",
+      "startedAt": "2026-12-21T11:37:45.452Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/sqlite-proyectos.md",
+      "note": "Arrancando la implementación del sello del croquis en el encabezado de cada tarjeta de proyecto"
     }
   }
 }
