@@ -48,7 +48,7 @@ async function openProyectos(page: Page) {
 
 /** Carga el edificio de ejemplo en el proyecto activo con el botón de la pestaña. */
 async function loadExampleInActiveProject(page: Page) {
-  await page.getByRole('button', { name: 'Cargar ejemplo' }).click()
+  await page.getByRole('button', { name: 'Cargar ejemplo', exact: true }).click()
   await waitForAutosave(page)
 }
 
