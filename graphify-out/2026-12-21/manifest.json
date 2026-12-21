@@ -49,9 +49,9 @@
     "semantic_hash": "a1691b243ef8732e37a47e5eef18a7e4"
   },
   "components/administrative-panel.tsx": {
-    "mtime": 1797714622.9794784,
-    "seen": 1797715006.981607,
-    "ast_hash": "60014a541487e69b06b6f03868415ee4",
+    "mtime": 1797848709.9260252,
+    "seen": 1797848797.186048,
+    "ast_hash": "3f0821eb41b6363e1798c163bd9ee63c",
     "semantic_hash": ""
   },
   "components/app-loading.tsx": {
@@ -145,9 +145,9 @@
     "semantic_hash": ""
   },
   "components/load-calculator.tsx": {
-    "mtime": 1797810665.257638,
-    "seen": 1797810736.670462,
-    "ast_hash": "adb252ce15f92ea2bd982faa4792e254",
+    "mtime": 1797848709.9668915,
+    "seen": 1797848797.1860778,
+    "ast_hash": "3cee73b2c9c208de9ac7b5348d5241d6",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -563,8 +563,8 @@
     "semantic_hash": "2c6fc5563d08bb392831e3e3fab12e95"
   },
   "next-env.d.ts": {
-    "mtime": 1797810733.6119685,
-    "seen": 1797810736.670563,
+    "mtime": 1797848795.1556144,
+    "seen": 1797848797.1861918,
     "ast_hash": "aa94238a90e7d04b7a47ecc3145ba6a0",
     "semantic_hash": "aa94238a90e7d04b7a47ecc3145ba6a0"
   },
@@ -599,9 +599,9 @@
     "semantic_hash": ""
   },
   "tests/administrative-panel.test.mjs": {
-    "mtime": 1797808444.8737493,
-    "seen": 1797810736.67057,
-    "ast_hash": "549cba0c57d0e7a344a7fa3a0928d110",
+    "mtime": 1797848689.7909465,
+    "seen": 1797848797.186199,
+    "ast_hash": "6d4a3da356604537b55a11253d3c808f",
     "semantic_hash": ""
   },
   "tests/administrative.test.mjs": {
@@ -623,9 +623,9 @@
     "semantic_hash": ""
   },
   "tests/calculator-storage.test.mjs": {
-    "mtime": 1797702202.6213982,
-    "seen": 1797703165.5394912,
-    "ast_hash": "f7a74bf5034d8aca3d1003de1240f991",
+    "mtime": 1797848734.1120036,
+    "seen": 1797848797.186207,
+    "ast_hash": "fd53e79bf50f87e4b140a400f10467fd",
     "semantic_hash": ""
   },
   "tests/ci-config.test.mjs": {
@@ -833,9 +833,9 @@
     "semantic_hash": ""
   },
   "tests/import-json-project.test.mjs": {
-    "mtime": 1797808444.875628,
-    "seen": 1797810736.670613,
-    "ast_hash": "fa10619f362aa9d575987cf8fb29bc39",
+    "mtime": 1797848734.1447601,
+    "seen": 1797848797.186246,
+    "ast_hash": "f6668dd5ac9e570f5a34a417f7c7d0da",
     "semantic_hash": ""
   },
   "tests/inspection.test.mjs": {
@@ -1919,15 +1919,15 @@
     "semantic_hash": ""
   },
   "components/project-info-dialog.tsx": {
-    "mtime": 1797707637.0215454,
-    "seen": 1797714222.149447,
-    "ast_hash": "b500b35eefd6df30ff007178a0436f9d",
+    "mtime": 1797848709.9259758,
+    "seen": 1797848797.1860821,
+    "ast_hash": "0bfe5e3a06716616d6a3333fa5cfd418",
     "semantic_hash": ""
   },
   "components/use-project-persistence.ts": {
-    "mtime": 1797808444.8481874,
-    "seen": 1797810736.670485,
-    "ast_hash": "79a8316ff753d3593a461cf91e394e30",
+    "mtime": 1797848709.9260237,
+    "seen": 1797848797.1861062,
+    "ast_hash": "1e139382f097dda73571b08dc331498b",
     "semantic_hash": ""
   },
   "lib/administrative.ts": {
@@ -1961,9 +1961,9 @@
     "semantic_hash": ""
   },
   "lib/calculator-storage.ts": {
-    "mtime": 1797702202.6045089,
-    "seen": 1797703165.539447,
-    "ast_hash": "cea41d8c005f900efd362c6ebda0d709",
+    "mtime": 1797848709.9264033,
+    "seen": 1797848797.186144,
+    "ast_hash": "50f9429fefa349bc351d90a3e1c3a4e3",
     "semantic_hash": ""
   },
   "lib/conductor-sections.ts": {
@@ -2333,15 +2333,15 @@
     "semantic_hash": ""
   },
   "tests/project-info-dialog.test.mjs": {
-    "mtime": 1797709811.7959378,
-    "seen": 1797714222.149622,
-    "ast_hash": "57c3eec76626db54f2d51332ddf6fbe2",
+    "mtime": 1797848689.790947,
+    "seen": 1797848797.186271,
+    "ast_hash": "704934bff880fe46127829a854a71845",
     "semantic_hash": ""
   },
   "tests/use-project-persistence.test.mjs": {
-    "mtime": 1797711485.6388059,
-    "seen": 1797714222.149639,
-    "ast_hash": "74ae7f69c144639f69bc62d2aca1ef4d",
+    "mtime": 1797848689.8134658,
+    "seen": 1797848797.186294,
+    "ast_hash": "d7be09c98a0313430cbeb67bbb859a5e",
     "semantic_hash": ""
   },
   "odd/tasks/fase4-refactor-y-typescript.md": {
@@ -2687,33 +2687,33 @@
     "semantic_hash": ""
   },
   "tests/project-switcher.test.mjs": {
-    "mtime": 1797808444.8769605,
-    "seen": 1797810736.6706371,
-    "ast_hash": "e534e3e9e636411390361819442342aa",
+    "mtime": 1797848734.1444368,
+    "seen": 1797848797.186273,
+    "ast_hash": "cc7b6713134f7d958a755910516231e2",
     "semantic_hash": ""
   },
   "tests/projects-autosave.test.mjs": {
-    "mtime": 1797808444.8772402,
-    "seen": 1797810736.670639,
-    "ast_hash": "9af9e58220c8cd9afaa5a1c646429e40",
+    "mtime": 1797848734.1442583,
+    "seen": 1797848797.186275,
+    "ast_hash": "7c19614e6aaf58cf252e7af24432815f",
     "semantic_hash": ""
   },
   "tests/projects-db.test.mjs": {
-    "mtime": 1797808444.8775501,
-    "seen": 1797810736.670639,
-    "ast_hash": "27de3a8af57e5b1be7864442f61a0e37",
+    "mtime": 1797848734.1440594,
+    "seen": 1797848797.1862762,
+    "ast_hash": "7eee3976ac26c1912befae3f930fbbc8",
     "semantic_hash": ""
   },
   "tests/projects-migration.test.mjs": {
-    "mtime": 1797808444.877863,
-    "seen": 1797810736.6706402,
-    "ast_hash": "b0554637d2ad5e666b1121c91a1c268a",
+    "mtime": 1797848734.1443505,
+    "seen": 1797848797.1862762,
+    "ast_hash": "852396df4a98d88f8e7291d43a951949",
     "semantic_hash": ""
   },
   "tests/proyectos-tab.test.mjs": {
-    "mtime": 1797809382.573146,
-    "seen": 1797810736.6706402,
-    "ast_hash": "f26d2cfb4d2d806572353760fc255e16",
+    "mtime": 1797848734.1446698,
+    "seen": 1797848797.1862772,
+    "ast_hash": "457b4c0a5b2bf85e9700ca7979958b4f",
     "semantic_hash": ""
   },
   "tests/rail-river.test.mjs": {
@@ -2723,9 +2723,9 @@
     "semantic_hash": ""
   },
   "tests/use-projects.test.mjs": {
-    "mtime": 1797808444.8791695,
-    "seen": 1797810736.670656,
-    "ast_hash": "dad7c40bff7f4bcc8b0d5dd252482c5e",
+    "mtime": 1797848734.1445801,
+    "seen": 1797848797.186295,
+    "ast_hash": "49e55e1280017a98c137f135cd777a9f",
     "semantic_hash": ""
   },
   "design/proyectos-tab/01-tabla-acciones.html": {
@@ -2765,21 +2765,21 @@
     "semantic_hash": ""
   },
   "lib/croquis-inputs.ts": {
-    "mtime": 1797809838.1475809,
-    "seen": 1797810736.670521,
-    "ast_hash": "0531160bcd614bb1f687430e87ae1b23",
+    "mtime": 1797848709.9279962,
+    "seen": 1797848797.186146,
+    "ast_hash": "bb4b4c5a9341fb81e87a8a91fc4733c4",
     "semantic_hash": ""
   },
   "lib/croquis.ts": {
-    "mtime": 1797809590.5121295,
-    "seen": 1797810736.670521,
-    "ast_hash": "d8ef2276b06d26a0e89749686a002e4b",
+    "mtime": 1797810962.9266567,
+    "seen": 1797848797.186146,
+    "ast_hash": "507f909eb1fc7a5217e71093562b9f6e",
     "semantic_hash": ""
   },
   "tests/administrative-croquis.test.mjs": {
-    "mtime": 1797810677.6928482,
-    "seen": 1797810736.670569,
-    "ast_hash": "50e6fbf5949b0b52ef177d8070db8d7f",
+    "mtime": 1797848734.1121197,
+    "seen": 1797848797.186199,
+    "ast_hash": "0b0e2bea138865f98f1028a46a4c58a5",
     "semantic_hash": ""
   },
   "tests/croquis-elevation.test.mjs": {
@@ -2789,27 +2789,27 @@
     "semantic_hash": ""
   },
   "tests/croquis-inputs.test.mjs": {
-    "mtime": 1797809823.1921413,
-    "seen": 1797810736.6705852,
-    "ast_hash": "cac70fc0481f8d3b86ed47d8ad960ac0",
+    "mtime": 1797848689.7910109,
+    "seen": 1797848797.186215,
+    "ast_hash": "583256c1fb76962011803dcbf92d2aa5",
     "semantic_hash": ""
   },
   "tests/croquis.test.mjs": {
-    "mtime": 1797809559.5951927,
-    "seen": 1797810736.6705852,
-    "ast_hash": "8f56f0d205458842cb78c25c8670d5b5",
+    "mtime": 1797810962.9266877,
+    "seen": 1797848797.186215,
+    "ast_hash": "cd767d290bc5544f5c2cebc20850f885",
     "semantic_hash": ""
   },
   "advisor-plans/011-croquis-administrativos.md": {
-    "mtime": 1797809268.9555857,
-    "seen": 1797810736.670669,
-    "ast_hash": "2848ef9d7d8f565b7c3c332cbba829e4",
+    "mtime": 1797848554.5596344,
+    "seen": 1797848797.186307,
+    "ast_hash": "bfb4f9016fe40b5bc08fae17e026a244",
     "semantic_hash": ""
   },
   "odd/tasks/croquis-administrativos.md": {
-    "mtime": 1797810551.5040429,
-    "seen": 1797810736.670687,
-    "ast_hash": "b5e58acf8d66d5ba9121a473ed8fda9a",
+    "mtime": 1797848554.5591235,
+    "seen": 1797848797.1863282,
+    "ast_hash": "e6d9238666a22ac618146c4909fd2826",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {
