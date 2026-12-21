@@ -15,6 +15,8 @@ import type {
   ProjectInfo,
   StorageLike,
 } from './calculator-storage.ts'
+import { croquisInputsFromProject } from './croquis-inputs.ts'
+import type { CroquisInputs } from './croquis.ts'
 
 export const PROJECTS_DB_VERSION = 1
 
@@ -72,6 +74,12 @@ export interface ProjectSummary {
   emplazamiento: string
   /** Número de derivaciones guardadas en el payload. */
   derivations: number
+  /**
+   * Entradas del croquis del proyecto (`CroquisInputs`) para el sello de la
+   * tarjeta: viviendas, plantas, locales, garajes, aparcamiento e IRVE. La
+   * potencia total no la usa el sello y queda en 0.
+   */
+  croquis: CroquisInputs
 }
 
 export interface ProjectRecord {
@@ -173,7 +181,7 @@ function parseJsonRecord(text: unknown): Record<string, unknown> | null {
   }
 }
 
-function summarizeRow(payloadText: unknown, projectInfoText: unknown): Pick<ProjectSummary, 'titular' | 'emplazamiento' | 'derivations'> {
+function summarizeRow(payloadText: unknown, projectInfoText: unknown): Pick<ProjectSummary, 'titular' | 'emplazamiento' | 'derivations' | 'croquis'> {
   const info = parseJsonRecord(projectInfoText)
   const titular = typeof info?.titularName === 'string' ? info.titularName.trim() : ''
   const workAddress = typeof info?.workAddress === 'string' ? info.workAddress.trim() : ''
@@ -184,7 +192,95 @@ function summarizeRow(payloadText: unknown, projectInfoText: unknown): Pick<Proj
 
   const payload = parseJsonRecord(payloadText)
   const derivations = Array.isArray(payload?.derivations) ? payload.derivations.length : 0
-  return { titular, emplazamiento, derivations }
+  return { titular, emplazamiento, derivations, croquis: summarizeCroquis(payload, info) }
+}
+
+function safePositiveNumber(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
+}
+
+function sanitizeHousing(value: unknown): Array<{ homes: number }> {
+  if (!Array.isArray(value)) return []
+  const rows: Array<{ homes: number }> = []
+  for (const entry of value) {
+    const row = readRecord(entry)
+    if (row == null || typeof row.homes !== 'number' || !Number.isFinite(row.homes)) continue
+    rows.push({ homes: safePositiveNumber(row.homes) })
+  }
+  return rows
+}
+
+function sanitizeLocals(value: unknown): Array<{ area: number }> {
+  if (!Array.isArray(value)) return []
+  const rows: Array<{ area: number }> = []
+  for (const entry of value) {
+    const row = readRecord(entry)
+    if (row == null || typeof row.area !== 'number' || !Number.isFinite(row.area)) continue
+    rows.push({ area: safePositiveNumber(row.area) })
+  }
+  return rows
+}
+
+function sanitizeGarages(value: unknown): Array<{ ventilation: 'Forzada' | 'Natural'; plazas: number; area: number }> {
+  if (!Array.isArray(value)) return []
+  const rows: Array<{ ventilation: 'Forzada' | 'Natural'; plazas: number; area: number }> = []
+  for (const entry of value) {
+    const row = readRecord(entry)
+    if (row == null) continue
+    const ventilation = row.ventilation === 'Forzada'
+      ? 'Forzada'
+      : row.ventilation === 'Natural'
+        ? 'Natural'
+        : null
+    if (ventilation == null) continue
+    if (typeof row.plazas !== 'number' || !Number.isFinite(row.plazas)) continue
+    if (typeof row.area !== 'number' || !Number.isFinite(row.area)) continue
+    rows.push({
+      ventilation,
+      plazas: safePositiveNumber(row.plazas),
+      area: safePositiveNumber(row.area),
+    })
+  }
+  return rows
+}
+
+function emptyCroquis(): CroquisInputs {
+  return {
+    homes: 0,
+    floors: 1,
+    locals: { count: 0, area: 0 },
+    parking: 0,
+    garages: [],
+    irveOption: 1,
+    powerW: 0,
+  }
+}
+
+function summarizeCroquis(payload: Record<string, unknown> | null, info: Record<string, unknown> | null): CroquisInputs {
+  const meterCenter = readRecord(payload?.meterCenter)
+  const buildingFloors = typeof meterCenter?.buildingFloors === 'number' ? meterCenter.buildingFloors : undefined
+  const floors = typeof info?.floors === 'string' ? info.floors : undefined
+  const irveOption = typeof payload?.irveOption === 'number' && Number.isFinite(payload.irveOption)
+    ? payload.irveOption
+    : 1
+
+  try {
+    return croquisInputsFromProject(
+      {
+        housing: sanitizeHousing(payload?.housing),
+        locals: sanitizeLocals(payload?.locals),
+        garages: sanitizeGarages(payload?.garages),
+        parking: Math.floor(safePositiveNumber(payload?.parking)),
+        irveOption,
+        meterCenter: buildingFloors === undefined ? undefined : { buildingFloors },
+      },
+      { total: 0 },
+      { floors },
+    )
+  } catch {
+    // Un payload corrupto nunca debe tumbar la lista de proyectos.
+    return emptyCroquis()
+  }
 }
 
 function memoryStorage(entries: Record<string, string> = {}): StorageLike {

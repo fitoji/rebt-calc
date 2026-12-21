@@ -340,6 +340,26 @@ test('las acciones de proyecto y salidas viven al pie de la pestaña, después d
   assert.match(calc, /projectLoad=\{projectLoad\}/, 'la pestaña recibe el aviso de carga')
 })
 
+test('las tarjetas muestran el sello de croquis en el encabezado junto al chip Activo', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  assert.match(tab, /import \{ CroquisSeal \} from '@\/components\/croquis-seal'/, 'la pestaña importa el sello')
+  assert.match(tab, /import \{ croquisSpec \} from '\.\.\/lib\/croquis\.ts'/, 'el sello deriva su spec con croquisSpec')
+
+  const cardAt = tab.indexOf('function ProjectCard(')
+  assert.ok(cardAt > 0, 'ProjectCard existe')
+  const card = tab.slice(cardAt)
+  const headerAt = card.indexOf('<div className="flex items-start justify-between gap-2">')
+  const headerEnd = card.indexOf('<p className="flex flex-wrap gap-x-4', headerAt)
+  assert.ok(headerAt > 0 && headerEnd > headerAt, 'la cabecera de la tarjeta se puede aislar')
+  const header = card.slice(headerAt, headerEnd)
+
+  assert.match(header, /<div className="flex shrink-0 items-center gap-1\.5">/, 'el grupo de marcas agrupa chip y sello')
+  assert.match(header, /Activo/, 'el chip Activo sigue en la cabecera')
+  assert.match(header, /<CroquisSeal spec=\{croquisSpec\(project\.croquis\)\} \/>/, 'el sello recibe el croquis del resumen')
+  assert.ok(header.indexOf('Activo') < header.indexOf('<CroquisSeal'), 'el sello va junto al chip Activo')
+  assert.match(header, /\{isActive && \([\s\S]*?Activo[\s\S]*?\)\}\s*<CroquisSeal/, 'en tarjetas no activas sólo se muestra el sello')
+})
+
 test('el header ya no monta el switcher: la pestaña Proyectos lo reemplaza', () => {
   const calc = read('components/load-calculator.tsx')
   const switcher = read('components/project-switcher.tsx')
