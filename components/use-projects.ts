@@ -40,6 +40,7 @@ import {
   type ProjectsDatabase,
 } from '../lib/projects-db.ts'
 import { migrateLegacyProject } from '../lib/projects-migration.ts'
+import { exampleProjects } from '../lib/project-examples.ts'
 import {
   createProjectLock,
   type BroadcastChannelFactory,
@@ -50,6 +51,8 @@ import {
 import { createIndexedDbProjectStore, type ProjectStore } from '../lib/project-store.ts'
 
 export const DEFAULT_PROJECT_NAME = 'Proyecto 1'
+export const EXAMPLES_OFFERED_META_KEY = 'examples_offered'
+const ACTIVE_EXAMPLE_SLUG = 'edificio-colon-24'
 export const BROWSER_WASM_PATH = '/sql-wasm.wasm'
 export const AUTOSAVE_DELAY_MS = 500
 /** Dueño del espejo síncrono: evita restaurar bajo el proyecto activo el espejo de otro. */
@@ -77,6 +80,7 @@ export interface ProjectsState {
   loading: boolean
   error: string | null
   fallback: ProjectsFallbackState
+  needsExamplesChoice: boolean
   projects: ProjectSummary[]
   activeProjectId: string | null
   activeProject: ProjectRecord | null
@@ -120,6 +124,8 @@ export interface ProjectsSession {
   flushSaveActiveProject(content?: ProjectContent): Promise<boolean>
   importDatabase(bytes: Uint8Array): Promise<boolean>
   exportDatabase(): Uint8Array | null
+  seedExamples(): Promise<void>
+  dismissExamples(): Promise<void>
   takeControl(): Promise<void>
   dispose(): Promise<void>
 }
@@ -135,6 +141,8 @@ export interface UseProjectsResult extends ProjectsState {
   flushSaveActiveProject: ProjectsSession['flushSaveActiveProject']
   importDatabase: ProjectsSession['importDatabase']
   exportDatabase: ProjectsSession['exportDatabase']
+  seedExamples: ProjectsSession['seedExamples']
+  dismissExamples: ProjectsSession['dismissExamples']
   takeControl: ProjectsSession['takeControl']
 }
 
@@ -221,6 +229,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     loading: false,
     error: null,
     fallback: { active: false, reason: null },
+    needsExamplesChoice: false,
     projects: [],
     activeProjectId: null,
     activeProject: null,
@@ -521,9 +530,19 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
         skipNextMirrorSync = true
       }
     }
-    if (ensureAtLeastOneProject()) needsPersist = true
+
+    let needsExamplesChoice = false
+    if (db.getMeta(EXAMPLES_OFFERED_META_KEY) === null) {
+      if (db.listProjects().length === 0) {
+        needsExamplesChoice = true
+      } else {
+        db.setMeta(EXAMPLES_OFFERED_META_KEY, '1')
+        needsPersist = true
+      }
+    }
+    if (!needsExamplesChoice && ensureAtLeastOneProject()) needsPersist = true
     const activeId = db.getActiveProjectId()
-    if (activeId != null && !state.readOnly) {
+    if (!needsExamplesChoice && activeId != null && !state.readOnly) {
       const mirror = readMirror(activeId)
       if (mirror != null) {
         const active = db.getProject(activeId)
@@ -537,7 +556,8 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
         }
       }
     }
-    if (needsPersist && !state.readOnly) await persist()
+    update({ needsExamplesChoice })
+    if (!needsExamplesChoice && needsPersist && !state.readOnly) await persist()
   }
 
   async function runStart(): Promise<void> {
@@ -582,6 +602,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
         fallback: fallbackReason == null
           ? state.fallback
           : { active: true, reason: fallbackReason },
+        needsExamplesChoice: false,
         projects: [],
         activeProjectId: null,
         activeProject: null,
@@ -608,7 +629,7 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
       await persist()
       refreshFromDb()
       syncMirrorForActiveProject()
-      update({ error: null })
+      update({ error: null, needsExamplesChoice: false })
       return record
     } catch (error) {
       update({ error: errorMessage(error) })
@@ -725,10 +746,13 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
         }
       }
       ensureAtLeastOneProject()
+      if (db.getMeta(EXAMPLES_OFFERED_META_KEY) === null) {
+        db.setMeta(EXAMPLES_OFFERED_META_KEY, '1')
+      }
       await persist()
       refreshFromDb()
       syncMirrorForActiveProject()
-      update({ error: null })
+      update({ error: null, needsExamplesChoice: false })
       return true
     } catch (error) {
       update({ error: errorMessage(error) })
@@ -742,6 +766,59 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
       return db.exportBytes()
     } catch {
       return null
+    }
+  }
+
+  async function seedExamples(): Promise<void> {
+    if (!canWrite() || db == null || !state.needsExamplesChoice) return
+    if (db.getMeta(EXAMPLES_OFFERED_META_KEY) !== null || db.listProjects().length > 0) {
+      update({ needsExamplesChoice: false })
+      return
+    }
+    try {
+      cancelPendingAutosave()
+      let activeId: string | null = null
+      for (const example of exampleProjects()) {
+        const record = db.createProject({
+          name: example.name,
+          payload: example.payload,
+          projectInfo: example.projectInfo,
+          documentationSnapshot: null,
+        })
+        if (example.slug === ACTIVE_EXAMPLE_SLUG) activeId = record.id
+      }
+      if (activeId != null) db.setActiveProject(activeId)
+      db.setMeta(EXAMPLES_OFFERED_META_KEY, '1')
+      await persist()
+      refreshFromDb()
+      syncMirrorForActiveProject()
+      update({ error: null, needsExamplesChoice: false })
+    } catch (error) {
+      update({ error: errorMessage(error) })
+    }
+  }
+
+  async function dismissExamples(): Promise<void> {
+    if (!canWrite() || db == null || !state.needsExamplesChoice) return
+    if (db.getMeta(EXAMPLES_OFFERED_META_KEY) !== null || db.listProjects().length > 0) {
+      update({ needsExamplesChoice: false })
+      return
+    }
+    try {
+      cancelPendingAutosave()
+      db.createProject({
+        name: DEFAULT_PROJECT_NAME,
+        payload: createEmptyProjectInputs(),
+        projectInfo: null,
+        documentationSnapshot: null,
+      })
+      db.setMeta(EXAMPLES_OFFERED_META_KEY, '1')
+      await persist()
+      refreshFromDb()
+      syncMirrorForActiveProject()
+      update({ error: null, needsExamplesChoice: false })
+    } catch (error) {
+      update({ error: errorMessage(error) })
     }
   }
 
@@ -801,6 +878,8 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     flushSaveActiveProject,
     importDatabase,
     exportDatabase,
+    seedExamples,
+    dismissExamples,
     takeControl,
     dispose,
   }
@@ -829,6 +908,8 @@ export function useProjects(options: UseProjectsOptions = {}): UseProjectsResult
     flushSaveActiveProject: session.flushSaveActiveProject,
     importDatabase: session.importDatabase,
     exportDatabase: session.exportDatabase,
+    seedExamples: session.seedExamples,
+    dismissExamples: session.dismissExamples,
     takeControl: session.takeControl,
   }
 }

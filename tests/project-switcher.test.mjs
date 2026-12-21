@@ -71,6 +71,7 @@ test('guardar el proyecto activo persiste payload, membrete e instantánea en la
   let activeId
   try {
     await session.start()
+    await session.dismissExamples()
     const active = session.getState().activeProject
     assert.ok(active)
     activeId = active.id
@@ -107,6 +108,7 @@ test('un payload inválido no reemplaza la fila guardada y deja el error visible
   const session = createProjectsSession(sessionOptions())
   try {
     await session.start()
+    await session.dismissExamples()
     assert.ok(await session.saveActiveProject({
       payload: sampleInputs,
       projectInfo: sampleProjectInfo,

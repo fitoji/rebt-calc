@@ -142,6 +142,7 @@ test('importar un .db válido reemplaza la base, valida y guarda la anterior com
   const session = createProjectsSession(sessionOptions(store))
   try {
     await session.start()
+    await session.dismissExamples()
     const previousBytes = await store.loadBytes()
     assert.ok(previousBytes instanceof Uint8Array)
     assert.equal(session.getState().projects[0].name, 'Proyecto 1')
@@ -150,7 +151,15 @@ test('importar un .db válido reemplaza la base, valida y guarda la anterior com
     assert.equal(await session.importDatabase(importedBytes), true)
     assert.deepEqual(session.getState().projects.map(project => project.name), ['Proyecto importado'])
     assert.deepEqual(await store.loadBackupBytes(), previousBytes, 'los bytes anteriores quedan como respaldo de un nivel')
-    assert.deepEqual(await store.loadBytes(), importedBytes)
+    assert.notDeepEqual(await store.loadBytes(), previousBytes, 'la base importada reemplaza a la anterior')
+
+    const imported = await openDatabase(await store.loadBytes(), locateWasm)
+    try {
+      assert.deepEqual(imported.listProjects().map(project => project.name), ['Proyecto importado'])
+      assert.equal(imported.getMeta('examples_offered'), '1', 'un .db importado sin bandera queda marcado como ofrecido')
+    } finally {
+      imported.close()
+    }
   } finally {
     await session.dispose()
   }
@@ -161,6 +170,7 @@ test('un .db inválido o de versión futura se rechaza sin tocar la base ni el r
   const session = createProjectsSession(sessionOptions(store))
   try {
     await session.start()
+    await session.dismissExamples()
     const before = await store.loadBytes()
     const backupBefore = await store.loadBackupBytes()
 
