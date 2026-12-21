@@ -33,7 +33,7 @@ test('S2: el tab «Administrativos» existe, se llama así y no se deshabilita',
   assert.doesNotMatch(calc, /<TabsTrigger[^>]*disabled=/, 'the tabs are always reachable')
 })
 
-test('S2: el tab cierra la barra por defecto y su panel va al final', () => {
+test('S2: el tab va después de los de cálculo y su panel también', () => {
   const tabsListEnd = calc.indexOf('</TabsList>')
   assert.ok(tabsListEnd > 0)
   assert.ok(calc.indexOf('orderedVisibleTabs.map') < tabsListEnd, 'la barra renderiza los triggers')
@@ -51,7 +51,8 @@ test('S2: Administrativos es del proyecto, no de un cálculo, y se ve siempre', 
 
   assert.ok(zero.includes('administrativos'), 'un proyecto de cero ya la muestra')
   assert.ok(started.includes('administrativos'), 'un proyecto avanzado también')
-  assert.ok(TAB_ORDER.indexOf('administrativos') < TAB_ORDER.indexOf('proyectos'), 'va antes de Proyectos, que cierra la barra')
+  assert.equal(TAB_ORDER.indexOf('proyectos'), 0, 'Proyectos abre la barra')
+  assert.equal(TAB_ORDER.at(-1), 'resumen', 'Resumen cierra la barra')
   assert.ok(contentAt('administrativos') < contentAt('proyectos'), 'el panel de Administrativos va antes del de Proyectos')
   // El panel usa la misma lista que la barra: una sola fuente para el orden y
   // para la navegación con teclado que resuelve el componente de tabs.

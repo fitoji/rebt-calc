@@ -10,7 +10,7 @@ test('un orden guardado válido se conserva', () => {
 
 test('descarta desconocidos y repetidos, y agrega las pestañas que faltan', () => {
   assert.deepEqual(normalizeTabOrder(['di', 'fantasma', 'di', 'lga']), [
-    'di', 'lga', 'resumen', 'cargas', 'interiores', 'esquema', 'administrativos', 'proyectos',
+    'di', 'lga', 'proyectos', 'cargas', 'interiores', 'esquema', 'administrativos', 'resumen',
   ])
 })
 

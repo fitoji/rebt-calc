@@ -92,9 +92,9 @@ const defaultSettings: CalculationSettings = DEFAULT_CALCULATION_SETTINGS as Cal
 
 const NORM_BY_TAB: Record<'resumen' | 'cargas' | 'lga' | 'di' | 'interiores' | 'esquema' | 'administrativos' | 'proyectos', string> = { resumen: 'ITC-BT-10 / 14 / 15', cargas: 'ITC-BT-10', lga: 'ITC-BT-14', di: 'ITC-BT-15', interiores: 'ITC-BT-25 / 19', esquema: 'ITC-BT-14 / 15 / 25', administrativos: 'ITC-BT-03', proyectos: 'ITC-BT-04' }
 // Orden de los módulos: decide hacia dónde entra el panel al cambiar de pestaña.
-// Datos administrativos va antes de Proyectos: el primero es del proyecto y el
-// segundo administra los proyectos guardados en este navegador.
-const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos'] as const
+// Proyectos abre la barra (administra los proyectos guardados en este
+// navegador); Resumen la cierra (visión del proyecto sin recorrer cada módulo).
+const TAB_ORDER = ['proyectos', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'resumen'] as const
 type TabValue = (typeof TAB_ORDER)[number]
 const TAB_META: Record<TabValue, { label: string; dot: string }> = {
   resumen: { label: 'Resumen', dot: 'bg-tab-resumen' },

@@ -21,10 +21,10 @@
 
 // Orden de la barra. Duplicado a propósito del TAB_ORDER tipado del componente;
 // tests/tab-visibility.test.mjs pina ambos literales para que no deriven.
-// Resumen abre la barra: visión del proyecto sin recorrer cada módulo.
-// Datos administrativos va después de los tabs de cálculo; Proyectos cierra la
-// barra: es la administración de los proyectos guardados en este navegador.
-export const TAB_ORDER = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos'] as const
+// Proyectos abre la barra: es la administración de los proyectos guardados en
+// este navegador. Resumen cierra: visión del proyecto sin recorrer cada módulo.
+// Datos administrativos va después de los tabs de cálculo.
+export const TAB_ORDER = ['proyectos', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'resumen'] as const
 
 export type TabId = (typeof TAB_ORDER)[number]
 

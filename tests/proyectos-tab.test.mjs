@@ -209,14 +209,15 @@ test('un .db con tablas faltantes se rechaza y conserva la base actual', async (
   }
 })
 
-test('la pestaña Proyectos queda última en el orden de barra en módulo y componente', () => {
+test('la pestaña Proyectos abre el orden de barra en módulo y componente', () => {
   const lib = read('lib/tab-visibility.ts')
   const calc = read('components/load-calculator.tsx')
 
-  assert.equal(TAB_ORDER.at(-1), 'proyectos')
-  assert.deepEqual(TAB_ORDER, ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos'])
-  assert.match(lib, /'administrativos', 'proyectos'\] as const/)
-  assert.match(calc, /'administrativos', 'proyectos'\] as const/)
+  assert.equal(TAB_ORDER[0], 'proyectos')
+  assert.equal(TAB_ORDER.at(-1), 'resumen')
+  assert.deepEqual(TAB_ORDER, ['proyectos', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'resumen'])
+  assert.match(lib, /'proyectos', 'cargas'[\s\S]{0,120}'administrativos', 'resumen'\] as const/)
+  assert.match(calc, /'proyectos', 'cargas'[\s\S]{0,120}'administrativos', 'resumen'\] as const/)
   assert.match(calc, /proyectos: \{ label: 'Proyectos'/)
   assert.match(calc, /NORM_BY_TAB[\s\S]{0,400}proyectos:/)
   assert.match(calc, /<TabsContent value="proyectos"/)
