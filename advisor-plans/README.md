@@ -40,6 +40,7 @@ Los ocho ejecutados el 2026-11-30: `pnpm typecheck` limpio, `pnpm test`
 | [009](009-optional-unit-names.md) | Nombres opcionales para locales y viviendas | DONE (implementado en `f8296ca`; el plan quedó escrito contra el baseline anterior) |
 | [010](010-sqlite-browser-multi-proyecto.md) | SQLite en el navegador para cargar varios proyectos (sql.js + IndexedDB) | TODO (planificado en `2f40ced`, 2026-12-20; rama `feat/sqlite-browser-multi-proyecto`) |
 | [011](011-croquis-administrativos.md) | Croquis del proyecto en la pestaña Administrativos (elevación en SVG) | TODO (planificado en `432f53e`, 2026-12-20; rama recomendada `feat/croquis-administrativos` desde `origin/main`) |
+| [012](012-ejemplos-proyectos.md) | Cuatro proyectos de ejemplo al primer arranque (diálogo: ejemplos o vacío) | TODO (planificado en `796fc53`, 2026-12-21; rama recomendada `feat/proyectos-ejemplo` desde `origin/main`) |
 
 ## Ejecución
 
