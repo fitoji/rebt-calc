@@ -32,7 +32,7 @@ export async function startWithExampleBuilding(page: Page) {
   await page.goto('/')
   await dismissExamplesChoice(page)
   await page.getByRole('tab', { name: 'Proyectos' }).click()
-  await page.getByRole('button', { name: 'Cargar ejemplo' }).click()
+  await page.getByRole('button', { name: 'Cargar ejemplo', exact: true }).click()
   await expect(page.getByRole('tab', { name: /^LGA/ })).toBeVisible()
   await waitForAutosave(page)
   if (await page.getByRole('tablist').isVisible()) {
