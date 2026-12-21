@@ -1,7 +1,8 @@
 'use client'
 
-import { Info } from 'lucide-react'
+import { Info, Trash2 } from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
@@ -30,6 +31,7 @@ export type ProjectInfoField =
   | 'phone'
   | 'email'
   | 'installerNumber'
+  | 'logo'
   | 'titularName'
   | 'uso'
   | 'workAddress'
@@ -161,6 +163,14 @@ export function ProjectDataFields({ info, onChange }: { info: AdministrativeInfo
  * `ProjectInfo` en el navegador y en el JSON exportado; no hay otro almacén.
  */
 export function AdministrativePanel({ info, onChange }: { info: AdministrativeInfo; onChange: AdministrativeChange }) {
+  const handleLogo = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || !file.type.startsWith('image/')) return
+    const reader = new FileReader()
+    reader.onload = () => onChange('logo', String(reader.result))
+    reader.readAsDataURL(file)
+  }
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <section className="rounded-card border border-line bg-paper p-5 shadow-card" aria-labelledby="empresa-instaladora-title">
@@ -169,7 +179,21 @@ export function AdministrativePanel({ info, onChange }: { info: AdministrativeIn
             <span className="rounded-tab border border-brand-line bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tracking-[0.08em] text-brand-ink">ITC-BT-03</span>{' '}
             Empresa instaladora
           </h3>
-          <p className="mt-1 text-sm text-ink-faint">Un solo bloque para todo el proyecto: es la misma empresa en cada una de sus instalaciones. El logo se carga en «Editar datos del proyecto», en el rail.</p>
+          <p className="mt-1 text-sm text-ink-faint">Un solo bloque para todo el proyecto: es la misma empresa en cada una de sus instalaciones.</p>
+          <div className="mt-4 flex flex-col gap-3">
+            <label className="flex items-center gap-3 cursor-pointer rounded-lg border border-line bg-surface-muted/50 p-2 hover:bg-surface-muted/80 transition-colors">
+              <Input className="w-full shrink-0" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} />
+              <span className="text-sm text-ink-faint">{info.logo ? 'Cambiar logo' : 'Subir logo de empresa'}</span>
+            </label>
+            {info.logo && (
+              <div className="flex items-center gap-3">
+                <img src={info.logo} alt="Logo de la empresa instaladora" className="size-12 rounded-lg border border-line object-contain p-1" />
+                <Button type="button" variant="link" size="sm" className="gap-1 px-0 text-xs font-semibold text-danger" onClick={() => onChange('logo', '')}>
+                  <Trash2 data-icon="inline-start" /> Quitar logo
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
         <InstallerFields info={info} onChange={onChange} />
       </section>

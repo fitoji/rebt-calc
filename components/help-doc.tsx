@@ -584,7 +584,7 @@ function GuiaCierre() {
           <code>Cargar proyecto… (.db o .json)</code>, en la pestaña <code>Proyectos</code>, abre el selector de archivos. Un JSON restaura los datos del proyecto activo —la previsión, la LGA, la DI, las derivaciones y los parámetros de cálculo guardados en el archivo—, así que vuelve a calcular los mismos números que al exportarlo; una copia <code>.db</code> reemplaza la base completa con todos los proyectos que contiene. En los dos casos se reemplaza lo que hubiera y no hay deshacer, así que descarga antes una copia. Si el archivo no es válido no se carga nada y el motivo aparece bajo el botón; un <code>.db</code> de una versión más nueva también se rechaza. Un JSON anterior a los parámetros no los trae y conserva los de este navegador.
         </p>
         <p>
-          El membrete del PDF se configura en <code>Datos de la memoria técnica → Editar datos del proyecto</code>: nombre de la empresa, logo y datos del proyecto. Para vaciar los datos del proyecto activo, usa <code>Limpiar</code> en la pestaña <code>Proyectos</code>.
+          El membrete del PDF se configura en <code>Administración → Empresa instaladora</code>: nombre de la empresa, logo y datos del proyecto. Para vaciar los datos del proyecto activo, usa <code>Limpiar</code> en la pestaña <code>Proyectos</code>.
         </p>
       </Section>
       <Section id="datos" title="Dónde se guardan los datos">

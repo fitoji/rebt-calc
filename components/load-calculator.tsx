@@ -53,7 +53,6 @@ import { collectProjectIssues } from '../lib/project-warnings.ts'
 import { TAB_ORDER_STORAGE_KEY, normalizeTabOrder, orderVisibleTabs } from '../lib/tab-order.ts'
 import { useTabReorder } from '@/components/use-tab-reorder'
 import { CalculationSettingsDialog } from '@/components/calculation-settings-dialog'
-import { ProjectInfoDialog } from '@/components/project-info-dialog'
 import type { ProjectInfo } from '@/components/project-info-dialog'
 import { DownloadDialog } from '@/components/download-dialog'
 import { PROJECT_INFO_STORAGE_KEY, SETTINGS_STORAGE_KEY, emptyProjectInfo, parseStoredProjectInfo, parseStoredSettings, parseStoredTabOrder, useProjectAutosave, useProjectPersistence, type PersistedDerivation as Derivation, type SaveStatus } from '@/components/use-project-persistence'
@@ -327,7 +326,6 @@ function useLoadCalculatorModel() {
   const [elec3DwellingId, setElec3DwellingId] = useState<string | null>(null)
   const [elec2DwellingId, setElec2DwellingId] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
-  const [showProjectInfo, setShowProjectInfo] = useState(false)
   const [settings, setSettings] = useState<CalculationSettings>(defaultSettings)
   const [projectInfo, setProjectInfo] = useState<ProjectInfo>({ ...emptyProjectInfo })
   const [storageLoaded, setStorageLoaded] = useState(false)
@@ -1177,7 +1175,7 @@ function useLoadCalculatorModel() {
     selectedSupplyId, setSelectedSupplyId, setSelectedAdministrativeDwellingId, lgaPowerMode, wideLayout,
     setWideLayout, railCollapsed, setRailCollapsed, showDownload, setShowDownload,
     elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
-    setShowSettings, showProjectInfo, setShowProjectInfo, settings, setSettings,
+    setShowSettings, settings, setSettings,
     projectInfo, projectLoad, storageLoaded, projects,
     saveProjectNow, importDatabaseFile, downloadDatabase,
   }
@@ -1215,7 +1213,7 @@ export function LoadCalculator() {
     selectedSupplyId, setSelectedSupplyId, setSelectedAdministrativeDwellingId, lgaPowerMode, wideLayout,
     setWideLayout, railCollapsed, setRailCollapsed, showDownload, setShowDownload,
     elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
-    setShowSettings, showProjectInfo, setShowProjectInfo, settings, setSettings,
+    setShowSettings, settings, setSettings,
     projectInfo, projectLoad, storageLoaded, projects,
     saveProjectNow, importDatabaseFile, downloadDatabase,
   } = model
@@ -1232,7 +1230,6 @@ export function LoadCalculator() {
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
         <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={changeSettings} />
-        <ProjectInfoDialog open={showProjectInfo} onOpenChange={setShowProjectInfo} projectInfo={projectInfo} onChange={updateProjectInfo} />
         <DownloadDialog
           open={showDownload}
           onOpenChange={setShowDownload}
@@ -1453,7 +1450,6 @@ export function LoadCalculator() {
             openLineTables={openLineTables}
             setShowSettings={setShowSettings}
             projectInfo={projectInfo}
-            setShowProjectInfo={setShowProjectInfo}
           />
           </div>        </Tabs>
         <LoadCalculatorDialogs
@@ -1758,7 +1754,7 @@ function TabMenu({ activeTabValue, orderedVisibleTabs, onChangeTab }: {
 function LoadCalculatorRail({
   railCollapsed, effectiveActiveTab, powerUnit, result, installationType, project, railLga, calculatedDerivations,
   railDerivationPowerW, railSelectedDerivation, railDwelling, openReferenceTable, openLineTables, setShowSettings,
-  projectInfo, setShowProjectInfo,
+  projectInfo,
 }: {
   railCollapsed: boolean
   effectiveActiveTab: Exclude<TabValue, 'administrativos' | 'resumen' | 'proyectos'>
@@ -1775,7 +1771,6 @@ function LoadCalculatorRail({
   openLineTables: (tables?: TableKey[]) => void
   setShowSettings: (value: boolean) => void
   projectInfo: ProjectInfo
-  setShowProjectInfo: (value: boolean) => void
 }) {
   return (
     <aside id="project-rail" data-collapsed={railCollapsed ? 'true' : undefined} aria-hidden={railCollapsed ? true : undefined} inert={railCollapsed} className="rail-panel flex min-w-0 flex-col gap-4 overflow-x-hidden [&>*]:shrink-0 xl:sticky xl:top-[var(--rail-sticky-top)] xl:max-h-[var(--rail-sticky-max)] xl:self-start xl:overflow-y-auto"><RailResult
@@ -1807,11 +1802,6 @@ function LoadCalculatorRail({
                   <span className="col-span-2 text-xs leading-5 text-ink-faint">Ajusta viviendas, garajes, coeficientes y equipos en un solo lugar.</span>
                   <span className="col-span-2 flex items-center justify-end gap-1 text-xs font-semibold text-brand">Configurar<ChevronRight className="size-3.5" aria-hidden="true" /></span>
                 </button>
-                <section className="rounded-card border border-line bg-paper p-5 shadow-card">
-                  <div className="mb-3"><h3 className="text-sm font-bold">Datos de la memoria técnica</h3><p className="mt-1 text-xs leading-5 text-ink-faint">Completa los datos que aparecerán en la cabecera del PDF.</p></div>
-                  {(projectInfo.logo || projectInfo.companyName) && <div className="mb-3 flex items-center gap-3 rounded-control border border-line bg-surface-muted/60 p-3">{projectInfo.logo && <span className="flex h-10 max-w-[140px] shrink-0 items-center justify-center rounded-lg border border-line bg-paper p-1.5"><img src={projectInfo.logo} alt={`Logo de ${projectInfo.companyName || 'la empresa'}`} className="max-h-full w-auto max-w-[132px] object-contain" /></span>}<span className="min-w-0"><span className="block truncate text-sm font-semibold">{projectInfo.companyName || 'Sin nombre de empresa'}</span><span className="mt-0.5 block text-xs text-ink-faint">Membrete del PDF</span></span></div>}
-                  <Button type="button" variant="outline" className="w-full h-auto gap-2 rounded-control px-4 py-3 font-semibold w-full" onClick={() => setShowProjectInfo(true)}><Building2 data-icon="inline-start" /> Editar datos del proyecto</Button>
-                </section>
                 </RailGroup>
                 <RailGroup title="Referencias">
     <button type="button" aria-haspopup="dialog" aria-controls="line-tables-dialog" className="flex w-full items-center justify-between rounded-control border border-line bg-paper px-4 py-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onClick={() => openLineTables()}>
