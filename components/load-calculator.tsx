@@ -339,9 +339,9 @@ function useLoadCalculatorModel() {
   const appliedProjectSourceRef = useRef<string | null>(null)
   const settingsRestoredRef = useRef<boolean>(false)
 
-  // El edificio de ejemplo es el punto de partida de un proyecto nuevo: la primera
-  // visita nunca se encuentra la calculadora en ceros. «Limpiar» deja una marca para
-  // que ese vaciado deliberado sobreviva a la recarga.
+  // El edificio de ejemplo se carga a pedido con «Cargar ejemplo» (reset) y, sin
+  // IndexedDB (fallback), como arranque de la primera visita. «Limpiar» deja una
+  // marca para que ese vaciado deliberado sobreviva a la recarga.
   const seedExampleProject = () => {
     setClearedProjectMark(window.localStorage, false)
     setHousing(initialHousing())
@@ -809,15 +809,13 @@ function useLoadCalculatorModel() {
     let restored = false
     if (active != null) {
       const info = active.projectInfo ?? { ...emptyProjectInfo }
-      setProjectInfo(info)
       restored = !isProjectPayloadEmpty(active.payload)
-      if (!restored && opensWithExample(window.localStorage, false)) {
-        seedExampleProject()
-      } else {
-        const keepClearedMark = !restored && marksClearedProject(window.localStorage)
-        applyProject(active.payload, info, null)
-        if (keepClearedMark) setClearedProjectMark(window.localStorage, true)
-      }
+      // Con la base multi-proyecto activa no hay ejemplo silencioso: un proyecto
+      // vacío (p. ej. «Empezar vacío») se queda vacío. El ejemplo se elige en el
+      // diálogo del primer arranque o con «Cargar ejemplo» (reset).
+      const keepClearedMark = !restored && marksClearedProject(window.localStorage)
+      applyProject(active.payload, info, null)
+      if (keepClearedMark) setClearedProjectMark(window.localStorage, true)
       setHydratedProjectId(active.id)
     } else {
       setHydratedProjectId(null)
@@ -868,10 +866,10 @@ function useLoadCalculatorModel() {
           try { setProjectInfo(parseStoredProjectInfo(savedProject)) } catch { window.localStorage.removeItem(PROJECT_INFO_STORAGE_KEY) }
         }
       } catch { /* Keep project information empty when storage is unavailable. */ }
-      // Sin proyecto guardado y sin un vaciado deliberado: se abre con el edificio
-      // de ejemplo, que es el documento de trabajo de referencia. Así la primera pantalla
-      // enseña números y citas reales en vez de una tabla de ceros.
-      if (opensWithExample(window.localStorage, restored)) seedExampleProject()
+      // Sin IndexedDB (fallback de un solo proyecto) se conserva el arranque con el
+      // edificio de ejemplo: la primera pantalla enseña números y citas reales en
+      // vez de una tabla de ceros.
+      if (projects.fallback.active && opensWithExample(window.localStorage, restored)) seedExampleProject()
     }
 
     // El servidor no tiene `window`: el estado inicial tiene que ser `false` y la

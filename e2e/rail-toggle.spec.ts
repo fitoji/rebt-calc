@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { startWithExampleBuilding } from './helpers.ts'
 
 /**
  * Minimizar el rail debe liberar ancho real para las tablas, no sólo ocultar
@@ -7,7 +8,7 @@ import { expect, test } from '@playwright/test'
  */
 test('Minimizar el aside libera ancho y se puede restaurar', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/')
+  await startWithExampleBuilding(page)
 
   const aside = page.locator('aside#project-rail')
   const toggle = page.getByRole('button', { name: 'Panel de proyecto' })
@@ -29,7 +30,7 @@ test('Minimizar el aside libera ancho y se puede restaurar', async ({ page }) =>
 })
 
 test('el plegado anima el grid y respeta movimiento reducido', async ({ page }) => {
-  await page.goto('/')
+  await startWithExampleBuilding(page)
   const grid = page.locator('main div.grid.min-w-0').first()
   await expect.poll(async () => grid.evaluate(el => getComputedStyle(el).transitionProperty)).toContain('grid-template-columns')
 
@@ -39,7 +40,7 @@ test('el plegado anima el grid y respeta movimiento reducido', async ({ page }) 
 
 test('el control del rail comparte la fila de las pestañas, al extremo derecho y fuera del tablist', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/')
+  await startWithExampleBuilding(page)
 
   const toggle = page.getByRole('button', { name: 'Panel de proyecto' })
   const tablist = page.getByRole('tablist')
@@ -59,7 +60,7 @@ test('el control del rail comparte la fila de las pestañas, al extremo derecho 
 })
 
 test('el control del rail es un disclosure accesible', async ({ page }) => {
-  await page.goto('/')
+  await startWithExampleBuilding(page)
 
   const toggle = page.getByRole('button', { name: 'Panel de proyecto' })
   await expect(toggle).toHaveAttribute('aria-controls', 'project-rail')
@@ -78,7 +79,7 @@ test('el control del rail es un disclosure accesible', async ({ page }) => {
 })
 
 test('el aside tiene id, estado de plegado y sale del árbol accesible', async ({ page }) => {
-  await page.goto('/')
+  await startWithExampleBuilding(page)
 
   const aside = page.locator('aside#project-rail')
   const toggle = page.getByRole('button', { name: 'Panel de proyecto' })
@@ -98,7 +99,7 @@ test('el aside tiene id, estado de plegado y sale del árbol accesible', async (
 
 test('el grid mantiene dos columnas: el rail conserva su ancho y se plega a cero', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
-  await page.goto('/')
+  await startWithExampleBuilding(page)
 
   const grid = page.locator('main div.grid.min-w-0').first()
   const toggle = page.getByRole('button', { name: 'Panel de proyecto' })

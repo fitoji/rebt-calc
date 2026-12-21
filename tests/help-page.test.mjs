@@ -174,6 +174,13 @@ test('la guía documenta la pestaña Proyectos y la persistencia multi-proyecto'
   }
   assert.match(helpDoc, /IndexedDB/, 'explica que la base vive en IndexedDB')
   assert.match(helpDoc, /localStorage/, 'explica el espejo en localStorage')
+  assert.match(helpDoc, /¿Cargar proyectos de ejemplo\?/, 'explica el diálogo del primer arranque')
+  assert.match(helpDoc, /Cargar 4 proyectos de ejemplo/, 'nombra la acción primaria del diálogo')
+  assert.match(helpDoc, /Empezar vacío/, 'nombra la acción de empezar vacío')
+  assert.match(helpDoc, /una sola vez/, 'aclara que la elección se hace una sola vez')
+  assert.match(helpDoc, /Cargar ejemplo<\/code>, al pie de la pestaña, sigue cargando el edificio de ejemplo en el proyecto activo/, 'confirma que Cargar ejemplo sigue en Proyectos')
+  assert.match(helpDoc, /app_meta\.examples_offered/, 'explica dónde vive la bandera de ejemplos')
+  assert.doesNotMatch(helpDoc, /Nuevo proyecto<\/code> crea uno nuevo con el edificio de ejemplo/, 'Nuevo proyecto ya no crea con el ejemplo')
   assert.match(helpDoc, /Invalido|inválido/i, 'explica el rechazo de un .db inválido')
   assert.match(helpDoc, /versión más nueva/, 'explica el rechazo de un .db de versión futura')
   assert.match(helpDoc, /solo lectura/, 'explica el modo de solo lectura entre pestañas')

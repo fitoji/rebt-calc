@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
+import { chooseExampleProjects } from './helpers.ts'
 import { resolveAppVersion } from '../lib/app-version.ts'
 
 /**
@@ -29,6 +30,7 @@ const normalize = (displayed: string) => displayed.replace(/-dirty$/, '')
 
 test('el pie muestra una versión semántica', async ({ page }) => {
   await page.goto('/')
+  await chooseExampleProjects(page)
 
   const footer = page.locator('footer')
   const expected = normalize(resolveAppVersion({ describe: gitDescribe(), packageVersion: version }))
