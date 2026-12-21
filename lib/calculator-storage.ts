@@ -625,6 +625,8 @@ const PROJECT_INFO_KEYS = [
   'uso',
   'addressCity',
   'addressPostalCode',
+  // D1 revisada (S2): número de plantas que dibuja el croquis del proyecto.
+  'floors',
   'installType',
   'distributorName',
 ]
@@ -646,6 +648,7 @@ export interface ProjectInfo {
   uso: string
   addressCity: string
   addressPostalCode: string
+  floors: string
   installType: string
   distributorName: string
 }

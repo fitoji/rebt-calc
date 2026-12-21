@@ -49,7 +49,7 @@ test('a stored dark theme is applied before the first paint', () => {
 test('the dark theme overrides every semantic token that changes in the dark palette', () => {
   const start = globals.indexOf('.dark {')
   const dark = globals.slice(start, globals.indexOf('\n}', start))
-  const tabIds = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos']
+  const tabIds = ['resumen', 'cargas', 'lga', 'di', 'interiores', 'esquema', 'administrativos', 'proyectos']
   const tokens = [
     'paper', 'surface-page', 'surface-muted', 'line', 'line-soft',
     'ink', 'ink-strong', 'ink-soft', 'ink-muted', 'ink-subtle', 'ink-faint', 'ink-ghost',

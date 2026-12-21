@@ -71,6 +71,7 @@ const projectInfo = {
   uso: 'Vivienda',
   addressCity: 'València',
   addressPostalCode: '46004',
+  floors: '',
   installType: 'Interior',
   distributorName: 'Distribuidora Ejemplo',
 }
@@ -221,19 +222,21 @@ test('la pestaña Proyectos queda última en el orden de barra en módulo y comp
   assert.match(calc, /<TabsContent value="proyectos"/)
 })
 
-test('la pestaña Proyectos tiene acento de marca en claro y oscuro', () => {
+test('la pestaña Proyectos tiene su propio color teal-600 en claro y oscuro', () => {
   const css = read('app/styles/themes.css')
   const light = css.match(/html\[data-active-tab='proyectos'\]\s*\{[\s\S]*?\n\}/)
   const dark = css.match(/html\.dark\[data-active-tab='proyectos'\]\s*\{[\s\S]*?\n\}/)
 
   assert.ok(light, 'existe el mapeo claro de proyectos')
   assert.ok(dark, 'existe el mapeo oscuro de proyectos')
-  assert.match(light[0], /--primary: #527575;/)
-  assert.match(light[0], /--brand: #527575;/)
-  assert.match(light[0], /--brand-on-panel: #e78a53;/)
-  assert.match(dark[0], /--primary: #5f8787;/)
-  assert.match(dark[0], /--brand: #5f8787;/)
-  assert.match(dark[0], /--brand-on-panel: #e78a53;/)
+  assert.match(css, /--tab-proyectos: #0d9488;/, 'el acento claro usa teal-600 de shadcn')
+  assert.match(css, /--tab-proyectos: #2dd4bf;/, 'el acento oscuro aclara el mismo hue')
+  assert.match(light[0], /--primary: var\(--tab-proyectos-primary\);/)
+  assert.match(light[0], /--brand: var\(--tab-proyectos-primary\);/)
+  assert.match(light[0], /--brand-on-panel: #2dd4bf;/)
+  assert.match(dark[0], /--primary: var\(--tab-proyectos-primary\);/)
+  assert.match(dark[0], /--brand: var\(--tab-proyectos-primary\);/)
+  assert.match(dark[0], /--brand-on-panel: #2dd4bf;/)
 })
 
 test('Proyectos sigue los tokens semánticos y no la paleta cruda', () => {

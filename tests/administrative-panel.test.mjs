@@ -100,13 +100,14 @@ test('S7: la empresa instaladora se edita una sola vez, con sus seis datos', () 
   }
 })
 
-test('S3: los datos del proyecto escriben titular, uso y emplazamiento', () => {
+test('S3: los datos del proyecto escriben titular, uso, emplazamiento y plantas', () => {
   const project = panel.slice(panel.indexOf('PROJECT_TEXT_FIELDS'), panel.indexOf('const INSTALLATION_TYPE_ITEMS'))
 
   for (const [key, label] of [
     ['titularName', 'Titular del proyecto'],
     ['uso', 'Uso'],
     ['workAddress', 'Calle de la obra'],
+    ['floors', 'Número de plantas'],
     ['addressCity', 'Localidad'],
     ['addressPostalCode', 'Código postal'],
     ['distributorName', 'Empresa distribuidora'],
@@ -116,6 +117,18 @@ test('S3: los datos del proyecto escriben titular, uso y emplazamiento', () => {
   }
 
   assert.match(project, /hint:/, 'el uso se declara opcional en su propio texto')
+})
+
+test('S2: «Número de plantas» se edita en Datos del proyecto y guía el croquis', () => {
+  const project = panel.slice(panel.indexOf('PROJECT_TEXT_FIELDS'), panel.indexOf('const INSTALLATION_TYPE_ITEMS'))
+  const floors = project.slice(project.indexOf("key: 'floors'"), project.indexOf("key: 'addressCity'"))
+
+  assert.match(floors, /label: 'Número de plantas'/, 'el rótulo es «Número de plantas»')
+  assert.match(floors, /placeholder: '4'/, 'el ejemplo de escritura es un número de plantas')
+  assert.match(floors, /inputMode: 'numeric'/, 'el campo es numérico amigable')
+  assert.match(floors, /hint: 'Total de plantas del croquis; incluye la planta baja si hay local\.'/, 'la ayuda explica qué plantas cuenta')
+  assert.match(panel, /\| 'floors'/, 'el panel declara floors como clave de ProjectInfo')
+  assert.match(panel, /inputMode=\{field\.inputMode\}/, 'TextField propaga inputMode al Input')
 })
 
 test('T3: el tipo de instalación ofrece Nueva, Ampliación y Reforma, y escribe installType', () => {

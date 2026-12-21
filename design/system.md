@@ -350,6 +350,18 @@ El script de arranque añade la clase `dark` a `<html>` (`app/layout.tsx:41`). S
 
 Las cabeceras de tabla conservan su valor de `:root` en oscuro (`app/styles/themes.css:251-252`, `:300-302`). El modo `didactic` (`:397`, `:510`) redeclara la misma lista de nombres de color con su propia paleta (p. ej. `--primary` `#4f46e5` en `:404` y `#818cf8` en `:517`); no se detalla porque el modo por defecto es `calculation`.
 
+## Croquis (lámina)
+
+La elevación del proyecto (croquis administrativo) usa una paleta clara fija, como un papel dentro de la tarjeta. Los tokens viven solo en `:root` (`app/styles/themes.css:106-110`) con los valores del modo `calculation` claro: no se redeclaran en `.dark` ni en los remapes `html[data-active-tab='<id>']`, así que heredan siempre los mismos valores y la lámina no se oscurece ni cambia de acento con la pestaña activa. El componente (`components/croquis-elevation.tsx`) solo consume `var(--croquis-*)`; los hex viven en `themes.css`.
+
+| Token | Valor | Uso | Fuente |
+| --- | --- | --- | --- |
+| `--croquis-paper` | `#ffffff` | fondo de la lámina y del papel del SVG | `app/styles/themes.css:106` |
+| `--croquis-ink` | `#111827` | trazos, ventanas, coches y rótulos principales | `app/styles/themes.css:107` |
+| `--croquis-line` | `#e5e7eb` | rejilla, cristales y achurados de cubierta | `app/styles/themes.css:108` |
+| `--croquis-muted` | `#68707d` | leyendas, cotas y rótulos secundarios | `app/styles/themes.css:109` |
+| `--croquis-accent` | `#d87943` | toldos, flechas, poste EV y marca de norte | `app/styles/themes.css:110` |
+
 ## Tipografía
 
 | Token | Valor | Ámbito | Fuente |

@@ -25,6 +25,10 @@ test('S7: monta el mismo editor del panel administrativo, no una copia', () => {
   assert.doesNotMatch(dialog, /<TextField\b/, 'los campos siguen declarados una sola vez en el panel')
 })
 
+test('S2: ProjectInfo declara floors como texto opcional para el croquis', () => {
+  assert.match(dialog, /floors\?: string/, 'el número de plantas es texto opcional como addressCity')
+})
+
 test('el logo acepta imágenes, se previsualiza y se puede quitar', () => {
   assert.match(dialog, /<Input className="w-full" type="file" accept="image\/png,image\/jpeg,image\/webp" onChange=\{event => handleLogo\(event\.target\.files\?\.\[0\]\)\} \/>/)
   assert.match(dialog, /if \(!file \|\| !file\.type\.startsWith\('image\/'\)\) return/)
