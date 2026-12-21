@@ -203,7 +203,7 @@ test('load-calculator integra useProjects, conserva el fallback localStorage y g
   const clearAt = calc.indexOf('const clear = () => {')
   const clearEnd = calc.indexOf('\n  }', clearAt)
   assert.ok(calc.slice(clearAt, clearEnd).includes('clearProjectData(window.localStorage)'), 'solo «Limpiar» vacía las claves del proyecto activo')
-  assert.match(calc, /<SiteHeader titleAs="h1">/)
+  assert.match(calc, /<SiteHeader titleAs="h1"[^>]*>/)
 })
 
 test('guardar el proyecto activo respeta la guarda de solo lectura de la sesión', () => {

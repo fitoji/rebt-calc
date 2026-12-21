@@ -63,7 +63,7 @@ test('the capture script documents the same shots the manifest ships', () => {
 })
 
 test('both pages share one masthead and one footer, and the guide is linked from the calculator', () => {
-  assert.match(calculator, /<SiteHeader titleAs="h1">/, 'the calculator renders the shared masthead as its h1')
+  assert.match(calculator, /<SiteHeader titleAs="h1"[^>]*>/, 'the calculator renders the shared masthead as its h1')
   assert.match(helpDoc, /<SiteHeader>/, 'the guide renders the shared masthead')
   assert.match(calculator, /import \{ SiteHeader \} from '@\/components\/site-header'/, 'the calculator imports the shared masthead')
   assert.match(helpDoc, /import \{ SiteHeader \} from '@\/components\/site-header'/, 'the guide imports the shared masthead')
@@ -76,6 +76,14 @@ test('both pages share one masthead and one footer, and the guide is linked from
   assert.match(calculator, /<Link href="\/ayuda"[^>]*aria-label="Cómo usar la app"/, 'the calculator header links to the guide with an accessible name')
   assert.match(helpPage, /import \{ HelpDoc \} from '@\/components\/help-doc'/, 'the /ayuda route renders the guide')
   assert.doesNotMatch(siteHeader, /<h1/, 'the masthead never hardcodes a heading level')
+})
+
+test('the shared masthead shows the company logo next to the app logo when the project declares one', () => {
+  assert.match(siteHeader, /logo\?: string/, 'the masthead accepts an optional company logo')
+  assert.match(siteHeader, /companyLogo &&/, 'the company logo only renders when there is one')
+  assert.match(siteHeader, /alt="Logo de la empresa instaladora"/, 'the company logo has an accessible name')
+  assert.match(siteHeader, /PROJECT_INFO_STORAGE_KEY/, 'static pages read the logo from the local project mirror')
+  assert.match(calculator, /logo=\{projectInfo\.logo\}/, 'the calculator feeds the active project logo to the masthead')
 })
 
 test('the guide page carries its own metadata', () => {
