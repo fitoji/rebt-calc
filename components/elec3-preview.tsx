@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { Download, FileDown, Sheet, X } from 'lucide-react'
+import { Download, FileDown, Image as ImageIcon, Sheet, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -99,7 +99,7 @@ function Cell({ row, column }: { row: Elec3Row; column: (typeof ELEC3_COLUMNS)[n
 
 type Elec3Text = (typeof ELEC3_TEXT)[Elec3Locale]
 
-function useElec3Exports({ document, text, label }: { document: Elec3Document | null; text: Elec3Text; label: string | null }) {
+function useElec3Exports({ document, text, label, logo, includeLogo }: { document: Elec3Document | null; text: Elec3Text; label: string | null; logo: string | null; includeLogo: boolean }) {
   const [busyDoc, setBusyDoc] = useState(false)
   const [busyXlsx, setBusyXlsx] = useState(false)
 
@@ -107,7 +107,7 @@ function useElec3Exports({ document, text, label }: { document: Elec3Document | 
   const downloadPdf = () => {
     if (document == null) return
     try {
-      buildElec3Pdf({ document, text, dwellingLabel: label }).save(`ELEC-3${label ? ` ${label}` : ''}.pdf`)
+      buildElec3Pdf({ document, text, dwellingLabel: label, logo, includeLogo }).save(`ELEC-3${label ? ` ${label}` : ''}.pdf`)
     } catch {
       toast.error('No se pudo generar el PDF de la memoria.')
     }
@@ -124,7 +124,7 @@ function useElec3Exports({ document, text, label }: { document: Elec3Document | 
       const { buildElec3Doc, elec3DocFileName } = await import('@/lib/elec3-doc.ts')
       // Copia sobre un `ArrayBuffer` propio: es lo que exige `BlobPart` y evita
       // depender del buffer que devuelve el escritor.
-      const blob = new Blob([new Uint8Array(buildElec3Doc({ document, text, dwellingLabel: label }))], { type: 'application/msword' })
+      const blob = new Blob([new Uint8Array(buildElec3Doc({ document, text, dwellingLabel: label, logo, includeLogo }))], { type: 'application/msword' })
       const url = URL.createObjectURL(blob)
       const link = window.document.createElement('a')
       link.href = url
@@ -142,7 +142,9 @@ function useElec3Exports({ document, text, label }: { document: Elec3Document | 
 
   /**
    * La planilla `.xlsx` sale del mismo documento y con las mismas dos hojas. Las
-   * celdas que son aritmética viajan como fórmula; el resto, como valor.
+   * celdas que son aritmética viajan como fórmula; el resto, como valor. La
+   * planilla no lleva el logo de la empresa: XLSX no tiene un lugar de cabecera
+   * equivalente al del PDF o el Word.
    */
   const downloadXlsx = async () => {
     if (document == null) return
@@ -168,7 +170,7 @@ function useElec3Exports({ document, text, label }: { document: Elec3Document | 
   return { busyDoc, busyXlsx, downloadPdf, downloadDoc, downloadXlsx }
 }
 
-function Elec3PreviewHeader({ text, label, document, busyDoc, busyXlsx, downloadPdf, downloadDoc, downloadXlsx }: {
+function Elec3PreviewHeader({ text, label, document, busyDoc, busyXlsx, downloadPdf, downloadDoc, downloadXlsx, hasLogo, includeLogo, onToggleLogo }: {
   text: Elec3Text
   label: string | null
   document: Elec3Document | null
@@ -177,6 +179,9 @@ function Elec3PreviewHeader({ text, label, document, busyDoc, busyXlsx, download
   downloadPdf: () => void
   downloadDoc: () => Promise<void>
   downloadXlsx: () => Promise<void>
+  hasLogo: boolean
+  includeLogo: boolean
+  onToggleLogo: () => void
 }) {
   return (
     <div className="mb-4 flex items-start justify-between gap-4">
@@ -187,6 +192,11 @@ function Elec3PreviewHeader({ text, label, document, busyDoc, busyXlsx, download
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        {hasLogo && (
+          <Button type="button" variant="outline" aria-pressed={includeLogo} className={`h-8 shrink-0 gap-2 px-3 text-xs font-semibold${includeLogo ? ' bg-control-hover text-ink' : ''}`} onClick={onToggleLogo}>
+            <ImageIcon className="size-3.5" aria-hidden="true" /> Incluir logo
+          </Button>
+        )}
         <Button type="button" variant="outline" className="h-8 shrink-0 gap-2 px-3 text-xs font-semibold" disabled={document == null || busyDoc} onClick={downloadDoc}>
           <FileDown className="size-3.5" aria-hidden="true" /> Descargar .doc
         </Button>
@@ -271,12 +281,14 @@ function Elec3PreviewNotes({ text, rows, pendingInRows, beyondModel, document }:
   )
 }
 
-export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel, locale = DEFAULT_ELEC3_LOCALE }: {
+export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel, logo, locale = DEFAULT_ELEC3_LOCALE }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   document: Elec3Document | null
   /** El nombre de la vivienda a la que pertenece el documento. */
   dwellingLabel?: string | null
+  /** Logo de la empresa instaladora como data URL. */
+  logo?: string | null
   /** Idioma del impreso: castellano por defecto, catalán disponible para futuras descargas. */
   locale?: Elec3Locale
 }) {
@@ -284,7 +296,11 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
   const label = dwellingLabel?.trim() || null
   const rows = document?.files ?? []
   const beyondModel = document?.circuitsBeyondModel ?? 0
-  const { busyDoc, busyXlsx, downloadPdf, downloadDoc, downloadXlsx } = useElec3Exports({ document, text, label })
+  const [includeLogo, setIncludeLogo] = useState(true)
+  const logoData = typeof logo === 'string' && logo.trim() !== '' ? logo : null
+  const hasLogo = logoData != null
+  const activeLogo = hasLogo && includeLogo ? logoData : null
+  const { busyDoc, busyXlsx, downloadPdf, downloadDoc, downloadXlsx } = useElec3Exports({ document, text, label, logo: logoData, includeLogo })
 
   const pendingInRows = document
     ? PENDING_CELLS.filter(pending => rows.every(row => row[pending.key] == null))
@@ -297,7 +313,7 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
         showCloseButton={false}
         className="max-h-[88dvh] w-full overflow-y-auto rounded-panel bg-paper p-6 shadow-panel ring-0 gap-0 sm:max-w-[min(1400px,95vw)]"
       >
-        <Elec3PreviewHeader text={text} label={label} document={document} busyDoc={busyDoc} busyXlsx={busyXlsx} downloadPdf={downloadPdf} downloadDoc={downloadDoc} downloadXlsx={downloadXlsx} />
+        <Elec3PreviewHeader text={text} label={label} document={document} busyDoc={busyDoc} busyXlsx={busyXlsx} downloadPdf={downloadPdf} downloadDoc={downloadDoc} downloadXlsx={downloadXlsx} hasLogo={hasLogo} includeLogo={includeLogo} onToggleLogo={() => setIncludeLogo(current => !current)} />
 
         {rows.length === 0 || document == null ? (
           <div className="rounded-card border border-dashed border-line bg-surface-muted/50 p-6">
@@ -307,12 +323,15 @@ export function Elec3PreviewDialog({ open, onOpenChange, document, dwellingLabel
         ) : (
           <>
             <section className="mb-4 border-y border-line py-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{text.modelTitle}</p>
                   <h3 className="text-base font-bold text-ink">{text.heading}{label ? ` · ${label}` : ''}</h3>
                 </div>
-                <p className="text-sm text-ink">{text.num} <span className="tabular-nums"><Value value={document.num ?? null} /></span></p>
+                <div className="flex items-center gap-3">
+                  {activeLogo && <img src={activeLogo} alt="Logo de la empresa instaladora" className="h-10 w-auto max-w-[120px] object-contain" />}
+                  <p className="text-sm text-ink">{text.num} <span className="tabular-nums"><Value value={document.num ?? null} /></span></p>
+                </div>
               </div>
             </section>
 

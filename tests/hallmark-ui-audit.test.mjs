@@ -94,12 +94,12 @@ test('section headings carry their normative block code instead of eyebrows', ()
   assert.ok(calc.indexOf('<Metric label="P1 · Viviendas"') < section01Close, 'P1 metric stays with its controls')
 })
 
-test('the project letterhead preview shows the uploaded logo without stretching it', () => {
-  assert.match(calc, /\{\(projectInfo\.logo \|\| projectInfo\.companyName\) && <div/, 'preview only renders when there is something to show')
-  assert.match(calc, /projectInfo\.logo && <span className="flex h-10 max-w-\[140px\]/, 'logo sits in a fixed-height chip that caps wide logos')
-  assert.match(calc, /alt=\{`Logo de \$\{projectInfo\.companyName \|\| 'la empresa'\}`\}/, 'logo has a descriptive alt')
-  assert.match(calc, /max-h-full w-auto max-w-\[132px\] object-contain/, 'logo keeps its aspect ratio')
-  assert.match(calc, /Membrete del PDF/, 'preview is labelled as the PDF letterhead')
+test('the company logo preview shows the uploaded logo without stretching it', () => {
+  const adminPanel = read('components/administrative-panel.tsx')
+  assert.match(adminPanel, /\{info\.logo \?/, 'preview only renders when there is a logo')
+  assert.match(adminPanel, /alt="Logo de la empresa instaladora"/, 'logo has a descriptive alt')
+  assert.match(adminPanel, /max-h-full w-auto max-w-full object-contain/, 'logo keeps its aspect ratio')
+  assert.match(adminPanel, /Logo de empresa/, 'the control is labelled as the company logo')
 })
 
 test('the example building starts from the legal IRVE minimum', () => {

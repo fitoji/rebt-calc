@@ -1226,6 +1226,7 @@ export function LoadCalculator() {
         theme={theme}
         onToggleTheme={toggleTheme}
         changeExplanationMode={changeExplanationMode}
+        logo={projectInfo.logo}
       />
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
@@ -1464,6 +1465,7 @@ export function LoadCalculator() {
           setElec2DwellingId={setElec2DwellingId}
           elec2Document={elec2Document}
           elec2DwellingLabel={elec2Dwelling?.label}
+          projectInfo={projectInfo}
           onSurgeTypeChange={(id, type) => updateDerivationInterior(id, { surgeType: type })}
         />
       </div>
@@ -1487,15 +1489,16 @@ function ModeBackdrop() {
 
 export default LoadCalculator
 
-function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode }: {
+function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode, logo }: {
   activeTabValue: TabValue
   explanationMode: ExplanationMode
   theme: Theme
   onToggleTheme: () => void
   changeExplanationMode: (next: ExplanationMode) => void
+  logo: string
 }) {
   return (
-          <SiteHeader titleAs="h1">
+          <SiteHeader titleAs="h1" logo={logo}>
             <div className="flex flex-wrap items-center justify-end gap-2"><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold text-brand">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={onToggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
           </SiteHeader>
   )
@@ -1814,7 +1817,7 @@ function LoadCalculatorRail({
 
 function LoadCalculatorDialogs({
   showLineTables, setShowLineTables, lineTableFocus, elec3DwellingId, setElec3DwellingId, elec3Document, elec3DwellingLabel,
-  elec2DwellingId, setElec2DwellingId, elec2Document, elec2DwellingLabel, onSurgeTypeChange,
+  elec2DwellingId, setElec2DwellingId, elec2Document, elec2DwellingLabel, projectInfo, onSurgeTypeChange,
 }: {
   showLineTables: boolean
   setShowLineTables: (open: boolean) => void
@@ -1827,13 +1830,14 @@ function LoadCalculatorDialogs({
   setElec2DwellingId: (id: string | null) => void
   elec2Document: ReturnType<typeof buildDwellingDocument> | null
   elec2DwellingLabel: string | undefined
+  projectInfo: ProjectInfo
   onSurgeTypeChange: (id: string, type: 'tipo1' | 'tipo2' | 'tipo3') => void
 }) {
   return (
     <>
       <LineTablesDialog open={showLineTables} onOpenChange={setShowLineTables} tables={lineTableFocus ?? undefined} />
-      <Elec3PreviewDialog open={elec3DwellingId != null} onOpenChange={open => { if (!open) setElec3DwellingId(null) }} document={elec3Document} dwellingLabel={elec3DwellingLabel} />
-      <Elec2PreviewDialog open={elec2DwellingId != null} onOpenChange={open => { if (!open) setElec2DwellingId(null) }} document={elec2Document} dwellingLabel={elec2DwellingLabel} onSurgeTypeChange={elec2DwellingId == null ? undefined : type => onSurgeTypeChange(elec2DwellingId, type)} />
+      <Elec3PreviewDialog open={elec3DwellingId != null} onOpenChange={open => { if (!open) setElec3DwellingId(null) }} document={elec3Document} dwellingLabel={elec3DwellingLabel} logo={projectInfo.logo} />
+      <Elec2PreviewDialog open={elec2DwellingId != null} onOpenChange={open => { if (!open) setElec2DwellingId(null) }} document={elec2Document} dwellingLabel={elec2DwellingLabel} logo={projectInfo.logo} onSurgeTypeChange={elec2DwellingId == null ? undefined : type => onSurgeTypeChange(elec2DwellingId, type)} />
     </>
   )
 }

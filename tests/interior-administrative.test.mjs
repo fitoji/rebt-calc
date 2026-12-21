@@ -146,7 +146,8 @@ test('A1 · la navegación de la card nueva es independiente de la de Cuadros', 
 })
 
 test('S3 · la card se navega por vivienda con el mismo armazón que la de Cuadros', () => {
-  assert.match(card, /className="rounded-card border border-line bg-paper p-5 shadow-card"/, 'usa el lenguaje visual de la card de Cuadros')
+  assert.match(card, /className="rounded-card border border-line bg-paper shadow-card"/, 'usa el lenguaje visual de la card de Cuadros')
+  assert.match(card, /<Accordion\b/, 'la card se pliega como los bloques de previsión')
   assert.match(card, /<Select value=\{dwelling\.id\}/, 'tiene selector de vivienda')
   assert.match(card, /id="interior-admin-dwelling"/, 'el selector tiene su id y su rótulo')
   assert.match(card, /aria-label="Vivienda anterior"/, 'botón anterior, con su nombre accesible')
@@ -192,7 +193,7 @@ test('S6 · sin viviendas la card explica por qué está vacía', () => {
   assert.match(card, /if \(dwellings\.length === 0\) return <EmptyAdministrativeCard \/>/, 'la card vacía vive fuera del cuerpo, como la de Cuadros')
   assert.match(emptyCard, /Todavía no hay viviendas/, 'dice qué falta')
   assert.match(emptyCard, /pestaña DI/, 'y dónde se generan las derivaciones')
-  assert.match(emptyCard, /rounded-card border border-line bg-paper p-5 shadow-card/, 'con el mismo marco que la card vacía de Cuadros')
+  assert.match(emptyCard, /rounded-card border border-line bg-paper shadow-card/, 'con el mismo marco que la card vacía de Cuadros')
 })
 
 /* ------------------------------------------------------------------ */

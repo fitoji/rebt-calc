@@ -19,9 +19,10 @@ const tab = read('components/administrativos-tab.tsx')
 const calc = read('components/load-calculator.tsx')
 
 test('S1 · la card «Croquis del proyecto» usa el marco y el encabezado accesible de la pestaña', () => {
-  assert.match(card, /<section\b[^>]*className="rounded-card border border-line bg-paper p-5 shadow-card"/, 'usa el lenguaje visual de las cards de Administrativos')
+  assert.match(card, /<section\b[^>]*className="rounded-card border border-line bg-paper shadow-card"/, 'usa el lenguaje visual de las cards de Administrativos')
+  assert.match(card, /<Accordion\b/, 'la card se pliega como los bloques de previsión')
   assert.match(card, /<section\b[^>]*aria-labelledby="croquis-proyecto-title"/, 'la sección se nombra con su encabezado')
-  assert.match(card, /<h3 id="croquis-proyecto-title"/, 'el título es un encabezado real')
+  assert.match(card, /<AccordionHeader\b[^>]*id="croquis-proyecto-title"/, 'el título es un encabezado real')
   assert.match(card, /Croquis del proyecto/, 'el título visible es «Croquis del proyecto»')
   assert.match(card, /<p className="[^"]*text-ink-muted/, 'lleva subtítulo con token semántico')
 })

@@ -26,13 +26,13 @@ export function AdministrativosTab({
   powerUnit, onViewElec3, onOpenTables, croquisInputs,
 }: AdministrativosTabProps) {
   return (
-    <>
+    <div className="flex min-w-0 flex-col gap-6">
       <AdministrativePanel info={projectInfo} onChange={updateProjectInfo} />
       {/* Los datos de cada instalación van después de la cabecera del documento
           (A4) y se navegan por su propia vivienda (A1). */}
       <InteriorAdministrativeCard dwellings={dwellings} selectedId={selectedId} onSelect={onSelectDwelling} onChange={onChangeAdministrative} powerUnit={powerUnit} projectTitular={projectInfo.titularName ?? ''} onViewElec3={onViewElec3} onOpenTables={onOpenTables} />
       {/* Croquis del proyecto (plan 011 §7 C3): elevación orientativa sólo en pantalla (D2/S3). */}
       <AdministrativeCroquisCard inputs={croquisInputs} />
-    </>
+    </div>
   )
 }

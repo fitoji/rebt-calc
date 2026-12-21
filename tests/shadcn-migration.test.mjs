@@ -46,7 +46,7 @@ test('native controls migrated to shadcn components', () => {
   assert.doesNotMatch(calculatorUi, /<select[\s>]/, 'no native selects remain')
   assert.doesNotMatch(calculatorUi, /<table[\s>]/, 'no native tables remain')
   assert.equal(occurrences(calculatorUi, /<button[\s>]/g), 2, 'only the two card trigger buttons stay native')
-  assert.ok(occurrences(calculatorUi, /<Button[\s>]/g) >= 28, 'shadcn Button used for every other button')
+  assert.ok(occurrences(calculatorUi, /<Button[\s>]/g) >= 27, 'shadcn Button used for every other button')
   assert.ok(occurrences(calculatorUi, /<Table[ >]/g) >= 3, 'shadcn tables used throughout')
   assert.ok(settingsDialog.includes('function ChoiceSelect'), 'ChoiceSelect helper defined')
   assert.ok(occurrences(calculatorUi, /<ChoiceSelect[ >]/g) >= 6, 'six ChoiceSelect usages')
