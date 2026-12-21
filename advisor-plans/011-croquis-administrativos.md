@@ -115,13 +115,14 @@ Administrativos.
 
 ## 4. Decisiones cerradas (2026-12-20)
 
-- **D1 · Plantas**: usar `meterCenter.buildingFloors` ("Plantas del edificio"
-  de nuestra UI). Fallback 1 con `Number.isInteger(n) && n >= 1 ? n : 1`: la UI
-  hace `Math.max(1, Number(event.target.value))`
-  (`components/meter-center-card.tsx:166`) y un texto no numérico deja `NaN`, que
-  no cumple `< 1` (el validador de persistencia sí exige entero ≥ 1,
-  `lib/calculator-storage.ts:188-189`, pero el estado en memoria puede quedar en
-  `NaN`).
+- **D1 · Plantas** (revisada 2026-12-20): el croquis toma el número de plantas
+  del campo **«Número de plantas»** de Datos administrativos (`ProjectInfo.floors`,
+  texto entero ≥ 1 junto a la dirección de la obra), porque el croquis es
+  documental y no debe depender del campo eléctrico de la ITC-BT-16. Si está
+  vacío o no es un entero ≥ 1, **fallback** a `meterCenter.buildingFloors`
+  ("Plantas del edificio") con `Number.isInteger(n) && n >= 1 ? n : 1`. Los
+  nombres de planta no importan: el local va en la planta baja dibujada y las
+  viviendas arriba (S7: mínimo 2 plantas con locales y viviendas).
 - **D2 · Alcance**: **solo en pantalla**. Sin export a ELEC-3, sin SVG
   descargable ni PDF.
 - **D3 · Garaje natural**: se dibuja como **playa en superficie** etiquetada
@@ -156,7 +157,7 @@ Administrativos.
 | Elemento del croquis | Condición / valor | Origen |
 |---|---|---|
 | Tipología `edificio` / `adosada` / `aislada` | Σ `housing.homes` ≥ 3 / = 2 / = 1 | `lib/project-model.ts:281-296` |
-| Plantas | `meterCenter.buildingFloors` (fallback 1) | `lib/meter-center.ts:33` |
+| Plantas | `projectInfo.floors` («Número de plantas», entero ≥ 1) y si está vacío/inválido `meterCenter.buildingFloors` | `components/administrative-panel.tsx`, `lib/meter-center.ts:33` |
 | Playa de aparcamiento en superficie | `inputs.parking > 0` (muestra las plazas) | `lib/calculator-storage.ts:564` |
 | Garaje con ventilación forzada → fosa con ventiladores | alguna fila de `garages` con `ventilation === 'Forzada'` **y (`plazas > 0` o `area > 0`)** | `components/load-calculator-types.ts` |
 | Garaje natural → playa en superficie etiquetada | alguna fila de `garages` con `ventilation === 'Natural'` **y (`plazas > 0` o `area > 0`)** | ídem |
