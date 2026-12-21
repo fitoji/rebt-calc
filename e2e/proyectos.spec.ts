@@ -245,6 +245,39 @@ test('primer arranque: el diálogo ofrece cargar los 4 proyectos de ejemplo con 
   await expect(areaInput(page)).toHaveValue('90')
 })
 
+test('Cargar proyectos de ejemplo recrea los ejemplos sin duplicarlos', async ({ page }) => {
+  await openProyectos(page)
+  await expect(page.locator('article')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Cargar proyectos de ejemplo' }).click()
+  await expect(page.getByText('Se agregaron 4 proyectos de ejemplo.')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(5)
+  await expect(activeTitle(page)).toHaveText('Edificio Colón 24 · 11 viviendas')
+  for (const name of EXAMPLE_PROJECTS) {
+    await expect(projectCard(page, name)).toHaveCount(1)
+  }
+  await expect(projectCard(page, 'Edificio Colón 24 · 11 viviendas').getByText('Activo')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Cargar proyectos de ejemplo' }).click()
+  await expect(page.getByText('Los proyectos de ejemplo ya están en la lista.')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(5)
+  for (const name of EXAMPLE_PROJECTS) {
+    await expect(projectCard(page, name)).toHaveCount(1)
+  }
+
+  const nave = projectCard(page, 'Nave industrial Ruta 8 · 6 locales')
+  await nave.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await nave.getByRole('button', { name: 'Eliminar proyecto' }).click()
+  await expect(projectCard(page, 'Nave industrial Ruta 8 · 6 locales')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Cargar proyectos de ejemplo' }).click()
+  await expect(page.getByText('Se agregó 1 proyecto de ejemplo.')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(5)
+  for (const name of EXAMPLE_PROJECTS) {
+    await expect(projectCard(page, name)).toHaveCount(1)
+  }
+})
+
 test('primer arranque: Empezar vacío deja Proyecto 1 vacío y no vuelve a sembrar al recargar', async ({ page }) => {
   await page.goto('/')
   const dialog = page.getByRole('dialog', { name: FIRST_RUN_DIALOG })

@@ -404,7 +404,7 @@ test('sin IndexedDB el fallback nunca pide elegir ejemplos y seed/dismiss no lan
     assert.deepEqual(state.projects, [])
     assert.equal(state.activeProject, null)
 
-    await session.seedExamples()
+    assert.equal(await session.seedExamples(), 0, 'sin base no crea nada')
     await session.dismissExamples()
     assert.equal(session.getState().needsExamplesChoice, false)
     assert.deepEqual(session.getState().projects, [])
@@ -436,7 +436,7 @@ test('en solo lectura seedExamples y dismissExamples no escriben ni cambian el e
     assert.equal(readState.needsExamplesChoice, true)
     assert.deepEqual(readState.projects, [])
 
-    await reader.seedExamples()
+    assert.equal(await reader.seedExamples(), 0, 'en solo lectura devuelve 0')
     await reader.dismissExamples()
     assert.equal(reader.getState().needsExamplesChoice, true)
     assert.deepEqual(reader.getState().projects, [])
@@ -449,5 +449,103 @@ test('en solo lectura seedExamples y dismissExamples no escriben ni cambian el e
   } finally {
     await reader.dispose()
     await writer.dispose()
+  }
+})
+
+test('seedExamples se puede repetir tras dismissExamples: crea los 4, activa el #2 y devuelve 4', async () => {
+  const bundle = createCountingStore()
+  const session = createProjectsSession(baseOptions({ store: bundle.store }))
+  try {
+    await session.start()
+    await session.dismissExamples()
+    const savesAfterDismiss = bundle.saveCount
+    assert.equal(savesAfterDismiss, 1)
+
+    const created = await session.seedExamples()
+    assert.equal(created, 4)
+    const state = session.getState()
+    assert.equal(state.needsExamplesChoice, false)
+    const names = state.projects.map(project => project.name)
+    assert.ok(names.includes('Proyecto 1'), 'conserva el proyecto blanco existente')
+    for (const name of EXAMPLE_NAMES) {
+      assert.equal(names.filter(candidate => candidate === name).length, 1, `crea una sola vez «${name}»`)
+    }
+    assert.equal(state.activeProject.name, ACTIVE_EXAMPLE_NAME, 'activa Edificio Colón 24')
+    assert.equal(bundle.saveCount, savesAfterDismiss + 1, 'una sola persistencia para los 4')
+    assert.equal(await readMeta(bundle.store, EXAMPLES_OFFERED_KEY), '1')
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('seedExamples solo crea los ejemplos que faltan por nombre y nunca duplica', async () => {
+  const bundle = createCountingStore()
+  const session = createProjectsSession(baseOptions({ store: bundle.store }))
+  try {
+    await session.start()
+    assert.equal(await session.seedExamples(), 4)
+    const byName = name => session.getState().projects.find(project => project.name === name)
+
+    // Borra el #2 y la nave: faltan exactamente dos.
+    assert.equal(await session.deleteProject(byName(ACTIVE_EXAMPLE_NAME).id), true)
+    assert.equal(await session.deleteProject(byName(EXAMPLE_NAMES[3]).id), true)
+    const savesAfterDeletes = bundle.saveCount
+
+    const created = await session.seedExamples()
+    assert.equal(created, 2)
+    const names = session.getState().projects.map(project => project.name)
+    assert.equal(new Set(names).size, names.length, 'sin duplicados')
+    for (const name of EXAMPLE_NAMES) {
+      assert.equal(names.filter(candidate => candidate === name).length, 1, `incluye una sola vez «${name}»`)
+    }
+    assert.equal(session.getState().activeProject.name, ACTIVE_EXAMPLE_NAME, 'el #2 creado queda activo')
+    assert.equal(bundle.saveCount, savesAfterDeletes + 1, 'una sola persistencia para los que faltaban')
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('seedExamples conserva el activo si el #2 ya estaba y no toca los proyectos propios', async () => {
+  const bundle = createCountingStore()
+  const session = createProjectsSession(baseOptions({ store: bundle.store }))
+  try {
+    await session.start()
+    await session.dismissExamples()
+    const own = await session.createProject('Mi proyecto propio', { payload: sampleInputs })
+    assert.ok(own)
+    assert.equal(await session.seedExamples(), 4)
+    assert.equal(await session.setActiveProject(own.id), true)
+    const comun = session.getState().projects.find(project => project.name === EXAMPLE_NAMES[2])
+    assert.equal(await session.deleteProject(comun.id), true)
+    const savesBefore = bundle.saveCount
+
+    const created = await session.seedExamples()
+    assert.equal(created, 1)
+    const state = session.getState()
+    assert.equal(state.activeProject.name, 'Mi proyecto propio', 'mantiene el activo si el #2 no se creó ahora')
+    assert.deepEqual(state.activeProject.payload, sampleInputs, 'el proyecto propio no se modifica')
+    assert.equal(state.projects.filter(project => project.name === 'Mi proyecto propio').length, 1)
+    assert.equal(state.projects.filter(project => project.name === EXAMPLE_NAMES[2]).length, 1)
+    assert.equal(bundle.saveCount, savesBefore + 1)
+  } finally {
+    await session.dispose()
+  }
+})
+
+test('seedExamples con los cuatro ejemplos devuelve 0 sin persistir ni cambiar los bytes', async () => {
+  const bundle = createCountingStore()
+  const session = createProjectsSession(baseOptions({ store: bundle.store }))
+  try {
+    await session.start()
+    assert.equal(await session.seedExamples(), 4)
+    const savesBefore = bundle.saveCount
+    const bytesBefore = await bundle.loadBytes()
+
+    assert.equal(await session.seedExamples(), 0)
+    assert.equal(bundle.saveCount, savesBefore, 'no llama a saveBytes')
+    assert.deepEqual(await bundle.loadBytes(), bytesBefore, 'los bytes de la base no cambian')
+    assert.equal(session.getState().projects.length, 4)
+  } finally {
+    await session.dispose()
   }
 })

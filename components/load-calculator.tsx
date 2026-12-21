@@ -1232,7 +1232,7 @@ export function LoadCalculator() {
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
         <div className="mb-8 max-w-3xl"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">De la previsión de cargas a cada derivación</h2><p className="mt-3 text-base leading-7 text-ink-subtle">Calcula la previsión del edificio, dimensiona la LGA y genera una DI por vivienda, local, garaje o servicios generales.</p></div>
         <CalculationSettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} setSettings={changeSettings} />
-        <ExamplesChoiceDialog open={projects.needsExamplesChoice} onSeedExamples={projects.seedExamples} onDismissExamples={projects.dismissExamples} />
+        <ExamplesChoiceDialog open={projects.needsExamplesChoice} onSeedExamples={async () => { await projects.seedExamples() }} onDismissExamples={projects.dismissExamples} />
         <DownloadDialog
           open={showDownload}
           onOpenChange={setShowDownload}
@@ -1432,6 +1432,7 @@ export function LoadCalculator() {
               projectLoad={projectLoad}
               onReset={reset}
               onClear={clear}
+              onLoadExamples={projects.seedExamples}
               onShowDownload={() => setShowDownload(true)}
             />
           </TabsContent>

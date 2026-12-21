@@ -124,7 +124,7 @@ export interface ProjectsSession {
   flushSaveActiveProject(content?: ProjectContent): Promise<boolean>
   importDatabase(bytes: Uint8Array): Promise<boolean>
   exportDatabase(): Uint8Array | null
-  seedExamples(): Promise<void>
+  seedExamples(): Promise<number>
   dismissExamples(): Promise<void>
   takeControl(): Promise<void>
   dispose(): Promise<void>
@@ -769,16 +769,18 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
     }
   }
 
-  async function seedExamples(): Promise<void> {
-    if (!canWrite() || db == null || !state.needsExamplesChoice) return
-    if (db.getMeta(EXAMPLES_OFFERED_META_KEY) !== null || db.listProjects().length > 0) {
-      update({ needsExamplesChoice: false })
-      return
-    }
+  async function seedExamples(): Promise<number> {
+    if (!canWrite() || db == null) return 0
     try {
+      const existingNames = new Set(db.listProjects().map(project => project.name))
+      const missing = exampleProjects().filter(example => !existingNames.has(example.name))
+      if (missing.length === 0) {
+        if (state.needsExamplesChoice) update({ needsExamplesChoice: false })
+        return 0
+      }
       cancelPendingAutosave()
       let activeId: string | null = null
-      for (const example of exampleProjects()) {
+      for (const example of missing) {
         const record = db.createProject({
           name: example.name,
           payload: example.payload,
@@ -793,8 +795,10 @@ export function createProjectsSession(options: UseProjectsOptions = {}): Project
       refreshFromDb()
       syncMirrorForActiveProject()
       update({ error: null, needsExamplesChoice: false })
+      return missing.length
     } catch (error) {
       update({ error: errorMessage(error) })
+      return 0
     }
   }
 

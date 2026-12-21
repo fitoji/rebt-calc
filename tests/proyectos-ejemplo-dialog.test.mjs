@@ -92,7 +92,7 @@ test('el diálogo usa sólo tokens semánticos y los radios del sistema', () => 
 
 test('la calculadora monta el diálogo con la elección de la sesión, fuera de las Tabs', () => {
   assert.match(calc, /import \{ ExamplesChoiceDialog \} from '@\/components\/examples-choice-dialog'/)
-  const mount = '<ExamplesChoiceDialog open={projects.needsExamplesChoice} onSeedExamples={projects.seedExamples} onDismissExamples={projects.dismissExamples} />'
+  const mount = '<ExamplesChoiceDialog open={projects.needsExamplesChoice} onSeedExamples={async () => { await projects.seedExamples() }} onDismissExamples={projects.dismissExamples} />'
   assert.ok(calc.includes(mount), 'montaje exacto con las acciones de la sesión')
   assert.equal((calc.match(/<ExamplesChoiceDialog\b/g) ?? []).length, 1, 'un solo montaje')
 

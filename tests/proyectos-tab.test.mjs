@@ -351,6 +351,36 @@ test('las acciones de proyecto y salidas viven al pie de la pestaña, después d
   assert.match(calc, /projectLoad=\{projectLoad\}/, 'la pestaña recibe el aviso de carga')
 })
 
+test('S5: Cargar proyectos de ejemplo va entre Cargar ejemplo y Limpiar, con aviso accesible', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const calc = read('components/load-calculator.tsx')
+  const titleAt = tab.indexOf('Proyecto y salidas')
+  const sectionAt = tab.lastIndexOf('<section', titleAt)
+  const sectionEnd = tab.indexOf('</section>', titleAt)
+  const bottom = tab.slice(sectionAt, sectionEnd)
+
+  assert.ok(bottom.includes('Cargar proyectos de ejemplo'), 'la sección inferior incluye el botón')
+  assert.ok(bottom.indexOf('Cargar ejemplo') < bottom.indexOf('Cargar proyectos de ejemplo'), 'va después de Cargar ejemplo')
+  assert.ok(bottom.indexOf('Cargar proyectos de ejemplo') < bottom.indexOf('>Limpiar<') || bottom.indexOf('Cargar proyectos de ejemplo') < bottom.indexOf('\n          Limpiar'), 'va antes de Limpiar')
+
+  const at = bottom.indexOf('Cargar proyectos de ejemplo')
+  const buttonTag = bottom.slice(bottom.lastIndexOf('<Button', at), at)
+  assert.match(buttonTag, /variant="outline"/, 'misma familia de botones outline')
+  assert.match(buttonTag, /disabled=\{readOnly \|\| loadingExamples\}/, 'deshabilitado en solo lectura y mientras carga')
+  assert.match(buttonTag, /onClick=\{\(\) => \{ void handleLoadExamples\(\) \}\}/)
+  assert.match(tab, /import \{[^}]*Sparkles[^}]*\} from 'lucide-react'/, 'usa un icono de lucide')
+
+  assert.match(tab, /onLoadExamples: \(\) => Promise<number>/, 'la prop onLoadExamples está tipada')
+  assert.match(tab, /<ProjectOutputsSection[\s\S]*?onLoadExamples=\{onLoadExamples\}/, 'ProyectosTab pasa onLoadExamples a la sección')
+  assert.match(calc, /onLoadExamples=\{projects\.seedExamples\}/, 'la calculadora pasa projects.seedExamples')
+
+  assert.ok(tab.includes('Se agregó 1 proyecto de ejemplo.'), 'mensaje singular')
+  assert.ok(tab.includes('Se agregaron ${created} proyectos de ejemplo.'), 'mensaje plural con el número')
+  assert.ok(tab.includes('Los proyectos de ejemplo ya están en la lista.'), 'mensaje sin novedades')
+  assert.ok(tab.includes('No se pudieron cargar los proyectos de ejemplo.'), 'mensaje de error')
+  assert.match(bottom, /role=\{examplesStatus\.kind === 'error' \? 'alert' : 'status'\}/, 'el aviso se anuncia')
+})
+
 test('las tarjetas muestran el sello de croquis en el encabezado junto al chip Activo', () => {
   const tab = read('components/proyectos-tab.tsx')
   assert.match(tab, /import \{ CroquisSeal \} from '@\/components\/croquis-seal'/, 'la pestaña importa el sello')
