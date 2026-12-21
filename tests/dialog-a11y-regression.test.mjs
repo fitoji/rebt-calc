@@ -14,27 +14,29 @@ const calc = readCalculatorUi()
 const settingsDialog = read('components/calculation-settings-dialog.tsx')
 const projectInfoDialog = read('components/project-info-dialog.tsx')
 const downloadDialog = read('components/download-dialog.tsx')
-const calculatorDialogs = [calc, settingsDialog, projectInfoDialog, downloadDialog].join('\n')
+const examplesChoiceDialog = read('components/examples-choice-dialog.tsx')
+const calculatorDialogs = [calc, settingsDialog, projectInfoDialog, downloadDialog, examplesChoiceDialog].join('\n')
 const administrativePanel = read('components/administrative-panel.tsx')
 const dialog = read('components/ui/dialog.tsx')
 const button = read('components/ui/button.tsx')
 const globals = readAppCss()
 
-test('S-dialog: all 3 calculator dialogs are controlled Base UI Dialog roots', () => {
+test('S-dialog: all 4 calculator dialogs are controlled Base UI Dialog roots', () => {
   const roots = calculatorDialogs.match(/<Dialog\s+open=\{[^}]+\}\s+onOpenChange=\{[^}]+\}>/g) ?? []
-  assert.equal(roots.length, 3, 'three <Dialog open= onOpenChange=> roots')
-  assert.equal(count(calculatorDialogs, /<DialogContent\b/g), 3, 'one DialogContent per dialog')
-  assert.equal(count(calculatorDialogs, /<DialogTitle\b/g), 3, 'DialogTitle per dialog (accessible name)')
-  assert.equal(count(calculatorDialogs, /<DialogDescription\b/g), 3, 'DialogDescription per dialog')
+  assert.equal(roots.length, 4, 'four <Dialog open= onOpenChange=> roots')
+  assert.equal(count(calculatorDialogs, /<DialogContent\b/g), 4, 'one DialogContent per dialog')
+  assert.equal(count(calculatorDialogs, /<DialogTitle\b/g), 4, 'DialogTitle per dialog (accessible name)')
+  assert.equal(count(calculatorDialogs, /<DialogDescription\b/g), 4, 'DialogDescription per dialog')
 })
 
-test('S-dialog: every dialog ships a custom DialogClose with a Spanish aria-label', () => {
-  const closes = calculatorDialogs.match(/<DialogClose\b[^>]*>/g) ?? []
-  assert.equal(closes.length, 3, 'one custom close button per dialog')
+test('S-dialog: the data dialogs ship a custom DialogClose and every dialog disables the default one', () => {
+  const dialogsWithClose = [calc, settingsDialog, projectInfoDialog, downloadDialog].join('\n')
+  const closes = dialogsWithClose.match(/<DialogClose\b[^>]*>/g) ?? []
+  assert.equal(closes.length, 3, 'one custom close button per editable/download dialog; example choice closes only through its two actions')
   for (const close of closes) {
     assert.match(close, /aria-label="Cerrar [^"]+"/, `close button keeps a Spanish aria-label: ${close.slice(0, 80)}`)
   }
-  assert.equal(count(calculatorDialogs, /showCloseButton=\{false\}/g), 3, 'default English close button disabled on every dialog')
+  assert.equal(count(calculatorDialogs, /showCloseButton=\{false\}/g), 4, 'default English close button disabled on every dialog')
 })
 
 test('S-dialog: no hand-rolled dialog scaffolding survives', () => {
@@ -57,7 +59,7 @@ test('S-button: every py-3 full-width action button cancels the base h-8', () =>
   assert.match(button, /default:\s*"h-8 /, 'base size still declares h-8 (so h-auto is required)')
   const buttons = calculatorDialogs.match(/<Button\b[^>]*>/g) ?? []
   const action = buttons.filter(tag => /w-full/.test(tag) && /py-3/.test(tag))
-  assert.equal(action.length, 7, 'seven full-width multiline action buttons: the four downloads and the project dialogs; the rail project-info button went with its dialog')
+  assert.equal(action.length, 9, 'nine full-width multiline action buttons: the four downloads, the data dialogs and the two example-choice actions; the rail project-info button went with its dialog')
   for (const tag of action) {
     assert.match(tag, /\bh-auto\b/, `action button needs h-auto so h-8 cannot squeeze py-3: ${tag.slice(0, 90)}`)
   }
@@ -95,7 +97,8 @@ test('S-css: legacy helper classes are gone and nothing still references them', 
     assert.doesNotMatch(globals, new RegExp(`\\${gone}\\s*\\{`), `${gone} removed from globals`)
   }
   const own = ['app/page.tsx', 'app/layout.tsx', ...CALCULATOR_UI_FILES,
-    'components/calculation-settings-dialog.tsx', 'components/project-info-dialog.tsx', 'components/download-dialog.tsx']
+    'components/calculation-settings-dialog.tsx', 'components/project-info-dialog.tsx', 'components/download-dialog.tsx',
+    'components/examples-choice-dialog.tsx']
     .filter(f => { try { read(f); return true } catch { return false } })
     .map(read).join('\n')
   assert.doesNotMatch(own, /className="field[\s"]|action-primary|action-secondary/, 'no orphaned class references')
