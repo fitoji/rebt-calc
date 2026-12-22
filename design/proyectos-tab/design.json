@@ -44,6 +44,13 @@
       "tradeoff": "El croquis se dibuja como marca de agua tenue anclada al lado derecho de la tarjeta, con el contenido por encima: no consume espacio de maquetación y da textura visual; a cambio compite en atención con el texto y es más difícil de percibir con poco contraste.",
       "width": 1440,
       "height": 1100
+    },
+    {
+      "file": "07-orden-hover-clic.html",
+      "title": "G · Orden, hover y clic en las tarjetas",
+      "tradeoff": "Un select nativo «Ordenar por» con etiqueta visible (Más recientes, Más antiguos, A–Z) y tarjetas pulsables mediante un stretched link dentro del heading, con hover y foco visible tomados de los tokens del sistema; a cambio el nombre pasa a ser un botón dentro del <h4> y las acciones necesitan relative z-10 para no dispararlo.",
+      "width": 1440,
+      "height": 1100
     }
   ]
 }
