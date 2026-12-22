@@ -13,7 +13,7 @@ import { computeLoadForecast } from '../lib/load-forecast.ts'
 import { emptyLighting, exampleGarages, exampleLighting, exampleLocals, initialHousing } from '../lib/load-examples.ts'
 import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.ts'
 import { limitsForInstallation, type InstallationType } from '../lib/installation-config.ts'
-import { DEFAULT_METER_CENTER, countSupplies, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForSupplies, suggestMeterCount } from '../lib/meter-center.ts'
+import { DEFAULT_METER_CENTER, countSupplies, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForLoadedProject, normalizeMeterCenterForSupplies, suggestMeterCount } from '../lib/meter-center.ts'
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation, type Documentation } from '../lib/project-documentation.ts'
 import type { MeterCenterState } from '@/components/meter-center-card'
 import { DOCUMENTATION_CRITERIA } from '../lib/documentation-criteria.ts'
@@ -344,14 +344,22 @@ function useLoadCalculatorModel() {
   // marca para que ese vaciado deliberado sobreviva a la recarga.
   const seedExampleProject = () => {
     setClearedProjectMark(window.localStorage, false)
-    setHousing(initialHousing())
-    setLocals(exampleLocals())
-    setGarages(exampleGarages())
-    setElevators(exampleElevators())
-    setMotors(exampleMotors())
+    const housingRows = initialHousing()
+    const localRows = exampleLocals()
+    const garageRows = exampleGarages()
+    const elevatorRows = exampleElevators()
+    const motorRows = exampleMotors()
+    setHousing(housingRows)
+    setLocals(localRows)
+    setGarages(garageRows)
+    setElevators(elevatorRows)
+    setMotors(motorRows)
     setOtherLoads([])
     setLighting(exampleLighting)
-    setMeterCenter({ ...DEFAULT_METER_CENTER })
+    setMeterCenter(normalizeMeterCenterForLoadedProject({ ...DEFAULT_METER_CENTER }, {
+      housing: housingRows, locals: localRows, garages: garageRows, elevators: elevatorRows,
+      motors: motorRows, otherLoads: [], lighting: exampleLighting, parking: 30, irveOption: 3, settings,
+    }))
     setLgaState(current => ({ ...current, maxDropPercent: 0.5, sectionOverride: 0 }))
     setDi(current => ({ ...current, maxDropPercent: 1, sectionOverride: 0 }))
     setParking(30)
@@ -458,13 +466,10 @@ function useLoadCalculatorModel() {
   )
   // Al sumar suministros una colocación individual deja de valer: se guarda ya
   // concentrada para que la card, el JSON y los límites no queden vencidos. El
-  // efecto también observa el centro guardado: al cargar o importar un proyecto
-  // el estado se reemplaza después del montaje, y si el número de suministros no
-  // cambia el centro quedaría sin normalizar y el informe exportaría una
-  // colocación que no corresponde al supuesto.
+  // centro que llega de un proyecto cargado se normaliza en su punto de carga.
   useEffect(() => {
     setMeterCenter(current => normalizeMeterCenterForSupplies(current, supplies))
-  }, [supplies, meterCenter])
+  }, [supplies])
   const meterEvaluation = useMemo(
     () => evaluateMeterCenter(effectiveMeterCenter, { powerW: result.total }),
     [effectiveMeterCenter, result.total],
@@ -720,7 +725,10 @@ function useLoadCalculatorModel() {
     setMotors([])
     setOtherLoads([])
     setLighting(emptyLighting)
-    setMeterCenter({ ...DEFAULT_METER_CENTER })
+    // Limpiar también es reemplazar el estado: si el proyecto ya estaba vacío el
+    // número de suministros no cambia y el efecto de normalización no vuelve a
+    // correr, así que el centro se normaliza aquí.
+    setMeterCenter(normalizeMeterCenterForSupplies({ ...DEFAULT_METER_CENTER }, 0))
     setDocumentation({ ...DEFAULT_DOCUMENTATION })
     setParking(0)
     setIrveOption(1)
@@ -753,8 +761,16 @@ function useLoadCalculatorModel() {
     setElevators(inputs.elevators)
     setMotors(inputs.motors)
     setOtherLoads(inputs.otherLoads)
-    setLighting(inputs.lighting ?? emptyLighting)
-    setMeterCenter((inputs.meterCenter ?? meterCenterFromInstallationType(inputs.installationType)) as MeterCenterState)
+    const loadedLighting = inputs.lighting ?? emptyLighting
+    setLighting(loadedLighting)
+    setMeterCenter(normalizeMeterCenterForLoadedProject(
+      inputs.meterCenter ?? meterCenterFromInstallationType(inputs.installationType),
+      {
+        housing: inputs.housing, locals: inputs.locals, garages: inputs.garages, elevators: inputs.elevators,
+        motors: inputs.motors, otherLoads: inputs.otherLoads, lighting: loadedLighting,
+        parking: inputs.parking, irveOption: inputs.irveOption, settings: importedSettings ?? settings,
+      },
+    ))
     setDocumentation(normalizeDocumentation(inputs.documentation))
     setParking(inputs.parking)
     setIrveOption(inputs.irveOption)
@@ -814,6 +830,8 @@ function useLoadCalculatorModel() {
     appliedProjectSourceRef.current = sourceKey
 
     let restored = false
+    let restoredSettings = settings
+    let fallbackLoad: { center: MeterCenterState; inputs: CalculatorInputs } | null = null
     if (active != null) {
       const info = active.projectInfo ?? { ...emptyProjectInfo }
       restored = !isProjectPayloadEmpty(active.payload)
@@ -837,8 +855,10 @@ function useLoadCalculatorModel() {
           setMotors(savedInputs.motors)
           setOtherLoads(savedInputs.otherLoads)
           if (savedInputs.lighting) setLighting(savedInputs.lighting)
-          if (savedInputs.meterCenter) setMeterCenter(savedInputs.meterCenter)
-          else setMeterCenter(meterCenterFromInstallationType(savedInputs.installationType))
+          fallbackLoad = {
+            center: savedInputs.meterCenter ?? meterCenterFromInstallationType(savedInputs.installationType),
+            inputs: savedInputs,
+          }
           setParking(savedInputs.parking)
           setIrveOption(savedInputs.irveOption)
           if (savedInputs.interiorConductor) setInteriorConductor(savedInputs.interiorConductor)
@@ -860,10 +880,20 @@ function useLoadCalculatorModel() {
         const saved = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
         if (saved) {
           try {
-            setSettings(parseStoredSettings(saved))
+            restoredSettings = parseStoredSettings(saved)
+            setSettings(restoredSettings)
           } catch { window.localStorage.removeItem(SETTINGS_STORAGE_KEY) }
         }
       } catch { /* Keep default calculation parameters when storage is unavailable. */ }
+    }
+
+    if (fallbackLoad) {
+      const loaded = fallbackLoad.inputs
+      setMeterCenter(normalizeMeterCenterForLoadedProject(fallbackLoad.center, {
+        housing: loaded.housing, locals: loaded.locals, garages: loaded.garages, elevators: loaded.elevators,
+        motors: loaded.motors, otherLoads: loaded.otherLoads, lighting: loaded.lighting ?? emptyLighting,
+        parking: loaded.parking, irveOption: loaded.irveOption, settings: restoredSettings,
+      }))
     }
 
     if (active == null) {

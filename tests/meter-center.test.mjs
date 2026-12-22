@@ -11,9 +11,11 @@ import {
   metersPerConcentration,
   evaluateMeterCenter,
   normalizeMeterCenterForSupplies,
+  normalizeMeterCenterForLoadedProject,
   countSupplies,
   suggestMeterCount,
 } from '../lib/meter-center.ts'
+import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 import { explainMeterCenter } from '../lib/calculation-explanations.ts'
 
 const base = { ...DEFAULT_METER_CENTER, meters: 10 }
@@ -44,6 +46,47 @@ test('el centro de medida se normaliza por número de suministros', () => {
 
   const concentrated = { ...DEFAULT_METER_CENTER, placement: 'concentrated' }
   assert.equal(normalizeMeterCenterForSupplies(concentrated, 3), concentrated, 'sin cambios devuelve el mismo objeto')
+})
+
+test('el centro de un proyecto cargado se normaliza con los suministros de su previsión', () => {
+  const loaded = (overrides = {}) => ({
+    housing: [{ power: 5750, homes: 1 }],
+    locals: [],
+    garages: [],
+    elevators: [],
+    motors: [],
+    otherLoads: [],
+    lighting: [{ id: 'known', area: 0, lamp: 'Fluorescencia/LED', power: 0 }],
+    parking: 0,
+    irveOption: 1,
+    settings: DEFAULT_CALCULATION_SETTINGS,
+    ...overrides,
+  })
+  const concentrated = { ...DEFAULT_METER_CENTER, placement: 'concentrated', assembly: 'local' }
+  const individual = { ...DEFAULT_METER_CENTER, placement: 'individual', assembly: 'cpm' }
+
+  const twoHomes = normalizeMeterCenterForLoadedProject(concentrated, loaded({ housing: [{ power: 5750, homes: 2 }] }))
+  assert.equal(twoHomes.placement, 'individual', 'dos viviendas cargadas pasan a colocación individual')
+  assert.equal(twoHomes.assembly, 'cpm', 'con caja de protección y medida')
+
+  const homeAndLocal = normalizeMeterCenterForLoadedProject(concentrated, loaded({ locals: [{ area: 10 }] }))
+  assert.equal(homeAndLocal.placement, 'individual', 'una vivienda y un local son dos suministros')
+
+  const homeAndServices = normalizeMeterCenterForLoadedProject(concentrated, loaded({
+    lighting: [{ id: 'known', area: 0, lamp: 'Fluorescencia/LED', power: 1500 }],
+  }))
+  assert.equal(homeAndServices.placement, 'individual', 'los servicios generales cuentan como suministro')
+
+  const homeAndIrve = normalizeMeterCenterForLoadedProject(concentrated, loaded({ parking: 1 }))
+  assert.equal(homeAndIrve.placement, 'individual', 'la infraestructura de recarga cuenta como suministro')
+
+  const promoted = normalizeMeterCenterForLoadedProject(individual, loaded({
+    housing: [{ power: 5750, homes: 2 }],
+    locals: [{ area: 10 }],
+  }))
+  assert.equal(promoted.placement, 'concentrated', 'con tres suministros la colocación individual se promueve')
+  assert.equal(promoted.assembly, 'local', 'y el conjunto pasa a local')
+  assert.equal(promoted.concentrations, 1, 'en un solo lugar')
 })
 
 test('the suggested meter count adds every supply and never drops below one', () => {

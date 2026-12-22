@@ -80,13 +80,26 @@ test('al agregar suministros la centralización individual se normaliza y el esc
   assert.match(calc, /setMeterCenter\(current => normalizeMeterCenterForSupplies\(current, supplies\)\)/, 'el estado guardado también se normaliza')
   assert.match(
     calc,
-    /\}, \[supplies, meterCenter\]\)/,
-    'el efecto observa también el centro guardado: cargar o importar un proyecto lo reemplaza después del montaje',
+    /\}, \[supplies\]\)/,
+    'el efecto sólo observa el conteo de suministros; el centro cargado se normaliza en su punto de carga',
   )
   assert.match(calc, /allowIndividual=\{supplies <= 2\}/, 'con más de dos suministros no se ofrece la colocación individual')
   const card = read('components/meter-center-card.tsx')
   assert.match(card, /allowIndividual = true/, 'la card admite el límite')
   assert.match(card, /allowIndividual \? PLACEMENT_CHOICES : PLACEMENT_CHOICES\.filter/, 'y filtra la opción individual')
+})
+
+test('cargar, importar o cambiar de proyecto normaliza el centro guardado con los suministros de ese proyecto', () => {
+  const lib = read('lib/meter-center.ts')
+  assert.match(lib, /export function normalizeMeterCenterForLoadedProject\(center: MeterCenter, input: LoadForecastInput\): MeterCenter/, 'el helper de carga es único y recibe la previsión del proyecto')
+  assert.match(lib, /normalizeMeterCenterForSupplies\(center, countSupplies\(\{/, 'el helper reutiliza la normalización y el conteo de suministros')
+  assert.match(lib, /dwellings: forecast\.homes,[\s\S]*?locals: input\.locals\.length,[\s\S]*?hasCommonServices: forecast\.p2 > 0,[\s\S]*?hasIrve: input\.parking > 0,/, 'los suministros salen de la misma previsión que la pantalla')
+  const apply = calc.slice(calc.indexOf('const applyProject = ('), calc.indexOf('const loadProjectFile'))
+  assert.match(apply, /normalizeMeterCenterForLoadedProject\(/, 'applyProject normaliza el centro del proyecto importado o cambiado')
+  const hydration = calc.slice(calc.indexOf('// Restauración:'), calc.indexOf('const projectPayload = useMemo'))
+  assert.match(hydration, /normalizeMeterCenterForLoadedProject\(/, 'la hidratación de localStorage normaliza el centro guardado')
+  const clear = calc.slice(calc.indexOf('const clear = ()'), calc.indexOf('const applyProject = ('))
+  assert.match(clear, /setMeterCenter\(normalizeMeterCenterForSupplies\(/, 'limpiar también normaliza: si el proyecto ya estaba vacío el conteo no cambia')
 })
 
 test('the LGA tab stays open and explains the single-user scenario', () => {

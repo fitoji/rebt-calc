@@ -15,6 +15,7 @@
  *   §3   altura de montaje: 0,25 m del suelo y 1,80 m al cuadrante de lectura
  */
 
+import { computeLoadForecast, type LoadForecastInput } from './load-forecast.ts'
 import { issue } from './project-warnings.ts'
 import type { ProjectIssue } from './project-warnings.ts'
 
@@ -209,6 +210,21 @@ export function normalizeMeterCenterForSupplies(center: MeterCenter, supplies: n
     concentrations: 1,
     assembly: center.assembly === 'cpm' ? 'local' : center.assembly,
   }
+}
+
+/**
+ * Normaliza el centro de un proyecto cargado con los suministros de su propia
+ * previsión, para que JSON, informe y evaluación coincidan aunque el número de
+ * suministros no cambie al cargar, importar o cambiar de proyecto.
+ */
+export function normalizeMeterCenterForLoadedProject(center: MeterCenter, input: LoadForecastInput): MeterCenter {
+  const forecast = computeLoadForecast(input)
+  return normalizeMeterCenterForSupplies(center, countSupplies({
+    dwellings: forecast.homes,
+    locals: input.locals.length,
+    hasCommonServices: forecast.p2 > 0,
+    hasIrve: input.parking > 0,
+  }))
 }
 
 /**
