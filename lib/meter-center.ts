@@ -186,13 +186,23 @@ export function installationTypeFor(center: MeterCenter): 'single-user' | 'centr
 }
 
 /**
- * Una colocación individual atiende a un único usuario. Cuando el proyecto suma
- * más de una vivienda deja de ser single-user: se pasa a una concentración en un
- * lugar para que la card, el supuesto de enlace y los límites de caída (ITC-BT-14
- * y ITC-BT-15) vuelvan a coincidir.
+ * El centro de medida se normaliza por número de suministros, no de viviendas.
+ *
+ * Con uno o dos suministros alimentados desde el mismo lugar no hay línea
+ * general (ITC-BT-12 §2.2.1) y la medida se resuelve con caja de protección y
+ * medida (ITC-BT-13 §2). ITC-BT-15 §3 reserva el 1,5 % para «un único usuario»;
+ * aplicarlo a dos suministros es decisión del usuario.
+ *
+ * Con más de dos suministros una colocación individual deja de valer: se pasa a
+ * una concentración en un lugar para que la card, el supuesto de enlace y los
+ * límites de caída (ITC-BT-14 y ITC-BT-15) vuelvan a coincidir.
  */
-export function normalizeMeterCenterForDwellings(center: MeterCenter, dwellings: number): MeterCenter {
-  if (!(dwellings > 1) || center?.placement !== 'individual') return center
+export function normalizeMeterCenterForSupplies(center: MeterCenter, supplies: number): MeterCenter {
+  if (!(supplies > 2)) {
+    if (center?.placement === 'individual' && center?.assembly === 'cpm') return center
+    return { ...center, placement: 'individual', assembly: 'cpm' }
+  }
+  if (center?.placement !== 'individual') return center
   return {
     ...center,
     placement: 'concentrated',

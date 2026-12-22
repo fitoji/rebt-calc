@@ -10,7 +10,7 @@ import {
   meterCenterFromInstallationType,
   metersPerConcentration,
   evaluateMeterCenter,
-  normalizeMeterCenterForDwellings,
+  normalizeMeterCenterForSupplies,
   countSupplies,
   suggestMeterCount,
 } from '../lib/meter-center.ts'
@@ -19,18 +19,31 @@ import { explainMeterCenter } from '../lib/calculation-explanations.ts'
 const base = { ...DEFAULT_METER_CENTER, meters: 10 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-test('al sumar viviendas, una colocación individual pasa a concentrada', () => {
+test('el centro de medida se normaliza por número de suministros', () => {
   const individual = { ...DEFAULT_METER_CENTER, placement: 'individual', assembly: 'cpm', concentrations: 2 }
-  assert.equal(normalizeMeterCenterForDwellings(individual, 1), individual, 'una vivienda conserva la individual')
+  const single = normalizeMeterCenterForSupplies(individual, 1)
+  assert.equal(single.placement, 'individual', 'un suministro conserva la colocación individual')
+  assert.equal(single.assembly, 'cpm', 'con caja de protección y medida')
+  assert.equal(installationTypeFor(single), 'single-user', 'un suministro no tiene LGA')
 
-  const normalized = normalizeMeterCenterForDwellings(individual, 3)
-  assert.equal(normalized.placement, 'concentrated')
-  assert.equal(normalized.assembly, 'local')
-  assert.equal(normalized.concentrations, 1)
-  assert.equal(installationTypeFor(normalized), 'centralized', 'el supuesto vuelve a tener LGA')
+  const concentratedSaved = { ...DEFAULT_METER_CENTER, placement: 'concentrated', assembly: 'local' }
+  const two = normalizeMeterCenterForSupplies(concentratedSaved, 2)
+  assert.equal(two.placement, 'individual', 'dos suministros desde el mismo lugar van a colocación individual')
+  assert.equal(two.assembly, 'cpm', 'con caja de protección y medida (ITC-BT-13 §2)')
+  assert.equal(installationTypeFor(two), 'single-user', 'dos suministros no tienen LGA')
+
+  const empty = normalizeMeterCenterForSupplies(concentratedSaved, 0)
+  assert.equal(empty.placement, 'individual', 'sin suministros el estado también es coherente')
+  assert.equal(empty.assembly, 'cpm', 'con caja de protección y medida')
+
+  const promoted = normalizeMeterCenterForSupplies(individual, 3)
+  assert.equal(promoted.placement, 'concentrated')
+  assert.equal(promoted.assembly, 'local')
+  assert.equal(promoted.concentrations, 1)
+  assert.equal(installationTypeFor(promoted), 'centralized', 'el supuesto vuelve a tener LGA')
 
   const concentrated = { ...DEFAULT_METER_CENTER, placement: 'concentrated' }
-  assert.equal(normalizeMeterCenterForDwellings(concentrated, 3), concentrated, 'sin cambios devuelve el mismo objeto')
+  assert.equal(normalizeMeterCenterForSupplies(concentrated, 3), concentrated, 'sin cambios devuelve el mismo objeto')
 })
 
 test('the suggested meter count adds every supply and never drops below one', () => {

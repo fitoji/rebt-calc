@@ -13,7 +13,7 @@ import { computeLoadForecast } from '../lib/load-forecast.ts'
 import { emptyLighting, exampleGarages, exampleLighting, exampleLocals, initialHousing } from '../lib/load-examples.ts'
 import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.ts'
 import { limitsForInstallation, type InstallationType } from '../lib/installation-config.ts'
-import { DEFAULT_METER_CENTER, countSupplies, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.ts'
+import { DEFAULT_METER_CENTER, countSupplies, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForSupplies, suggestMeterCount } from '../lib/meter-center.ts'
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation, type Documentation } from '../lib/project-documentation.ts'
 import type { MeterCenterState } from '@/components/meter-center-card'
 import { DOCUMENTATION_CRITERIA } from '../lib/documentation-criteria.ts'
@@ -445,21 +445,26 @@ function useLoadCalculatorModel() {
   const supplies = countSupplies(supplyInputs)
   const suggestedMeters = suggestMeterCount(supplyInputs)
   const effectiveMeterCenter = useMemo(
-    () => normalizeMeterCenterForDwellings({ ...meterCenter, meters: meterCenter.meters ?? suggestedMeters }, result.homes),
-    [meterCenter, suggestedMeters, result.homes],
+    () => normalizeMeterCenterForSupplies({ ...meterCenter, meters: meterCenter.meters ?? suggestedMeters }, supplies),
+    [meterCenter, suggestedMeters, supplies],
   )
-  // El escenario de enlace se deriva de la centralización de contadores, salvo
-  // con un único suministro: ahí no hay LGA (ITC-BT-12 §2.1) y la pestaña LGA,
-  // que es donde vive la card, está oculta.
+  // Con uno o dos suministros alimentados desde el mismo lugar no hay línea
+  // general (ITC-BT-12 §2.2.1) y la medida se resuelve con caja de protección y
+  // medida (ITC-BT-13 §2). ITC-BT-15 §3 reserva el 1,5 % para «un único
+  // usuario»; aplicarlo a dos suministros es decisión del usuario.
   const installationType = useMemo(
-    () => (supplies === 1 ? 'single-user' : installationTypeFor(effectiveMeterCenter)),
+    () => (supplies <= 2 ? 'single-user' : installationTypeFor(effectiveMeterCenter)),
     [effectiveMeterCenter, supplies],
   )
-  // Al sumar viviendas una colocación individual deja de valer: se guarda ya
-  // concentrada para que la card, el JSON y los límites no queden vencidos.
+  // Al sumar suministros una colocación individual deja de valer: se guarda ya
+  // concentrada para que la card, el JSON y los límites no queden vencidos. El
+  // efecto también observa el centro guardado: al cargar o importar un proyecto
+  // el estado se reemplaza después del montaje, y si el número de suministros no
+  // cambia el centro quedaría sin normalizar y el informe exportaría una
+  // colocación que no corresponde al supuesto.
   useEffect(() => {
-    setMeterCenter(current => normalizeMeterCenterForDwellings(current, result.homes))
-  }, [result.homes])
+    setMeterCenter(current => normalizeMeterCenterForSupplies(current, supplies))
+  }, [supplies, meterCenter])
   const meterEvaluation = useMemo(
     () => evaluateMeterCenter(effectiveMeterCenter, { powerW: result.total }),
     [effectiveMeterCenter, result.total],
@@ -1156,7 +1161,7 @@ function useLoadCalculatorModel() {
     updateHousingLevel, updateHousingArea, setDwellingName, firstDwellingNumber, nonConformingHousing,
     tabListRef, openLineTables, openReferenceTable, updateLga, changeLgaPowerMode,
     toggleTheme, changeExplanationMode, powerUnit, power, powerValue,
-    reset, updateProjectInfo, result, lga,
+    reset, updateProjectInfo, result, lga, supplies,
     derivations, suggestedMeters, installationType, meterEvaluation, meterExplanation,
     effectiveDwellingId, interiorDwellings, effectiveAdministrativeDwellingId, updateDerivationInterior, updateDerivationAdministrative,
     circuitSupplies, effectiveSupplyId, updateDerivationCircuits, updateMeterCenter, saveStatus,
@@ -1194,7 +1199,7 @@ export function LoadCalculator() {
     updateHousingLevel, updateHousingArea, setDwellingName, firstDwellingNumber, nonConformingHousing,
     tabListRef, openLineTables, openReferenceTable, updateLga, changeLgaPowerMode,
     toggleTheme, changeExplanationMode, powerUnit, power, powerValue,
-    reset, updateProjectInfo, result, lga,
+    reset, updateProjectInfo, result, lga, supplies,
     derivations, suggestedMeters, installationType, meterEvaluation, meterExplanation,
     effectiveDwellingId, interiorDwellings, effectiveAdministrativeDwellingId, updateDerivationInterior, updateDerivationAdministrative,
     circuitSupplies, effectiveSupplyId, updateDerivationCircuits, updateMeterCenter, saveStatus,
@@ -1329,7 +1334,7 @@ export function LoadCalculator() {
               meterExplanation={meterExplanation}
               explanationMode={explanationMode}
               showSourceNotes={settings.showSourceNotes}
-              allowIndividual={result.homes <= 1}
+              allowIndividual={supplies <= 2}
               installationType={installationType}
               lga={lga}
               updateLga={updateLga}

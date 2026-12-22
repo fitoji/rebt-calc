@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTALLATION_SCENARIOS, limitsForInstallation, mismatchesLimit } from '../lib/installation-config.ts'
-import { installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings } from '../lib/meter-center.ts'
+import { DEFAULT_METER_CENTER, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForSupplies } from '../lib/meter-center.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -44,32 +44,46 @@ test('the calculator applies the scenario to both lines', () => {
   assert.match(calc, /maxDropPercent: 1,/, 'DI starts at the centralised-meter limit')
 })
 
-test('el supuesto sale de la centralización de contadores, con un único suministro como usuario único', () => {
+test('el supuesto sale de la centralización de contadores, con hasta dos suministros como usuario único', () => {
   assert.match(
     calc,
-    /supplies === 1 \? 'single-user' : installationTypeFor\(effectiveMeterCenter\)/,
-    'un solo suministro no tiene LGA; el resto de supuestos salen del centro de medida',
+    /supplies <= 2 \? 'single-user' : installationTypeFor\(effectiveMeterCenter\)/,
+    'uno o dos suministros no tienen LGA; el resto de supuestos salen del centro de medida',
   )
   assert.doesNotMatch(calc, /result\.homes === 1/, 'el número de viviendas ya no decide el supuesto')
   assert.match(calc, /hasLga: installationType !== 'single-user'/, 'the summary is told when there is no LGA')
 })
 
-test('una vivienda con medida individual sigue siendo unifamiliar: sin LGA y con el 1,5 % en la DI', () => {
+test('hasta dos suministros con medida individual siguen siendo unifamiliares: sin LGA y con el 1,5 % en la DI', () => {
   const individual = meterCenterFromInstallationType('single-user')
   assert.equal(installationTypeFor(individual), 'single-user', 'la CPM de un suministro no tiene LGA')
-  assert.equal(installationTypeFor(normalizeMeterCenterForDwellings(individual, 1)), 'single-user', 'una vivienda conserva la colocación individual')
-  assert.equal(installationTypeFor(normalizeMeterCenterForDwellings(individual, 3)), 'centralized', 'con tres viviendas vuelve la LGA')
+  assert.equal(installationTypeFor(normalizeMeterCenterForSupplies(individual, 1)), 'single-user', 'un suministro conserva la colocación individual')
+  assert.equal(installationTypeFor(normalizeMeterCenterForSupplies(individual, 2)), 'single-user', 'dos suministros compartiendo caja tampoco tienen LGA')
+  assert.equal(installationTypeFor(normalizeMeterCenterForSupplies(individual, 3)), 'centralized', 'con tres suministros vuelve la LGA')
 })
 
-test('al agregar viviendas la centralización individual se normaliza y el escenario se recalcula', () => {
-  assert.match(calc, /normalizeMeterCenterForDwellings/, 'el cálculo conoce la normalización')
+test('dos suministros con un centro guardado concentrado acaban en usuario único con CPM', () => {
+  const saved = { ...DEFAULT_METER_CENTER, placement: 'concentrated', assembly: 'local' }
+  const normalized = normalizeMeterCenterForSupplies(saved, 2)
+  assert.equal(normalized.placement, 'individual', 'la colocación guardada pasa a individual')
+  assert.equal(normalized.assembly, 'cpm', 'con caja de protección y medida (ITC-BT-13)')
+  assert.equal(installationTypeFor(normalized), 'single-user', 'y el escenario es usuario único, sin LGA')
+})
+
+test('al agregar suministros la centralización individual se normaliza y el escenario se recalcula', () => {
+  assert.match(calc, /normalizeMeterCenterForSupplies/, 'el cálculo conoce la normalización')
   assert.match(
     calc,
-    /normalizeMeterCenterForDwellings\(\{ \.\.\.meterCenter, meters: meterCenter\.meters \?\? suggestedMeters \}, result\.homes\)/,
-    'el centro efectivo pasa a concentrado con más de una vivienda',
+    /normalizeMeterCenterForSupplies\(\{ \.\.\.meterCenter, meters: meterCenter\.meters \?\? suggestedMeters \}, supplies\)/,
+    'el centro efectivo pasa a concentrado con más de dos suministros',
   )
-  assert.match(calc, /setMeterCenter\(current => normalizeMeterCenterForDwellings\(current, result\.homes\)\)/, 'el estado guardado también se normaliza')
-  assert.match(calc, /allowIndividual=\{result\.homes <= 1\}/, 'con más de una vivienda no se ofrece la colocación individual')
+  assert.match(calc, /setMeterCenter\(current => normalizeMeterCenterForSupplies\(current, supplies\)\)/, 'el estado guardado también se normaliza')
+  assert.match(
+    calc,
+    /\}, \[supplies, meterCenter\]\)/,
+    'el efecto observa también el centro guardado: cargar o importar un proyecto lo reemplaza después del montaje',
+  )
+  assert.match(calc, /allowIndividual=\{supplies <= 2\}/, 'con más de dos suministros no se ofrece la colocación individual')
   const card = read('components/meter-center-card.tsx')
   assert.match(card, /allowIndividual = true/, 'la card admite el límite')
   assert.match(card, /allowIndividual \? PLACEMENT_CHOICES : PLACEMENT_CHOICES\.filter/, 'y filtra la opción individual')

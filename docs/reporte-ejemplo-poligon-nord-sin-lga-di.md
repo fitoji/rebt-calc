@@ -11,10 +11,12 @@ no muestra las pestañas LGA ni DI.
 >
 > **Actualización (2026-12-21):** el criterio ya se cambió a **suministros**
 > (`countSupplies`: viviendas + locales + servicios generales + IRVE). Ahora `di`
-> aparece con ≥ 1 suministro y `lga` con más de 2, y el escenario de enlace sale
-> solo de la centralización de contadores (se eliminó el atajo
-> `result.homes === 1 ? 'single-user'`). El ejemplo abre con las pestañas LGA y DI
-> y la colocación se decide en la card. Ver §9.
+> aparece con ≥ 1 suministro y `lga` con más de 2. El ejemplo abre con las
+> pestañas LGA y DI. Ver §9.
+>
+> **Actualización (2026-12-22):** con **dos suministros** el escenario pasó a
+> usuario único (sin LGA, DI al 1,5 %) y el centro de medida se normaliza a
+> individual con caja de protección y medida. Ver §10.
 
 ## 1. Síntoma
 
@@ -162,3 +164,35 @@ Pendientes que dejó la verificación y que no entran en este cambio:
   colocación concentrada el proyecto calcula LGA sin que haya pestaña para verla.
 - `odd/tasks/card-contadores-fuera-de-lga.md` y `components/help-doc.tsx` siguen
   describiendo el criterio por viviendas.
+
+## 10. Dos suministros como usuario único (2026-12-22)
+
+Decisión del usuario tras consultar el texto consolidado del RD 842/2002
+(BOE-A-2002-18099): con dos suministros alimentados desde el mismo lugar el
+escenario es **usuario único**: sin LGA y con la DI al 1,5 %.
+
+Base normativa: ITC-BT-12 §2.2.1 («El esquema 2.1 puede generalizarse para dos
+usuarios alimentados desde el mismo lugar») e ITC-BT-13 §2 (caja de protección y
+medida «para el caso de suministros para un único usuario o dos usuarios
+alimentados desde el mismo lugar… al no existir línea general de alimentación»).
+Salvedad registrada en el código: ITC-BT-15 §3 reserva el 1,5 % para «derivaciones
+individuales en suministros para un único usuario en que no existe línea general
+de alimentación»; aplicarlo a dos suministros es decisión del usuario.
+
+| Archivo | Qué cambió |
+| --- | --- |
+| `lib/meter-center.ts` | `normalizeMeterCenterForDwellings` se reemplazó por `normalizeMeterCenterForSupplies(center, supplies)`: con ≤ 2 suministros fuerza colocación individual y caja de protección y medida; con más de dos promociona la individual a concentrada, como antes |
+| `components/load-calculator.tsx` | Escenario `supplies <= 2 ? 'single-user' : installationTypeFor(effectiveMeterCenter)`; la normalización y el efecto de guardado usan `supplies`; `allowIndividual={supplies <= 2}` |
+
+Consecuencias:
+
+- Dos viviendas (o dos suministros cualesquiera) ya no calculan LGA: sin LGA y DI
+  al 1,5 %. Se cierra el hueco de §9: con 2 suministros la pestaña LGA oculta y el
+  escenario sin LGA ahora coinciden.
+- Un proyecto guardado con el centro concentrado y 1 o 2 suministros se reescribe
+  a individual + CPM al abrirlo.
+- La etiqueta «Único usuario sin LGA» se muestra también con dos suministros, y el
+  texto del Reglamento habla de «un único usuario». Queda pendiente decidir si se
+  reword.
+- Pendientes que siguen: `odd/tasks/card-contadores-fuera-de-lga.md` y
+  `components/help-doc.tsx` describen el criterio por viviendas.
