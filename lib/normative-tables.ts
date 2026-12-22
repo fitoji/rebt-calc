@@ -454,6 +454,17 @@ const HOUSING_POWER_STEPS_VALUES = [
 const ICP_RATINGS_VALUES = [1.5, 3, 3.5, 5, 7.5, 10, 16, 20, 25, 32, 40, 50, 63]
 
 /**
+ * Normative basis and user-facing caveat for the single-user scenario, which
+ * covers one or two supplies: without an LGA the measurement goes in a caja de
+ * protección y medida. Quotes are verbatim from the consolidated RD 842/2002
+ * (BOE-A-2002-18099).
+ */
+export const SINGLE_USER_SOURCE = {
+  calculation: 'Sin línea general: con uno o dos suministros la medida va en caja de protección y medida.',
+  didactic: 'ITC-BT-12 §2.1: «En este caso se podrán simplificar las instalaciones de enlace al coincidir en el mismo lugar la Caja General de Protección y la situación del equipo de medida y no existir, por tanto, la Línea general de alimentación». §2.2.1: «El esquema 2.1 puede generalizarse para dos usuarios alimentados desde el mismo lugar». ITC-BT-13 §2: «Para el caso de suministros para un único usuario o dos usuarios alimentados desde el mismo lugar… al no existir línea general de alimentación, podrá simplificarse la instalación colocando en un único elemento, la caja general de protección y el equipo de medida; dicho elemento se denominará caja de protección y medida». ITC-BT-15 §3 reserva la caída del 1,5 % para «derivaciones individuales en suministros para un único usuario en que no existe línea general de alimentación»; aplicarla a dos suministros es decisión del usuario.',
+} as const
+
+/**
  * Shared source of regulatory values and explicitly labeled project defaults.
  * Every entry binds its values either to an exact REBT provision or to a clear
  * non-regulatory explanation, so defaults cannot masquerade as requirements.
@@ -477,7 +488,7 @@ export const NORMATIVE_REGISTRY = {
       scenarios: [
         { id: 'centralized', label: 'Contadores totalmente centralizados', lga: 0.5, di: 1 },
         { id: 'partial', label: 'Contadores en más de un lugar', lga: 1, di: 0.5 },
-        { id: 'single-user', label: 'Único usuario sin LGA', lga: null, di: 1.5 },
+        { id: 'single-user', label: 'Usuario único o dos usuarios, sin LGA', lga: null, di: 1.5 },
       ],
     },
   },

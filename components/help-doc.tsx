@@ -317,12 +317,12 @@ function GuiaPrevision() {
           rows={[
             ['Contadores totalmente centralizados', '0,5 %', '1 %'],
             ['Centralizaciones parciales (más de un lugar)', '1 %', '0,5 %'],
-            ['Único usuario sin LGA', 'No hay LGA', '1,5 %'],
+            ['Usuario único o dos usuarios, sin LGA', 'No hay LGA', '1,5 %'],
           ]}
         />
         <Note title="Tres detalles que ahorran dudas">
           <p>La LGA se calcula siempre trifásica: es la línea que alimenta el edificio desde la caja general de protección.</p>
-          <p>En el supuesto de único usuario la pestaña <code>LGA</code> se desactiva, porque esa línea no existe: se pasa de la caja general a la derivación individual.</p>
+          <p>En el supuesto «Usuario único o dos usuarios, sin LGA» la pestaña <code>LGA</code> se desactiva, porque esa línea no existe: se pasa de la caja general a la derivación individual.</p>
           <p>Cada derivación usa el sistema que le corresponde: las viviendas y los garajes, monofásicos; los servicios generales, trifásicos; los locales e industrias, según su tipo.</p>
         </Note>
       </Section>

@@ -237,7 +237,7 @@ function SummaryLgaDetail({ hasLga, lgaSectionText, lgaLengthM, lgaDropText, onN
         </dl>
       ) : (
         <p className="rounded-control bg-brand-soft p-4 text-sm leading-6 text-brand-ink">
-          <b>Único usuario sin línea general.</b> La medida es individual: no hay LGA que dimensionar.
+          <b>Sin LGA.</b> Con uno o dos suministros la medida va en caja de protección y medida: no hay LGA que dimensionar.
         </p>
       )}
     </div>
@@ -507,7 +507,7 @@ export function ProjectSummary({
 
   const metrics: SummaryMetric[] = [
     { label: 'Potencia prevista', value: power(totalW), note: 'ITC-BT-10', mark: 'var(--tab-cargas)', tab: 'cargas' },
-    { label: 'LGA adoptada', value: hasLga ? lgaSectionText : 'Sin LGA', note: hasLga ? 'Cobre · XLPE' : 'Único usuario', mark: 'var(--tab-lga)', tab: 'lga' },
+    { label: 'LGA adoptada', value: hasLga ? lgaSectionText : 'Sin LGA', note: hasLga ? 'Cobre · XLPE' : 'Sin LGA', mark: 'var(--tab-lga)', tab: 'lga' },
     { label: 'Derivaciones', value: String(derivationCount), note: derivationCount > 0 ? 'Generadas desde la previsión' : 'Sin generar', mark: 'var(--tab-di)', tab: 'di' },
     {
       label: 'Revisión',

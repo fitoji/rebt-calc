@@ -104,8 +104,10 @@ test('cargar, importar o cambiar de proyecto normaliza el centro guardado con lo
 
 test('the LGA tab stays open and explains the single-user scenario', () => {
   assert.doesNotMatch(calc, /<TabsTrigger value="lga" disabled=/, 'the tab is never disabled: the card lives there')
-  assert.match(lgaTab, /Único usuario sin línea general\./, 'the panel explains why there is no LGA')
+  assert.match(lgaTab, /Sin línea general\./, 'the panel explains why there is no LGA')
+  assert.match(lgaTab, /uno o dos suministros/, 'the notice covers one and two supplies')
   assert.match(lgaTab, /installationType === 'single-user'\s*\? <p/, 'the notice replaces the LGA panel in that scenario')
+  assert.match(lgaTab, /<InfoHint label="Fuente del supuesto sin línea general">/, 'the notice cites the regulation through an info hint')
   assert.match(lgaTab, /<MeterCenterCard/, 'the meter card is always reachable')
 })
 

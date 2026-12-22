@@ -2,6 +2,8 @@
 
 import { MeterCenterCard, type MeterCenterState } from '@/components/meter-center-card'
 import { LgaPanel } from '@/components/line-modules'
+import { BoeLink, BOE_REBT, InfoHint } from '@/components/source-note'
+import { SINGLE_USER_SOURCE } from '../lib/normative-tables.ts'
 import type { MeterCenterEvaluation } from '../lib/meter-center.ts'
 import type { ExplanationDocument } from '../lib/calculation-explanations.ts'
 import type { ExplanationMode } from '../lib/explanation-mode.ts'
@@ -36,7 +38,7 @@ export function LgaTab({
     <>
       <MeterCenterCard center={meterCenter} onChange={updateMeterCenter} suggestedMeters={suggestedMeters} evaluation={meterEvaluation} explanation={meterExplanation} explanationMode={explanationMode} showSourceNotes={showSourceNotes} allowIndividual={allowIndividual} />
       {installationType === 'single-user'
-        ? <p className="mt-6 rounded-card border border-line bg-brand-soft p-4 text-sm leading-6 text-brand-ink"><b>Único usuario sin línea general.</b> La medida es individual: no hay LGA. El supuesto y la centralización se gestionan en la card de arriba.</p>
+        ? <p className="mt-6 rounded-card border border-line bg-brand-soft p-4 text-sm leading-6 text-brand-ink"><b>Sin línea general.</b> Con uno o dos suministros la medida va en caja de protección y medida: no hay LGA. El supuesto y la centralización se gestionan en la card de arriba. <InfoHint label="Fuente del supuesto sin línea general">{explanationMode === 'didactic' ? <>{SINGLE_USER_SOURCE.didactic} <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></> : SINGLE_USER_SOURCE.calculation}</InfoHint></p>
         : <LgaPanel state={lga} onChange={updateLga} onOpenTables={openLineTables} showSourceNotes={showSourceNotes} installationType={installationType} explanationMode={explanationMode} powerMode={lgaPowerMode} onPowerModeChange={changeLgaPowerMode} loadTotal={loadTotal} powerUnit={powerUnit} />}
     </>
   )

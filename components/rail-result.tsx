@@ -216,7 +216,7 @@ function LgaRailCard({ unit, installationType, lgaPowerW, lga, onOpenLineTables 
       figure={noLga ? '—' : formatPowerValue(lgaPowerW, unit)}
       unit={noLga ? undefined : unit}
       caption={noLga ? 'Sin línea general de alimentación' : 'Potencia de la LGA'}
-      note={noLga ? 'Único usuario: la derivación individual llega directa al cuadro de mando.' : undefined}
+      note={noLga ? 'Sin LGA: la derivación individual llega directa al cuadro de mando.' : undefined}
     >
       <RailRow label="Supuesto de enlace" value={installationLabel(installationType)} stacked />
       {!noLga && <>

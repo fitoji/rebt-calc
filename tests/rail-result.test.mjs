@@ -114,7 +114,7 @@ test('la rama sin LGA dice que no hay LGA', () => {
   const source = railResult()
   assert.match(source, /installationType === 'single-user'/, 'the card branches on the single-user scenario')
   assert.match(source, /Sin línea general de alimentación/, 'the card says the project has no LGA')
-  assert.match(source, /Único usuario/, 'and names the scenario')
+  assert.match(source, /Sin LGA: la derivación individual llega directa al cuadro de mando\./, 'and names the scenario without reducing it to one user')
 })
 
 // Rótulos del resultado de la LGA: se fijan acá porque el desglose se pinta en

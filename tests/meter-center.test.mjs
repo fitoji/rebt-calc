@@ -17,6 +17,7 @@ import {
 } from '../lib/meter-center.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 import { explainMeterCenter } from '../lib/calculation-explanations.ts'
+import { SINGLE_USER_SOURCE } from '../lib/normative-tables.ts'
 
 const base = { ...DEFAULT_METER_CENTER, meters: 10 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -270,7 +271,60 @@ test('the card lives first in the LGA tab, even in the single-user scenario', ()
   assert.doesNotMatch(diTab, /<MeterCenterCard/, 'the DI tab does not duplicate it')
   assert.ok(lgaTab.indexOf('<MeterCenterCard') < lgaTab.indexOf('<LgaPanel'), 'the card comes before the LGA module')
   assert.doesNotMatch(calc, /<TabsTrigger value="lga" disabled=/, 'the LGA tab is always reachable')
-  assert.match(lgaTab, /Único usuario sin línea general/, 'single user shows a notice instead of the LGA panel')
+  assert.match(lgaTab, /Sin línea general\./, 'single user shows a notice instead of the LGA panel')
+})
+
+test('la etiqueta del supuesto cubre uno y dos suministros en los cuatro mapas', () => {
+  const label = 'Usuario único o dos usuarios, sin LGA'
+  const read = file => readFileSync(path.join(root, file), 'utf8')
+  assert.match(
+    read('lib/normative-tables.ts'),
+    /id: 'single-user', label: 'Usuario único o dos usuarios, sin LGA'/,
+    'el escenario normativo nombra uno y dos suministros',
+  )
+  for (const file of ['lib/calculation-explanations.ts', 'lib/load-report.ts', 'components/meter-center-card.tsx']) {
+    const source = read(file)
+    assert.ok(source.includes(`'single-user': '${label}'`), `${file} usa la etiqueta de uno o dos usuarios`)
+    assert.doesNotMatch(source, /Único usuario sin LGA/, `${file} ya no reduce el supuesto a un único usuario`)
+  }
+})
+
+test('el supuesto sin LGA cita su fuente en el módulo normativo', () => {
+  assert.deepEqual(Object.keys(SINGLE_USER_SOURCE).sort(), ['calculation', 'didactic'], 'dos textos: cálculo y didáctico')
+  assert.match(SINGLE_USER_SOURCE.calculation, /Sin línea general/, 'el texto breve explica que no hay LGA')
+  const didactic = SINGLE_USER_SOURCE.didactic
+  assert.match(didactic, /ITC-BT-12/, 'cita la ITC-BT-12')
+  assert.match(didactic, /§2\.2\.1/, 'cita el apartado 2.2.1')
+  assert.match(didactic, /ITC-BT-13 §2/, 'cita la ITC-BT-13 §2')
+  assert.match(didactic, /ITC-BT-15 §3/, 'cita la ITC-BT-15 §3')
+  assert.match(didactic, /un único usuario/, 'reproduce la expresión de la instrucción')
+})
+
+test('la card y la pestaña LGA explican el supuesto sin LGA con la fuente según el modo', () => {
+  const card = readFileSync(path.join(root, 'components/meter-center-card.tsx'), 'utf8')
+  const lgaTab = readFileSync(path.join(root, 'components/lga-tab.tsx'), 'utf8')
+
+  assert.match(card, /import \{[^}]*InfoHint[^}]*\} from '@\/components\/source-note'/, 'la card importa InfoHint')
+  assert.match(card, /from '\.\.\/lib\/normative-tables\.ts'/, 'la card lee la cita compartida')
+  const header = card.slice(card.indexOf('function MeterCenterHeader('), card.indexOf('function MeterCenterPlacementFields('))
+  assert.match(header, /explanationMode/, 'el encabezado recibe el modo de explicación')
+  const infoAt = header.indexOf('<InfoHint')
+  assert.ok(infoAt > 0, 'el encabezado muestra el botón de información')
+  const info = header.slice(infoAt, header.indexOf('</InfoHint>', infoAt))
+  assert.match(header.slice(0, infoAt), /installationType === 'single-user'/, 'el botón solo aparece en el supuesto sin LGA')
+  assert.match(info, /explanationMode === 'didactic'\s*\?/, 'elige el texto según el modo')
+  assert.match(info, /SINGLE_USER_SOURCE\.didactic/, 'el modo didáctico lleva las citas completas')
+  assert.match(info, /SINGLE_USER_SOURCE\.calculation/, 'el modo cálculo lleva el texto breve')
+  assert.match(card, /<MeterCenterHeader installationType=\{evaluation\.installationType\} explanationMode=\{explanationMode\} \/>/, 'el encabezado recibe el modo desde la card')
+
+  assert.match(lgaTab, /import \{[^}]*InfoHint[^}]*\} from '@\/components\/source-note'/, 'la pestaña importa InfoHint')
+  const noticeAt = lgaTab.indexOf('<p className="mt-6 rounded-card')
+  assert.ok(noticeAt > 0, 'el aviso sin LGA está en la pestaña')
+  const notice = lgaTab.slice(noticeAt, lgaTab.indexOf('</p>', noticeAt))
+  assert.match(notice, /<InfoHint label="Fuente del supuesto sin línea general">/, 'el aviso lleva el botón de información')
+  assert.match(notice, /explanationMode === 'didactic'/, 'el aviso elige el texto según el modo')
+  assert.match(notice, /SINGLE_USER_SOURCE\.didactic/)
+  assert.match(notice, /SINGLE_USER_SOURCE\.calculation/)
 })
 
 test('the didactic mode explains the meter centre', () => {

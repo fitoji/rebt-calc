@@ -697,7 +697,7 @@ export function explainLoadForecast(state: LoadForecastState, result: LoadForeca
 const SCENARIO_NAMES: Record<LinkInstallationType, string> = {
   centralized: 'Contadores totalmente centralizados',
   partial: 'Contadores en más de un lugar',
-  'single-user': 'Único usuario sin LGA',
+  'single-user': 'Usuario único o dos usuarios, sin LGA',
 }
 
 /**

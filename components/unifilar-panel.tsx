@@ -86,7 +86,7 @@ export function UnifilarPanel({
             </p>
           </div>
           <p className="text-xs text-ink-faint">
-            {installationType === 'single-user' ? 'Único usuario · sin LGA' : 'Medida centralizada'}
+            {installationType === 'single-user' ? 'Sin LGA · uno o dos usuarios' : 'Medida centralizada'}
           </p>
         </div>
 

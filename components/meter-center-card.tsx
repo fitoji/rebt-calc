@@ -2,7 +2,7 @@
 
 import { Info, TriangleAlert } from 'lucide-react'
 
-import { BoeLink, BOE_REBT, SourceNote } from '@/components/source-note'
+import { BoeLink, BOE_REBT, InfoHint, SourceNote } from '@/components/source-note'
 import { CalculationSteps, type ExplanationStep } from '@/components/calculation-steps'
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ import {
   LOCATION_LABELS,
 } from '../lib/meter-center.ts'
 import { limitsForInstallation } from '../lib/installation-config.ts'
+import { SINGLE_USER_SOURCE } from '../lib/normative-tables.ts'
 
 export type MeterCenterState = {
   placement: 'individual' | 'concentrated'
@@ -62,7 +63,7 @@ const PLACEMENT_CHOICE_LABELS: Record<PlacementChoice, string> = {
 const SCENARIO_LABELS: Record<string, string> = {
   centralized: 'Contadores totalmente centralizados',
   partial: 'Contadores en más de un lugar',
-  'single-user': 'Único usuario sin LGA',
+  'single-user': 'Usuario único o dos usuarios, sin LGA',
 }
 
 function SelectField<T extends string>({ id, label, value, items, labels, onChange, disabled = false }: {
@@ -118,13 +119,22 @@ function useMeterCenterForm(
   return { effective, individual, assemblyItems, choice, placementChoices, choosePlacement }
 }
 
-function MeterCenterHeader({ installationType }: { installationType: MeterCenterEvaluation['installationType'] }) {
+function MeterCenterHeader({ installationType, explanationMode }: { installationType: MeterCenterEvaluation['installationType']; explanationMode: 'calculation' | 'didactic' }) {
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h3 className="flex items-center gap-2 font-bold"><span aria-hidden="true" className="size-2 rounded-full bg-tab-lga" />Formas de contadores</h3>
       </div>
-      <span className="rounded-control bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink-muted">{SCENARIO_LABELS[installationType]}</span>
+      <div className="flex items-center gap-1.5">
+        <span className="rounded-control bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink-muted">{SCENARIO_LABELS[installationType]}</span>
+        {installationType === 'single-user' && (
+          <InfoHint label="Fuente del supuesto sin línea general">
+            {explanationMode === 'didactic'
+              ? <>{SINGLE_USER_SOURCE.didactic} <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" /></>
+              : SINGLE_USER_SOURCE.calculation}
+          </InfoHint>
+        )}
+      </div>
     </div>
   )
 }
@@ -275,7 +285,7 @@ export function MeterCenterCard({ center, onChange, suggestedMeters, evaluation,
 
   return (
     <section className="mt-6 rounded-card border border-line bg-paper p-5 shadow-card">
-      <MeterCenterHeader installationType={evaluation.installationType} />
+      <MeterCenterHeader installationType={evaluation.installationType} explanationMode={explanationMode} />
       <MeterCenterPlacementFields center={center} onChange={onChange} suggestedMeters={suggestedMeters} form={form} />
       <MeterCenterProblems problems={evaluation.problems} />
       <MeterCenterResult center={center} effective={form.effective} limits={limits} evaluation={evaluation} />

@@ -148,7 +148,7 @@ export const IRVE_OPTION_LABELS: string[] = ['Todas las plazas · sin SPL', 'Tod
 export const INSTALLATION_LABELS: Record<string, string> = {
   centralized: 'Contadores totalmente centralizados',
   partial: 'Contadores en más de un lugar',
-  'single-user': 'Único usuario sin LGA',
+  'single-user': 'Usuario único o dos usuarios, sin LGA',
 }
 
 /** Informe completo de la previsión: títulos, columnas, filas y totales. */
