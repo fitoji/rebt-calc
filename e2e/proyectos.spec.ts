@@ -300,7 +300,11 @@ test('clic en el cuerpo de la tarjeta abre el proyecto y las acciones no lo abre
   await second.getByRole('button', { name: 'Renombrar' }).click()
   await expect(page.getByLabel('Nuevo nombre para Proyecto 2')).toBeVisible()
   await expect(activeTitle(page)).toHaveText('Proyecto 1')
-  await second.getByRole('button', { name: 'Cancelar' }).click()
+  // Mientras se renombra, el h4 con el nombre se reemplaza por el formulario:
+  // la tarjeta se localiza por su input, no por el heading.
+  const renaming = page.locator('article').filter({ has: page.getByLabel('Nuevo nombre para Proyecto 2') })
+  await renaming.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(second.getByRole('heading', { name: 'Proyecto 2', exact: true })).toBeVisible()
 
   await second.getByRole('button', { name: 'Eliminar', exact: true }).click()
   await expect(second.getByText('¿Eliminar «Proyecto 2»?')).toBeVisible()
