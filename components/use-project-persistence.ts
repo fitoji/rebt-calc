@@ -17,6 +17,7 @@ import type { LoadForecastResult } from '../lib/load-forecast.ts'
 import type { MeterCenter } from '../lib/meter-center.ts'
 import { isPowerUnit } from '../lib/power-units.ts'
 import type { Documentation } from '../lib/project-documentation.ts'
+import { PROJECT_SORT_STORAGE_KEY, normalizeProjectSort, type ProjectSort } from '../lib/proyectos-sort.ts'
 import { TAB_ORDER_STORAGE_KEY, normalizeTabOrder } from '../lib/tab-order.ts'
 import type { InteriorAdministrative } from '../lib/interior-panel-inputs.ts'
 import type { LineState } from '../lib/line-state.ts'
@@ -92,10 +93,17 @@ export function parseStoredTabOrder(raw: string): string[] {
   return normalizeTabOrder(JSON.parse(raw))
 }
 
+/** Valida el orden de la lista de proyectos guardado; un valor raro cae en «más recientes». */
+export function parseStoredProjectSort(raw: string): ProjectSort {
+  return normalizeProjectSort(JSON.parse(raw))
+}
+
 
 export type ProjectPersistenceOptions = {
   tabOrder: string[]
   tabOrderLoaded: boolean
+  projectSort: ProjectSort
+  projectSortLoaded: boolean
   settings: CalculationSettings
   projectInfo: ProjectInfo
   storageLoaded: boolean
@@ -113,6 +121,8 @@ export type ProjectPersistenceOptions = {
 export function useProjectPersistence({
   tabOrder,
   tabOrderLoaded,
+  projectSort,
+  projectSortLoaded,
   settings,
   projectInfo,
   storageLoaded,
@@ -122,6 +132,10 @@ export function useProjectPersistence({
     if (!tabOrderLoaded) return
     try { window.localStorage.setItem(TAB_ORDER_STORAGE_KEY, JSON.stringify(tabOrder)) } catch { /* storage can be unavailable */ }
   }, [tabOrder, tabOrderLoaded])
+  useEffect(() => {
+    if (!projectSortLoaded) return
+    try { window.localStorage.setItem(PROJECT_SORT_STORAGE_KEY, JSON.stringify(projectSort)) } catch { /* storage can be unavailable */ }
+  }, [projectSort, projectSortLoaded])
   useEffect(() => {
     if (!storageLoaded) return
     try { window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings)) } catch { /* Storage failure does not block calculator use. */ }

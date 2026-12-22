@@ -8,6 +8,7 @@ import { CroquisSeal } from '@/components/croquis-seal'
 import { ProjectStatusBanner } from '@/components/project-switcher'
 import type { SaveStatus } from '@/components/use-project-persistence'
 import { croquisSpec } from '../lib/croquis.ts'
+import { normalizeProjectSort, sortProjects, type ProjectSort } from '../lib/proyectos-sort.ts'
 import {
   formatProjectUpdatedAt,
   nextProjectName,
@@ -39,6 +40,8 @@ export interface ProyectosTabProps {
   onClear: () => void
   onLoadExamples: () => Promise<number>
   onShowDownload: () => void
+  sort: ProjectSort
+  onSortChange: (sort: ProjectSort) => void
 }
 
 type ActionStatus = { kind: 'ok' | 'error'; message: string } | null
@@ -90,6 +93,8 @@ export function ProyectosTab({
   onClear,
   onLoadExamples,
   onShowDownload,
+  sort,
+  onSortChange,
 }: ProyectosTabProps) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [actionStatus, setActionStatus] = useState<ActionStatus>(null)
@@ -196,6 +201,8 @@ export function ProyectosTab({
         onRename={handleRename}
         onDuplicate={handleDuplicate}
         onDelete={handleDelete}
+        sort={sort}
+        onSortChange={onSortChange}
       />
 
       <ProjectOutputsSection
@@ -406,7 +413,7 @@ function ActiveProjectPanel({
 }
 
 function SavedProjectsSection({
-  projects, activeProjectId, readOnly, now, onOpen, onRename, onDuplicate, onDelete,
+  projects, activeProjectId, readOnly, now, onOpen, onRename, onDuplicate, onDelete, sort, onSortChange,
 }: {
   projects: ProjectSummary[]
   activeProjectId: string | null
@@ -416,17 +423,34 @@ function SavedProjectsSection({
   onRename: (project: ProjectSummary, name: string) => Promise<boolean>
   onDuplicate: (project: ProjectSummary) => Promise<boolean>
   onDelete: (project: ProjectSummary) => Promise<boolean>
+  sort: ProjectSort
+  onSortChange: (sort: ProjectSort) => void
 }) {
-  const sortedProjects = [...projects].sort((left, right) => right.updatedAt - left.updatedAt || left.position - right.position)
+  const sortedProjects = sortProjects(projects, sort)
   const activeCount = projects.filter(project => project.active).length
 
   return (
     <section aria-labelledby="proyectos-list-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h3 id="proyectos-list-title" className="text-sm font-bold">Proyectos guardados</h3>
-        <p className="text-xs text-ink-faint">
-          {projectCountLabel(projects.length)} · {activeCount} activo · ordenados por última modificación
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-xs text-ink-faint">
+            {projectCountLabel(projects.length)} · {activeCount} activo
+          </p>
+          <span className="flex items-center gap-1.5">
+            <label htmlFor="proyectos-sort" className="text-xs text-ink-faint">Ordenar por</label>
+            <select
+              id="proyectos-sort"
+              className="h-8 rounded-control border border-line bg-transparent px-2.5 text-sm text-ink-strong"
+              value={sort}
+              onChange={event => onSortChange(normalizeProjectSort(event.target.value))}
+            >
+              <option value="recent">Más recientes</option>
+              <option value="oldest">Más antiguos</option>
+              <option value="alpha">A–Z</option>
+            </select>
+          </span>
+        </div>
       </div>
 
       {sortedProjects.length === 0 ? (

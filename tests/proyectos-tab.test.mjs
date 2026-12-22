@@ -286,7 +286,7 @@ test('Proyectos conserva los textos y la confirmación en línea del artboard', 
     'Descargar copia (.db)',
     'Exportar JSON',
     'Proyectos guardados',
-    'ordenados por última modificación',
+    'Ordenar por',
     'Abrir',
     'Renombrar',
     'Duplicar',
@@ -403,6 +403,33 @@ test('E4: el enlace Descargar ejemplos (.db) va entre Cargar proyectos de ejempl
   assert.match(bottom, /Descargar ejemplos \(\.db\)<\/a>\}/, 'el texto del enlace es su contenido accesible')
   assert.doesNotMatch(buttonTag, /disabled=/, 'no se deshabilita en solo lectura')
   assert.doesNotMatch(buttonTag, /readOnly/, 'no depende del modo de solo lectura')
+})
+
+test('S1/S2/S4: la lista de proyectos ofrece el selector «Ordenar por» con las tres opciones', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const calc = read('components/load-calculator.tsx')
+
+  assert.match(tab, /import \{[^}]*sortProjects[^}]*\} from '\.\.\/lib\/proyectos-sort\.ts'/)
+  assert.match(tab, /import \{[^}]*type ProjectSort[^}]*\} from '\.\.\/lib\/proyectos-sort\.ts'/, 'la pestaña tipa el orden')
+  assert.match(tab, /sort: ProjectSort/, 'ProyectosTabProps suma sort')
+  assert.match(tab, /onSortChange: \(sort: ProjectSort\) => void/, 'ProyectosTabProps suma onSortChange')
+  assert.match(tab, /sortProjects\(projects, sort\)/, 'la sección ordena con el módulo puro y no con un comparador propio')
+  assert.doesNotMatch(tab, /ordenados por última modificación/, 'el texto viejo del orden fijo desaparece')
+  assert.doesNotMatch(tab, /right\.updatedAt - left\.updatedAt/, 'no queda el sort fijo inline')
+
+  assert.match(tab, /<label htmlFor="proyectos-sort"[^>]*>Ordenar por<\/label>/, 'la etiqueta visible nombra el control')
+  assert.match(tab, /<select[\s\S]{0,200}id="proyectos-sort"/, 'el control es un select nativo con la etiqueta asociada')
+  for (const option of [
+    '<option value="recent">Más recientes</option>',
+    '<option value="oldest">Más antiguos</option>',
+    '<option value="alpha">A–Z</option>',
+  ]) {
+    assert.ok(tab.includes(option), `el selector ofrece «${option}»`)
+  }
+  assert.match(tab, /projectCountLabel\(projects\.length\)\} · \{activeCount\} activo/, 'el contador sigue en la fila del encabezado')
+
+  assert.match(calc, /sort=\{projectSort\}/, 'la calculadora pasa el orden a la pestaña')
+  assert.match(calc, /onSortChange=\{setProjectSort\}/, 'la calculadora conecta el cambio de orden')
 })
 
 test('las tarjetas muestran el sello de croquis en el encabezado junto al chip Activo', () => {
