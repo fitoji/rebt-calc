@@ -95,10 +95,10 @@ function LineLabel({
 /**
  * Columna de origen: acometida, LGA y su protección hasta el embarrado.
  *
- * En el suministro de único usuario la LGA no existe (ITC-BT-14 solo la exige
- * cuando hay centralización de contadores): la lámina muestra la caja general,
- * la medida individual y el embarrado, sin inventar una línea que el proyecto
- * no tiene.
+ * En el suministro sin LGA (uno o dos usuarios) la LGA no existe (ITC-BT-14 solo
+ * la exige cuando hay centralización de contadores): la lámina muestra la caja
+ * general, la caja de protección y medida y el embarrado, sin inventar una
+ * línea que el proyecto no tiene.
  */
 function OriginColumn({ x, lga, singleUser }: { x: number; lga: UnifilarLine; singleUser: boolean }) {
   const res = lga.result
@@ -113,7 +113,7 @@ function OriginColumn({ x, lga, singleUser }: { x: number; lga: UnifilarLine; si
 
       {singleUser ? (
         <>
-          <LineLabel x={x + 9} y={70} title="CGP" sub="Sin LGA · medida individual" />
+          <LineLabel x={x + 9} y={70} title="CGP" sub="Sin LGA · uno o dos usuarios" />
           <g transform={`translate(${x},110)`}><EnergyMeter /></g>
           <text x={x + 18} y={112} fontSize={9.5} fontWeight={600} style={{ fill: 'var(--ink)' }}>Contador</text>
           <Conductor x={x} y1={124} y2={L.busY} ticks={lga.voltageV === 400 ? 3 : 1} />
@@ -372,7 +372,7 @@ export function UnifilarDiagram({
           style={{ minWidth: scene.width * zoom }}
           role="group"
           aria-roledescription="esquema unifilar"
-          aria-label={`Esquema unifilar: acometida, ${singleUser ? 'medida individual' : 'LGA'} y ${derivations.length} derivaciones individuales`}
+          aria-label={`Esquema unifilar: acometida, ${singleUser ? 'caja de protección y medida' : 'LGA'} y ${derivations.length} derivaciones individuales`}
         >
           <text x={L.lgaX + 9} y={L.busY - 12} fontSize={9.5} fontWeight={700} style={{ fill: 'var(--ink)' }}>
             Embarrado general

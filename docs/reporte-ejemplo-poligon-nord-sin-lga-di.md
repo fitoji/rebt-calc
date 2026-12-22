@@ -182,7 +182,7 @@ de alimentación»; aplicarlo a dos suministros es decisión del usuario.
 | Archivo | Qué cambió |
 | --- | --- |
 | `lib/meter-center.ts` | `normalizeMeterCenterForDwellings` se reemplazó por `normalizeMeterCenterForSupplies(center, supplies)`: con ≤ 2 suministros fuerza colocación individual y caja de protección y medida; con más de dos promociona la individual a concentrada, como antes |
-| `components/load-calculator.tsx` | Escenario `supplies <= 2 ? 'single-user' : installationTypeFor(effectiveMeterCenter)`; la normalización y el efecto de guardado usan `supplies`; `allowIndividual={supplies <= 2}` |
+| `components/load-calculator.tsx` | Escenario `supplies <= 2 ? 'single-user' : installationTypeFor(effectiveMeterCenter)`; el efecto de normalización solo observa `[supplies]` y el centro guardado se normaliza en cada punto que lo reemplaza (`seedExampleProject`, `applyProject` y la hidratación de respaldo de localStorage con `normalizeMeterCenterForLoadedProject`, y `clear` con `normalizeMeterCenterForSupplies`) de `lib/meter-center.ts`; `allowIndividual={supplies <= 2}` |
 
 Consecuencias:
 
@@ -190,9 +190,10 @@ Consecuencias:
   al 1,5 %. Se cierra el hueco de §9: con 2 suministros la pestaña LGA oculta y el
   escenario sin LGA ahora coinciden.
 - Un proyecto guardado con el centro concentrado y 1 o 2 suministros se reescribe
-  a individual + CPM al abrirlo.
-- La etiqueta «Único usuario sin LGA» se muestra también con dos suministros, y el
-  texto del Reglamento habla de «un único usuario». Queda pendiente decidir si se
-  reword.
+  a individual + CPM en el punto que lo carga: el efecto de normalización ya solo
+  observa `[supplies]` y no vuelve a correr al cambiar el centro guardado.
+- La etiqueta se renombró a «Usuario único o dos usuarios, sin LGA» y un botón de
+  información muestra la fuente del REBT: el texto breve en modo Cálculo y las
+  citas completas en modo Didáctico.
 - Pendientes que siguen: `odd/tasks/card-contadores-fuera-de-lga.md` y
   `components/help-doc.tsx` describen el criterio por viviendas.

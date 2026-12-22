@@ -159,7 +159,7 @@ function GuiaPrevision() {
         <Steps items={[
           { title: 'Revisa los parámetros', body: <>El botón <code>Parámetros de cálculo</code> fija potencias de vivienda, densidades de locales y garajes, criterios para servicios generales, alumbrado común y leyendas de normativa. Los mínimos que sí fija el REBT se indican con su ITC; los demás son criterios editables del proyecto.</> },
           { title: 'Rellena la previsión', body: <>En la pestaña de previsión, añade viviendas, servicios generales, locales, garajes y plazas de recarga. El total del edificio se recalcula con cada cambio.</> },
-          { title: 'Elige el supuesto de enlace', body: <>Centralizado, parcial o de único usuario. Ese ajuste fija la caída máxima admisible de la LGA y de la DI.</> },
+          { title: 'Elige el supuesto de enlace', body: <>Centralizado, parcial o «Usuario único o dos usuarios, sin LGA». Ese ajuste fija la caída máxima admisible de la LGA y de la DI.</> },
           { title: 'Dimensiona las líneas', body: <>Las pestañas <code>LGA</code> y <code>DI</code> proponen la sección normalizada y la protección de cada línea. Puedes fijar la protección a mano si el proyecto ya la tiene decidida.</> },
           { title: 'Exporta la memoria', body: <><code>Descargar memoria</code> genera el PDF paginado o los formatos de datos. Ver <a href="#exportar" className={LINK}>Exportar la memoria</a>.</> },
         ]} />
@@ -425,7 +425,7 @@ function GuiaLineas() {
           caption="DI de una vivienda del ejemplo: la lista de suministros sale de la instalación y cada uno tiene su propia línea."
         />
         <Note title="La caída de la DI y la caída total no son lo mismo">
-          El panel y la tarjeta muestran la caída <strong>parcial</strong> del tramo: la que produce esa derivación con su longitud, su sección y su γ. El ELEC-3 pide además la <strong>total</strong>, que suma los tramos aguas arriba (LGA → DI → circuito): en la fila de la derivación es su parcial más la LGA, y en la de cada circuito es la del circuito más la DI. Cada parcial se compara con el límite de su propia instrucción y la Guía-BT-25 admite compensar tramos, así que un total por encima de un límite parcial no es un error por sí solo: el tope es la suma de los límites. En un suministro de único usuario sin LGA no hay tramo aguas arriba y las dos cifras coinciden.
+          El panel y la tarjeta muestran la caída <strong>parcial</strong> del tramo: la que produce esa derivación con su longitud, su sección y su γ. El ELEC-3 pide además la <strong>total</strong>, que suma los tramos aguas arriba (LGA → DI → circuito): en la fila de la derivación es su parcial más la LGA, y en la de cada circuito es la del circuito más la DI. Cada parcial se compara con el límite de su propia instrucción y la Guía-BT-25 admite compensar tramos, así que un total por encima de un límite parcial no es un error por sí solo: el tope es la suma de los límites. Con uno o dos suministros sin LGA no hay tramo aguas arriba y las dos cifras coinciden.
         </Note>
       </Section>
       <Section id="interiores" title="Cuadros e instalación interior">
@@ -470,8 +470,9 @@ function GuiaLineas() {
           El color identifica el tipo de suministro —vivienda, local, servicios generales, garaje, recarga de
           vehículos o derivación manual— y la leyenda bajo la lámina lo repite. Los símbolos siguen la norma
           UNE-EN 60617. Si el proyecto todavía no tiene derivaciones, la pestaña ofrece generarlas desde la
-          previsión. En el suministro de único usuario no hay LGA y la lámina lo refleja: de la caja general
-          se pasa a la medida individual y al embarrado, sin inventar una línea que el proyecto no tiene. La
+          previsión. En el supuesto «Usuario único o dos usuarios, sin LGA» no hay LGA y la lámina lo refleja:
+          de la caja general se pasa a la caja de protección y medida y al embarrado, sin inventar una línea
+          que el proyecto no tiene. La
           lámina crece a lo ancho y se desplaza en horizontal, así que en un edificio con muchas viviendas hay
           que arrastrarla para ver el final.
         </p>

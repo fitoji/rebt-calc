@@ -115,6 +115,8 @@ test('la rama sin LGA dice que no hay LGA', () => {
   assert.match(source, /installationType === 'single-user'/, 'the card branches on the single-user scenario')
   assert.match(source, /Sin línea general de alimentación/, 'the card says the project has no LGA')
   assert.match(source, /Sin LGA: la derivación individual llega directa al cuadro de mando\./, 'and names the scenario without reducing it to one user')
+  assert.match(source, /'Sin LGA · uno o dos usuarios'/, 'el rótulo del esquema cubre uno y dos suministros')
+  assert.doesNotMatch(source, /Sin LGA · único usuario/, 'el rótulo ya no reduce el supuesto a un único usuario')
 })
 
 // Rótulos del resultado de la LGA: se fijan acá porque el desglose se pinta en

@@ -202,3 +202,11 @@ test('la guía llama IGA al calibre de la derivación y deja de separarlo del In
   assert.doesNotMatch(helpDoc, /No es el IGA\./, 'ya no queda la frase que separaba el In del IGA sin matices')
   assert.doesNotMatch(helpDoc, /No es el IGA ni el ICP/, 'ni la que lo separaba del IGA y del ICP a la vez')
 })
+
+test('la guía describe el supuesto sin LGA para uno o dos suministros', () => {
+  assert.match(helpDoc, /Centralizado, parcial o «Usuario único o dos usuarios, sin LGA»\./, 'el paso de empezar nombra el supuesto completo')
+  assert.match(helpDoc, /Con uno o dos suministros sin LGA no hay tramo aguas arriba y las dos cifras coinciden\./, 'la nota de caídas cubre uno y dos suministros')
+  assert.match(helpDoc, /En el supuesto «Usuario único o dos usuarios, sin LGA» no hay LGA y la lámina lo refleja:\s+de la caja general se pasa a la caja de protección y medida y al embarrado/, 'el esquema nombra la caja de protección y medida')
+  assert.doesNotMatch(helpDoc, /de único usuario/, 'la guía ya no reduce el supuesto a un único usuario')
+  assert.doesNotMatch(helpDoc, /la medida individual y al embarrado/, 'ni llama individual a la medida del supuesto sin LGA')
+})

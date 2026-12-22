@@ -207,7 +207,7 @@ function CargasRailCard({ unit, loadTotal, loadRows }: RailResultProps) {
 
 /** Línea general: potencia, corrientes, sección, caída, protección y conductores. */
 function LgaRailCard({ unit, installationType, lgaPowerW, lga, onOpenLineTables }: RailResultProps) {
-  // Un único usuario no tiene línea general: enseñar sección, caída y
+  // Sin línea general (uno o dos usuarios): enseñar sección, caída y
   // protección en cero describiría una línea que la instalación no tiene.
   const noLga = installationType === 'single-user'
   return (
@@ -325,7 +325,7 @@ function EsquemaRailCard({ unit, loadTotal, installationType, lga, derivationCou
       caption="Potencia total prevista"
       note={derivationCount === 0 ? 'El esquema se dibuja con las derivaciones de la instalación: todavía no hay ninguna.' : undefined}
     >
-      <RailRow label="LGA" value={noLga ? 'Sin LGA · único usuario' : sectionLabel(lga.effectiveSection ?? lga.finalSection)} />
+      <RailRow label="LGA" value={noLga ? 'Sin LGA · uno o dos usuarios' : sectionLabel(lga.effectiveSection ?? lga.finalSection)} />
       <RailRow label="Derivaciones individuales" value={fmt(derivationCount)} />
     </RailCard>
   )

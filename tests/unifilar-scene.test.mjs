@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   UNIFILAR_LAYOUT as L,
   buildUnifilarScene,
@@ -120,4 +123,12 @@ test('el suministro de único usuario no dibuja contador de centralización', ()
   const single = scene([derivation('a')], 'single-user')
   assert.equal(single.singleUser, true)
   assert.equal(single.nodes.filter(node => node.role === 'meter' && node.index === 0).length, 0, 'sin medida centralizada no hay contador en la columna')
+})
+
+test('la lámina del supuesto sin LGA cubre uno o dos suministros y nombra la caja de protección y medida', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  const diagram = readFileSync(path.join(root, 'components/unifilar-diagram.tsx'), 'utf8')
+  assert.match(diagram, /title="CGP" sub="Sin LGA · uno o dos usuarios"/, 'la etiqueta de la acometida cubre uno y dos suministros')
+  assert.match(diagram, /singleUser \? 'caja de protección y medida' : 'LGA'/, 'el nombre accesible de la lámina nombra la caja de protección y medida')
+  assert.doesNotMatch(diagram, /medida individual/, 'la lámina ya no llama individual a la medida del supuesto sin LGA')
 })
