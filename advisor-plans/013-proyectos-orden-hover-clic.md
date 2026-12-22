@@ -9,11 +9,11 @@
 
 > **Drift check (correr primero)**:
 > ```
-> git rev-parse --short HEAD    # esperado: 4702475 (main)
+> git rev-parse --short HEAD    # esperado: 4f6a591 (main)
 > git status --short -- components/proyectos-tab.tsx components/use-project-persistence.ts components/load-calculator.tsx lib/tab-order.ts tests/proyectos-tab.test.mjs e2e/proyectos.spec.ts   # esperado: vacío
-> git diff --stat 4702475 -- components/proyectos-tab.tsx components/use-project-persistence.ts components/load-calculator.tsx lib/tab-order.ts tests/proyectos-tab.test.mjs e2e/proyectos.spec.ts
+> git diff --stat 4f6a591 -- components/proyectos-tab.tsx components/use-project-persistence.ts components/load-calculator.tsx lib/tab-order.ts tests/proyectos-tab.test.mjs e2e/proyectos.spec.ts
 > ```
-> Si HEAD ≠ `4702475`, o el diff no está vacío → leer el diff y STOP si cambia
+> Si HEAD ≠ `4f6a591`, o el diff no está vacío → leer el diff y STOP si cambia
 > alguna línea citada en §3. Al planificar quedó sin trackear
 > `docs/reporte-ejemplo-poligon-nord-sin-lga-di.md`, ajeno a este plan.
 
@@ -25,7 +25,7 @@
   y `components/load-calculator.tsx`, que usa toda la app)
 - **Depends on**: —
 - **Category**: feature (UI)
-- **Planned at**: commit `4702475` (main, 2026-12-21)
+- **Planned at**: commit `4702475` (main, 2026-12-21); re-basado a `4f6a591` (2026-12-22) tras los commits de enlace, que no tocan los archivos centrales del plan
 - **Branch recomendada**: nueva `feat/proyectos-orden-hover` desde `origin/main`
 
 ## 1. Por qué importa
@@ -65,8 +65,8 @@ pie de cada tarjeta.
   `TAB_ORDER_STORAGE_KEY = 'electrocalc-tab-order'`, validador `:10-31`,
   lector `components/use-project-persistence.ts:91-93`
   (`parseStoredTabOrder`), escritor `:121-124` (efecto gateado por
-  `tabOrderLoaded`) y cableado en `components/load-calculator.tsx:267-268,380-381,406`.
-- Precedente de tarjeta pulsable: `components/load-calculator.tsx:1805` con
+  `tabOrderLoaded`) y cableado en `components/load-calculator.tsx:267-268,388-389,414`.
+- Precedente de tarjeta pulsable: `components/load-calculator.tsx:1842` con
   `shadow-card transition-colors hover:border-brand-line hover:bg-brand-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`;
   `design/system.md` («Componentes → Tarjeta») fija exactamente esas clases y
   el repo no usa `hover:shadow-*` en ningún componente. Tokens de movimiento:
