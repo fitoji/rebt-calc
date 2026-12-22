@@ -14,10 +14,10 @@ S4. Plan 013 vinculante: las decisiones D1–D8 y las fases F0–F5 de `advisor-
 
 ## Tasks
 
-- T1 — S1,S4 — worker — pending — F0: artboard `design/proyectos-tab/07-orden-hover-clic.html` (barra de orden, tarjeta reposo/hover/foco/activa, lista A–Z) + entrada en `design/proyectos-tab/design.json`; el padre abre el canvas.
-- T2 — S1,S2,S4 — worker — pending — F1: `lib/proyectos-sort.ts` + `tests/proyectos-sort.test.mjs`.
-- T3 — S1,S2,S4 — worker — pending — F2: `projectSort` en `components/use-project-persistence.ts` + cableado en `components/load-calculator.tsx` + casos en `tests/use-project-persistence.test.mjs`.
-- T4 — S1,S2,S4 — worker — pending — F3: control «Ordenar por» en `SavedProjectsSection` (`components/proyectos-tab.tsx`) y actualización de pines en `tests/proyectos-tab.test.mjs`.
+- T1 — S1,S4 — worker — done (`a83d71a`) — F0: artboard `design/proyectos-tab/07-orden-hover-clic.html` + entrada 07 en `design/proyectos-tab/design.json`; canvas abierto por el padre.
+- T2 — S1,S2,S4 — worker — done (`c90ddf3`) — F1: `lib/proyectos-sort.ts` + `tests/proyectos-sort.test.mjs`.
+- T3 — S1,S2,S4 — worker — done (`dd619ae`) — F2+F3 (absorbjó T4): `projectSort`/`projectSortLoaded` en `components/use-project-persistence.ts` (clave `electrocalc-proyectos-sort` + `parseStoredProjectSort`), cableado en `components/load-calculator.tsx`, control «Ordenar por» en `SavedProjectsSection` (`components/proyectos-tab.tsx`) y pines en `tests/proyectos-tab.test.mjs` + `tests/use-project-persistence.test.mjs`. Suite 1449/1449, typecheck 0.
+- T4 — S1,S2,S4 — dropped — absorbido por T3: el prop `sort`/`onSortChange` lo cablea la misma unidad para no dejar `typecheck` rojo entre T3 y T4.
 - T5 — S1,S4 — worker — pending — F4: hover/foco y clic en `ProjectCard` (stretched link dentro del `<h4>`, guardas, `relative z-10` en acciones), tests en `tests/proyectos-tab.test.mjs` y e2e en `e2e/proyectos.spec.ts`.
 - T6 — S1,S4 — worker — pending — F5: sección «Tus proyectos» de `/ayuda`, fila 013 de `advisor-plans/README.md` a DONE y cierre de este documento.
 
@@ -28,3 +28,6 @@ S4. Plan 013 vinculante: las decisiones D1–D8 y las fases F0–F5 de `advisor-
 - L3 — 2026-12-21 — Plan 013 escrito, revisado contra el código (D6 corregido para conservar el heading accesible y los e2e) y commiteado en `73bbb5d` («vamos con a»).
 - L4 — 2026-12-22 — Usuario (verbatim): «revisa porque hay commits nuevos, puedes hacer el plan en un branch nuevo y luego mergeamos? porque estoy trabajando en main». Revisados los 5 commits de enlace: no tocan los archivos centrales del plan, pero corren las líneas de `components/load-calculator.tsx`; plan re-basado a `4f6a591` y rama `feat/proyectos-orden-hover` creada.
 - L5 — 2026-12-22 — Usuario (verbatim): «ya esta todo comiteado». Checkout pasado a `feat/proyectos-orden-hover`; arranca la ejecución de F0–F5.
+- L6 — 2026-12-22 — T2 (F1) en `c90ddf3`: `lib/proyectos-sort.ts` + `tests/proyectos-sort.test.mjs` (9 tests). RED `ERR_MODULE_NOT_FOUND`; GREEN 9/9, suite 1443/1443, typecheck 0. T4 se absorbió en T3 para que `sort`/`onSortChange` lleguen al componente en la misma unidad que la persistencia y no quede `typecheck` rojo.
+- L7 — 2026-12-22 — T3 (F2+F3) en `dd619ae`: `parseStoredProjectSort`, efecto gateado por `projectSortLoaded`, cableado en `load-calculator.tsx`, select «Ordenar por» con las tres opciones y pines nuevos. Suite 1449/1449, typecheck 0. `ProjectCard` intacta (F4 pendiente).
+- L8 — 2026-12-22 — T1 (F0) en `a83d71a`: artboard `07-orden-hover-clic.html` + entrada 07 en `design.json`. Canvas abierto en `http://127.0.0.1:55737/mMUztiie1AJWEbbOWpIXF-R45Ze0_YHX/d/proyectos-tab/`. Nota: en el árbol convive trabajo ajeno stageado (`help-doc.tsx`, `lib/load-report*.ts`, tests de ayuda y load-report); los commits de esta feature usan `git commit --only` con sus rutas.
