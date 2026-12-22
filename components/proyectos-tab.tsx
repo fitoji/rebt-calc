@@ -514,11 +514,11 @@ function ProjectCard({
   return (
     <article
       aria-labelledby={headingId}
-      className={`flex min-w-0 flex-col gap-2 rounded-card border bg-paper px-5 py-4 shadow-card${isActive ? ' border-brand ring-1 ring-brand' : ' border-line'}`}
+      className={`relative flex min-w-0 flex-col gap-2 rounded-card border bg-paper px-5 py-4 shadow-card${isActive ? ' border-brand ring-1 ring-brand' : ' border-line transition-colors hover:border-brand-line hover:bg-brand-soft/40'}`}
     >
       <div className="flex items-start justify-between gap-2">
         {renaming ? (
-          <form className="flex min-w-0 flex-1 flex-col gap-2" onSubmit={event => { void submitRename(event) }}>
+          <form className="relative z-10 flex min-w-0 flex-1 flex-col gap-2" onSubmit={event => { void submitRename(event) }}>
             <Input
               value={draft}
               onChange={event => setDraft(event.target.value)}
@@ -531,7 +531,16 @@ function ProjectCard({
             </div>
           </form>
         ) : (
-          <h4 id={headingId} className="min-w-0 text-sm font-bold leading-snug">{project.name}</h4>
+          <h4 id={headingId} className="min-w-0 text-sm font-bold leading-snug">
+            <button
+              type="button"
+              className="rounded-control text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              disabled={isActive || readOnly || renaming || confirmingDelete}
+              onClick={() => { void onOpen() }}
+            >
+              {project.name}
+            </button>
+          </h4>
         )}
         <div className="flex shrink-0 items-center gap-1.5">
           {isActive && (
@@ -551,7 +560,7 @@ function ProjectCard({
       <p className="text-[11px] text-ink-faint">{projectSubtitle(project)}</p>
 
       {confirmingDelete ? (
-        <div role="group" aria-label="Confirmar eliminación de proyecto" className="mt-auto rounded-card border border-danger bg-warning-soft p-3">
+        <div role="group" aria-label="Confirmar eliminación de proyecto" className="relative z-10 mt-auto rounded-card border border-danger bg-warning-soft p-3">
           <p className="text-xs leading-5">
             <strong className="font-bold">¿Eliminar «{project.name}»?</strong> Se borra de este navegador y no se puede deshacer.
           </p>
@@ -565,7 +574,7 @@ function ProjectCard({
           </div>
         </div>
       ) : (
-        <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
+        <div className="relative z-10 mt-auto flex flex-wrap gap-1.5 pt-2">
           <Button type="button" size="sm" variant="outline" className="h-auto rounded-control px-2.5 py-1.5" disabled={isActive || readOnly} onClick={() => { void onOpen() }}>
             Abrir
           </Button>

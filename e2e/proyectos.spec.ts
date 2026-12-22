@@ -30,6 +30,12 @@ function activeTitle(page: Page) {
   return page.locator('#proyectos-active-title')
 }
 
+function requireBox(box: { x: number, y: number, width: number, height: number } | null) {
+  expect(box, 'la tarjeta tiene caja visible').not.toBeNull()
+  if (box == null) throw new Error('la tarjeta no tiene caja visible')
+  return box
+}
+
 function areaInput(page: Page) {
   return page.getByLabel(FIRST_AREA, { exact: true })
 }
@@ -276,6 +282,48 @@ test('Cargar proyectos de ejemplo recrea los ejemplos sin duplicarlos', async ({
   for (const name of EXAMPLE_PROJECTS) {
     await expect(projectCard(page, name)).toHaveCount(1)
   }
+})
+
+test('clic en el cuerpo de la tarjeta abre el proyecto y las acciones no lo abren', async ({ page }) => {
+  await openProyectos(page)
+  await page.getByRole('button', { name: 'Nuevo proyecto' }).click()
+  await expect(activeTitle(page)).toHaveText('Proyecto 2')
+
+  // El overlay del botón del nombre cubre todo el cuerpo de la tarjeta inactiva.
+  const first = projectCard(page, 'Proyecto 1')
+  const box = requireBox(await first.boundingBox())
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(activeTitle(page)).toHaveText('Proyecto 1')
+
+  // Renombrar y Eliminar están por encima del overlay y no abren el proyecto.
+  const second = projectCard(page, 'Proyecto 2')
+  await second.getByRole('button', { name: 'Renombrar' }).click()
+  await expect(page.getByLabel('Nuevo nombre para Proyecto 2')).toBeVisible()
+  await expect(activeTitle(page)).toHaveText('Proyecto 1')
+  await second.getByRole('button', { name: 'Cancelar' }).click()
+
+  await second.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await expect(second.getByText('¿Eliminar «Proyecto 2»?')).toBeVisible()
+  await expect(activeTitle(page)).toHaveText('Proyecto 1')
+  await second.getByRole('button', { name: 'Cancelar' }).click()
+})
+
+test('Enter en el nombre de la tarjeta abre el proyecto y la tarjeta activa no hace nada', async ({ page }) => {
+  await openProyectos(page)
+  await page.getByRole('button', { name: 'Nuevo proyecto' }).click()
+  await expect(activeTitle(page)).toHaveText('Proyecto 2')
+
+  const inactiveName = projectCard(page, 'Proyecto 1').getByRole('button', { name: 'Proyecto 1', exact: true })
+  await inactiveName.focus()
+  await page.keyboard.press('Enter')
+  await expect(activeTitle(page)).toHaveText('Proyecto 1')
+
+  const activeCard = projectCard(page, 'Proyecto 1')
+  const activeName = activeCard.getByRole('button', { name: 'Proyecto 1', exact: true })
+  await expect(activeName).toBeDisabled()
+  const box = requireBox(await activeCard.boundingBox())
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(activeTitle(page)).toHaveText('Proyecto 1')
 })
 
 test('primer arranque: Empezar vacío deja Proyecto 1 vacío y no vuelve a sembrar al recargar', async ({ page }) => {
