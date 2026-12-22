@@ -41,7 +41,7 @@ Los ocho ejecutados el 2026-11-30: `pnpm typecheck` limpio, `pnpm test`
 | [010](010-sqlite-browser-multi-proyecto.md) | SQLite en el navegador para cargar varios proyectos (sql.js + IndexedDB) | DONE (F0–F6 implementado en PR #24 `f3face1`; sello del croquis en PR #26 `f2cdd20`) |
 | [011](011-croquis-administrativos.md) | Croquis del proyecto en la pestaña Administrativos (elevación en SVG) | DONE (C0–C3 implementado en PR #25 `2f7e58f`) |
 | [012](012-ejemplos-proyectos.md) | Cuatro proyectos de ejemplo al primer arranque (diálogo: ejemplos o vacío) | DONE (E0–E5 implementado en PR #29 `5f5bdb7` y PR #30 `a31d175`) |
-| [013](013-proyectos-orden-hover-clic.md) | Orden, hover y clic en las tarjetas de la pestaña Proyectos | TODO (planificado en `4702475`, 2026-12-21; rama recomendada `feat/proyectos-orden-hover` desde `origin/main`) |
+| [013](013-proyectos-orden-hover-clic.md) | Orden, hover y clic en las tarjetas de la pestaña Proyectos | DONE en rama `feat/proyectos-orden-hover` (`8f4881b`), sin mergear |
 
 ## Ejecución
 

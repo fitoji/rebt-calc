@@ -286,7 +286,7 @@ test('Proyectos conserva los textos y la confirmación en línea del artboard', 
     'Descargar copia (.db)',
     'Exportar JSON',
     'Proyectos guardados',
-    'ordenados por última modificación',
+    'Ordenar por',
     'Abrir',
     'Renombrar',
     'Duplicar',
@@ -405,6 +405,33 @@ test('E4: el enlace Descargar ejemplos (.db) va entre Cargar proyectos de ejempl
   assert.doesNotMatch(buttonTag, /readOnly/, 'no depende del modo de solo lectura')
 })
 
+test('S1/S2/S4: la lista de proyectos ofrece el selector «Ordenar por» con las tres opciones', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const calc = read('components/load-calculator.tsx')
+
+  assert.match(tab, /import \{[^}]*sortProjects[^}]*\} from '\.\.\/lib\/proyectos-sort\.ts'/)
+  assert.match(tab, /import \{[^}]*type ProjectSort[^}]*\} from '\.\.\/lib\/proyectos-sort\.ts'/, 'la pestaña tipa el orden')
+  assert.match(tab, /sort: ProjectSort/, 'ProyectosTabProps suma sort')
+  assert.match(tab, /onSortChange: \(sort: ProjectSort\) => void/, 'ProyectosTabProps suma onSortChange')
+  assert.match(tab, /sortProjects\(projects, sort\)/, 'la sección ordena con el módulo puro y no con un comparador propio')
+  assert.doesNotMatch(tab, /ordenados por última modificación/, 'el texto viejo del orden fijo desaparece')
+  assert.doesNotMatch(tab, /right\.updatedAt - left\.updatedAt/, 'no queda el sort fijo inline')
+
+  assert.match(tab, /<label htmlFor="proyectos-sort"[^>]*>Ordenar por<\/label>/, 'la etiqueta visible nombra el control')
+  assert.match(tab, /<select[\s\S]{0,200}id="proyectos-sort"/, 'el control es un select nativo con la etiqueta asociada')
+  for (const option of [
+    '<option value="recent">Más recientes</option>',
+    '<option value="oldest">Más antiguos</option>',
+    '<option value="alpha">A–Z</option>',
+  ]) {
+    assert.ok(tab.includes(option), `el selector ofrece «${option}»`)
+  }
+  assert.match(tab, /projectCountLabel\(projects\.length\)\} · \{activeCount\} activo/, 'el contador sigue en la fila del encabezado')
+
+  assert.match(calc, /sort=\{projectSort\}/, 'la calculadora pasa el orden a la pestaña')
+  assert.match(calc, /onSortChange=\{setProjectSort\}/, 'la calculadora conecta el cambio de orden')
+})
+
 test('las tarjetas muestran el sello de croquis en el encabezado junto al chip Activo', () => {
   const tab = read('components/proyectos-tab.tsx')
   assert.match(tab, /import \{ CroquisSeal \} from '@\/components\/croquis-seal'/, 'la pestaña importa el sello')
@@ -425,6 +452,55 @@ test('las tarjetas muestran el sello de croquis en el encabezado junto al chip A
   assert.match(header, /\{isActive && \([\s\S]*?Activo[\s\S]*?\)\}\s*<CroquisSeal/, 'en tarjetas no activas sólo se muestra el sello')
 })
 
+test('S1/S4: la tarjeta tiene hover, foco visible y un botón de nombre con overlay', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  const cardAt = tab.indexOf('function ProjectCard(')
+  assert.ok(cardAt > 0, 'ProjectCard existe')
+  const card = tab.slice(cardAt)
+
+  assert.match(card, /<article[\s\S]{0,300}className=\{`relative flex min-w-0 flex-col/, 'la tarjeta es relative para el overlay')
+  assert.match(
+    card,
+    /isActive \? ' border-brand ring-1 ring-brand' : ' border-line transition-colors hover:border-brand-line hover:bg-brand-soft\/40'/,
+    'solo la tarjeta inactiva tiene hover y borde de marca',
+  )
+  const articleTag = card.slice(card.indexOf('<article'), card.indexOf('>', card.indexOf('<article')))
+  const activeBranch = articleTag.slice(articleTag.indexOf('isActive ?'))
+  assert.doesNotMatch(activeBranch.slice(0, activeBranch.indexOf(':')), /hover:/, 'la tarjeta activa no cambia de fondo al pasar el mouse')
+
+  const headingAt = card.indexOf('<h4 id={headingId}')
+  assert.ok(headingAt > 0, 'el heading conserva su id para aria-labelledby')
+  const headingEnd = card.indexOf('</h4>', headingAt)
+  const heading = card.slice(headingAt, headingEnd)
+  const buttonAt = heading.indexOf('<button')
+  assert.ok(buttonAt > 0, 'el botón del nombre vive dentro del h4')
+  const nameButton = heading.slice(buttonAt)
+  const className = nameButton.match(/className="([^"]*)"/)
+  assert.ok(className, 'el botón del nombre tiene clases')
+  for (const token of [
+    'rounded-control',
+    'text-left',
+    'after:absolute',
+    'after:inset-0',
+    "after:content-['']",
+    'focus-visible:outline-2',
+    'focus-visible:outline-offset-2',
+    'focus-visible:outline-brand',
+  ]) {
+    assert.ok(className[1].split(/\s+/).includes(token), `el botón del nombre incluye «${token}»`)
+  }
+  assert.match(nameButton, /type="button"/)
+  assert.doesNotMatch(nameButton, /aria-label/, 'el botón no agrega un aria-label al nombre accesible')
+  assert.match(nameButton, /disabled=\{isActive \|\| readOnly \|\| renaming \|\| confirmingDelete\}/, 'las guardas deshabilitan el botón del nombre')
+  assert.match(nameButton, /onClick=\{\(\) => \{ void onOpen\(\) \}\}/, 'el botón del nombre abre el proyecto')
+  assert.match(heading, /\{project\.name\}\s*<\/button>/, 'el nombre del proyecto es el único texto del botón')
+  assert.match(heading, /<\/button>\s*$/, 'el botón cierra dentro del h4')
+
+  assert.match(card, /<form className="relative z-10 flex min-w-0 flex-1 flex-col gap-2"/, 'el formulario de renombre queda sobre el overlay')
+  assert.match(card, /<div role="group" aria-label="Confirmar eliminación de proyecto" className="relative z-10 mt-auto rounded-card border border-danger/, 'la confirmación de borrado queda sobre el overlay')
+  assert.match(card, /<div className="relative z-10 mt-auto flex flex-wrap gap-1\.5 pt-2">/, 'la fila de acciones queda sobre el overlay')
+})
+
 test('el header ya no monta el switcher: la pestaña Proyectos lo reemplaza', () => {
   const calc = read('components/load-calculator.tsx')
   const switcher = read('components/project-switcher.tsx')
@@ -436,4 +512,13 @@ test('el header ya no monta el switcher: la pestaña Proyectos lo reemplaza', ()
   assert.ok(switcher.includes('El proyecto está abierto en otra pestaña'))
   assert.ok(switcher.includes('Tomar control'))
   assert.doesNotMatch(switcher, /export function ProjectSwitcher/, 'sin código muerto del selector')
+})
+
+test('S1 (L12): el orden visible se congela por clave y no se reordena al abrir un proyecto', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  assert.match(tab, /import \{[^}]*useMemo[^}]*\} from 'react'/, 'la sección usa useMemo para congelar el orden')
+  assert.match(tab, /import \{[^}]*projectOrderKey[^}]*\} from '\.\.\/lib\/proyectos-sort\.ts'/, 'la clave sale del módulo puro')
+  assert.match(tab, /projectOrderKey\(projects, sort\)/, 'la clave combina criterio y proyectos')
+  assert.match(tab, /useMemo\([\s\S]{0,200}\[orderKey\]/, 'el orden se memoriza por clave, no por updatedAt')
+  assert.doesNotMatch(tab, /const sortedProjects = sortProjects\(projects, sort\)/, 'no se reordena la lista en cada render')
 })

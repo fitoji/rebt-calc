@@ -203,6 +203,21 @@ test('la guía llama IGA al calibre de la derivación y deja de separarlo del In
   assert.doesNotMatch(helpDoc, /No es el IGA ni el ICP/, 'ni la que lo separaba del IGA y del ICP a la vez')
 })
 
+test('la guía cita el supuesto sin LGA junto a la tabla de escenarios', () => {
+  const start = helpDoc.indexOf('<Section id="supuestos"')
+  const end = helpDoc.indexOf('<Section id="contadores"')
+  const supuestos = helpDoc.slice(start, end)
+  const tableRow = supuestos.indexOf("['Usuario único o dos usuarios, sin LGA'", 0)
+  const citation = supuestos.indexOf('SINGLE_USER_SOURCE.didactic')
+
+  assert.ok(start >= 0 && end > start, 'la sección del supuesto existe')
+  assert.ok(tableRow >= 0, 'la tabla de escenarios conserva la fila sin LGA')
+  assert.ok(citation > tableRow, 'la cita va después de la tabla de escenarios')
+  assert.match(supuestos.slice(tableRow, citation + 200), /<SourceNote label="ITC-BT-12 §2\.1 y §2\.2\.1 · ITC-BT-13 §2 · ITC-BT-15 §3">\s*\{SINGLE_USER_SOURCE\.didactic\}\s*<BoeLink href=\{BOE_REBT\} label="RD 842\/2002 · BOE-A-2002-18099" \/>\s*<\/SourceNote>/, 'la cita sale de SINGLE_USER_SOURCE con su enlace al BOE')
+  assert.match(helpDoc, /import \{ BOE_ITC_BT_52, BOE_REBT, BoeLink, GUIA_BT_52, SourceNote \} from '@\/components\/source-note'/, 'la guía usa SourceNote y BoeLink')
+  assert.match(helpDoc, /import \{ ICP_RATINGS, SINGLE_USER_SOURCE \} from '@\/lib\/normative-tables\.ts'/, 'la guía lee la cita de la tabla normativa')
+})
+
 test('la guía describe el supuesto sin LGA para uno o dos suministros', () => {
   assert.match(helpDoc, /Centralizado, parcial o «Usuario único o dos usuarios, sin LGA»\./, 'el paso de empezar nombra el supuesto completo')
   assert.match(helpDoc, /Con uno o dos suministros sin LGA no hay tramo aguas arriba y las dos cifras coinciden\./, 'la nota de caídas cubre uno y dos suministros')

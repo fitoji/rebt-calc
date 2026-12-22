@@ -18,6 +18,7 @@ import { evaluateInterior, resolveInterior } from './interior-installation.ts'
 import { igaForDerivation } from './housing-supply.ts'
 import { POINT_CIRCUITS } from './housing-points.ts'
 import { ASSEMBLY_LABELS, CABINET_LABELS, FLOOR_LABELS, PLACEMENT_LABELS, type MeterCenter, type MeterCenterEvaluation } from './meter-center.ts'
+import { SINGLE_USER_SOURCE } from './normative-tables.ts'
 import { LGA_INSULATION } from './line-state.ts'
 
 export interface LoadReportProjectInfo {
@@ -234,6 +235,7 @@ export function buildLoadReport(inputs: LoadReportInputs): Report {
           ['Interruptor general de maniobra', meterEvaluation.mainSwitch.required ? (meterEvaluation.mainSwitch.outOfRange ? 'Fuera de la tabla (más de 150 kW)' : `${fmt(meterCenter.mainSwitchA)} A`) : 'No obligatorio (hasta 2 usuarios)'],
           ['Unidades funcionales', [meterCenter.hasMando ? 'Mando' : null, meterCenter.hasTelecom ? 'Telecomunicaciones' : null].filter(Boolean).join(' · ') || 'Ninguna adicional'],
           ['Supuesto de enlace', INSTALLATION_LABELS[installationType]],
+          ...(installationType === 'single-user' ? [['Fuente del supuesto de enlace', SINGLE_USER_SOURCE.didactic]] : []),
         ],
       },
     ],

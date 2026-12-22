@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Copy, Download, FileJson, Pencil, Plus, RotateCcw, Save, Sparkles, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +8,7 @@ import { CroquisSeal } from '@/components/croquis-seal'
 import { ProjectStatusBanner } from '@/components/project-switcher'
 import type { SaveStatus } from '@/components/use-project-persistence'
 import { croquisSpec } from '../lib/croquis.ts'
+import { normalizeProjectSort, projectOrderKey, sortProjects, type ProjectSort } from '../lib/proyectos-sort.ts'
 import {
   formatProjectUpdatedAt,
   nextProjectName,
@@ -39,6 +40,8 @@ export interface ProyectosTabProps {
   onClear: () => void
   onLoadExamples: () => Promise<number>
   onShowDownload: () => void
+  sort: ProjectSort
+  onSortChange: (sort: ProjectSort) => void
 }
 
 type ActionStatus = { kind: 'ok' | 'error'; message: string } | null
@@ -90,6 +93,8 @@ export function ProyectosTab({
   onClear,
   onLoadExamples,
   onShowDownload,
+  sort,
+  onSortChange,
 }: ProyectosTabProps) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [actionStatus, setActionStatus] = useState<ActionStatus>(null)
@@ -196,6 +201,8 @@ export function ProyectosTab({
         onRename={handleRename}
         onDuplicate={handleDuplicate}
         onDelete={handleDelete}
+        sort={sort}
+        onSortChange={onSortChange}
       />
 
       <ProjectOutputsSection
@@ -406,7 +413,7 @@ function ActiveProjectPanel({
 }
 
 function SavedProjectsSection({
-  projects, activeProjectId, readOnly, now, onOpen, onRename, onDuplicate, onDelete,
+  projects, activeProjectId, readOnly, now, onOpen, onRename, onDuplicate, onDelete, sort, onSortChange,
 }: {
   projects: ProjectSummary[]
   activeProjectId: string | null
@@ -416,17 +423,46 @@ function SavedProjectsSection({
   onRename: (project: ProjectSummary, name: string) => Promise<boolean>
   onDuplicate: (project: ProjectSummary) => Promise<boolean>
   onDelete: (project: ProjectSummary) => Promise<boolean>
+  sort: ProjectSort
+  onSortChange: (sort: ProjectSort) => void
 }) {
-  const sortedProjects = [...projects].sort((left, right) => right.updatedAt - left.updatedAt || left.position - right.position)
+  // El orden visible se congela mientras no cambien el criterio, los ids y los
+  // nombres: abrir un proyecto dispara el autoguardado, que toca `updatedAt` y
+  // con «Más recientes» movería la tarjeta recién abierta al principio.
+  const orderKey = projectOrderKey(projects, sort)
+  const orderedIds = useMemo(
+    () => sortProjects(projects, sort).map(project => project.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la clave ya resume criterio, ids y nombres
+    [orderKey],
+  )
+  const byId = new Map(projects.map(project => [project.id, project]))
+  const sortedProjects = orderedIds
+    .map(id => byId.get(id))
+    .filter((project): project is ProjectSummary => project != null)
   const activeCount = projects.filter(project => project.active).length
 
   return (
     <section aria-labelledby="proyectos-list-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h3 id="proyectos-list-title" className="text-sm font-bold">Proyectos guardados</h3>
-        <p className="text-xs text-ink-faint">
-          {projectCountLabel(projects.length)} · {activeCount} activo · ordenados por última modificación
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-xs text-ink-faint">
+            {projectCountLabel(projects.length)} · {activeCount} activo
+          </p>
+          <span className="flex items-center gap-1.5">
+            <label htmlFor="proyectos-sort" className="text-xs text-ink-faint">Ordenar por</label>
+            <select
+              id="proyectos-sort"
+              className="h-8 rounded-control border border-line bg-transparent px-2.5 text-sm text-ink-strong"
+              value={sort}
+              onChange={event => onSortChange(normalizeProjectSort(event.target.value))}
+            >
+              <option value="recent">Más recientes</option>
+              <option value="oldest">Más antiguos</option>
+              <option value="alpha">A–Z</option>
+            </select>
+          </span>
+        </div>
       </div>
 
       {sortedProjects.length === 0 ? (
@@ -490,11 +526,11 @@ function ProjectCard({
   return (
     <article
       aria-labelledby={headingId}
-      className={`flex min-w-0 flex-col gap-2 rounded-card border bg-paper px-5 py-4 shadow-card${isActive ? ' border-brand ring-1 ring-brand' : ' border-line'}`}
+      className={`relative flex min-w-0 flex-col gap-2 rounded-card border bg-paper px-5 py-4 shadow-card${isActive ? ' border-brand ring-1 ring-brand' : ' border-line transition-colors hover:border-brand-line hover:bg-brand-soft/40'}`}
     >
       <div className="flex items-start justify-between gap-2">
         {renaming ? (
-          <form className="flex min-w-0 flex-1 flex-col gap-2" onSubmit={event => { void submitRename(event) }}>
+          <form className="relative z-10 flex min-w-0 flex-1 flex-col gap-2" onSubmit={event => { void submitRename(event) }}>
             <Input
               value={draft}
               onChange={event => setDraft(event.target.value)}
@@ -507,7 +543,16 @@ function ProjectCard({
             </div>
           </form>
         ) : (
-          <h4 id={headingId} className="min-w-0 text-sm font-bold leading-snug">{project.name}</h4>
+          <h4 id={headingId} className="min-w-0 text-sm font-bold leading-snug">
+            <button
+              type="button"
+              className="rounded-control text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              disabled={isActive || readOnly || renaming || confirmingDelete}
+              onClick={() => { void onOpen() }}
+            >
+              {project.name}
+            </button>
+          </h4>
         )}
         <div className="flex shrink-0 items-center gap-1.5">
           {isActive && (
@@ -527,7 +572,7 @@ function ProjectCard({
       <p className="text-[11px] text-ink-faint">{projectSubtitle(project)}</p>
 
       {confirmingDelete ? (
-        <div role="group" aria-label="Confirmar eliminación de proyecto" className="mt-auto rounded-card border border-danger bg-warning-soft p-3">
+        <div role="group" aria-label="Confirmar eliminación de proyecto" className="relative z-10 mt-auto rounded-card border border-danger bg-warning-soft p-3">
           <p className="text-xs leading-5">
             <strong className="font-bold">¿Eliminar «{project.name}»?</strong> Se borra de este navegador y no se puede deshacer.
           </p>
@@ -541,7 +586,7 @@ function ProjectCard({
           </div>
         </div>
       ) : (
-        <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
+        <div className="relative z-10 mt-auto flex flex-wrap gap-1.5 pt-2">
           <Button type="button" size="sm" variant="outline" className="h-auto rounded-control px-2.5 py-1.5" disabled={isActive || readOnly} onClick={() => { void onOpen() }}>
             Abrir
           </Button>

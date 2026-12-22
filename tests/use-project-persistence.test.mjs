@@ -7,10 +7,12 @@ import {
   emptyProjectInfo,
   isProjectInfoEmpty,
   parseStoredProjectInfo,
+  parseStoredProjectSort,
   parseStoredSettings,
   parseStoredTabOrder,
 } from '../components/use-project-persistence.ts'
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
+import { PROJECT_SORT_STORAGE_KEY } from '../lib/proyectos-sort.ts'
 import { normalizeTabOrder } from '../lib/tab-order.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -55,6 +57,32 @@ test('el orden de pestañas guardado se normaliza antes de usarse', () => {
   assert.throws(() => parseStoredTabOrder('{'), SyntaxError)
 })
 
+test('S4: el orden de proyectos guardado se normaliza antes de usarse', () => {
+  for (const sort of ['recent', 'oldest', 'alpha']) {
+    assert.equal(parseStoredProjectSort(JSON.stringify(sort)), sort)
+  }
+  assert.equal(parseStoredProjectSort(JSON.stringify('por-fecha')), 'recent', 'un valor desconocido cae en más recientes')
+  assert.equal(parseStoredProjectSort('null'), 'recent')
+  assert.equal(parseStoredProjectSort('3'), 'recent')
+  assert.throws(() => parseStoredProjectSort('{'), SyntaxError)
+})
+
+test('S4: el orden de proyectos se guarda gateado por su bandera y se cablea en la pestaña', () => {
+  const source = read('components/use-project-persistence.ts')
+  const calc = read('components/load-calculator.tsx')
+
+  assert.equal(PROJECT_SORT_STORAGE_KEY, 'electrocalc-proyectos-sort')
+  assert.match(source, /projectSort: ProjectSort/)
+  assert.match(source, /projectSortLoaded: boolean/)
+  assert.match(source, /if \(!projectSortLoaded\) return[\s\S]{0,160}window\.localStorage\.setItem\(PROJECT_SORT_STORAGE_KEY, JSON\.stringify\(projectSort\)\)/,
+    'la escritura espera a que la preferencia se haya leído')
+  assert.match(source, /export function parseStoredProjectSort\(raw: string\): ProjectSort/)
+  assert.match(calc, /window\.localStorage\.getItem\(PROJECT_SORT_STORAGE_KEY\)/)
+  assert.match(calc, /setProjectSort\(parseStoredProjectSort\(saved\)\)/)
+  assert.match(calc, /setProjectSortLoaded\(true\)/)
+  assert.match(calc, /useProjectPersistence\(\{[^}]*projectSort,[^}]*projectSortLoaded/)
+})
+
 test('la restauración lee el almacenamiento en orden y los guardados lo escriben en orden', () => {
   const source = read('components/use-project-persistence.ts')
   const calc = read('components/load-calculator.tsx')
@@ -66,6 +94,7 @@ test('la restauración lee el almacenamiento en orden y los guardados lo escribe
 
   const restoreMarkers = [
     'window.localStorage.getItem(TAB_ORDER_STORAGE_KEY)',
+    'window.localStorage.getItem(PROJECT_SORT_STORAGE_KEY)',
     'window.localStorage.getItem(THEME_STORAGE_KEY)',
     'window.localStorage.getItem(EXPLANATION_MODE_STORAGE_KEY)',
     'loadCalculatorInputs(window.localStorage)',

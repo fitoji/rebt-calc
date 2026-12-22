@@ -51,12 +51,13 @@ import { RailResult, type RailDwellingSummary, type RailLineSummary, type RailSe
 import { computeVisibleTabs, cuadrosHasEdits, resolveActiveTab } from '../lib/tab-visibility.ts'
 import { collectProjectIssues } from '../lib/project-warnings.ts'
 import { TAB_ORDER_STORAGE_KEY, normalizeTabOrder, orderVisibleTabs } from '../lib/tab-order.ts'
+import { PROJECT_SORT_STORAGE_KEY, type ProjectSort } from '../lib/proyectos-sort.ts'
 import { useTabReorder } from '@/components/use-tab-reorder'
 import { CalculationSettingsDialog } from '@/components/calculation-settings-dialog'
 import type { ProjectInfo } from '@/components/project-info-dialog'
 import { DownloadDialog } from '@/components/download-dialog'
 import { ExamplesChoiceDialog } from '@/components/examples-choice-dialog'
-import { PROJECT_INFO_STORAGE_KEY, SETTINGS_STORAGE_KEY, emptyProjectInfo, parseStoredProjectInfo, parseStoredSettings, parseStoredTabOrder, useProjectAutosave, useProjectPersistence, type PersistedDerivation as Derivation, type SaveStatus } from '@/components/use-project-persistence'
+import { PROJECT_INFO_STORAGE_KEY, SETTINGS_STORAGE_KEY, emptyProjectInfo, parseStoredProjectInfo, parseStoredProjectSort, parseStoredSettings, parseStoredTabOrder, useProjectAutosave, useProjectPersistence, type PersistedDerivation as Derivation, type SaveStatus } from '@/components/use-project-persistence'
 import { summarizeDocumentation } from '../lib/documentation-summary.ts'
 import { croquisInputsFromProject } from '../lib/croquis-inputs.ts'
 import { cn } from '@/lib/utils'
@@ -266,6 +267,8 @@ function useLoadCalculatorModel() {
   const [activeTab, setActiveTab] = useState<TabValue>('cargas')
   const [tabOrder, setTabOrder] = useState<string[]>(() => normalizeTabOrder([]))
   const [tabOrderLoaded, setTabOrderLoaded] = useState(false)
+  const [projectSort, setProjectSort] = useState<ProjectSort>(() => 'recent')
+  const [projectSortLoaded, setProjectSortLoaded] = useState(false)
   const tabListRef = useRef<HTMLDivElement>(null)
   const [meterCenter, setMeterCenter] = useState<MeterCenterState>({ ...DEFAULT_METER_CENTER })
   // Los datos de documentación viajan con la previsión: no son cargas del edificio.
@@ -388,10 +391,15 @@ function useLoadCalculatorModel() {
       const saved = window.localStorage.getItem(TAB_ORDER_STORAGE_KEY)
       if (saved) setTabOrder(parseStoredTabOrder(saved))
     } catch { /* un storage malformado no debe romper la barra */ }
+    try {
+      const saved = window.localStorage.getItem(PROJECT_SORT_STORAGE_KEY)
+      if (saved) setProjectSort(parseStoredProjectSort(saved))
+    } catch { /* un storage malformado no debe romper el orden de la lista */ }
     // Marca que ya se leyó: guardar antes sobrescribiría el orden del usuario
     // durante el doble montaje de StrictMode.
     setTabOrderLoaded(true)
-  }, [setTabOrder, setTabOrderLoaded])
+    setProjectSortLoaded(true)
+  }, [setTabOrder, setTabOrderLoaded, setProjectSort, setProjectSortLoaded])
 
 
   useEffect(() => {
@@ -411,7 +419,7 @@ function useLoadCalculatorModel() {
     document.documentElement.dataset.explanationMode = initial
   }, [setExplanationMode])
 
-  useProjectPersistence({ tabOrder, tabOrderLoaded, settings, projectInfo, storageLoaded })
+  useProjectPersistence({ tabOrder, tabOrderLoaded, projectSort, projectSortLoaded, settings, projectInfo, storageLoaded })
 
   const updateProjectInfo = (key: keyof ProjectInfo, value: string) => setProjectInfo(current => ({ ...current, [key]: value }))
 
@@ -1214,7 +1222,7 @@ function useLoadCalculatorModel() {
     setWideLayout, railCollapsed, setRailCollapsed, showDownload, setShowDownload,
     elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
     setShowSettings, settings, setSettings,
-    projectInfo, projectLoad, storageLoaded, projects,
+    projectInfo, projectLoad, storageLoaded, projects, projectSort, setProjectSort,
     saveProjectNow, importDatabaseFile, downloadDatabase,
   }
 }
@@ -1252,7 +1260,7 @@ export function LoadCalculator() {
     setWideLayout, railCollapsed, setRailCollapsed, showDownload, setShowDownload,
     elec3DwellingId, setElec3DwellingId, elec2DwellingId, setElec2DwellingId, showSettings,
     setShowSettings, settings, setSettings,
-    projectInfo, projectLoad, storageLoaded, projects,
+    projectInfo, projectLoad, storageLoaded, projects, projectSort, setProjectSort,
     saveProjectNow, importDatabaseFile, downloadDatabase,
   } = model
   return (
@@ -1471,6 +1479,8 @@ export function LoadCalculator() {
               onClear={clear}
               onLoadExamples={projects.seedExamples}
               onShowDownload={() => setShowDownload(true)}
+              sort={projectSort}
+              onSortChange={setProjectSort}
             />
           </TabsContent>
 

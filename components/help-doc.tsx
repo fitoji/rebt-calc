@@ -2,12 +2,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { BOE_ITC_BT_52, BOE_REBT, GUIA_BT_52 } from '@/components/source-note'
+import { BOE_ITC_BT_52, BOE_REBT, BoeLink, GUIA_BT_52, SourceNote } from '@/components/source-note'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { HELP_GROUPS } from '@/lib/help-sections.ts'
 import { HELP_SHOTS } from '@/lib/help-shots.ts'
-import { ICP_RATINGS } from '@/lib/normative-tables.ts'
+import { ICP_RATINGS, SINGLE_USER_SOURCE } from '@/lib/normative-tables.ts'
 import { commercialLoadHelp, dwellingSimultaneityHelp, garageLoadHelp, housingPowerHelp, industryConcentrationLoadHelp, interiorVoltageDropHelp, motorLoadCriteriaHelp } from '@/lib/normative-help.ts'
 
 /** Prose styles shared by every section, so the text keeps one rhythm. */
@@ -320,6 +320,9 @@ function GuiaPrevision() {
             ['Usuario único o dos usuarios, sin LGA', 'No hay LGA', '1,5 %'],
           ]}
         />
+        <SourceNote label="ITC-BT-12 §2.1 y §2.2.1 · ITC-BT-13 §2 · ITC-BT-15 §3">
+          {SINGLE_USER_SOURCE.didactic} <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" />
+        </SourceNote>
         <Note title="Tres detalles que ahorran dudas">
           <p>La LGA se calcula siempre trifásica: es la línea que alimenta el edificio desde la caja general de protección.</p>
           <p>En el supuesto «Usuario único o dos usuarios, sin LGA» la pestaña <code>LGA</code> se desactiva, porque esa línea no existe: se pasa de la caja general a la derivación individual.</p>
@@ -550,7 +553,7 @@ function GuiaCierre() {
       </Section>
       <Section id="proyectos" title="Tus proyectos">
         <p>
-          La pestaña <code>Proyectos</code> reúne todos los proyectos guardados en este navegador. El panel de <strong>Proyecto activo</strong> muestra el nombre del proyecto en curso, su titular, su emplazamiento, la última modificación y el número de derivaciones; debajo, <strong>Proyectos guardados</strong> lista cada proyecto en su tarjeta, ordenado por última modificación.
+          La pestaña <code>Proyectos</code> reúne todos los proyectos guardados en este navegador. El panel de <strong>Proyecto activo</strong> muestra el nombre del proyecto en curso, su titular, su emplazamiento, la última modificación y el número de derivaciones; debajo, <strong>Proyectos guardados</strong> lista cada proyecto en su tarjeta. El selector <code>Ordenar por</code> ordena la lista por <strong>Más recientes</strong> o <strong>Más antiguos</strong> —según la última modificación— o alfabéticamente en <strong>A–Z</strong>, y recuerda la elección en este navegador.
         </p>
         <p>
           La primera vez que abres la app con la base local disponible, el diálogo <strong>¿Cargar proyectos de ejemplo?</strong> ofrece <strong>Cargar 4 proyectos de ejemplo</strong> —vivienda unifamiliar aislada, «Edificio Colón 24 · 11 viviendas» activo, comunidad con garaje e IRVE y nave sin viviendas— o <strong>Empezar vacío</strong>, que crea «Proyecto 1» en blanco. La elección se guarda en la base y se hace una sola vez; los proyectos vacíos no se rellenan solos con el ejemplo. <code>Cargar ejemplo</code>, al pie de la pestaña, sigue cargando el edificio de ejemplo en el proyecto activo cuando lo necesites.
@@ -559,7 +562,7 @@ function GuiaCierre() {
           El panel del activo tiene las acciones de la base de datos. <code>Nuevo proyecto</code> crea uno nuevo vacío y lo deja activo. <code>Guardar ahora</code> fuerza el guardado sin esperar al autoguardado. <code>Descargar copia (.db)</code> descarga la base SQLite completa con todos los proyectos, y <code>Exportar JSON</code> descarga el proyecto activo en el formato de datos de siempre.
         </p>
         <p>
-          Cada tarjeta de <strong>Proyectos guardados</strong> tiene <code>Abrir</code>, <code>Renombrar</code>, <code>Duplicar</code> y <code>Eliminar</code>. <code>Abrir</code> cambia el proyecto activo y la calculadora carga sus entradas y su membrete. <code>Renombrar</code> edita el nombre en la misma tarjeta y <code>Duplicar</code> crea una copia con el sufijo «(copia)». <code>Eliminar</code> pide confirmación en la propia tarjeta —<code>Eliminar proyecto</code> o <code>Cancelar</code>— y nunca vacía las entradas del proyecto activo: solo quita el proyecto de la lista. Si borras el último que queda, la app crea un proyecto nuevo vacío.
+          Cada tarjeta de <strong>Proyectos guardados</strong> tiene <code>Abrir</code>, <code>Renombrar</code>, <code>Duplicar</code> y <code>Eliminar</code>. <code>Abrir</code> cambia el proyecto activo y la calculadora carga sus entradas y su membrete; también se abre haciendo clic en cualquier punto de la tarjeta o pulsando Enter sobre su nombre, salvo que la tarjeta ya esté activa o la vista sea de solo lectura. <code>Renombrar</code> edita el nombre en la misma tarjeta y <code>Duplicar</code> crea una copia con el sufijo «(copia)». <code>Eliminar</code> pide confirmación en la propia tarjeta —<code>Eliminar proyecto</code> o <code>Cancelar</code>— y nunca vacía las entradas del proyecto activo: solo quita el proyecto de la lista. Si borras el último que queda, la app crea un proyecto nuevo vacío.
         </p>
         <p>
           Al pie de la pestaña está la sección <strong>Proyecto y salidas</strong>, donde viven ahora los botones que antes estaban en el panel lateral: <code>Cargar proyecto… (.db o .json)</code>, <code>Descargar datos</code>, <code>Cargar ejemplo</code>, <code>Cargar proyectos de ejemplo</code> y <code>Limpiar</code>. Con el enlace «Descargar ejemplos (.db)» se descarga una copia de los cuatro proyectos de ejemplo en un <code>.db</code> que se puede cargar en otra máquina con «Cargar proyecto». <code>Cargar proyecto…</code> acepta un <code>.json</code> exportado o una copia <code>.db</code>: el JSON reemplaza el contenido del proyecto activo y el <code>.db</code> reemplaza la base completa, conservando la anterior como respaldo de un nivel. Un archivo <code>.db</code> inválido, dañado o de una versión más nueva se rechaza sin tocar los proyectos actuales, y el motivo queda a la vista bajo los botones.
