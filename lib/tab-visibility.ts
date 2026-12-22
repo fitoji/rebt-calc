@@ -11,6 +11,11 @@
  *    previsión», es decir, cuando existen derivaciones.
  *  - "al empezar a editar cuadros surga esquema"
  *
+ * El umbral se cuenta en suministros del proyecto, no sólo en viviendas: cada
+ * vivienda y cada local es un suministro, y los servicios generales e IRVE
+ * suman el suyo (ver countSupplies). Un edificio de locales sin viviendas
+ * también abre DI y, con más de dos suministros, LGA.
+ *
  * Datos administrativos es la excepción: son del proyecto, no del cálculo (la
  * empresa instaladora y el emplazamiento son los mismos para todo el edificio),
  * así que se muestra desde el primer momento y no depende de ninguna derivación.
@@ -29,8 +34,8 @@ export const TAB_ORDER = ['proyectos', 'cargas', 'lga', 'di', 'interiores', 'esq
 export type TabId = (typeof TAB_ORDER)[number]
 
 export interface TabProjectState {
-  /** Total de viviendas (suma de unidades de cada fila de la previsión). */
-  homes?: number
+  /** Número de suministros del proyecto: viviendas, locales, servicios generales e IRVE; puede ser 0. */
+  supplies?: number
   /** true tras «Generar desde previsión» (hay derivaciones). */
   hasDerivations?: boolean
   /** true tras la primera edición en Cuadros (ver cuadrosHasEdits). */
@@ -38,13 +43,13 @@ export interface TabProjectState {
 }
 
 /** Pestañas visibles, subconjunto de TAB_ORDER en orden. */
-export function computeVisibleTabs({ homes = 0, hasDerivations = false, cuadrosStarted = false }: TabProjectState = {}): TabId[] {
+export function computeVisibleTabs({ supplies = 0, hasDerivations = false, cuadrosStarted = false }: TabProjectState = {}): TabId[] {
   const visible: Record<TabId, boolean> = {
     // Prototipo: el resumen está siempre disponible, como los datos del proyecto.
     resumen: true,
     cargas: true,
-    lga: homes > 2,
-    di: homes >= 1,
+    lga: supplies > 2,
+    di: supplies >= 1,
     interiores: hasDerivations,
     esquema: cuadrosStarted,
     // Los datos administrativos no se derivan de ningún cálculo: son del

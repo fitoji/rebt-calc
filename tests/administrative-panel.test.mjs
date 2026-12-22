@@ -46,8 +46,8 @@ test('S2: el tab va después de los de cálculo y su panel también', () => {
 })
 
 test('S2: Administrativos es del proyecto, no de un cálculo, y se ve siempre', () => {
-  const zero = computeVisibleTabs({ homes: 0, hasDerivations: false, cuadrosStarted: false })
-  const started = computeVisibleTabs({ homes: 11, hasDerivations: true, cuadrosStarted: true })
+  const zero = computeVisibleTabs({ supplies: 0, hasDerivations: false, cuadrosStarted: false })
+  const started = computeVisibleTabs({ supplies: 11, hasDerivations: true, cuadrosStarted: true })
 
   assert.ok(zero.includes('administrativos'), 'un proyecto de cero ya la muestra')
   assert.ok(started.includes('administrativos'), 'un proyecto avanzado también')

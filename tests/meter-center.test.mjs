@@ -11,6 +11,7 @@ import {
   metersPerConcentration,
   evaluateMeterCenter,
   normalizeMeterCenterForDwellings,
+  countSupplies,
   suggestMeterCount,
 } from '../lib/meter-center.ts'
 import { explainMeterCenter } from '../lib/calculation-explanations.ts'
@@ -38,6 +39,16 @@ test('the suggested meter count adds every supply and never drops below one', ()
   assert.equal(suggestMeterCount({ dwellings: 12, locals: 2, hasCommonServices: true }), 15, 'common services have their own meter')
   assert.equal(suggestMeterCount({ dwellings: 12, locals: 2, hasCommonServices: true, hasIrve: true }), 16, 'the EV infrastructure adds one')
   assert.equal(suggestMeterCount({ dwellings: -3, locals: 1.6 }), 2, 'negative counts are ignored and fractions are rounded')
+})
+
+// El conteo crudo puede dar cero: es lo que permite que un proyecto vacío siga sin
+// pestaña DI, aunque el sugerido de contadores nunca baje de uno.
+test('el conteo de suministros puede dar cero y no aplica el mínimo de un contador', () => {
+  assert.equal(countSupplies({}), 0, 'un proyecto vacío no tiene suministros')
+  assert.equal(countSupplies({ dwellings: 0, locals: 0 }), 0, 'sin viviendas ni locales tampoco')
+  assert.equal(countSupplies({ dwellings: 12, locals: 2, hasCommonServices: true, hasIrve: true }), 16, 'viviendas, locales, servicios e IRVE')
+  assert.equal(countSupplies({ dwellings: -3, locals: 1.6 }), 2, 'negativos ignorados y fracciones redondeadas')
+  assert.equal(suggestMeterCount({}), 1, 'el sugerido sigue sin bajar de un contador')
 })
 
 test('the placement decides the link scenario', () => {

@@ -13,7 +13,7 @@ import { computeLoadForecast } from '../lib/load-forecast.ts'
 import { emptyLighting, exampleGarages, exampleLighting, exampleLocals, initialHousing } from '../lib/load-examples.ts'
 import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.ts'
 import { limitsForInstallation, type InstallationType } from '../lib/installation-config.ts'
-import { DEFAULT_METER_CENTER, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.ts'
+import { DEFAULT_METER_CENTER, countSupplies, evaluateMeterCenter, installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings, suggestMeterCount } from '../lib/meter-center.ts'
 import { DEFAULT_DOCUMENTATION, normalizeDocumentation, type Documentation } from '../lib/project-documentation.ts'
 import type { MeterCenterState } from '@/components/meter-center-card'
 import { DOCUMENTATION_CRITERIA } from '../lib/documentation-criteria.ts'
@@ -436,22 +436,24 @@ function useLoadCalculatorModel() {
   }
 
   // La centralización de contadores manda sobre el supuesto de enlace.
-  const suggestedMeters = useMemo(() => suggestMeterCount({
+  const supplyInputs = useMemo(() => ({
     dwellings: result.homes,
     locals: locals.length,
     hasCommonServices: result.p2 > 0,
     hasIrve: parking > 0,
   }), [result.homes, result.p2, locals.length, parking])
+  const supplies = countSupplies(supplyInputs)
+  const suggestedMeters = suggestMeterCount(supplyInputs)
   const effectiveMeterCenter = useMemo(
     () => normalizeMeterCenterForDwellings({ ...meterCenter, meters: meterCenter.meters ?? suggestedMeters }, result.homes),
     [meterCenter, suggestedMeters, result.homes],
   )
-  // Una vivienda es una unifamiliar: un solo suministro, sin línea general, y la
-  // ITC-BT-15 le asigna el 1,5 % de caída a la DI. El resto de supuestos se
-  // derivan de la centralización de contadores.
+  // El escenario de enlace se deriva de la centralización de contadores, salvo
+  // con un único suministro: ahí no hay LGA (ITC-BT-12 §2.1) y la pestaña LGA,
+  // que es donde vive la card, está oculta.
   const installationType = useMemo(
-    () => (result.homes === 1 ? 'single-user' : installationTypeFor(effectiveMeterCenter)),
-    [effectiveMeterCenter, result.homes],
+    () => (supplies === 1 ? 'single-user' : installationTypeFor(effectiveMeterCenter)),
+    [effectiveMeterCenter, supplies],
   )
   // Al sumar viviendas una colocación individual deja de valer: se guarda ya
   // concentrada para que la card, el JSON y los límites no queden vencidos.
@@ -1072,7 +1074,7 @@ function useLoadCalculatorModel() {
   // La barra y su hook se calculan antes del return temprano: React no puede
   // cambiar el número de hooks entre el render de carga y el render final.
   const visibleTabs = computeVisibleTabs({
-    homes: result.homes,
+    supplies,
     hasDerivations: derivations.length > 0,
     cuadrosStarted: cuadrosHasEdits(derivations),
   })
@@ -1084,10 +1086,10 @@ function useLoadCalculatorModel() {
     listRef: tabListRef,
   })
 
-  // Las pestañas surgen a medida que el proyecto las necesita: con 0 viviendas
-  // solo se ve Previsión; ≥1 vivienda suma DI; >2 viviendas suma LGA (REBT: una
-  // unifamiliar o dos adosadas no la necesitan); al generar las derivaciones suma
-  // Cuadros, y la primera edición de Cuadros suma Esquema.
+  // Las pestañas surgen a medida que el proyecto las necesita: con 0 suministros
+  // solo se ve Previsión; ≥1 suministro suma DI; >2 suministros suma LGA (REBT:
+  // una unifamiliar o dos adosadas no la necesitan); al generar las derivaciones
+  // suma Cuadros, y la primera edición de Cuadros suma Esquema.
   // El documento técnico se titula según el veredicto de la ITC-BT-04: proyecto
   // o memoria técnica de diseño son documentos distintos y no se intercambian.
   // Se calcula con una función pura, sin hook: el componente tiene un return

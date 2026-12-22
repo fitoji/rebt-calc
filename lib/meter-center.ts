@@ -157,17 +157,23 @@ export const LOCATION_LABELS: Record<'interior' | 'exterior', string> = {
 }
 
 /**
+ * Suministros del proyecto: cada vivienda y cada local es uno; los servicios
+ * generales tienen su propio contador, y la infraestructura de recarga también
+ * cuando hay plazas. Puede dar 0: es el conteo crudo del proyecto, sin mínimo.
+ */
+export function countSupplies({ dwellings = 0, locals = 0, hasCommonServices = false, hasIrve = false }: { dwellings?: number, locals?: number, hasCommonServices?: boolean, hasIrve?: boolean } = {}): number {
+  return Math.max(0, Math.round(dwellings)) + Math.max(0, Math.round(locals))
+    + (hasCommonServices ? 1 : 0)
+    + (hasIrve ? 1 : 0)
+}
+
+/**
  * Meters a project needs, suggested from the forecast. Each dwelling unit and
  * each local is a supply; the common services have their own meter, and so does
  * the EV infrastructure when there are parking spaces.
  */
-export function suggestMeterCount(
-  { dwellings = 0, locals = 0, hasCommonServices = false, hasIrve = false }: { dwellings?: number, locals?: number, hasCommonServices?: boolean, hasIrve?: boolean } = {},
-): number {
-  const count = Math.max(0, Math.round(dwellings)) + Math.max(0, Math.round(locals))
-    + (hasCommonServices ? 1 : 0)
-    + (hasIrve ? 1 : 0)
-  return Math.max(count, 1)
+export function suggestMeterCount(input: { dwellings?: number, locals?: number, hasCommonServices?: boolean, hasIrve?: boolean } = {}): number {
+  return Math.max(countSupplies(input), 1)
 }
 
 /**

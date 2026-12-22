@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTALLATION_SCENARIOS, limitsForInstallation, mismatchesLimit } from '../lib/installation-config.ts'
+import { installationTypeFor, meterCenterFromInstallationType, normalizeMeterCenterForDwellings } from '../lib/meter-center.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
@@ -43,13 +44,21 @@ test('the calculator applies the scenario to both lines', () => {
   assert.match(calc, /maxDropPercent: 1,/, 'DI starts at the centralised-meter limit')
 })
 
-test('una vivienda se trata como unifamiliar: sin LGA y con el 1,5 % en la DI', () => {
+test('el supuesto sale de la centralización de contadores, con un único suministro como usuario único', () => {
   assert.match(
     calc,
-    /result\.homes === 1 \? 'single-user' : installationTypeFor\(effectiveMeterCenter\)/,
-    'a single dwelling is a unifamiliar whatever the meter card says',
+    /supplies === 1 \? 'single-user' : installationTypeFor\(effectiveMeterCenter\)/,
+    'un solo suministro no tiene LGA; el resto de supuestos salen del centro de medida',
   )
+  assert.doesNotMatch(calc, /result\.homes === 1/, 'el número de viviendas ya no decide el supuesto')
   assert.match(calc, /hasLga: installationType !== 'single-user'/, 'the summary is told when there is no LGA')
+})
+
+test('una vivienda con medida individual sigue siendo unifamiliar: sin LGA y con el 1,5 % en la DI', () => {
+  const individual = meterCenterFromInstallationType('single-user')
+  assert.equal(installationTypeFor(individual), 'single-user', 'la CPM de un suministro no tiene LGA')
+  assert.equal(installationTypeFor(normalizeMeterCenterForDwellings(individual, 1)), 'single-user', 'una vivienda conserva la colocación individual')
+  assert.equal(installationTypeFor(normalizeMeterCenterForDwellings(individual, 3)), 'centralized', 'con tres viviendas vuelve la LGA')
 })
 
 test('al agregar viviendas la centralización individual se normaliza y el escenario se recalcula', () => {
