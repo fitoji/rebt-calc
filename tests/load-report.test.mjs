@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 
 import { DEFAULT_CALCULATION_SETTINGS } from '../lib/calculation-settings.ts'
 import { DEFAULT_METER_CENTER } from '../lib/meter-center.ts'
+import { buildMarkdownReport, buildPlainTextReport } from '../lib/export-formats.ts'
 import { buildLoadReport } from '../lib/load-report.ts'
+import { SINGLE_USER_SOURCE } from '../lib/normative-tables.ts'
 
 const lineState = {
   powerW: 11500,
@@ -165,4 +168,28 @@ test('las filas de viviendas, servicios generales e IRVE imprimen los valores ca
     ['P5', '3680 W'],
   ])
   assert.equal(report.lines[3].rows.at(-1)[0], '—', 'sin circuitos definidos queda la fila de guiones')
+})
+
+test('el informe cita la fuente del supuesto sin LGA solo cuando el escenario es single-user', () => {
+  const single = buildLoadReport({ ...inputs, installationType: 'single-user' })
+  const meterSection = single.sections.find(section => section.title.startsWith('6.'))
+  const scenarioIndex = meterSection.rows.findIndex(row => row[0] === 'Supuesto de enlace')
+  assert.ok(scenarioIndex >= 0, 'la sección de contadores trae la fila del supuesto')
+  assert.deepEqual(meterSection.rows[scenarioIndex + 1], ['Fuente del supuesto de enlace', SINGLE_USER_SOURCE.didactic], 'la cita va inmediatamente después del supuesto')
+  assert.ok(typeof SINGLE_USER_SOURCE.didactic === 'string' && SINGLE_USER_SOURCE.didactic.length > 0, 'la cita existe en la fuente normativa')
+
+  const markdown = buildMarkdownReport(single)
+  const plain = buildPlainTextReport(single)
+  assert.ok(markdown.includes(SINGLE_USER_SOURCE.didactic), 'el Markdown emite la cita')
+  assert.ok(plain.includes(SINGLE_USER_SOURCE.didactic), 'el texto plano emite la cita')
+
+  for (const installationType of ['centralized', 'partial']) {
+    const report = buildLoadReport({ ...inputs, installationType })
+    assert.ok(!report.sections.flatMap(section => section.rows).some(row => row.includes(SINGLE_USER_SOURCE.didactic)), `el escenario ${installationType} no emite la cita`)
+    assert.ok(!buildMarkdownReport(report).includes(SINGLE_USER_SOURCE.didactic), `el Markdown ${installationType} no emite la cita`)
+    assert.ok(!buildPlainTextReport(report).includes(SINGLE_USER_SOURCE.didactic), `el texto plano ${installationType} no emite la cita`)
+  }
+
+  const source = readFileSync(new URL('../lib/load-report.ts', import.meta.url), 'utf8')
+  assert.match(source, /import \{[^}]*SINGLE_USER_SOURCE[^}]*\} from '\.\/normative-tables\.ts'/, 'el constructor lee la cita de SINGLE_USER_SOURCE')
 })

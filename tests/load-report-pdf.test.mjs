@@ -6,6 +6,7 @@ import { DEFAULT_METER_CENTER } from '../lib/meter-center.ts'
 import { readFileSync } from 'node:fs'
 
 import { buildLoadReportPdf } from '../lib/load-report-pdf.ts'
+import { SINGLE_USER_SOURCE } from '../lib/normative-tables.ts'
 
 const lineState = {
   powerW: 11500,
@@ -136,4 +137,22 @@ test('S5: el logo del membrete se imprime con el formato derivado de su data URL
   const source = readFileSync(new URL('../lib/load-report-pdf.ts', import.meta.url), 'utf8')
   assert.match(source, /logoDataUrlFormat\(projectInfo\.logo\) \?\? 'PNG'/, 'el formato sale del data URL, con PNG como reserva')
   assert.doesNotMatch(source, /addImage\(projectInfo\.logo, 'PNG'/, 'ya no se fuerza PNG para cualquier logo')
+})
+
+test('el PDF cita la fuente del supuesto sin LGA solo cuando el escenario es single-user', () => {
+  const single = buildLoadReportPdf({ ...inputs, installationType: 'single-user' })
+  const singleOutput = Buffer.from(single.output('arraybuffer')).toString('latin1')
+  for (const ref of ['ITC-BT-12 §2.1', 'ITC-BT-13 §2', 'ITC-BT-15 §3']) {
+    assert.ok(SINGLE_USER_SOURCE.didactic.includes(ref), `la cita nombra ${ref}`)
+    assert.ok(singleOutput.includes(ref), `el PDF imprime ${ref}`)
+  }
+
+  for (const installationType of ['centralized', 'partial']) {
+    const doc = buildLoadReportPdf({ ...inputs, installationType })
+    const output = Buffer.from(doc.output('arraybuffer')).toString('latin1')
+    assert.ok(!output.includes('ITC-BT-12 §2.1'), `el PDF ${installationType} no imprime la cita`)
+  }
+
+  const source = readFileSync(new URL('../lib/load-report-pdf.ts', import.meta.url), 'utf8')
+  assert.match(source, /import \{[^}]*SINGLE_USER_SOURCE[^}]*\} from '\.\/normative-tables\.ts'/, 'el constructor del PDF lee la cita de SINGLE_USER_SOURCE')
 })

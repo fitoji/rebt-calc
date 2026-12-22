@@ -2,12 +2,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { BOE_ITC_BT_52, BOE_REBT, GUIA_BT_52 } from '@/components/source-note'
+import { BOE_ITC_BT_52, BOE_REBT, BoeLink, GUIA_BT_52, SourceNote } from '@/components/source-note'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { HELP_GROUPS } from '@/lib/help-sections.ts'
 import { HELP_SHOTS } from '@/lib/help-shots.ts'
-import { ICP_RATINGS } from '@/lib/normative-tables.ts'
+import { ICP_RATINGS, SINGLE_USER_SOURCE } from '@/lib/normative-tables.ts'
 import { commercialLoadHelp, dwellingSimultaneityHelp, garageLoadHelp, housingPowerHelp, industryConcentrationLoadHelp, interiorVoltageDropHelp, motorLoadCriteriaHelp } from '@/lib/normative-help.ts'
 
 /** Prose styles shared by every section, so the text keeps one rhythm. */
@@ -320,6 +320,9 @@ function GuiaPrevision() {
             ['Usuario único o dos usuarios, sin LGA', 'No hay LGA', '1,5 %'],
           ]}
         />
+        <SourceNote label="ITC-BT-12 §2.1 y §2.2.1 · ITC-BT-13 §2 · ITC-BT-15 §3">
+          {SINGLE_USER_SOURCE.didactic} <BoeLink href={BOE_REBT} label="RD 842/2002 · BOE-A-2002-18099" />
+        </SourceNote>
         <Note title="Tres detalles que ahorran dudas">
           <p>La LGA se calcula siempre trifásica: es la línea que alimenta el edificio desde la caja general de protección.</p>
           <p>En el supuesto «Usuario único o dos usuarios, sin LGA» la pestaña <code>LGA</code> se desactiva, porque esa línea no existe: se pasa de la caja general a la derivación individual.</p>
