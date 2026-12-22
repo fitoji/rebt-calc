@@ -355,3 +355,19 @@ test('primer arranque: Empezar vacío deja Proyecto 1 vacío y no vuelve a sembr
   await expect(activeTitle(page)).toHaveText('Proyecto 1')
   await expect(page.locator('article')).toHaveCount(1)
 })
+
+test('abrir un proyecto no mueve la tarjeta de lugar', async ({ page }) => {
+  await openProyectos(page)
+  await page.getByRole('button', { name: 'Nuevo proyecto' }).click()
+  await expect(activeTitle(page)).toHaveText('Proyecto 2')
+
+  // Con «Más recientes», el autoguardado que dispara abrir el proyecto toca
+  // updated_at: la lista tiene que quedarse en el mismo orden.
+  const headings = () => page.locator('article h4').allInnerTexts()
+  const before = await headings()
+  await projectCard(page, 'Proyecto 1').getByRole('button', { name: 'Abrir' }).click()
+  await expect(activeTitle(page)).toHaveText('Proyecto 1')
+  await expect(projectCard(page, 'Proyecto 1').getByText('Activo')).toBeVisible()
+  await page.waitForTimeout(1200)
+  expect(await headings()).toEqual(before)
+})
