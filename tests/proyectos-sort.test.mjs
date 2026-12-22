@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   PROJECT_SORT_STORAGE_KEY,
   normalizeProjectSort,
+  projectOrderKey,
   sortProjects,
 } from '../lib/proyectos-sort.ts'
 
@@ -112,4 +113,31 @@ test('no muta la lista recibida', () => {
   const sorted = sortProjects(list, 'recent')
   assert.deepEqual(ids(list), snapshot)
   assert.notEqual(sorted, list)
+})
+
+test('la clave del orden no cambia cuando el autoguardado toca updatedAt', () => {
+  const antes = [
+    project({ id: 'uno', name: 'Proyecto 1', updatedAt: 100 }),
+    project({ id: 'dos', name: 'Proyecto 2', updatedAt: 200 }),
+  ]
+  const despues = [
+    project({ id: 'uno', name: 'Proyecto 1', updatedAt: 999 }),
+    project({ id: 'dos', name: 'Proyecto 2', updatedAt: 200 }),
+  ]
+  for (const sort of ['recent', 'oldest', 'alpha']) {
+    assert.equal(projectOrderKey(antes, sort), projectOrderKey(despues, sort), `abrir un proyecto no cambia la clave en ${sort}`)
+  }
+})
+
+test('la clave del orden cambia con el criterio, el nombre o el conjunto de proyectos', () => {
+  const base = [project({ id: 'uno', name: 'Proyecto 1' }), project({ id: 'dos', name: 'Proyecto 2' })]
+  assert.notEqual(projectOrderKey(base, 'recent'), projectOrderKey(base, 'alpha'), 'cambia con el criterio')
+  assert.notEqual(
+    projectOrderKey(base, 'recent'),
+    projectOrderKey([project({ id: 'uno', name: 'Vivienda' }), project({ id: 'dos', name: 'Proyecto 2' })], 'recent'),
+    'cambia con el nombre',
+  )
+  assert.notEqual(projectOrderKey(base, 'recent'), projectOrderKey([...base, project({ id: 'tres', name: 'Proyecto 3' })], 'recent'), 'cambia al agregar')
+  assert.notEqual(projectOrderKey(base, 'recent'), projectOrderKey([base[0]], 'recent'), 'cambia al quitar')
+  assert.equal(projectOrderKey(base, 'alpha'), projectOrderKey([...base].reverse(), 'alpha'), 'no depende del orden de entrada')
 })

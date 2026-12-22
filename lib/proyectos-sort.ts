@@ -15,6 +15,16 @@ export function normalizeProjectSort(raw: unknown): ProjectSort {
 }
 
 /**
+ * Clave del orden visible de la lista: depende solo del criterio, de los ids y
+ * de los nombres. El autoguardado que toca `updatedAt` al abrir un proyecto no
+ * la cambia, así la tarjeta recién abierta no salta al principio.
+ */
+export function projectOrderKey(projects: ProjectSummary[], sort: ProjectSort): string {
+  const entries = projects.map(project => `${project.id}\u0000${project.name}`).sort()
+  return `${sort}\u0002${entries.join('\u0001')}`
+}
+
+/**
  * Ordena una copia de la lista de proyectos según D1–D3: por última
  * modificación (reciente/antiguo) o por nombre alfabético en español, con
  * empate por position, createdAt e id. No muta la lista recibida.

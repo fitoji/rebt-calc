@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Copy, Download, FileJson, Pencil, Plus, RotateCcw, Save, Sparkles, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,7 +8,7 @@ import { CroquisSeal } from '@/components/croquis-seal'
 import { ProjectStatusBanner } from '@/components/project-switcher'
 import type { SaveStatus } from '@/components/use-project-persistence'
 import { croquisSpec } from '../lib/croquis.ts'
-import { normalizeProjectSort, sortProjects, type ProjectSort } from '../lib/proyectos-sort.ts'
+import { normalizeProjectSort, projectOrderKey, sortProjects, type ProjectSort } from '../lib/proyectos-sort.ts'
 import {
   formatProjectUpdatedAt,
   nextProjectName,
@@ -426,7 +426,19 @@ function SavedProjectsSection({
   sort: ProjectSort
   onSortChange: (sort: ProjectSort) => void
 }) {
-  const sortedProjects = sortProjects(projects, sort)
+  // El orden visible se congela mientras no cambien el criterio, los ids y los
+  // nombres: abrir un proyecto dispara el autoguardado, que toca `updatedAt` y
+  // con «Más recientes» movería la tarjeta recién abierta al principio.
+  const orderKey = projectOrderKey(projects, sort)
+  const orderedIds = useMemo(
+    () => sortProjects(projects, sort).map(project => project.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la clave ya resume criterio, ids y nombres
+    [orderKey],
+  )
+  const byId = new Map(projects.map(project => [project.id, project]))
+  const sortedProjects = orderedIds
+    .map(id => byId.get(id))
+    .filter((project): project is ProjectSummary => project != null)
   const activeCount = projects.filter(project => project.active).length
 
   return (

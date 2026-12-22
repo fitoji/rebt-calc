@@ -513,3 +513,12 @@ test('el header ya no monta el switcher: la pestaña Proyectos lo reemplaza', ()
   assert.ok(switcher.includes('Tomar control'))
   assert.doesNotMatch(switcher, /export function ProjectSwitcher/, 'sin código muerto del selector')
 })
+
+test('S1 (L12): el orden visible se congela por clave y no se reordena al abrir un proyecto', () => {
+  const tab = read('components/proyectos-tab.tsx')
+  assert.match(tab, /import \{[^}]*useMemo[^}]*\} from 'react'/, 'la sección usa useMemo para congelar el orden')
+  assert.match(tab, /import \{[^}]*projectOrderKey[^}]*\} from '\.\.\/lib\/proyectos-sort\.ts'/, 'la clave sale del módulo puro')
+  assert.match(tab, /projectOrderKey\(projects, sort\)/, 'la clave combina criterio y proyectos')
+  assert.match(tab, /useMemo\([\s\S]{0,200}\[orderKey\]/, 'el orden se memoriza por clave, no por updatedAt')
+  assert.doesNotMatch(tab, /const sortedProjects = sortProjects\(projects, sort\)/, 'no se reordena la lista en cada render')
+})
