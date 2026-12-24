@@ -1,0 +1,13 @@
+{
+  "title": "Chispa eléctrica al clic en modo didáctico",
+  "brief": "Demo interactiva para Electro-cálculos: solo en modo Didáctico, un clic en cualquier punto de la app lanza en ese punto una ráfaga breve de anillo dentado y chispas (dos ciclos, ~1.8 s, se apaga sin persistir); en modo Cálculo no ocurre nada y con prefers-reduced-motion se muestra solo un anillo estático.",
+  "artboards": [
+    {
+      "file": "01-click-burst.html",
+      "title": "A · Ráfaga de chispa eléctrica en el punto del clic",
+      "tradeoff": "Una única capa de canvas a pantalla completa con pointer-events:none y hasta 5 ráfagas simultáneas da respuesta inmediata sin bloquear la interfaz ni cambiar el layout; a cambio, el efecto añade una animación decorativa que debe respetar prefers-reduced-motion y apagarse en modo Cálculo.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
