@@ -1,45 +1,45 @@
 # Graph Report - electro-calculos  (2026-12-25)
 
 ## Corpus Check
-- 377 files · ~471,058 words
+- 379 files · ~471,828 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 28 file(s) not represented in the graph (top: .css 17, (none) 7, .pptx 2)
 
 ## Summary
-- 3812 nodes · 9364 edges · 181 communities (148 shown, 33 thin omitted)
+- 3824 nodes · 9395 edges · 204 communities (168 shown, 36 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 252 edges (avg confidence: 0.82)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `66c507cc`
+- Built from commit: `5ecf5aed`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Button
 - ref_node_assert
-- line-sizing.ts
+- cable-tables.ts
 - unifilar-diagram.tsx
 - elec3-doc.mjs
 - UnifilarDiagram.tsx
 - memoria_tecnica/package.json
 - esquema-unifiliar/package.json
-- unifilar.ts
+- meter-center.ts
 - rail-result.tsx
 - load-calculator.tsx
-- unifilar-panel.tsx
+- isRecord
 - normative-tables.ts
 - interior-circuits-section.tsx
 - line-fields.tsx
 - lib/elec3.ts
 - interior-circuits-panel.tsx
-- isRecord
+- calculator-storage.ts
 - project-summary.tsx
 - dependencies
 - load-report-pdf.ts
 - Elec3Sheet.tsx
 - croquis.ts
-- dependencies
+- load-report-rows.ts
 - housing-points.ts
 - release-version.ts
 - interior-administrative.test.mjs
@@ -49,10 +49,10 @@
 - elec2-sheet.tsx
 - documentation-inputs.test.mjs
 - react-doctor.yml
-- differential-trip-chart.tsx
+- stable-derivation-ids.test.mjs
 - capture-help-shots.mjs
 - compilerOptions
-- LoadCalculator
+- switch.tsx
 - compilerOptions
 - cargas-tab.tsx
 - compilerOptions
@@ -75,11 +75,11 @@
 - Memoria tecnica deliverable
 - MemoriaTramosTable.tsx
 - calculation-explanations.ts
-- index.ts
+- mcp-excel-server/package.json
 - rail-result.test.mjs
 - Card de datos administrativos por vivienda en la pestaña Administrativos
 - Animation plans index
-- line-input-validation.ts
+- line-sizing.ts
 - project-documentation.ts
 - ELEC-3 hoja 1 · derivaciones y circuitos
 - Circuitos de vivienda · tabla 1 de la ITC-BT-25
@@ -122,10 +122,10 @@
 - elec3-pdf.ts
 - Serie de ICP normalizada (1,5 · 3 · 3,5 · 5 · 7,5 · 10 · 16 · 20 · 25 · 32 · 40 · 50 · 63 A)
 - projects-db.ts
-- load-forecast.test.mjs
+- load-report.test.mjs
 - Circuitos de vivienda · tabla 1 de la ITC-BT-25
 - use-projects.ts
-- interior-conductor.test.mjs
+- elec3-dwelling.ts
 - elec3-xlsx.test.mjs
 - Tokens de movimiento (--ease-out, --ease-in-out, --ease-pop, --dur-fast/base/slow)
 - line-state.ts
@@ -150,24 +150,24 @@
 - housing-circuit-power.test.mjs
 - circuit-section-select.tsx
 - project-switcher.test.mjs
-- UnifilarDiagram
+- use-project-persistence.ts
 - helpers.ts
 - elec3-xlsx.mjs
 - interior-installation.ts
 - project-documentation.test.mjs
 - use-tab-reorder.ts
 - electrification-grade.ts
-- scripts
+- index.ts
 - projects-autosave.test.mjs
 - documentation-format.ts
 - createProjectsSession
 - inspection.ts
 - load-forecast.ts
-- unifilar-zoom.test.mjs
+- housing-points-declared.test.mjs
 - interior-conductor.test.mjs
 - administrative-panel.test.mjs
 - logo-empresa-elec.test.mjs
-- logo-file.ts
+- help-page.test.mjs
 - project-rail.test.mjs
 - housing-circuits.ts
 - projects-migration.ts
@@ -175,24 +175,46 @@
 - croquis-inputs.ts
 - Button
 - croquis-elevation.tsx
+- housing-room-names.test.mjs
 - layout.tsx
+- elec3-i18n.ts
+- croquis-inputs.test.mjs
+- theme.test.mjs
 - ProjectsSession
+- use-project-persistence.test.mjs
 - di-automatic-regeneration.test.mjs
-- ref_node_fs
+- lga-di-wiring.test.mjs
+- explainLineCalculation
 - di-protection-select.test.mjs
 - project-examples.ts
 - power-units.test.mjs
 - proyectos-ejemplo-sesion.test.mjs
-- line-state.ts
-- di-card-columns.test.mjs
+- line-derived-fields.test.mjs
+- readProjectExport
+- proyectos-tab.test.mjs
+- interior-panel-order.test.mjs
+- normative-help.ts
+- CroquisSpec
+- electric-border-mode.test.mjs
+- field.tsx
 - unifilar-issues.test.mjs
 - proyectos.spec.ts
-- clear-reset.test.mjs
-- documentation-criteria.ts
+- formatPower
+- project-warnings.ts
+- simultaneity.ts
+- explanation-mode.ts
+- administrative-panel.test.mjs
+- housing-points.test.mjs
+- di-card-columns.test.mjs
+- service-loads.test.mjs
+- line-panel-order.test.mjs
+- unifilar.spec.ts
+- gammaFor
+- listProjectsTool
 
 ## God Nodes (most connected - your core abstractions)
-1. `Button()` - 73 edges
-2. `useLoadCalculatorModel()` - 73 edges
+1. `useLoadCalculatorModel()` - 74 edges
+2. `Button()` - 74 edges
 3. `formatPower()` - 56 edges
 4. `createProjectsSession()` - 55 edges
 5. `CargasTab()` - 46 edges
@@ -211,8 +233,8 @@
   components/use-projects.ts → scripts/build-example-db.mjs
 - `loadFromStore()` --indirect_call--> `locateWasm()`  [INFERRED]
   components/use-projects.ts → scripts/build-example-db.mjs
-- `Figura A de la Guía-BT-25 · protector contra sobretensiones` --conceptually_related_to--> `DGMP de la vivienda (IGA, ICP, diferenciales)`  [INFERRED]
-  design/referencias/README.md → odd/tasks/instalaciones-interiores.md
+- `scene()` --calls--> `buildUnifilarScene()`  [EXTRACTED]
+  tests/unifilar-issues.test.mjs → lib/unifilar.ts
 
 ## Import Cycles
 - None detected.
@@ -237,107 +259,107 @@
 - **Sistema de movimiento tokenizado y sus consumidores** — plans_001_motion_tokens_motion_tokens, plans_002_tabs_sin_jank_tab_indicator_240, plans_003_overlays_y_press_duraciones_overlays, plans_005_didactico_y_reduced_motion_step_reveal_ease_pop, plans_007_indice_guia_detalles_details_content_transition [INFERRED 0.85]
 - **Componentes del esquema unifilar ELEC 2** — public_elec2_esquema_unifilar_v3_cuadro_protecciones, public_elec2_esquema_unifilar_v3_interruptor_general_q1, public_elec2_esquema_unifilar_v3_icp, public_elec2_esquema_unifilar_v3_contador_energia, public_elec2_esquema_unifilar_v3_toma_de_tierra, public_elec2_esquema_unifilar_v3_cajetin [INFERRED 0.95]
 
-## Communities (181 total, 33 thin omitted)
+## Communities (204 total, 36 thin omitted)
 
 ### Community 0 - "Button"
-Cohesion: 0.13
-Nodes (36): CalculationSettingsDialog(), CalculationSettingsDialogProps, ChoiceItem, NumericSettingKey, SettingInput(), DownloadDialog(), DownloadDialogProps, DownloadOption() (+28 more)
+Cohesion: 0.12
+Nodes (38): CalculationSettingsDialog(), CalculationSettingsDialogProps, ChoiceItem, NumericSettingKey, SettingInput(), DownloadDialog(), DownloadDialogProps, DownloadOption() (+30 more)
 
 ### Community 1 - "ref_node_assert"
 Cohesion: 0.03
-Nodes (61): fixture, fixtureConAviso, NORMATIVE_REGISTRY, getSimultaneityCoefficient(), root, dialog, root, component (+53 more)
+Nodes (59): NORMATIVE_REGISTRY, root, dialog, root, component, panel, root, root (+51 more)
 
-### Community 2 - "line-sizing.ts"
-Cohesion: 0.08
-Nodes (34): admissibleCurrent(), buriedAdmissibleCurrent(), buriedSpacingFactor(), correctedAdmissibleCurrent(), groupingFactor(), GroupingLayout, groupingReduction(), layerFactor() (+26 more)
+### Community 2 - "cable-tables.ts"
+Cohesion: 0.11
+Nodes (24): admissibleCurrent(), buriedAdmissibleCurrent(), buriedSpacingFactor(), correctedAdmissibleCurrent(), groupingFactor(), GroupingLayout, groupingReduction(), layerFactor() (+16 more)
 
 ### Community 3 - "unifilar-diagram.tsx"
-Cohesion: 0.17
-Nodes (20): amps(), drop, InstallationKind, KindLegend(), LineLabel(), NodeDetail(), nodeDetailRows(), nodeDetailTitle() (+12 more)
+Cohesion: 0.08
+Nodes (59): amps(), DerivationColumn(), drop, InstallationKind, KindLegend(), LineLabel(), NodeDetail(), nodeDetailRows() (+51 more)
 
 ### Community 4 - "elec3-doc.mjs"
-Cohesion: 0.08
-Nodes (40): base64Bytes(), buildElec3Doc(), cell(), CELL_BORDERS, cellText(), COLUMN_WEIGHTS, columnWidths(), DocBlock (+32 more)
+Cohesion: 0.09
+Nodes (35): base64Bytes(), buildElec3Doc(), cell(), CELL_BORDERS, cellText(), COLUMN_WEIGHTS, columnWidths(), DocBlock (+27 more)
 
 ### Community 5 - "UnifilarDiagram.tsx"
 Cohesion: 0.07
 Nodes (49): FieldDescription(), App(), loadJson(), onDrop(), onFile(), IEC_SYMBOL_CATALOG, InfoPanel(), kw() (+41 more)
 
 ### Community 6 - "memoria_tecnica/package.json"
-Cohesion: 0.08
-Nodes (33): devDependencies, autoprefixer@^10.4.18, eslint@^9.9.1, @eslint/js@^9.9.1, eslint-plugin-react-hooks@^5.1.0-rc.0, eslint-plugin-react-refresh@^0.4.11, globals@^15.9.0, postcss@^8.4.35 (+25 more)
+Cohesion: 0.05
+Nodes (52): dependencies, exceljs@^4.4.0, lucide-react@^0.446.0, react@^18.3.1, react-dom@^18.3.1, @supabase/supabase-js@^2.57.4, @tanstack/react-table@^8.21.3, devDependencies (+44 more)
 
 ### Community 7 - "esquema-unifiliar/package.json"
 Cohesion: 0.06
 Nodes (46): dependencies, lucide-react@^0.446.0, react@^18.3.1, react-dom@^18.3.1, @supabase/supabase-js@^2.57.4, devDependencies, eslint@^9.9.1, @eslint/js@^9.9.1 (+38 more)
 
-### Community 8 - "unifilar.ts"
-Cohesion: 0.14
-Nodes (18): buildUnifilarScene(), busEndX(), columnX(), derivationSlots(), diagramWidth(), InteriorWithDifferentials, SVG_BASE_TOKENS, truncateLabel() (+10 more)
+### Community 8 - "meter-center.ts"
+Cohesion: 0.07
+Nodes (36): explainMeterCenter(), ASSEMBLIES, Assembly, Cabinet, CABINETS, countSupplies(), DEFAULT_METER_CENTER, evaluateMeterCenter() (+28 more)
 
 ### Community 9 - "rail-result.tsx"
 Cohesion: 0.13
-Nodes (30): CargasRailCard(), CuadrosRailCard(), DiRailCard(), EsquemaRailCard(), fmt(), fmtTrim(), installationLabel(), LgaRailCard() (+22 more)
+Nodes (31): ConductorList(), CargasRailCard(), CuadrosRailCard(), DiRailCard(), EsquemaRailCard(), fmt(), fmtTrim(), installationLabel() (+23 more)
 
 ### Community 10 - "load-calculator.tsx"
-Cohesion: 0.04
-Nodes (68): defaultSettings, DiRegenerationSource, exampleElevators(), exampleMotors(), isProjectPayloadEmpty(), LoadCalculatorRail(), NORM_BY_TAB, RailGroup() (+60 more)
+Cohesion: 0.07
+Nodes (39): Page(), EsquemaTab(), defaultSettings, DiRegenerationSource, ELECTRIC_BORDER_OPTIONS, exampleElevators(), LoadCalculator(), LoadCalculatorDialogs() (+31 more)
 
-### Community 11 - "unifilar-panel.tsx"
-Cohesion: 0.31
-Nodes (13): DerivationColumn(), IEC_SYMBOL_CATALOG, CircuitBreaker(), Conductor(), Device(), Disconnector(), Earth(), EnergyMeter() (+5 more)
+### Community 11 - "isRecord"
+Cohesion: 0.22
+Nodes (26): garageParkingSpaces(), housingSurface(), isAdministrative(), isCircuitPowerOverride(), isDeclaredPoints(), isDerivation(), isDifferentialDevice(), isElevatorRow() (+18 more)
 
 ### Community 12 - "normative-tables.ts"
-Cohesion: 0.06
-Nodes (41): guideAdmissibleCurrent(), GuideAdmissibleInput, pick(), BT14_AIR_ALUMINIUM, BT14_AIR_COPPER, BT14_BURIED_ALUMINIUM, BT14_BURIED_COPPER, BT14_NEUTRAL_ROWS (+33 more)
+Cohesion: 0.09
+Nodes (31): guideAdmissibleCurrent(), GuideAdmissibleInput, pick(), HOUSING_VOLTAGE, maxAdmissiblePowerW(), BT14_AIR_ALUMINIUM, BT14_AIR_COPPER, BT14_BURIED_ALUMINIUM (+23 more)
 
 ### Community 13 - "interior-circuits-section.tsx"
 Cohesion: 0.07
-Nodes (73): ProjectDataFields(), ChoiceSelect(), CircuitRow, CircuitSupply, C12_BASE_ITEMS, DIFFERENTIAL_TYPE_ITEMS, DifferentialsSection(), InteriorCircuitsSection() (+65 more)
+Nodes (72): ProjectDataFields(), ChoiceSelect(), CIRCUIT_ROW_TINT, C12_BASE_ITEMS, DIFFERENTIAL_TYPE_ITEMS, DifferentialsSection(), InteriorCircuitsSection(), InteriorCircuitsSectionProps (+64 more)
 
 ### Community 14 - "line-fields.tsx"
-Cohesion: 0.12
-Nodes (36): EsquemaTab(), EsquemaTabProps, ConductivityField(), DropField(), FieldRow(), InstallationFields(), InsulationField(), LgaInsulationField() (+28 more)
+Cohesion: 0.11
+Nodes (42): EsquemaTabProps, LgaTabProps, ConductivityField(), DropField(), FieldRow(), InstallationFields(), InsulationField(), LgaInsulationField() (+34 more)
 
 ### Community 15 - "lib/elec3.ts"
 Cohesion: 0.06
-Nodes (41): AdministrativeBlock, AdministrativeDifferential, AdministrativeDifferentialInput, AdministrativeEmplazamiento, AdministrativeEmplazamientoInput, AdministrativeInput, buildDocument(), buildRow() (+33 more)
+Nodes (42): AdministrativeBlock, AdministrativeDifferential, AdministrativeDifferentialInput, AdministrativeEmplazamiento, AdministrativeEmplazamientoInput, buildDocument(), buildDwellingDocument(), buildRow() (+34 more)
 
 ### Community 16 - "interior-circuits-panel.tsx"
-Cohesion: 0.20
-Nodes (27): EditableTable(), DiTab(), DiTabProps, chartData, DifferentialTypesDialog(), WAVE_LABELS, Waveform(), HousingCircuitTableDialog() (+19 more)
+Cohesion: 0.18
+Nodes (30): EditableTable(), DiTab(), DiTabProps, chartData, DifferentialTypesDialog(), WAVE_LABELS, Waveform(), HousingCircuitTableDialog() (+22 more)
 
-### Community 17 - "isRecord"
-Cohesion: 0.05
-Nodes (87): ProjectInfo, PersistedDerivation, PROJECT_INFO_STORAGE_KEY, ProjectAutosaveOptions, ProjectPersistenceOptions, SETTINGS_STORAGE_KEY, Administrative, ADMINISTRATIVE_KEYS (+79 more)
+### Community 17 - "calculator-storage.ts"
+Cohesion: 0.11
+Nodes (32): useProjectAutosave(), Administrative, ADMINISTRATIVE_KEYS, clearProjectData(), Derivation, INSTALLATION_TYPES, InstallationType, isDefaultDocumentation() (+24 more)
 
 ### Community 18 - "project-summary.tsx"
 Cohesion: 0.08
-Nodes (51): AdministrativeCroquisCard(), AdministrativeCroquisCardProps, AdministrativeChange, AdministrativeInfo, AdministrativePanel(), INSTALLATION_TYPE_ITEMS, INSTALLER_FIELDS, InstallerFields() (+43 more)
+Nodes (53): AdministrativeCroquisCard(), AdministrativeCroquisCardProps, AdministrativeChange, AdministrativeInfo, AdministrativePanel(), INSTALLATION_TYPE_ITEMS, INSTALLER_FIELDS, InstallerFields() (+45 more)
 
 ### Community 19 - "dependencies"
-Cohesion: 0.10
-Nodes (21): dependencies, @base-ui/react@^1.5.0, class-variance-authority@^0.7.1, clsx@^2.1.1, cn@^0.5.0, lucide-react@^1.16.0, react@^19.3.1, react-dom@^19.3.1 (+13 more)
+Cohesion: 0.07
+Nodes (38): dependencies, @base-ui/react@^1.5.0, class-variance-authority@^0.7.1, clsx@^2.1.1, cn@^0.5.0, jspdf@^4.2.1, jspdf-autotable@^5.0.8, lucide-react@^1.16.0 (+30 more)
 
 ### Community 20 - "load-report-pdf.ts"
-Cohesion: 0.07
-Nodes (62): ResumenTab(), ResumenTabProps, CalculationSettings, housingGradeFor(), POINT_CIRCUITS, CircuitSupply, InteriorCircuit, InteriorInputs (+54 more)
+Cohesion: 0.10
+Nodes (41): CalculationSettings, ReadCalculationSettingsResult, CIRCUIT_USE_LABELS, CircuitSupply, InteriorCircuit, LGA_INSULATION, LightingLamp, LightingRowId (+33 more)
 
 ### Community 21 - "Elec3Sheet.tsx"
 Cohesion: 0.14
-Nodes (18): App(), Cell(), DocumentSummary(), Elec3Sheet(), handleFile(), EmptyMemory(), formatLgaContext(), HeaderActions() (+10 more)
+Nodes (20): App(), Cell(), DocumentSummary(), Elec3Sheet(), handleFile(), EmptyMemory(), formatLgaContext(), HeaderActions() (+12 more)
 
 ### Community 22 - "croquis.ts"
-Cohesion: 0.10
-Nodes (29): CroquisElevationProps, CroquisSealProps, CROQUIS_GROUND_Y, CROQUIS_PX_PER_METER, CROQUIS_SHEET_NOTE, CROQUIS_VIEW_H, CROQUIS_VIEW_W, CroquisGarageData (+21 more)
+Cohesion: 0.13
+Nodes (21): CROQUIS_GROUND_Y, CROQUIS_PX_PER_METER, CROQUIS_SHEET_NOTE, CROQUIS_VIEW_H, CROQUIS_VIEW_W, CroquisGarageData, CroquisGeometry, CroquisLabels (+13 more)
 
-### Community 23 - "dependencies"
-Cohesion: 0.15
-Nodes (13): dependencies, exceljs@^4.4.0, lucide-react@^0.446.0, react@^18.3.1, react-dom@^18.3.1, @supabase/supabase-js@^2.57.4, @tanstack/react-table@^8.21.3, exceljs (+5 more)
+### Community 23 - "load-report-rows.ts"
+Cohesion: 0.19
+Nodes (21): explainDwelling(), resolveInteriorInputs(), housingCircuitLength(), resolveC12Base(), resolveC4Split(), applyPointOverrides(), countsFor(), empty() (+13 more)
 
 ### Community 24 - "housing-points.ts"
-Cohesion: 0.04
-Nodes (61): InteriorPanelBody(), AboveMPointRule, ADDITIONAL_CIRCUITS, applyPointOverrides(), AreaPointRule, circuitsDeclaredByRooms(), countsFor(), DECLARED_CIRCUIT_EXCLUDED_ROOM_TYPES (+53 more)
+Cohesion: 0.09
+Nodes (22): AboveMPointRule, ADDITIONAL_CIRCUITS, AreaPointRule, DECLARED_CIRCUIT_EXCLUDED_ROOM_TYPES, DECLARED_CIRCUIT_ROOM_TYPES, DeclaredPointWarning, ELEVATED_DECLARED_CIRCUITS, FixedPointRule (+14 more)
 
 ### Community 25 - "release-version.ts"
 Cohesion: 0.13
@@ -348,20 +370,20 @@ Cohesion: 0.09
 Nodes (24): declaredNumber(), declaredText(), installationData(), isRecord(), resolveAdministrative(), ResolvedAdministrative, resolvedUse(), USE_BY_KIND (+16 more)
 
 ### Community 27 - "calculator-storage.test.mjs"
-Cohesion: 0.05
-Nodes (28): clearProjectData(), NEW_PROJECT_STORAGE_KEY, exportedInputs, hojaTwoProjectInfo, installerCompanyIds, namedProject, sampleAdministrative, sampleDerivation (+20 more)
+Cohesion: 0.08
+Nodes (22): marksClearedProject(), NEW_PROJECT_STORAGE_KEY, opensWithExample(), exportedInputs, hojaTwoProjectInfo, installerCompanyIds, namedProject, sampleAdministrative (+14 more)
 
 ### Community 28 - "meter-center-card.tsx"
-Cohesion: 0.12
-Nodes (22): CalculationSteps(), ExplanationStep, fmt(), LgaTab(), LgaTabProps, CONCENTRATED_ASSEMBLIES, EffectiveMeterCenter, LOCATION_ITEMS (+14 more)
+Cohesion: 0.14
+Nodes (18): CalculationSteps(), ExplanationStep, fmt(), LgaTab(), CONCENTRATED_ASSEMBLIES, EffectiveMeterCenter, LOCATION_ITEMS, MeterCenterCard() (+10 more)
 
 ### Community 29 - "differentials.mjs"
-Cohesion: 0.12
-Nodes (21): useDifferentialDrag(), assignCircuit(), canAssignCircuit(), deviceFrom(), DIFFERENTIAL_RATED_CURRENTS_A, DIFFERENTIAL_TRIP_TIMES, DIFFERENTIAL_TYPE_INFO, DIFFERENTIAL_TYPE_LABELS (+13 more)
+Cohesion: 0.09
+Nodes (31): chartConfig, DifferentialTripChart(), RechartsModule, SeriesKey, TripChart(), TripLegend(), TripTooltip(), useDifferentialDrag() (+23 more)
 
 ### Community 30 - "elec2-sheet.tsx"
 Cohesion: 0.09
-Nodes (30): ConductorMarks(), ELEC2_LOGO_BOX, Elec2Sheet(), number, SheetData, value(), VerticalText(), Wire() (+22 more)
+Nodes (29): ConductorMarks(), ELEC2_LOGO_BOX, Elec2Sheet(), number, SheetData, value(), VerticalText(), Wire() (+21 more)
 
 ### Community 31 - "documentation-inputs.test.mjs"
 Cohesion: 0.07
@@ -371,9 +393,9 @@ Nodes (20): autosaveInputs, calc, CARD_LABELS, cargas, criteria, p2, P2_LABELS, 
 Cohesion: 0.09
 Nodes (21): concurrency, cancel-in-progress, group, jobs, react-doctor, name, on, pull_request (+13 more)
 
-### Community 33 - "differential-trip-chart.tsx"
-Cohesion: 0.21
-Nodes (10): chartConfig, DifferentialTripChart(), RechartsModule, SeriesKey, TripChart(), TripLegend(), TripTooltip(), DifferentialTripChartPoint (+2 more)
+### Community 33 - "stable-derivation-ids.test.mjs"
+Cohesion: 0.11
+Nodes (13): loadCalculatorInputs(), readDwellingNames(), sanitizeUnitNames(), validatePersistedCalculatorInputs(), administrative, createMemoryStorage(), dwellingInterior, legacyDerivation() (+5 more)
 
 ### Community 34 - "capture-help-shots.mjs"
 Cohesion: 0.17
@@ -383,9 +405,9 @@ Nodes (14): argv, baseUrl, capture(), Devtools, findChrome(), main(), manifestPa
 Cohesion: 0.10
 Nodes (20): compilerOptions, allowImportingTsExtensions, allowJs, baseUrl, isolatedModules, jsx, lib, module (+12 more)
 
-### Community 36 - "LoadCalculator"
-Cohesion: 0.09
-Nodes (24): Page(), LoadCalculator(), LoadCalculatorHeader(), LoadCalculatorSaveStatus(), LoadCalculatorTabBar(), ModeBackdrop(), FieldSeparator(), HoverCard() (+16 more)
+### Community 36 - "switch.tsx"
+Cohesion: 0.47
+Nodes (4): SwitchField(), SwitchFieldProps, Switch(), SwitchProps
 
 ### Community 37 - "compilerOptions"
 Cohesion: 0.10
@@ -393,15 +415,15 @@ Nodes (19): compilerOptions, allowImportingTsExtensions, baseUrl, isolatedModule
 
 ### Community 38 - "cargas-tab.tsx"
 Cohesion: 0.08
-Nodes (42): CargasTab(), CargasTabProps, DwellingNamesField(), LabeledInput(), LightingTable(), Metric(), SectionTitle(), ServiceTable() (+34 more)
+Nodes (48): CargasTab(), CargasTabProps, DwellingNamesField(), LabeledInput(), LightingTable(), Metric(), SectionTitle(), ServiceTable() (+40 more)
 
 ### Community 39 - "compilerOptions"
 Cohesion: 0.10
 Nodes (20): compilerOptions, allowImportingTsExtensions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib (+12 more)
 
 ### Community 40 - "help-doc.tsx"
-Cohesion: 0.09
-Nodes (41): metadata, Page(), Bullets(), DataTable(), GuiaCierre(), GuiaLineas(), GuiaPrevision(), HelpDoc() (+33 more)
+Cohesion: 0.26
+Nodes (17): metadata, Page(), Bullets(), DataTable(), GuiaCierre(), GuiaLineas(), GuiaPrevision(), HelpDoc() (+9 more)
 
 ### Community 41 - "components.json"
 Cohesion: 0.11
@@ -412,8 +434,8 @@ Cohesion: 0.13
 Nodes (22): Panel Derivación Individual (formulario), Panel Resultado DI (16 mm², elementos de la instalación), Desarrollo del cálculo (desglose P1–P5 con fórmulas), Potencia total prevista (suma de P1 a P5), Previsión de garajes (P4, tabla editable), Previsión IRVE (P5, selector de escenario con coeficientes), Panel Línea General de Alimentación (formulario), Panel Resultado LGA (70 mm², 3x70 + N35 + PE35) (+14 more)
 
 ### Community 43 - "project-lock.ts"
-Cohesion: 0.07
-Nodes (35): BroadcastChannelLike, BroadcastChannelMessageEvent, createDeferred(), createProjectLock(), attachChannel(), detachChannel(), dispose(), emit() (+27 more)
+Cohesion: 0.08
+Nodes (34): BroadcastChannelLike, BroadcastChannelMessageEvent, createDeferred(), createProjectLock(), attachChannel(), detachChannel(), dispose(), emit() (+26 more)
 
 ### Community 44 - "compilerOptions"
 Cohesion: 0.11
@@ -424,8 +446,8 @@ Cohesion: 0.12
 Nodes (16): jobs, verify, name, on, pull_request, push, branches, name (+8 more)
 
 ### Community 46 - "interior-circuits.mjs"
-Cohesion: 0.08
-Nodes (27): BOARD_SERIES, BoardEvaluation, CIRCUIT_USE_LABELS, CIRCUIT_USES, circuitInput(), CircuitSupplyInstallation, CircuitSupplyInsulation, CircuitSupplySystem (+19 more)
+Cohesion: 0.09
+Nodes (26): BOARD_SERIES, BoardEvaluation, CIRCUIT_USES, circuitInput(), CircuitSupplyInstallation, CircuitSupplyInsulation, CircuitSupplySystem, DEFAULT_CIRCUIT (+18 more)
 
 ### Community 47 - "compilerOptions"
 Cohesion: 0.12
@@ -452,12 +474,12 @@ Cohesion: 0.18
 Nodes (10): Proposal A: right rail, Proposal B: left sidebar, calculation explanation mode, Color token system, Fondo blueprint en rejilla, Design system HTML board, Tab bar component, Tab panel motion (+2 more)
 
 ### Community 53 - "package.json"
-Cohesion: 0.09
-Nodes (27): devDependencies, @playwright/test@^1.65.2, postcss@^8.5, react-doctor@^0.9.23, tailwindcss@^4.3.3, @tailwindcss/postcss@^4.3.3, @types/node@^24, @types/react@^19.3.0 (+19 more)
+Cohesion: 0.10
+Nodes (20): devDependencies, @playwright/test@^1.65.2, postcss@^8.5, react-doctor@^0.9.23, tailwindcss@^4.3.3, @tailwindcss/postcss@^4.3.3, @types/node@^24, @types/react@^19.3.0 (+12 more)
 
 ### Community 54 - "ElectricCardBorders"
-Cohesion: 0.09
-Nodes (44): BorderGeometry, BorderPoint, buildArcPath(), buildGeometry(), CachedGeometry, CardArcState, clamp(), cssRgba() (+36 more)
+Cohesion: 0.08
+Nodes (45): BorderGeometry, BorderPoint, buildArcPath(), buildGeometry(), CachedGeometry, CardArcState, clamp(), cssRgba() (+37 more)
 
 ### Community 55 - "ELEC-3 por vivienda (PDF y Word)"
 Cohesion: 0.29
@@ -468,16 +490,16 @@ Cohesion: 0.18
 Nodes (10): Derivacio individual field, Interruptor diferencial field, ELEC-3 memoria tecnica model, Titular / emplacament fields, CTE DB-HE 6, Guia-BT-52 Anexo 2, IRVE P5 / Guia-BT-52 Anexo 2, Engineer / proyectista user (+2 more)
 
 ### Community 57 - "MemoriaTramosTable.tsx"
-Cohesion: 0.22
+Cohesion: 0.20
 Nodes (15): columnHelper, columns, formatValue(), MemoriaTramosTable(), handleExportCsv(), handleExportExcel(), runExport(), MemoriaTramo (+7 more)
 
 ### Community 58 - "calculation-explanations.ts"
 Cohesion: 0.08
-Nodes (53): CircuitSizingResult, CONDUIT_LABEL, currentStep(), dropStep(), explainInteriorCircuits(), explainLineCalculation(), explainLoadForecast(), ExplanationRow (+45 more)
+Nodes (28): CircuitSizingResult, CONDUIT_LABEL, explainInteriorCircuits(), ExplanationRow, ExplanationStep, HousingPointFlags, HousingPointRoom, HousingPointsArea (+20 more)
 
-### Community 59 - "index.ts"
-Cohesion: 0.06
-Nodes (34): dependencies, exceljs@^4.4.0, @modelcontextprotocol/sdk@^1.10.0, description, devDependencies, @types/node@^22.0.0, typescript@^5.7.3, exceljs (+26 more)
+### Community 59 - "mcp-excel-server/package.json"
+Cohesion: 0.12
+Nodes (19): dependencies, exceljs@^4.4.0, @modelcontextprotocol/sdk@^1.10.0, description, devDependencies, @types/node@^22.0.0, typescript@^5.7.3, exceljs (+11 more)
 
 ### Community 60 - "rail-result.test.mjs"
 Cohesion: 0.16
@@ -491,13 +513,13 @@ Nodes (18): Card de datos administrativos por vivienda en la pestaña Administra
 Cohesion: 0.27
 Nodes (10): Motion tokens, Motion tokens plan, Tabs without jank plan, Overlays and press plan, Accordion plan, Didactic and reduced-motion plan, Drag feedback plan, Help index plan (+2 more)
 
-### Community 63 - "line-input-validation.ts"
-Cohesion: 0.18
-Nodes (9): INSULATIONS, LineInputIssue, LineInputIssueCode, LineInputReport, LOADED_CONDUCTORS, NUMERIC_FIELDS, NumericField, validateLineInput() (+1 more)
+### Community 63 - "line-sizing.ts"
+Cohesion: 0.09
+Nodes (28): INSULATIONS, LineInputIssue, LineInputIssueCode, LineInputReport, LOADED_CONDUCTORS, NUMERIC_FIELDS, NumericField, validateLineInput() (+20 more)
 
 ### Community 64 - "project-documentation.ts"
-Cohesion: 0.13
-Nodes (21): DocumentationSummary, DocumentationSummaryInput, DocumentationSummaryRow, summarizeDocumentation(), ClassificationRuleView, classifyDocumentation(), DEFAULT_DOCUMENTATION, DocumentationClassification (+13 more)
+Cohesion: 0.14
+Nodes (18): DocumentationSummary, DocumentationSummaryInput, DocumentationSummaryRow, summarizeDocumentation(), ClassificationRuleView, DEFAULT_DOCUMENTATION, DocumentationClassification, DocumentationClassificationInput (+10 more)
 
 ### Community 65 - "ELEC-3 hoja 1 · derivaciones y circuitos"
 Cohesion: 0.16
@@ -548,8 +570,8 @@ Cohesion: 0.14
 Nodes (10): Panel de resultado oscuro, Normative corpus map, Corpus normativo local del REBT (507 MB, 453 archivos), REBT chronology, App discrepancies D1-D6, Guía-BT-52, Anexo 2 · método de previsión de cargas, ITC-BT-10 · valores confirmados por módulo, Mapa de 221 divergencias guía ↔ ITC (+2 more)
 
 ### Community 82 - "requisitos/page.tsx"
-Cohesion: 0.11
-Nodes (27): Classification, Documentation, Group, Inspection, InspectionGroup, inspectionValueText(), PageState, PowerUnitValue (+19 more)
+Cohesion: 0.12
+Nodes (26): Classification, Documentation, Group, Inspection, InspectionGroup, inspectionValueText(), PageState, PowerUnitValue (+18 more)
 
 ### Community 83 - "LineSizing"
 Cohesion: 0.67
@@ -564,8 +586,8 @@ Cohesion: 0.06
 Nodes (38): MeterCenterCard habitable solo desde la pestaña LGA, Supuesto automático unifamiliar (single-user, DI 1,5 %), CircuitSectionSelect con UI SDK y marca de la recomendada, invalidReason y sectionOverrideWarning, recommendedSection = max(tabla 1, sección exigida por caída ≤ 3 %), sectionOverride por circuito en interior.sectionOverride, lib/cable-tables.mjs: tablas reales de la ITC-BT-19, Fórmulas de caída sin doble conteo de cos φ (+30 more)
 
 ### Community 110 - "elec3-pdf.ts"
-Cohesion: 0.09
-Nodes (25): useElec3Exports(), Elec3DocDocument, Elec3DocInput, DEFAULT_ELEC3_LOCALE, ELEC3_LOCALES, ELEC3_TEXT, Elec3Locale, Elec3Text (+17 more)
+Cohesion: 0.12
+Nodes (22): Elec3DocDocument, Elec3DocInput, Elec3Text, BAND, buildElec3Pdf(), cell(), drawBandLogo(), Elec3PdfInput (+14 more)
 
 ### Community 111 - "Serie de ICP normalizada (1,5 · 3 · 3,5 · 5 · 7,5 · 10 · 16 · 20 · 25 · 32 · 40 · 50 · 63 A)"
 Cohesion: 0.15
@@ -573,27 +595,27 @@ Nodes (11): Fuera de la serie: se muestra la corriente y se avisa, icpCurrentA c
 
 ### Community 112 - "projects-db.ts"
 Cohesion: 0.10
-Nodes (47): allRows(), createProjectId(), DatabaseValidation, emptyCroquis(), ensureSchema(), getRow(), memoryStorage(), nextPosition() (+39 more)
+Nodes (48): loadDocumentationSnapshot(), allRows(), createProjectId(), DatabaseValidation, emptyCroquis(), ensureSchema(), getRow(), memoryStorage() (+40 more)
 
-### Community 113 - "load-forecast.test.mjs"
-Cohesion: 0.08
-Nodes (31): DEFAULT_CALCULATION_SETTINGS, ReadCalculationSettingsResult, buildMarkdownReport(), buildPlainTextReport(), cell(), formatDate(), Report, ReportField (+23 more)
+### Community 113 - "load-report.test.mjs"
+Cohesion: 0.18
+Nodes (13): DEFAULT_CALCULATION_SETTINGS, buildMarkdownReport(), buildPlainTextReport(), cell(), formatDate(), Report, ReportField, ReportTable (+5 more)
 
 ### Community 114 - "Circuitos de vivienda · tabla 1 de la ITC-BT-25"
 Cohesion: 0.18
 Nodes (9): ELEC-2 relleno · electrificación básica, ELEC-2 relleno · electrificación elevada, Figura A de la Guía-BT-25 · protector contra sobretensiones, housingDeclaredGrade en la derivación, requiredGradeFor(...), Circuitos de vivienda · tabla 1 de la ITC-BT-25, Cuadro interior de locales y servicios generales (ITC-BT-19), DGMP de la vivienda (IGA, ICP, diferenciales) (+1 more)
 
 ### Community 115 - "use-projects.ts"
-Cohesion: 0.07
-Nodes (26): ProyectosTabProps, SaveStatus, AUTOSAVE_DELAY_MS, AutosaveEventTarget, AutosaveTimers, BROWSER_WASM_PATH, DEFAULT_PROJECT_NAME, defaultStorage() (+18 more)
+Cohesion: 0.06
+Nodes (22): AUTOSAVE_DELAY_MS, AutosaveEventTarget, AutosaveTimers, BROWSER_WASM_PATH, DEFAULT_PROJECT_NAME, defaultStorage(), EXAMPLES_OFFERED_META_KEY, MIRROR_OWNER_STORAGE_KEY (+14 more)
 
-### Community 116 - "interior-conductor.test.mjs"
-Cohesion: 0.15
-Nodes (13): ExplainInteriorMeta, ExplainDwellingOptions, DwellingDocumentSource, HousingCircuit, DEFAULT_INTERIOR_CONDUCTOR, INTERIOR_CONDUCTOR_VOLTAGE, INTERIOR_CONDUCTORS, InteriorConductor (+5 more)
+### Community 116 - "elec3-dwelling.ts"
+Cohesion: 0.08
+Nodes (33): explainInterior(), ExplainInteriorMeta, differentialLabel(), ExplainDwellingOptions, AdministrativeInput, circuitInput(), dwellingDocumentInput(), DwellingDocumentSource (+25 more)
 
 ### Community 117 - "elec3-xlsx.test.mjs"
-Cohesion: 0.16
-Nodes (10): ELEC3_XLSX_PARAMETERS, elec3XlsxFileName(), xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/x..., xlsx, cellAt(), dwellingDocument(), parameterRow(), parameterValue() (+2 more)
+Cohesion: 0.17
+Nodes (10): ELEC3_XLSX_PARAMETERS, elec3XlsxFileName(), defaultLineState(), cellAt(), dwellingDocument(), engineDocument(), parameterRow(), parameterValue() (+2 more)
 
 ### Community 118 - "Tokens de movimiento (--ease-out, --ease-in-out, --ease-pop, --dur-fast/base/slow)"
 Cohesion: 0.20
@@ -601,7 +623,7 @@ Nodes (9): --ease-pop sobrescrito en el bloque didáctico, Tokens de movimiento 
 
 ### Community 119 - "line-state.ts"
 Cohesion: 0.19
-Nodes (14): colorRule(), ConductorList(), conductorsStep(), lgaNeutralSection(), nextSectionAtLeast(), protectiveSection(), CONDUCTOR_COLORS, ConductorColor (+6 more)
+Nodes (14): colorRule(), resolveLgaSections(), conductorsStep(), lgaNeutralSection(), nextSectionAtLeast(), protectiveSection(), CONDUCTOR_COLORS, ConductorColor (+6 more)
 
 ### Community 120 - "Clasificación proyecto vs memoria técnica de diseño (ITC-BT-04 §3/§4)"
 Cohesion: 0.22
@@ -652,20 +674,20 @@ Cohesion: 0.10
 Nodes (20): concurrency, cancel-in-progress, group, jobs, tag, name, on, push (+12 more)
 
 ### Community 136 - "use-projects.test.mjs"
-Cohesion: 0.11
-Nodes (17): CALCULATOR_INPUTS_STORAGE_KEY, DOCUMENTATION_SNAPSHOT_STORAGE_KEY, otherInputs, sampleInputs, sampleProjectInfo, sampleSnapshot, baseOptions(), createBroadcastBus() (+9 more)
+Cohesion: 0.22
+Nodes (11): baseOptions(), createBroadcastBus(), createFakeLockManager(), grant(), processQueue(), resource(), createMemoryStorage(), locateWasm() (+3 more)
 
 ### Community 137 - "dialog-a11y-regression.test.mjs"
 Cohesion: 0.04
 Nodes (41): CALCULATOR_UI_FILES, readCalculatorUi(), root, administrativePanel, button, calc, calculatorDialogs, dialog (+33 more)
 
 ### Community 138 - "project-model.ts"
-Cohesion: 0.04
-Nodes (52): declaredGradeOf(), igaForHousingPower(), buildDerivations(), buildProjectSummary(), calculateProject(), createDerivation(), DerivationDefaults, derivationKeys() (+44 more)
+Cohesion: 0.05
+Nodes (51): ResumenTab(), igaForHousingPower(), LineSizingResult, LoadReportDerivation, buildDerivations(), buildProjectSummary(), CalculatedDerivation, calculateProject() (+43 more)
 
 ### Community 139 - "housing-circuit-power.test.mjs"
-Cohesion: 0.22
-Nodes (4): baseInterior, line, rooms, root
+Cohesion: 0.13
+Nodes (7): CALCULATOR_INPUTS_STORAGE_KEY, baseInterior, line, rooms, root, inputs, root
 
 ### Community 140 - "circuit-section-select.tsx"
 Cohesion: 0.15
@@ -675,9 +697,9 @@ Nodes (17): CircuitSectionSelect(), CircuitSectionSelectProps, fmt(), numberForm
 Cohesion: 0.29
 Nodes (6): locateWasm(), root, sampleInputs, sampleProjectInfo, sampleSnapshot, sessionOptions()
 
-### Community 142 - "UnifilarDiagram"
-Cohesion: 0.29
-Nodes (7): UnifilarDiagram(), UnifilarPanel(), Busbar(), svgStyleBlock(), unifilarSvgTokenNames(), diagram, root
+### Community 142 - "use-project-persistence.ts"
+Cohesion: 0.12
+Nodes (17): ProjectInfo, emptyProjectInfo, isProjectInfoEmpty(), PersistedDerivation, PROJECT_INFO_STORAGE_KEY, ProjectAutosaveOptions, ProjectPersistenceOptions, SETTINGS_STORAGE_KEY (+9 more)
 
 ### Community 143 - "helpers.ts"
 Cohesion: 0.40
@@ -685,171 +707,251 @@ Nodes (5): chooseExampleProjects(), dismissExamplesChoice(), startWithExampleBui
 
 ### Community 144 - "elec3-xlsx.mjs"
 Cohesion: 0.13
-Nodes (28): Elec3DocAdministrative, Elec3DocDifferential, sheet2DifferentialRows(), sheet2Rows(), Elec3Parameters, Elec3Row, PowerTerms, address() (+20 more)
+Nodes (28): Elec3DocAdministrative, Elec3DocDifferential, sheet2DifferentialRows(), sheet2Rows(), ELEC3_HEADER_GROUPS, Elec3Parameters, PowerTerms, address() (+20 more)
 
 ### Community 145 - "interior-installation.ts"
-Cohesion: 0.09
-Nodes (35): explainHousingPoints(), DwellingExplanationInput, DwellingInterior, explainDwelling(), NormalizedInteriorInputs, ResolvedInterior, resolveInteriorInputs(), resolveC4Split() (+27 more)
+Cohesion: 0.11
+Nodes (27): ExplanationDocument, DwellingExplanationInput, DwellingInterior, NormalizedInteriorInputs, ResolvedInterior, CircuitPowerOverride, CIRCUITS_PER_DIFFERENTIAL, circuitsForDifferentials() (+19 more)
 
 ### Community 146 - "project-documentation.test.mjs"
-Cohesion: 0.25
-Nodes (4): declaredDocumentation, forecastInputs, GROUP_IDS, root
+Cohesion: 0.20
+Nodes (7): classifyDocumentation(), watts(), classify(), declaredDocumentation, forecastInputs, GROUP_IDS, root
 
 ### Community 147 - "use-tab-reorder.ts"
 Cohesion: 0.38
 Nodes (6): clamp(), Gesture, reorderFullOrder(), ReorderOptions, TAB_LABELS, useTabReorder()
 
 ### Community 148 - "electrification-grade.ts"
-Cohesion: 0.11
-Nodes (23): BASIC_MAX_SURFACE_M2, ELECTRIFICATION_GRADE_SOURCE, ELECTRIFICATION_TRIGGERS, ElectrificationGradeConditions, ElectrificationGradeInput, ElectrificationGradeWarning, electrificationGradeWarning(), ElectrificationReason (+15 more)
+Cohesion: 0.16
+Nodes (15): BASIC_MAX_SURFACE_M2, ELECTRIFICATION_GRADE_SOURCE, ELECTRIFICATION_TRIGGERS, ElectrificationGradeConditions, ElectrificationGradeInput, electrificationGradeWarning(), ElectrificationReason, ElectrificationTrigger (+7 more)
 
-### Community 149 - "scripts"
-Cohesion: 0.33
-Nodes (6): scripts, build, dev, lint, preview, typecheck
+### Community 149 - "index.ts"
+Cohesion: 0.12
+Nodes (14): cellToJson(), colLetter(), ExcelCell, ExcelRow, getCellAddress(), ProjectListItem, ReadExcelResult, readExcelTool() (+6 more)
 
 ### Community 150 - "projects-autosave.test.mjs"
-Cohesion: 0.17
-Nodes (10): autosaveOptions(), createFakeEventTarget(), createFakeTimers(), createHarness(), createMemoryStorage(), createSpyStore(), locateWasm(), sampleInputs (+2 more)
+Cohesion: 0.09
+Nodes (18): DOCUMENTATION_SNAPSHOT_STORAGE_KEY, autosaveOptions(), createFakeEventTarget(), createFakeTimers(), createHarness(), createMemoryStorage(), createSpyStore(), locateWasm() (+10 more)
 
 ### Community 151 - "documentation-format.ts"
 Cohesion: 0.27
 Nodes (10): RequisitosGroupsTable(), COUNT_LABEL, FormatGroup, formatGroupComparison(), formatGroupLimit(), formatGroupValue(), INTEGER_FORMAT, count (+2 more)
 
 ### Community 152 - "createProjectsSession"
-Cohesion: 0.23
-Nodes (34): createEmptyProjectInputs(), createProjectsSession(), attachAutosaveEvents(), cancelPendingAutosave(), canWrite(), clearAutosaveTimer(), createProject(), deleteProject() (+26 more)
+Cohesion: 0.22
+Nodes (35): createEmptyProjectInputs(), createProjectsSession(), attachAutosaveEvents(), cancelPendingAutosave(), canWrite(), clearAutosaveTimer(), createProject(), deleteProject() (+27 more)
 
 ### Community 153 - "inspection.ts"
-Cohesion: 0.18
-Nodes (10): useRequisitosDerived(), classifyInspection(), InspectionClassification, InspectionDocumentation, InspectionGroup, InspectionInstallation, InspectionLocalType, InspectionVerdict (+2 more)
+Cohesion: 0.20
+Nodes (9): classifyInspection(), InspectionClassification, InspectionDocumentation, InspectionGroup, InspectionInstallation, InspectionLocalType, InspectionVerdict, watts() (+1 more)
 
 ### Community 154 - "load-forecast.ts"
-Cohesion: 0.10
-Nodes (31): computeLoadForecast(), ForecastHousingRow, ForecastLoadRow, ForecastPowerRow, LoadForecastInput, LoadForecastResult, PowerChoice, GaragePreviewRow (+23 more)
+Cohesion: 0.14
+Nodes (26): computeLoadForecast(), ForecastHousingRow, ForecastLoadRow, ForecastPowerRow, LoadForecastInput, PowerChoice, GaragePreviewRow, GaragePreviewSettings (+18 more)
 
-### Community 155 - "unifilar-zoom.test.mjs"
-Cohesion: 0.40
-Nodes (4): stepZoom(), UNIFILAR_ZOOM, diagram, root
+### Community 155 - "housing-points-declared.test.mjs"
+Cohesion: 0.13
+Nodes (12): circuitsDeclaredByRooms(), DECLARED_POINT_CIRCUITS, declaredRoomPoints(), roomEffectivePoints(), roomPointBreakdown(), roomPoints(), up(), baseInterior (+4 more)
 
 ### Community 156 - "interior-conductor.test.mjs"
 Cohesion: 0.05
-Nodes (39): EXPLANATION_MODE_STORAGE_KEY, EXPLANATION_MODES, explanationModeLabel(), nextExplanationMode(), resolveExplanationMode(), aurora(), cargas, css (+31 more)
+Nodes (35): COPPER_CONDUCTIVITY, aurora(), cargas, css, read(), root, root, inline() (+27 more)
 
 ### Community 157 - "administrative-panel.test.mjs"
 Cohesion: 0.11
-Nodes (19): applyVisibleOrder(), normalizeTabOrder(), orderVisibleTabs(), TAB_ORDER_STORAGE_KEY, computeVisibleTabs(), cuadrosHasEdits(), resolveActiveTab(), TAB_ORDER (+11 more)
+Nodes (24): exampleMotors(), isProjectPayloadEmpty(), railTabValue(), resolveDerivationSelection(), resolveEffectiveId(), toStoredProjectInfo(), useLoadCalculatorModel(), withViewTransition() (+16 more)
 
 ### Community 158 - "logo-empresa-elec.test.mjs"
 Cohesion: 0.22
 Nodes (7): calc, elec2, elec2Sheet, elec3, panel, projectDialog, root
 
-### Community 159 - "logo-file.ts"
-Cohesion: 0.39
-Nodes (6): ALLOWED_LOGO_TYPES, LogoFileDescriptor, LogoReadResult, MAX_LOGO_BYTES, readLogoFile(), validateLogoFile()
+### Community 159 - "help-page.test.mjs"
+Cohesion: 0.13
+Nodes (13): HELP_GROUPS, HELP_SECTIONS, HelpGroup, HelpSection, HELP_SHOTS, HelpShot, calculator, capture (+5 more)
 
 ### Community 160 - "project-rail.test.mjs"
 Cohesion: 0.18
 Nodes (9): calc, lastPanelEnd, railFnAt, railFnEnd, railSource, railUseAt, root, tabsAt (+1 more)
 
 ### Community 161 - "housing-circuits.ts"
-Cohesion: 0.05
-Nodes (62): explainInterior(), differentialLabel(), normalizeDifferentials(), buildDwellingDocument(), circuitInput(), dwellingDocumentInput(), INSTALLATION_TYPES, kw() (+54 more)
+Cohesion: 0.07
+Nodes (34): C12_BASE_IDS, c12Circuit(), C4_APPLIANCES, C4_MODES, C4_PAIRS, c4Branches(), c4BranchPoints(), CIRCUITS (+26 more)
 
 ### Community 162 - "projects-migration.ts"
-Cohesion: 0.10
-Nodes (14): readMirror(), loadCalculatorInputs(), loadDocumentationSnapshot(), migrateKeepingProject(), readProjectExport(), ProjectsDatabase, isProjectInfoObject(), LEGACY_MIGRATION_META_KEY (+6 more)
+Cohesion: 0.08
+Nodes (13): ProjectsDatabase, isProjectInfoObject(), LEGACY_MIGRATION_META_KEY, LEGACY_MIGRATION_PROJECT_NAME, LEGACY_PROJECT_INFO_STORAGE_KEY, LegacyMigrationResult, LegacyMigrationStatus, migrateLegacyProject() (+5 more)
 
 ### Community 163 - "elec3-preview.tsx"
-Cohesion: 0.16
-Nodes (18): AdministrativeBlock, AdministrativeDifferential, Cell(), DIFFERENTIAL_COLUMNS, Elec3Document, Elec3Locale, Elec3PreviewNotes(), Elec3PreviewTable() (+10 more)
+Cohesion: 0.17
+Nodes (19): AdministrativeBlock, AdministrativeDifferential, Cell(), DIFFERENTIAL_COLUMNS, Elec3Document, Elec3Locale, Elec3PreviewDialog(), Elec3PreviewNotes() (+11 more)
 
 ### Community 164 - "croquis-inputs.ts"
-Cohesion: 0.13
-Nodes (16): CroquisGarage, croquisInputsFromProject(), CroquisProjectGarageRow, CroquisProjectHousingRow, CroquisProjectInfo, CroquisProjectInputs, CroquisProjectLocalRow, CroquisProjectMeterCenter (+8 more)
+Cohesion: 0.12
+Nodes (17): CroquisGarage, croquisInputsFromProject(), CroquisProjectGarageRow, CroquisProjectHousingRow, CroquisProjectInfo, CroquisProjectInputs, CroquisProjectLocalRow, CroquisProjectMeterCenter (+9 more)
 
 ### Community 165 - "Button"
-Cohesion: 0.15
-Nodes (20): ProjectStatusBanner(), ProjectStatusBannerProps, ActionStatus, ActiveProjectPanel(), formatSavedAgo(), panelButtonClass(), ProjectCard(), projectCountLabel() (+12 more)
+Cohesion: 0.19
+Nodes (17): ProjectStatusBanner(), ProjectStatusBannerProps, ActionStatus, ActiveProjectPanel(), formatSavedAgo(), panelButtonClass(), ProjectCard(), projectCountLabel() (+9 more)
 
 ### Community 166 - "croquis-elevation.tsx"
 Cohesion: 0.45
 Nodes (16): Building(), Car(), ChargePost(), CroquisElevation(), DimH(), DimV(), Door(), fill() (+8 more)
 
+### Community 167 - "housing-room-names.test.mjs"
+Cohesion: 0.14
+Nodes (12): declaredPointsWarnings(), declaredPointsWarningsByRoom(), roomLabels(), roomName(), roomWarnings(), bano, baseInterior, cocina (+4 more)
+
 ### Community 168 - "layout.tsx"
 Cohesion: 0.18
 Nodes (11): dmSans, geistMono, jetbrainsMono, metadata, RootLayout(), spaceMono, viewport, Toaster() (+3 more)
+
+### Community 169 - "elec3-i18n.ts"
+Cohesion: 0.14
+Nodes (10): elec3DocFileName(), DEFAULT_ELEC3_LOCALE, ELEC3_LOCALES, ELEC3_TEXT, Elec3Locale, rowLabels, doc-codec@6.1.28, doc-codec (+2 more)
+
+### Community 170 - "croquis-inputs.test.mjs"
+Cohesion: 0.23
+Nodes (12): emptyLighting, ExampleGarageRow, exampleGarages(), ExampleHousingRow, exampleLighting, ExampleLightingRow, ExampleLocalRow, exampleLocals() (+4 more)
+
+### Community 171 - "theme.test.mjs"
+Cohesion: 0.21
+Nodes (11): LoadCalculatorHeader(), isTheme(), nextTheme(), resolveInitialTheme(), Theme, THEME_STORAGE_KEY, toggleLabel(), calc (+3 more)
 
 ### Community 172 - "ProjectsSession"
 Cohesion: 0.11
 Nodes (9): ProjectsSession, CalculatorInputs, DocumentationSnapshot, ProjectInfo, ExampleProject, CreateProjectInput, ProjectContent, ProjectRecord (+1 more)
 
+### Community 173 - "use-project-persistence.test.mjs"
+Cohesion: 0.23
+Nodes (8): SavedProjectsSection(), parseStoredProjectSort(), normalizeProjectSort(), PROJECT_SORT_STORAGE_KEY, projectOrderKey(), sortProjects(), SORTS, root
+
 ### Community 174 - "di-automatic-regeneration.test.mjs"
 Cohesion: 0.43
 Nodes (6): blockFrom(), calc, changeTabBlock(), generateBlock(), regenerateBlock(), root
 
-### Community 175 - "ref_node_fs"
-Cohesion: 0.12
-Nodes (14): publicDir, root, source, target, card, elements, fields, panels (+6 more)
+### Community 175 - "lga-di-wiring.test.mjs"
+Cohesion: 0.29
+Nodes (6): card, elements, fields, panels, pdf, report
+
+### Community 176 - "explainLineCalculation"
+Cohesion: 0.32
+Nodes (14): currentStep(), dropStep(), explainLineCalculation(), fmt(), housingSupplyStep(), minimumStep(), momentStep(), protectionDropStep() (+6 more)
 
 ### Community 177 - "di-protection-select.test.mjs"
-Cohesion: 0.18
-Nodes (9): PROTECTION_SERIES, calc, di, diTab, fields, help, panel, panels (+1 more)
+Cohesion: 0.17
+Nodes (10): PROTECTION_SERIES, recommendedProtectionFor(), calc, di, diTab, fields, help, panel (+2 more)
 
 ### Community 178 - "project-examples.ts"
-Cohesion: 0.11
-Nodes (16): COLON_24_PAYLOAD, COMPANY, exampleProjects(), EXAMPLES, NAVE_INDUSTRIAL_PAYLOAD, PASO_DE_LA_ARENA_PAYLOAD, ProjectInfoFields, UNIFAMILIAR_PAYLOAD (+8 more)
+Cohesion: 0.15
+Nodes (13): COLON_24_PAYLOAD, COMPANY, exampleProjects(), EXAMPLES, NAVE_INDUSTRIAL_PAYLOAD, PASO_DE_LA_ARENA_PAYLOAD, ProjectInfoFields, UNIFAMILIAR_PAYLOAD (+5 more)
 
 ### Community 179 - "power-units.test.mjs"
 Cohesion: 0.17
 Nodes (11): calc, calculatorTypes, explanations, HARDCODED_WATT, panels, persistence, settingsDefault, settingsDialog (+3 more)
 
 ### Community 180 - "proyectos-ejemplo-sesion.test.mjs"
-Cohesion: 0.06
-Nodes (36): CALCULATOR_SNAPSHOT_VERSION, copyBytes(), createIndexedDbProjectStore(), readAt(), writeAt(), createMemoryProjectStore(), IndexedDbProjectStoreOptions, PROJECTS_IDB_KEY (+28 more)
-
-### Community 181 - "line-state.ts"
 Cohesion: 0.09
-Nodes (20): LineExplanation, CONDUCTIVITY_CHOICES, groupingFor(), LineGrouping, LineInput, lineInputFromState(), LineRole, LineSystem (+12 more)
+Nodes (27): CALCULATOR_SNAPSHOT_VERSION, copyBytes(), createIndexedDbProjectStore(), readAt(), writeAt(), createMemoryProjectStore(), IndexedDbProjectStoreOptions, PROJECTS_IDB_KEY (+19 more)
 
-### Community 184 - "di-card-columns.test.mjs"
-Cohesion: 0.13
-Nodes (9): card, diTab, fields, panels, root, circuits, panel, root (+1 more)
+### Community 181 - "line-derived-fields.test.mjs"
+Cohesion: 0.20
+Nodes (7): calc, diTab, fields, panels, results, root, tables
+
+### Community 182 - "readProjectExport"
+Cohesion: 0.15
+Nodes (8): readCalculationSettings(), migrateKeepingProject(), readProjectExport(), readProjectInfo(), baseInterior, line, rooms, root
+
+### Community 183 - "proyectos-tab.test.mjs"
+Cohesion: 0.18
+Nodes (10): slugifyProjectName(), sql.js@1.17.0, sql.js, baseInputs, inputsWithDerivations, line, locateWasm(), projectInfo (+2 more)
+
+### Community 184 - "interior-panel-order.test.mjs"
+Cohesion: 0.07
+Nodes (17): publicDir, root, source, target, help, panel, root, source (+9 more)
+
+### Community 185 - "normative-help.ts"
+Cohesion: 0.44
+Nodes (9): commercialLoadHelp(), dwellingSimultaneityHelp(), garageLoadHelp(), housingPowerHelp(), industryConcentrationLoadHelp(), INTEGER_GROUPED_FORMAT, interiorVoltageDropHelp(), motorLoadCriteriaHelp() (+1 more)
+
+### Community 186 - "CroquisSpec"
+Cohesion: 0.24
+Nodes (8): CroquisElevationProps, CroquisSealProps, CroquisSpec, IRVE_OPTIONS, irveForecastSpots(), IrveForecastState, spaces(), root
+
+### Community 187 - "electric-border-mode.test.mjs"
+Cohesion: 0.27
+Nodes (7): ElectricBorderMenu(), ELECTRIC_BORDER_MODE_STORAGE_KEY, ELECTRIC_BORDER_MODES, ElectricBorderMode, electricBorderModeLabel(), resolveElectricBorderMode(), root
+
+### Community 188 - "field.tsx"
+Cohesion: 0.24
+Nodes (5): Field(), FieldSeparator(), fieldVariants, Separator(), class-variance-authority
 
 ### Community 189 - "unifilar-issues.test.mjs"
 Cohesion: 0.25
-Nodes (5): unifilarIssueCounts(), diagram, lga, root, sizing
+Nodes (5): diagram, lga, root, scene(), sizing
 
 ### Community 190 - "proyectos.spec.ts"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (6): FIRST_RUN_DIALOG, EXAMPLE_PROJECTS, loadExampleInActiveProject(), openProyectos(), openProyectosTab(), waitForAutosave()
 
-### Community 194 - "clear-reset.test.mjs"
-Cohesion: 0.29
-Nodes (5): defaultLineState(), calc, clearBody, lineState, root
-
-### Community 195 - "documentation-criteria.ts"
+### Community 191 - "formatPower"
 Cohesion: 0.33
-Nodes (5): DOCUMENTATION_CRITERIA, POWER_FIELDS, PowerKey, ToggleKey, TOGGLES
+Nodes (10): explainLoadForecast(), housingStep(), loadP1Step(), loadP2Step(), loadP5Step(), loadReferenceStep(), loadRowsStep(), loadSumStep() (+2 more)
+
+### Community 192 - "project-warnings.ts"
+Cohesion: 0.29
+Nodes (8): ElectrificationGradeWarning, collectProjectIssues(), isIssue(), issue(), items(), ProjectIssueInput, ProjectIssueSeverity, ProjectIssueSources
+
+### Community 193 - "simultaneity.ts"
+Cohesion: 0.31
+Nodes (5): explainHousingPoints(), ITC_BT_10_COEFFICIENTS, getSimultaneityCoefficient(), baseResult(), settings
+
+### Community 194 - "explanation-mode.ts"
+Cohesion: 0.31
+Nodes (6): EXPLANATION_MODE_STORAGE_KEY, EXPLANATION_MODES, explanationModeLabel(), nextExplanationMode(), resolveExplanationMode(), root
+
+### Community 195 - "administrative-panel.test.mjs"
+Cohesion: 0.22
+Nodes (6): administrativeTab, calc, panel, projectDialog, root, storage
+
+### Community 196 - "housing-points.test.mjs"
+Cohesion: 0.29
+Nodes (5): MAX_POINTS, ROOM_TYPES, HOUSING_POINT_RULES, HOUSING_POINTS_SOURCE, root
+
+### Community 197 - "di-card-columns.test.mjs"
+Cohesion: 0.29
+Nodes (5): card, diTab, fields, panels, root
+
+### Community 198 - "service-loads.test.mjs"
+Cohesion: 0.33
+Nodes (5): ITA_POWER_KW, calc, forecast, root, settings
+
+### Community 200 - "line-panel-order.test.mjs"
+Cohesion: 0.50
+Nodes (4): at(), fields, panel(), panels
+
+### Community 202 - "gammaFor"
+Cohesion: 0.83
+Nodes (4): inputsStep(), gammaFor(), insulationFor(), recommendedGammaFor()
 
 ## Knowledge Gaps
 - **140 isolated node(s):** `EXCEL_PROJECTS_DIR`, `node`, `React Table Transformation scaffold`, `CPR / FACEL cable`, `FENIE user annex` (+135 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1620 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **33 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1623 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@tailwindcss/vite` connect `esquema-unifiliar/package.json` to `ref_node_assert`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Why does `formatPower()` connect `formatPower` to `unifilar-diagram.tsx`, `rail-result.tsx`, `load-calculator.tsx`, `interior-circuits-section.tsx`, `line-fields.tsx`, `interior-circuits-panel.tsx`, `project-summary.tsx`, `load-report-pdf.ts`, `load-report-rows.ts`, `documentation-format.ts`, `load-forecast.ts`, `administrative-panel.test.mjs`, `croquis-elevation.tsx`, `cargas-tab.tsx`, `power-units.test.mjs`, `calculation-explanations.ts`, `gammaFor`, `requisitos/page.tsx`, `load-report.test.mjs`, `elec3-dwelling.ts`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **What connects `EXCEL_PROJECTS_DIR`, `node`, `React Table Transformation scaffold` to the rest of the system?**
   _140 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Button` be split into smaller, more focused modules?**
-  _Cohesion score 0.13429951690821257 - nodes in this community are weakly interconnected._
-- **Why does `createProjectsSession()` connect `createProjectsSession` to `projects-migration.ts`, `use-projects.test.mjs`, `load-calculator.tsx`, `project-lock.ts`, `project-switcher.test.mjs`, `projects-db.ts`, `isRecord`, `project-examples.ts`, `use-projects.ts`, `proyectos-ejemplo-sesion.test.mjs`, `projects-autosave.test.mjs`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+  _Cohesion score 0.11611030478955008 - nodes in this community are weakly interconnected._
+- **Why does `@tailwindcss/vite` connect `esquema-unifiliar/package.json` to `ref_node_assert`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `ref_node_assert` be split into smaller, more focused modules?**
-  _Cohesion score 0.026647286821705425 - nodes in this community are weakly interconnected._
-- **Why does `@tanstack/react-table` connect `dependencies` to `MemoriaTramosTable.tsx`, `memoria_tecnica/package.json`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
-- **Should `line-sizing.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07890070921985816 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03173354314188303 - nodes in this community are weakly interconnected._
+- **Why does `ELEC3_COLUMNS` connect `Elec3Sheet.tsx` to `ref_node_assert`, `elec3-preview.tsx`, `elec3-doc.mjs`, `lib/elec3.ts`, `elec3-xlsx.mjs`, `elec3-dwelling.ts`, `elec3-xlsx.test.mjs`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Should `cable-tables.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.10752688172043011 - nodes in this community are weakly interconnected._

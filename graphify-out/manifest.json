@@ -109,9 +109,9 @@
     "semantic_hash": ""
   },
   "components/help-doc.tsx": {
-    "mtime": 1798221453.4931798,
-    "seen": 1798221466.768555,
-    "ast_hash": "48904a69dd065ede0f2a45c8152a6762",
+    "mtime": 1798224167.5979965,
+    "seen": 1798224224.173443,
+    "ast_hash": "23ff9e32e2e874aa5d757463e0ff0b7a",
     "semantic_hash": ""
   },
   "components/interior-administrative-card.tsx": {
@@ -145,9 +145,9 @@
     "semantic_hash": ""
   },
   "components/load-calculator.tsx": {
-    "mtime": 1798221453.4975479,
-    "seen": 1798221466.768571,
-    "ast_hash": "1910cf36cc00c5c942f79b9e5a95cd68",
+    "mtime": 1798224292.3643956,
+    "seen": 1798224326.954784,
+    "ast_hash": "4c231288eb430725e12a6d9fc4666ad6",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -2987,9 +2987,21 @@
     "semantic_hash": ""
   },
   "components/electric-card-borders.tsx": {
-    "mtime": 1798223434.56604,
-    "seen": 1798223444.958611,
-    "ast_hash": "e525d86c7f440803ad61ed47373689cb",
+    "mtime": 1798224292.3684986,
+    "seen": 1798224326.954752,
+    "ast_hash": "4cc8f37a470cf3dcf4cfa58c6909f8c7",
+    "semantic_hash": ""
+  },
+  "lib/electric-border-mode.ts": {
+    "mtime": 1798224101.0178485,
+    "seen": 1798224224.173557,
+    "ast_hash": "ebd778800e604523465a47d2f42e1b42",
+    "semantic_hash": ""
+  },
+  "tests/electric-border-mode.test.mjs": {
+    "mtime": 1798224292.364279,
+    "seen": 1798224326.9549608,
+    "ast_hash": "fc05dc7a4a2a5932d647e3e7e38fb467",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {

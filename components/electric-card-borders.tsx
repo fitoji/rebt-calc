@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import type { ElectricBorderMode } from '../lib/electric-border-mode.ts'
 
 /*
  * Borde eléctrico de las tarjetas que viven dentro de las pestañas, solo en
@@ -35,6 +36,8 @@ const BASE_STRANDS = 3
 const MAX_STRANDS = 5
 const MAX_ARCS = 4
 const ARC_RATE = 1
+const INTRO_ONLY_MS = 2000
+const INTRO_ONLY_FADE_MS = 400
 
 type Rgb = [number, number, number]
 type BorderPoint = { x: number; y: number; nx: number; ny: number; s: number }
@@ -410,7 +413,7 @@ type CardArcState = {
  * por encima del contenido pero por debajo de la barra de pestañas fija
  * (z-40) y de los diálogos (z-50).
  */
-export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
+export function ElectricCardBorders({ enabled, mode, replayKey = 'steady' }: { enabled: boolean; mode: ElectricBorderMode; replayKey?: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -438,6 +441,14 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
     const seenAt = new WeakMap<Element, number>()
     const heat = new WeakMap<Element, number>()
     const arcs = new WeakMap<Element, CardArcState>()
+    const startedAt = performance.now()
+    let finished = false
+
+    function clearSurface(): void {
+      context.setTransform(1, 0, 0, 1, 0, 0)
+      context.clearRect(0, 0, surface.width, surface.height)
+      context.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
 
     function resize(): void {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -473,6 +484,14 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
     }
 
     function draw(now: number): boolean {
+      if (mode === 'intro' && now - startedAt >= INTRO_ONLY_MS) {
+        finished = true
+        clearSurface()
+        return false
+      }
+      const lifeAlpha = mode === 'intro'
+        ? clamp((INTRO_ONLY_MS - (now - startedAt)) / INTRO_ONLY_FADE_MS, 0, 1)
+        : 1
       const dt = lastTime ? clamp((now - lastTime) / 1000, 0, 0.1) : 0
       lastTime = now
       const time = reduced ? 0 : (now / 1000) * SPEED
@@ -520,7 +539,7 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
           1,
           STRAND_SPECS.length,
         )
-        const baseAlpha = clamp(0.82 + currentHeat * 0.18, 0, 1)
+        const baseAlpha = clamp(0.82 + currentHeat * 0.18, 0, 1) * lifeAlpha
 
         context.save()
         context.translate(rect.left, rect.top)
@@ -566,7 +585,7 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
 
         /* Focos de la intro: dos frentes que suben desde el centro del borde superior. */
         if (!reduced && intro < 1) {
-          const flareAlpha = Math.sin(Math.PI * intro)
+          const flareAlpha = Math.sin(Math.PI * intro) * lifeAlpha
           drawFlare(context, pointAt(geometry, showLimit), palette, flareAlpha)
           drawFlare(context, pointAt(geometry, geometry.perimeter - showLimit), palette, flareAlpha)
         }
@@ -575,7 +594,7 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
         if (currentHeat > 0.04) {
           const spotS = nearestS(geometry, pointerX - rect.left, pointerY - rect.top)
           const wobble = reduced ? 1 : 0.85 + 0.15 * Math.sin(time * 17 + card.offsetTop * 0.02)
-          drawFlare(context, pointAt(geometry, spotS), palette, currentHeat * 0.9 * wobble)
+          drawFlare(context, pointAt(geometry, spotS), palette, currentHeat * 0.9 * wobble * lifeAlpha)
         }
 
         let state = arcs.get(card)
@@ -601,13 +620,13 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
 
           if (state.flashLife > 0 && time - state.flashBorn < state.flashLife) {
             const progress = (time - state.flashBorn) / state.flashLife
-            drawFlare(context, pointAt(geometry, state.flashS), palette, (1 - progress) * (0.65 + currentHeat * 0.25))
+            drawFlare(context, pointAt(geometry, state.flashS), palette, (1 - progress) * (0.65 + currentHeat * 0.25) * lifeAlpha)
           }
 
           const glowWidth = THICKNESS * 2.4
           for (const spark of state.sparks) {
             const progress = clamp((time - spark.born) / spark.life, 0, 1)
-            const alpha = progress < 0.18 ? progress / 0.18 : 1 - (progress - 0.18) / 0.82
+            const alpha = (progress < 0.18 ? progress / 0.18 : 1 - (progress - 0.18) / 0.82) * lifeAlpha
             if (alpha <= 0.01) continue
             const primary = buildArcPath(spark, time, false)
             const secondary = buildArcPath(spark, time, true)
@@ -637,10 +656,11 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
 
     function tick(now: number): void {
       raf = 0
-      if (reduced || document.visibilityState === 'hidden') return
+      if (finished || reduced || document.visibilityState === 'hidden') return
       if (now - lastFrame >= FRAME_MS) {
         lastFrame = now
         const hasCards = draw(now)
+        if (finished) return
         if (!hasCards) {
           idleTimer = window.setTimeout(() => {
             idleTimer = 0
@@ -664,15 +684,30 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
     }
 
     function schedule(): void {
-      if (reduced) {
-        draw(performance.now())
-        return
-      }
-      if (document.visibilityState === 'hidden') return
       if (idleTimer) {
         window.clearTimeout(idleTimer)
         idleTimer = 0
       }
+      if (finished) return
+      if (reduced) {
+        draw(performance.now())
+        if (finished) return
+        if (mode === 'intro') {
+          const remaining = Math.max(0, INTRO_ONLY_MS - (performance.now() - startedAt))
+          if (remaining === 0) {
+            finished = true
+            clearSurface()
+            return
+          }
+          idleTimer = window.setTimeout(() => {
+            idleTimer = 0
+            finished = true
+            clearSurface()
+          }, remaining)
+        }
+        return
+      }
+      if (document.visibilityState === 'hidden') return
       if (!raf) raf = requestAnimationFrame(tick)
     }
 
@@ -700,12 +735,8 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
     function onReduceChange(): void {
       reduced = reducedMq.matches
       clearTimers()
-      if (reduced) {
-        draw(performance.now())
-      } else {
-        lastFrame = 0
-        schedule()
-      }
+      lastFrame = 0
+      schedule()
     }
     function onVisibility(): void {
       if (document.visibilityState === 'hidden') {
@@ -738,7 +769,7 @@ export function ElectricCardBorders({ enabled }: { enabled: boolean }) {
       context.setTransform(1, 0, 0, 1, 0, 0)
       context.clearRect(0, 0, surface.width, surface.height)
     }
-  }, [enabled])
+  }, [enabled, mode, replayKey])
 
   if (!enabled) return null
   return <canvas ref={canvasRef} className="electric-card-layer" aria-hidden="true" />

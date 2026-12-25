@@ -516,7 +516,7 @@ function GuiaLineas() {
       </Section>
       <Section id="explicacion" title="Modo cálculo y modo didáctico">
         <p>
-          El conmutador <code>Cálculo</code> / <code>Didáctico</code> de la cabecera decide cuánto detalle enseña la app. En modo cálculo ves los resultados; en modo didáctico aparece además, debajo de cada bloque, el desarrollo del cálculo. En Cuadros el desarrollo incluye la subdivisión de C4, los diferenciales declarados con su tipo y agrupación, y las secciones elegidas por el proyecto, con la causa cuando no cumplen.
+          El conmutador <code>Cálculo</code> / <code>Didáctico</code> de la cabecera decide cuánto detalle enseña la app. En modo cálculo ves los resultados; en modo didáctico aparece además, debajo de cada bloque, el desarrollo del cálculo. En modo didáctico aparece además el borde eléctrico de las tarjetas; el botón de rayo de la cabecera elige entre <code>On</code>, <code>Off</code> y <code>Solo intro</code>, que reproduce la intro una vez y apaga el efecto a los 2 segundos. En Cuadros el desarrollo incluye la subdivisión de C4, los diferenciales declarados con su tipo y agrupación, y las secciones elegidas por el proyecto, con la causa cuando no cumplen.
         </p>
         <p>
           Ese desarrollo tiene tres partes: la fórmula que se aplica, los valores sustituidos y el criterio que ha decidido el resultado. Sirve para justificar un número en la memoria, para revisar un cálculo ajeno o para estudiar cómo se llega a la sección que propone la app.
@@ -601,7 +601,7 @@ function GuiaCierre() {
         <Bullets>
           <li><strong>Proyectos.</strong> En una base SQLite local (sql.js) persistida en IndexedDB (<code>electrocalc-projects</code>), con una fila por proyecto y sus entradas, membrete e instantánea de documentación. El autoguardado escribe ~500 ms después del último cambio. La elección de ejemplos del primer arranque se guarda en <code>app_meta.examples_offered</code>, así que viaja con la base.</li>
           <li><strong>Espejo del proyecto activo.</strong> En <code>localStorage</code>, en las claves <code>electrocalc-inputs:v1</code>, <code>electrocalc-project-info</code> y <code>electrocalc-documentation-snapshot:v1</code>, a la vez que en la base; sirve para recuperar el último cambio si la pestaña se cierra de golpe. Si IndexedDB no está disponible, estas claves pasan a ser el almacenamiento principal.</li>
-          <li><strong>Preferencias.</strong> El tema en <code>electrocalc-theme</code>, el modo en <code>electrocalc-explanation-mode</code>, los parámetros de cálculo y el orden de las pestañas.</li>
+          <li><strong>Preferencias.</strong> El tema en <code>electrocalc-theme</code>, el modo en <code>electrocalc-explanation-mode</code>, la electricidad de las tarjetas en <code>electrocalc-electric-border-mode</code>, los parámetros de cálculo y el orden de las pestañas.</li>
         </Bullets>
         <p>
           La consecuencia práctica es que los proyectos viven en ese navegador y en ese perfil: si cambias de equipo o borras los datos del navegador, se van con ellos. Para conservarlos o llevarlos a otro equipo, descarga una copia <code>.db</code> (todos los proyectos) o el JSON o el PDF del activo.
