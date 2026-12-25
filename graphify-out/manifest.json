@@ -109,9 +109,9 @@
     "semantic_hash": ""
   },
   "components/help-doc.tsx": {
-    "mtime": 1798111865.2568142,
-    "seen": 1798111900.8633752,
-    "ast_hash": "57addf1e78f3ba1747834962a31b6f4d",
+    "mtime": 1798221453.4931798,
+    "seen": 1798221466.768555,
+    "ast_hash": "48904a69dd065ede0f2a45c8152a6762",
     "semantic_hash": ""
   },
   "components/interior-administrative-card.tsx": {
@@ -145,9 +145,9 @@
     "semantic_hash": ""
   },
   "components/load-calculator.tsx": {
-    "mtime": 1798111710.9814284,
-    "seen": 1798111844.9103491,
-    "ast_hash": "1cb4638269efe3a94f387ffc988c5ef7",
+    "mtime": 1798221453.4975479,
+    "seen": 1798221466.768571,
+    "ast_hash": "1910cf36cc00c5c942f79b9e5a95cd68",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -2950,34 +2950,16 @@
     "ast_hash": "ec7fcbd35902ce0781c31ff84e3812f8",
     "semantic_hash": ""
   },
-  "components/electric-click-burst.tsx": {
-    "mtime": 1798111880.0905,
-    "seen": 1798111900.863372,
-    "ast_hash": "d850ea645bdc3b822de4ed1f76f90235",
-    "semantic_hash": ""
-  },
   "design/electric-click/design.json": {
     "mtime": 1798038565.9454265,
     "seen": 1798111844.910399,
     "ast_hash": "a2cf854224e9693b3802404bc3d4dafd",
     "semantic_hash": ""
   },
-  "e2e/electric-click.spec.ts": {
-    "mtime": 1798111812.380433,
-    "seen": 1798111844.9104042,
-    "ast_hash": "96249750519287c81c54ffe906543ae9",
-    "semantic_hash": ""
-  },
   "lib/proyectos-sort.ts": {
     "mtime": 1797976709.2523634,
     "seen": 1798111844.91046,
     "ast_hash": "b5eaa719495e77d366401e2a116326ad",
-    "semantic_hash": ""
-  },
-  "tests/electric-click-burst.test.mjs": {
-    "mtime": 1798111794.1923633,
-    "seen": 1798111844.9105139,
-    "ast_hash": "0c0251b49e5e58fa1f0c531517afa43a",
     "semantic_hash": ""
   },
   "tests/proyectos-sort.test.mjs": {
@@ -3002,6 +2984,12 @@
     "mtime": 1797976709.2524643,
     "seen": 1798111844.9106402,
     "ast_hash": "7fc8aef664e32ce32d892fe44f745bae",
+    "semantic_hash": ""
+  },
+  "components/electric-card-borders.tsx": {
+    "mtime": 1798223434.56604,
+    "seen": 1798223444.958611,
+    "ast_hash": "e525d86c7f440803ad61ed47373689cb",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {

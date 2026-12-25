@@ -27,7 +27,7 @@ import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from 
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { ProyectosTab } from '@/components/proyectos-tab'
-import { ElectricClickBurst } from '@/components/electric-click-burst'
+import { ElectricCardBorders } from '@/components/electric-card-borders'
 import { useProjects } from '@/components/use-projects'
 import { slugifyProjectName } from '../lib/projects-db.ts'
 import { nextTheme, THEME_STORAGE_KEY, resolveInitialTheme, toggleLabel, type Theme } from '../lib/theme.ts'
@@ -1267,7 +1267,7 @@ export function LoadCalculator() {
   return (
     <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode} data-wide={wideLayout ? 'true' : undefined}>
       <ModeBackdrop />
-      <ElectricClickBurst enabled={explanationMode === 'didactic'} />
+      <ElectricCardBorders enabled={explanationMode === 'didactic'} />
       <LoadCalculatorHeader
         activeTabValue={activeTabValue}
         explanationMode={explanationMode}
