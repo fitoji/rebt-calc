@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Check, ChevronDown, ChevronRight, GripVertical, Menu as MenuIcon, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, GripVertical, Menu as MenuIcon, Building2, Table2, SlidersHorizontal, FileJson, HelpCircle, ClipboardCheck, Moon, Sun, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, TriangleAlert, Zap, ZapOff } from 'lucide-react'
 import { Menu } from '@base-ui/react/menu'
 import { HOUSING_POWER_STEPS } from '../lib/normative-tables.ts'
 import { clearProjectData, loadCalculatorInputs, marksClearedProject, opensWithExample, readProjectExport, setClearedProjectMark, type CalculatorInputs, type DocumentationSnapshot, type ProjectInfo as StoredProjectInfo } from '../lib/calculator-storage.ts'
@@ -27,10 +27,12 @@ import { explainLineCalculation, explainLoadForecast, explainMeterCenter } from 
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { ProyectosTab } from '@/components/proyectos-tab'
+import { ElectricCardBorders } from '@/components/electric-card-borders'
 import { useProjects } from '@/components/use-projects'
 import { slugifyProjectName } from '../lib/projects-db.ts'
 import { nextTheme, THEME_STORAGE_KEY, resolveInitialTheme, toggleLabel, type Theme } from '../lib/theme.ts'
 import { EXPLANATION_MODE_STORAGE_KEY, explanationModeLabel, resolveExplanationMode } from '../lib/explanation-mode.ts'
+import { ELECTRIC_BORDER_MODE_STORAGE_KEY, electricBorderModeLabel, resolveElectricBorderMode, type ElectricBorderMode } from '../lib/electric-border-mode.ts'
 import { formatPower, formatPowerValue } from '../lib/power-units.ts'
 import { Button } from '@/components/ui/button'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
@@ -275,6 +277,7 @@ function useLoadCalculatorModel() {
   const [documentation, setDocumentation] = useState<Documentation>(() => ({ ...DEFAULT_DOCUMENTATION }))
   const [theme, setTheme] = useState<Theme>('light')
   const [explanationMode, setExplanationMode] = useState<ExplanationMode>('calculation')
+  const [electricBorderMode, setElectricBorderMode] = useState<ElectricBorderMode>('intro')
   const [showLineTables, setShowLineTables] = useState(false)
   const [lineTableFocus, setLineTableFocus] = useState<TableKey[] | null>(null)
   const [lineTouched, setLineTouched] = useState(false)
@@ -325,6 +328,10 @@ function useLoadCalculatorModel() {
       document.documentElement.dataset.explanationMode = next
       try { window.localStorage.setItem(EXPLANATION_MODE_STORAGE_KEY, next) } catch { /* keep the choice in memory */ }
     })
+  }
+  const changeElectricBorderMode = (next: ElectricBorderMode) => {
+    setElectricBorderMode(next)
+    try { window.localStorage.setItem(ELECTRIC_BORDER_MODE_STORAGE_KEY, next) } catch { /* keep the choice in memory */ }
   }
   const [showDownload, setShowDownload] = useState(false)
   const [elec3DwellingId, setElec3DwellingId] = useState<string | null>(null)
@@ -418,6 +425,12 @@ function useLoadCalculatorModel() {
     setExplanationMode(initial)
     document.documentElement.dataset.explanationMode = initial
   }, [setExplanationMode])
+
+  useEffect(() => {
+    let stored: string | null = null
+    try { stored = window.localStorage.getItem(ELECTRIC_BORDER_MODE_STORAGE_KEY) } catch { /* storage can be unavailable */ }
+    setElectricBorderMode(resolveElectricBorderMode(stored))
+  }, [setElectricBorderMode])
 
   useProjectPersistence({ tabOrder, tabOrderLoaded, projectSort, projectSortLoaded, settings, projectInfo, storageLoaded })
 
@@ -1198,7 +1211,7 @@ function useLoadCalculatorModel() {
   return {
     updateHousingLevel, updateHousingArea, setDwellingName, firstDwellingNumber, nonConformingHousing,
     tabListRef, openLineTables, openReferenceTable, updateLga, changeLgaPowerMode,
-    toggleTheme, changeExplanationMode, powerUnit, power, powerValue,
+    toggleTheme, changeExplanationMode, electricBorderMode, changeElectricBorderMode, powerUnit, power, powerValue,
     reset, updateProjectInfo, result, lga, supplies,
     derivations, suggestedMeters, installationType, meterEvaluation, meterExplanation,
     effectiveDwellingId, interiorDwellings, effectiveAdministrativeDwellingId, updateDerivationInterior, updateDerivationAdministrative,
@@ -1236,7 +1249,7 @@ export function LoadCalculator() {
   const {
     updateHousingLevel, updateHousingArea, setDwellingName, firstDwellingNumber, nonConformingHousing,
     tabListRef, openLineTables, openReferenceTable, updateLga, changeLgaPowerMode,
-    toggleTheme, changeExplanationMode, powerUnit, power, powerValue,
+    toggleTheme, changeExplanationMode, electricBorderMode, changeElectricBorderMode, powerUnit, power, powerValue,
     reset, updateProjectInfo, result, lga, supplies,
     derivations, suggestedMeters, installationType, meterEvaluation, meterExplanation,
     effectiveDwellingId, interiorDwellings, effectiveAdministrativeDwellingId, updateDerivationInterior, updateDerivationAdministrative,
@@ -1266,12 +1279,19 @@ export function LoadCalculator() {
   return (
     <main className="mode-shell relative isolate min-h-screen bg-surface-page text-ink" data-explanation-mode={explanationMode} data-wide={wideLayout ? 'true' : undefined}>
       <ModeBackdrop />
+      <ElectricCardBorders
+        enabled={explanationMode === 'didactic' && electricBorderMode !== 'off'}
+        mode={electricBorderMode}
+        replayKey={electricBorderMode === 'intro' ? activeTabValue : 'steady'}
+      />
       <LoadCalculatorHeader
         activeTabValue={activeTabValue}
         explanationMode={explanationMode}
         theme={theme}
         onToggleTheme={toggleTheme}
         changeExplanationMode={changeExplanationMode}
+        electricBorderMode={electricBorderMode}
+        changeElectricBorderMode={changeElectricBorderMode}
         logo={projectInfo.logo}
       />
       <div className="mx-auto shell-width px-5 py-8 lg:px-8">
@@ -1539,18 +1559,80 @@ function ModeBackdrop() {
 
 export default LoadCalculator
 
-function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode, logo }: {
+function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggleTheme, changeExplanationMode, electricBorderMode, changeElectricBorderMode, logo }: {
   activeTabValue: TabValue
   explanationMode: ExplanationMode
   theme: Theme
   onToggleTheme: () => void
   changeExplanationMode: (next: ExplanationMode) => void
+  electricBorderMode: ElectricBorderMode
+  changeElectricBorderMode: (next: ElectricBorderMode) => void
   logo: string
 }) {
   return (
           <SiteHeader titleAs="h1" logo={logo}>
-            <div className="flex flex-wrap items-center justify-end gap-2"><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold text-brand">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div><Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={onToggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
+            <div className="flex flex-wrap items-center justify-end gap-2"><div className="hidden items-center gap-3 text-right sm:flex"><div><p className="text-xs text-ink-faint">Referencia normativa</p><p className="text-sm font-semibold text-brand">{NORM_BY_TAB[activeTabValue]} · REBT</p></div></div><div className="flex items-center gap-2"><label htmlFor="explanation-mode" className="min-w-[4.5rem] text-right text-xs font-semibold text-ink-faint">{explanationModeLabel(explanationMode)}</label><Switch id="explanation-mode" checked={explanationMode === 'didactic'} onCheckedChange={checked => changeExplanationMode(checked ? 'didactic' : 'calculation')} aria-label="Activar modo didáctico" /></div>{explanationMode === 'didactic' && <ElectricBorderMenu mode={electricBorderMode} onChange={changeElectricBorderMode} />}<Button type="button" variant="ghost" size="icon" aria-label={toggleLabel(theme)} title={toggleLabel(theme)} onClick={onToggleTheme}>{theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button><Link href="/requisitos" aria-label="Requisitos para proyecto o memoria técnica" title="Requisitos para proyecto o memoria técnica" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><ClipboardCheck aria-hidden="true" className="size-4" /></Link><Link href="/ayuda" aria-label="Cómo usar la app" title="Cómo usar la app" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><HelpCircle aria-hidden="true" className="size-4" /></Link></div>
           </SiteHeader>
+  )
+}
+
+const ELECTRIC_BORDER_OPTIONS: Array<{ value: ElectricBorderMode; label: string; hint: string }> = [
+  { value: 'on', label: 'On', hint: 'Siempre encendido en modo didáctico' },
+  { value: 'off', label: 'Off', hint: 'Sin electricidad en las tarjetas' },
+  { value: 'intro', label: 'Solo intro', hint: 'Intro una vez y se borra del inicio al final en 1 s' },
+]
+
+function ElectricBorderMenu({ mode, onChange }: { mode: ElectricBorderMode; onChange: (next: ElectricBorderMode) => void }) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={mode === 'off' ? 'text-ink-faint' : 'text-brand'}
+            aria-label={`Electricidad de las tarjetas: ${electricBorderModeLabel(mode)}`}
+            title={`Electricidad de las tarjetas: ${electricBorderModeLabel(mode)}`}
+          />
+        }
+      >
+        {mode === 'off' ? <ZapOff aria-hidden="true" /> : <Zap aria-hidden="true" />}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner side="bottom" align="end" sideOffset={6} className="isolate z-50">
+          <Menu.Popup
+            aria-label="Efecto de electricidad"
+            className="w-60 origin-(--transform-origin) rounded-panel border border-line bg-popover p-1.5 text-popover-foreground shadow-panel outline-none data-open:animate-in data-open:duration-200 data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-200 data-closed:fade-out-0 data-closed:zoom-out-95"
+          >
+            <p className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">Electricidad</p>
+            <Menu.RadioGroup
+              value={mode}
+              onValueChange={value => onChange(value as ElectricBorderMode)}
+              className="flex flex-col gap-0.5"
+            >
+              {ELECTRIC_BORDER_OPTIONS.map(option => (
+                <Menu.RadioItem
+                  key={option.value}
+                  value={option.value}
+                  label={option.label}
+                  closeOnClick
+                  className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink outline-none data-highlighted:bg-control-hover data-checked:text-brand"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{option.label}</span>
+                    <span className="block text-xs text-ink-faint">{option.hint}</span>
+                  </span>
+                  <Menu.RadioItemIndicator className="flex size-4 shrink-0 items-center justify-center">
+                    <Check aria-hidden="true" className="size-4" />
+                  </Menu.RadioItemIndicator>
+                </Menu.RadioItem>
+              ))}
+            </Menu.RadioGroup>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }
 

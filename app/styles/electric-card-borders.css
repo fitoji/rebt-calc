@@ -1,0 +1,24 @@
+/*
+ * Borde eléctrico de las tarjetas de las pestañas (solo modo Didáctico).
+ * Capa decorativa a pantalla completa: va por delante del contenido, pero por
+ * debajo de la barra de pestañas fija (z-40) y de los diálogos (z-50). No
+ * intercepta el puntero ni ocupa sitio en el flujo.
+ */
+.electric-card-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+/*
+ * En modo didáctico las tarjetas de papel pierden su borde negro: las hebras
+ * pasan a ser el único contorno. Se dejan fuera las tarjetas anidadas (el
+ * efecto no las recorre) y los avisos con fondo de color.
+ */
+html[data-explanation-mode='didactic'] .tab-content .tab-panel .rounded-card.border-line.bg-paper:not(.rounded-card .rounded-card) {
+  border-color: transparent;
+}

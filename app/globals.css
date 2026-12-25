@@ -14,6 +14,7 @@
 @import './styles/tables.css';
 @import './styles/help-toc.css';
 @import './styles/drag-preview.css';
+@import './styles/electric-card-borders.css';
 @import './styles/motion.css';
 
 /* La copia antigua de la app no forma parte del build: no debe escanearse ni aportar clases. */

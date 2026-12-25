@@ -72,6 +72,7 @@ Pensada para instaladores, ingenieros y proyectistas: cargás los datos del proy
 - **Membrete del proyecto**: la card de datos de la memoria muestra en miniatura el logo y el nombre de empresa tal como saldrán en el PDF.
 - **Proyectos**: la pestaña final administra los proyectos guardados en este navegador (Nuevo proyecto, Guardar ahora, Abrir, Renombrar, Duplicar, Eliminar, Descargar copia `.db`, Exportar JSON). La sección **Proyecto y salidas**, al pie de la pestaña, reúne Cargar proyecto (`.db` o `.json`), Cargar ejemplo, Descargar datos en cuatro formatos y Limpiar.
 - **Modo día/noche**: botón en la cabecera; la preferencia se guarda y se aplica antes del primer pintado, sin parpadeo. El sistema operativo no cambia el tema por su cuenta.
+- **Borde eléctrico en modo didáctico**: una única capa 2D dibuja el contorno animado de las tarjetas de la pestaña activa (intro que recorre el borde, hebras dentadas, núcleo blanco caliente, arcos y reacción al cursor; respeta `prefers-reduced-motion`). El botón de rayo de la cabecera elige `On`, `Off` o `Solo intro` (por defecto): `Solo intro` reproduce la intro una vez y a los 1 s la borra barriendo del inicio al final; la repite al cambiar de pestaña. La preferencia se guarda en `localStorage`.
 - **Accesibilidad**: diálogos de [Base UI](https://base-ui.com/) con foco atrapado, cierre con `Escape`, etiquetas asociadas a cada control (incluidos los de las tablas) y contraste AA verificado por test.
 
 ---
@@ -273,6 +274,8 @@ Los proyectos se guardan en una base **SQLite local** (sql.js) cuyo binario comp
 | `electrocalc-project-info` | Espejo del membrete del proyecto activo (empresa, contacto, dirección de obra y logo) |
 | `electrocalc-documentation-snapshot:v1` | Espejo de la instantánea derivada que lee `/requisitos` |
 | `electrocalc-theme` | `light` o `dark`, aplicado por el script de arranque antes de hidratar |
+| `electrocalc-explanation-mode` | `calculation` o `didactic`, modo activo de la cabecera |
+| `electrocalc-electric-border-mode` | `on`, `off` o `intro` (por defecto): electricidad de las tarjetas en modo didáctico |
 | `electrocalc-new-project` | Marca de proyecto vaciado a propósito; en el modo sin IndexedDB distingue «Limpiar» de una primera visita |
 
 - El snapshot de entradas se valida fila por fila; un snapshot antiguo sin filas de alumbrado carga con los valores por defecto en vez de descartarse.
@@ -333,6 +336,7 @@ Reglas:
 │       ├── shell.css         # Ancho del shell y plegado del rail
 │       ├── tabs.css          # Barra de módulos, indicador y reorden
 │       ├── steps.css         # Pasos didácticos
+│       ├── electric-card-borders.css # Capa del borde eléctrico y borde transparente en didáctico
 │       ├── tables.css        # Tabla de conductores
 │       ├── help-toc.css      # Índice plegable de la guía
 │       ├── drag-preview.css  # Anillo de destino del drag
@@ -345,6 +349,7 @@ Reglas:
 │   ├── unifilar-diagram.tsx  # Lámina del esquema unifilar
 │   ├── unifilar-symbols.tsx  # Símbolos UNE-EN 60617, en variables CSS
 │   ├── unifilar-panel.tsx    # Pestaña Esquema: lámina, leyenda y símbolos
+│   ├── electric-card-borders.tsx # Canvas 2D único del borde eléctrico (solo didáctico)
 │   └── ui/                   # Primitivas shadcn/ui (Base UI)
 ├── lib/                      # Fórmulas y tablas, sin React
 ├── tests/                    # Suite node:test
