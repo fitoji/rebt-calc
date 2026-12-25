@@ -277,7 +277,7 @@ function useLoadCalculatorModel() {
   const [documentation, setDocumentation] = useState<Documentation>(() => ({ ...DEFAULT_DOCUMENTATION }))
   const [theme, setTheme] = useState<Theme>('light')
   const [explanationMode, setExplanationMode] = useState<ExplanationMode>('calculation')
-  const [electricBorderMode, setElectricBorderMode] = useState<ElectricBorderMode>('on')
+  const [electricBorderMode, setElectricBorderMode] = useState<ElectricBorderMode>('intro')
   const [showLineTables, setShowLineTables] = useState(false)
   const [lineTableFocus, setLineTableFocus] = useState<TableKey[] | null>(null)
   const [lineTouched, setLineTouched] = useState(false)
@@ -1579,7 +1579,7 @@ function LoadCalculatorHeader({ activeTabValue, explanationMode, theme, onToggle
 const ELECTRIC_BORDER_OPTIONS: Array<{ value: ElectricBorderMode; label: string; hint: string }> = [
   { value: 'on', label: 'On', hint: 'Siempre encendido en modo didáctico' },
   { value: 'off', label: 'Off', hint: 'Sin electricidad en las tarjetas' },
-  { value: 'intro', label: 'Solo intro', hint: 'Intro una vez y se apaga a los 2 s' },
+  { value: 'intro', label: 'Solo intro', hint: 'Intro una vez y se borra del inicio al final en 1 s' },
 ]
 
 function ElectricBorderMenu({ mode, onChange }: { mode: ElectricBorderMode; onChange: (next: ElectricBorderMode) => void }) {

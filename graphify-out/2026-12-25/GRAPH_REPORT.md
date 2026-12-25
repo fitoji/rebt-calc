@@ -1,7 +1,7 @@
 # Graph Report - electro-calculos  (2026-12-25)
 
 ## Corpus Check
-- 379 files · ~471,800 words
+- 379 files · ~472,094 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 28 file(s) not represented in the graph (top: .css 17, (none) 7, .pptx 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5ecf5aed`
+- Built from commit: `f27b6c63`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -220,9 +220,9 @@
 5. `CargasTab()` - 46 edges
 6. `InteriorCircuitsSection()` - 42 edges
 7. `dwellingDocumentInput()` - 35 edges
-8. `sizeLine()` - 35 edges
-9. `Input()` - 35 edges
-10. `housingCircuitsFor()` - 33 edges
+8. `Input()` - 35 edges
+9. `sizeLine()` - 35 edges
+10. `InteriorPanelBody()` - 33 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `DGMP de la vivienda (IGA, ICP, diferenciales)` --conceptually_related_to--> `Cuadros · DGMP de vivienda y cuadro interior`  [INFERRED]
@@ -941,17 +941,17 @@ Nodes (4): inputsStep(), gammaFor(), insulationFor(), recommendedGammaFor()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `formatPower()` connect `formatPower` to `unifilar-diagram.tsx`, `rail-result.tsx`, `load-calculator.tsx`, `interior-circuits-section.tsx`, `line-fields.tsx`, `interior-circuits-panel.tsx`, `project-summary.tsx`, `load-report-pdf.ts`, `load-report-rows.ts`, `documentation-format.ts`, `load-forecast.ts`, `administrative-panel.test.mjs`, `croquis-elevation.tsx`, `cargas-tab.tsx`, `power-units.test.mjs`, `calculation-explanations.ts`, `gammaFor`, `requisitos/page.tsx`, `load-report.test.mjs`, `elec3-dwelling.ts`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Why does `@tailwindcss/vite` connect `esquema-unifiliar/package.json` to `ref_node_assert`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **What connects `EXCEL_PROJECTS_DIR`, `node`, `React Table Transformation scaffold` to the rest of the system?**
   _140 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Button` be split into smaller, more focused modules?**
   _Cohesion score 0.11611030478955008 - nodes in this community are weakly interconnected._
-- **Why does `@tanstack/react-table` connect `memoria_tecnica/package.json` to `MemoriaTramosTable.tsx`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Why does `next` connect `layout.tsx` to `help-doc.tsx`, `load-calculator.tsx`, `interior-circuits-section.tsx`, `project-summary.tsx`, `requisitos/page.tsx`, `dependencies`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `ref_node_assert` be split into smaller, more focused modules?**
   _Cohesion score 0.03173354314188303 - nodes in this community are weakly interconnected._
-- **Why does `Button()` connect `Button` to `elec3-preview.tsx`, `unifilar-diagram.tsx`, `Button`, `cargas-tab.tsx`, `load-calculator.tsx`, `theme.test.mjs`, `interior-circuits-section.tsx`, `line-fields.tsx`, `interior-circuits-panel.tsx`, `project-summary.tsx`, `electric-border-mode.test.mjs`, `meter-center-card.tsx`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Why does `formatPower()` connect `formatPower` to `unifilar-diagram.tsx`, `rail-result.tsx`, `load-calculator.tsx`, `interior-circuits-section.tsx`, `line-fields.tsx`, `interior-circuits-panel.tsx`, `project-summary.tsx`, `load-report-pdf.ts`, `load-report-rows.ts`, `documentation-format.ts`, `load-forecast.ts`, `administrative-panel.test.mjs`, `croquis-elevation.tsx`, `cargas-tab.tsx`, `power-units.test.mjs`, `calculation-explanations.ts`, `gammaFor`, `requisitos/page.tsx`, `load-report.test.mjs`, `elec3-dwelling.ts`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Should `cable-tables.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.10752688172043011 - nodes in this community are weakly interconnected._

@@ -109,9 +109,9 @@
     "semantic_hash": ""
   },
   "components/help-doc.tsx": {
-    "mtime": 1798224167.5979965,
-    "seen": 1798224224.173443,
-    "ast_hash": "23ff9e32e2e874aa5d757463e0ff0b7a",
+    "mtime": 1798225263.4364932,
+    "seen": 1798225282.703535,
+    "ast_hash": "68a9b59f794258a5ac2383ae0a198352",
     "semantic_hash": ""
   },
   "components/interior-administrative-card.tsx": {
@@ -145,9 +145,9 @@
     "semantic_hash": ""
   },
   "components/load-calculator.tsx": {
-    "mtime": 1798224292.3643956,
-    "seen": 1798224326.954784,
-    "ast_hash": "4c231288eb430725e12a6d9fc4666ad6",
+    "mtime": 1798225263.4362679,
+    "seen": 1798225282.703552,
+    "ast_hash": "730599d52c473ff733a0a9fa46cad3e6",
     "semantic_hash": ""
   },
   "components/meter-center-card.tsx": {
@@ -1097,9 +1097,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797884097.2439933,
-    "seen": 1797975126.459903,
-    "ast_hash": "eefbb31c96a06caf2d4cb47069427364",
+    "mtime": 1798225263.436379,
+    "seen": 1798225282.7037928,
+    "ast_hash": "3234d120a14affe0521d110cc591f6ca",
     "semantic_hash": ""
   },
   "data/documentacion/elec3_model_memoria_tecnica_2024.txt": {
@@ -2987,21 +2987,21 @@
     "semantic_hash": ""
   },
   "components/electric-card-borders.tsx": {
-    "mtime": 1798224292.3684986,
-    "seen": 1798224326.954752,
-    "ast_hash": "4cc8f37a470cf3dcf4cfa58c6909f8c7",
+    "mtime": 1798225254.9405758,
+    "seen": 1798225282.703532,
+    "ast_hash": "909745e5fe2bb0106219f73cdcc399dc",
     "semantic_hash": ""
   },
   "lib/electric-border-mode.ts": {
-    "mtime": 1798224101.0178485,
-    "seen": 1798224224.173557,
-    "ast_hash": "ebd778800e604523465a47d2f42e1b42",
+    "mtime": 1798224411.4376009,
+    "seen": 1798224542.069576,
+    "ast_hash": "0bfe639a2cd8af6743790e58b9798989",
     "semantic_hash": ""
   },
   "tests/electric-border-mode.test.mjs": {
-    "mtime": 1798224292.364279,
-    "seen": 1798224326.9549608,
-    "ast_hash": "fc05dc7a4a2a5932d647e3e7e38fb467",
+    "mtime": 1798225263.4364007,
+    "seen": 1798225282.703719,
+    "ast_hash": "3296a01821d2cde33fa725d3791c1a19",
     "semantic_hash": ""
   },
   "data/esquema-unifiliar/package-lock.json": {

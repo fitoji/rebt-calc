@@ -36,8 +36,7 @@ const BASE_STRANDS = 3
 const MAX_STRANDS = 5
 const MAX_ARCS = 4
 const ARC_RATE = 1
-const INTRO_ONLY_MS = 2000
-const INTRO_ONLY_FADE_MS = 400
+const INTRO_ONLY_MS = 1000
 
 type Rgb = [number, number, number]
 type BorderPoint = { x: number; y: number; nx: number; ny: number; s: number }
@@ -285,13 +284,14 @@ function traceStrand(
   spec: StrandSpec,
   motion: StrandMotion,
   showLimit: number,
+  showFrom = 0,
 ): Path2D {
   const path = new Path2D()
   const perimeter = geometry.perimeter
   let pen = false
   for (const point of geometry.points) {
     const along = Math.min(point.s, perimeter - point.s)
-    if (along > showLimit) {
+    if (along > showLimit || along < showFrom) {
       pen = false
       continue
     }
@@ -312,7 +312,28 @@ function traceStrand(
       pen = true
     }
   }
-  if (showLimit >= perimeter / 2) path.closePath()
+  if (showFrom <= 0 && showLimit >= perimeter / 2) path.closePath()
+  return path
+}
+
+function traceOutline(geometry: BorderGeometry, showLimit: number, showFrom: number): Path2D {
+  const path = new Path2D()
+  const perimeter = geometry.perimeter
+  let pen = false
+  for (const point of geometry.points) {
+    const along = Math.min(point.s, perimeter - point.s)
+    if (along > showLimit || along < showFrom) {
+      pen = false
+      continue
+    }
+    if (pen) {
+      path.lineTo(point.x, point.y)
+    } else {
+      path.moveTo(point.x, point.y)
+      pen = true
+    }
+  }
+  if (showFrom <= 0 && showLimit >= perimeter / 2) path.closePath()
   return path
 }
 
@@ -484,14 +505,13 @@ export function ElectricCardBorders({ enabled, mode, replayKey = 'steady' }: { e
     }
 
     function draw(now: number): boolean {
-      if (mode === 'intro' && now - startedAt >= INTRO_ONLY_MS) {
+      const lifeElapsed = now - startedAt
+      if (mode === 'intro' && lifeElapsed >= INTRO_ONLY_MS) {
         finished = true
         clearSurface()
         return false
       }
-      const lifeAlpha = mode === 'intro'
-        ? clamp((INTRO_ONLY_MS - (now - startedAt)) / INTRO_ONLY_FADE_MS, 0, 1)
-        : 1
+      const introPhase = mode === 'intro' ? clamp(lifeElapsed / INTRO_ONLY_MS, 0, 1) : 1
       const dt = lastTime ? clamp((now - lastTime) / 1000, 0, 0.1) : 0
       lastTime = now
       const time = reduced ? 0 : (now / 1000) * SPEED
@@ -511,15 +531,44 @@ export function ElectricCardBorders({ enabled, mode, replayKey = 'steady' }: { e
         hasCards = true
         const geometry = getGeometry(card, rect)
 
-        let firstSeen = seenAt.get(card)
-        if (firstSeen === undefined) {
-          firstSeen = now
-          seenAt.set(card, firstSeen)
+        let intro = 1
+        let reveal = 1
+        let showFrom = 0
+        let showLimit = geometry.perimeter / 2
+        /* En Solo intro la vida son dos mitades: la intro crece del inicio al final
+           y la salida barre en el mismo sentido, borrando desde el inicio. */
+        let flareS = 0
+        let flareAlpha = 0
+        let wipeFade = 1
+        if (mode === 'intro') {
+          if (reduced) {
+            reveal = 1
+          } else if (introPhase <= 0.5) {
+            const grow = introPhase * 2
+            reveal = smoothstep(0, 1, grow)
+            showLimit = (geometry.perimeter / 2) * reveal
+            flareS = showLimit
+            flareAlpha = Math.sin(Math.PI * grow)
+          } else {
+            const erase = (introPhase - 0.5) * 2
+            const wipe = smoothstep(0, 1, erase)
+            showFrom = (geometry.perimeter / 2) * wipe
+            showLimit = geometry.perimeter / 2
+            flareS = showFrom
+            flareAlpha = Math.sin(Math.PI * erase)
+            wipeFade = 1 - wipe
+          }
+        } else {
+          let firstSeen = seenAt.get(card)
+          if (firstSeen === undefined) {
+            firstSeen = now
+            seenAt.set(card, firstSeen)
+          }
+          const introElapsed = reduced ? INTRO_SECONDS : (now - firstSeen) / 1000
+          intro = clamp(introElapsed / INTRO_SECONDS, 0, 1)
+          reveal = smoothstep(0, 1, intro)
+          showLimit = (geometry.perimeter / 2) * reveal
         }
-        const introElapsed = reduced ? INTRO_SECONDS : (now - firstSeen) / 1000
-        const intro = clamp(introElapsed / INTRO_SECONDS, 0, 1)
-        const reveal = smoothstep(0, 1, intro)
-        const showLimit = (geometry.perimeter / 2) * reveal
 
         let currentHeat = heat.get(card) ?? 0
         if (!reduced) {
@@ -539,22 +588,23 @@ export function ElectricCardBorders({ enabled, mode, replayKey = 'steady' }: { e
           1,
           STRAND_SPECS.length,
         )
-        const baseAlpha = clamp(0.82 + currentHeat * 0.18, 0, 1) * lifeAlpha
+        const baseAlpha = clamp(0.82 + currentHeat * 0.18, 0, 1)
 
         context.save()
         context.translate(rect.left, rect.top)
 
         /* Contorno base tenue: mantiene legible el borde mientras las hebras corren. */
         if (reveal > 0) {
+          const outline = showFrom > 0 ? traceOutline(geometry, showLimit, showFrom) : geometry.outline
           context.globalAlpha = 0.26 * baseAlpha * reveal
           context.strokeStyle = palette.glow
           context.lineWidth = THICKNESS * 2.6
-          context.stroke(geometry.outline)
+          context.stroke(outline)
 
           context.globalAlpha = 0.6 * baseAlpha * reveal
           context.strokeStyle = palette.strand
           context.lineWidth = Math.max(1, THICKNESS * 0.45)
-          context.stroke(geometry.outline)
+          context.stroke(outline)
         }
 
         for (let i = 0; i < strandCount; i++) {
@@ -564,7 +614,7 @@ export function ElectricCardBorders({ enabled, mode, replayKey = 'steady' }: { e
           const weight = (spec.lead ? 1 : 0.72) * (1 + currentHeat * 0.3)
           const alpha = baseAlpha * flicker * (spec.lead ? 1 : 0.58)
           if (alpha <= 0.004) continue
-          const path = traceStrand(geometry, time, spec, motion, showLimit)
+          const path = traceStrand(geometry, time, spec, motion, showLimit, showFrom)
           const lineWidth = THICKNESS * weight
 
           context.globalAlpha = alpha * 0.2 * (1 + currentHeat * 0.45)
@@ -583,18 +633,19 @@ export function ElectricCardBorders({ enabled, mode, replayKey = 'steady' }: { e
           context.stroke(path)
         }
 
-        /* Focos de la intro: dos frentes que suben desde el centro del borde superior. */
-        if (!reduced && intro < 1) {
-          const flareAlpha = Math.sin(Math.PI * intro) * lifeAlpha
-          drawFlare(context, pointAt(geometry, showLimit), palette, flareAlpha)
-          drawFlare(context, pointAt(geometry, geometry.perimeter - showLimit), palette, flareAlpha)
+        /* Focos de la intro: dos frentes que corren del centro del borde superior al inferior. */
+        if (!reduced && (mode === 'intro' ? flareAlpha > 0.01 : intro < 1)) {
+          const activeS = mode === 'intro' ? flareS : showLimit
+          const activeAlpha = mode === 'intro' ? flareAlpha : Math.sin(Math.PI * intro)
+          drawFlare(context, pointAt(geometry, activeS), palette, activeAlpha)
+          drawFlare(context, pointAt(geometry, geometry.perimeter - activeS), palette, activeAlpha)
         }
 
         /* Foco pegado al punto del borde más cercano al puntero. */
         if (currentHeat > 0.04) {
           const spotS = nearestS(geometry, pointerX - rect.left, pointerY - rect.top)
           const wobble = reduced ? 1 : 0.85 + 0.15 * Math.sin(time * 17 + card.offsetTop * 0.02)
-          drawFlare(context, pointAt(geometry, spotS), palette, currentHeat * 0.9 * wobble * lifeAlpha)
+          drawFlare(context, pointAt(geometry, spotS), palette, currentHeat * 0.9 * wobble * wipeFade)
         }
 
         let state = arcs.get(card)
@@ -604,7 +655,7 @@ export function ElectricCardBorders({ enabled, mode, replayKey = 'steady' }: { e
         }
         if (!reduced && intro >= 1) {
           state.sparks = state.sparks.filter(spark => time - spark.born < spark.life)
-          if (time >= state.nextSparkAt && state.sparks.length < MAX_ARCS) {
+          if (time >= state.nextSparkAt && state.sparks.length < MAX_ARCS && (mode === 'on' || introPhase < 0.25)) {
             const nearPointer = currentHeat > 0.25
             const anchor = nearPointer
               ? nearestS(geometry, pointerX - rect.left, pointerY - rect.top)
@@ -620,13 +671,13 @@ export function ElectricCardBorders({ enabled, mode, replayKey = 'steady' }: { e
 
           if (state.flashLife > 0 && time - state.flashBorn < state.flashLife) {
             const progress = (time - state.flashBorn) / state.flashLife
-            drawFlare(context, pointAt(geometry, state.flashS), palette, (1 - progress) * (0.65 + currentHeat * 0.25) * lifeAlpha)
+            drawFlare(context, pointAt(geometry, state.flashS), palette, (1 - progress) * (0.65 + currentHeat * 0.25) * wipeFade)
           }
 
           const glowWidth = THICKNESS * 2.4
           for (const spark of state.sparks) {
             const progress = clamp((time - spark.born) / spark.life, 0, 1)
-            const alpha = (progress < 0.18 ? progress / 0.18 : 1 - (progress - 0.18) / 0.82) * lifeAlpha
+            const alpha = (progress < 0.18 ? progress / 0.18 : 1 - (progress - 0.18) / 0.82) * wipeFade
             if (alpha <= 0.01) continue
             const primary = buildArcPath(spark, time, false)
             const secondary = buildArcPath(spark, time, true)

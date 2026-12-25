@@ -17,8 +17,8 @@ test('the electric border mode only accepts the three real values', () => {
   assert.equal(resolveElectricBorderMode('on'), 'on')
   assert.equal(resolveElectricBorderMode('off'), 'off')
   assert.equal(resolveElectricBorderMode('intro'), 'intro')
-  assert.equal(resolveElectricBorderMode('other'), 'on', 'unknown values fall back to on')
-  assert.equal(resolveElectricBorderMode(null), 'on')
+  assert.equal(resolveElectricBorderMode('other'), 'intro', 'unknown values fall back to intro')
+  assert.equal(resolveElectricBorderMode(null), 'intro')
 })
 
 test('the electric border labels name the three states', () => {
@@ -36,9 +36,12 @@ test('the header menu exposes the three states and persists the choice', () => {
   assert.ok(calc.includes("replayKey={electricBorderMode === 'intro' ? activeTabValue : 'steady'}"), 'the intro-only mode replays on every tab change')
 })
 
-test('the intro mode closes the effect after two seconds', () => {
+test('the intro mode wipes from start to end and closes the effect after one second', () => {
   const layer = read('components/electric-card-borders.tsx')
-  assert.match(layer, /const INTRO_ONLY_MS = 2000/, 'the intro-only window lasts two seconds')
+  assert.match(layer, /const INTRO_ONLY_MS = 1000/, 'the intro-only window lasts one second')
   assert.match(layer, /mode === 'intro'/, 'the layer honors the intro-only mode')
+  assert.match(layer, /introPhase <= 0\.5/, 'the first half grows the intro and the second half wipes it')
+  assert.match(layer, /showFrom = \(geometry\.perimeter \/ 2\) \* wipe/, 'the wipe advances from the start to the end')
+  assert.match(layer, /traceOutline\(geometry, showLimit, showFrom\)/, 'the outline is clipped by the wipe')
   assert.match(layer, /clearSurface\(\)/, 'the effect clears itself when the window ends')
 })
